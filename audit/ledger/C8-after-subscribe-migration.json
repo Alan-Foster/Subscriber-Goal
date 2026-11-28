@@ -140,6 +140,318 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: does not overwrite an action changed after eligibility is read",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: preserves explicit choices and skips Tiny, CTA, and invalid records",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:139"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S7-06", "R-S8-03"],
+      "by": "W8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "An always-failing record retries every minute with no cap (#206); each failure is logged without a repeat count."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: processes at most 25 records per batch and reports remaining work",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02", "R-S8-03"],
+      "by": "W8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
+      "note": "Per-record failures log; busy per-post locks skip silently; recurring failures have no count."
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the legacy after-subscribe migration's behavior."
     }
   }
 }
