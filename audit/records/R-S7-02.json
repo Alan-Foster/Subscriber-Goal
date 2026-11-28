@@ -1,0 +1,23 @@
+{
+  "id": "R-S7-02",
+  "type": "log_gap",
+  "title": "Most busy-lock outcomes leave no trace in the logs",
+  "current": "Of 17 locks, a busy lock is logged only for the creation operation lock, the crosspost ingestion lock and the crosspost in-flight lock. The others skip, return 'locked'/'not_due'/an empty summary, or report 'skipped_duplicate', silently.",
+  "location": "src/server/core/appAccountRecovery.ts:583 (returns locked); src/server/data/ctaActivity.ts:90 (backfill skip); src/server/data/postKindMigration.ts:96 (empty summary); src/server/data/legacyAfterSubscribeActionMigration.ts:151 (per-post skip); src/server/data/subGoalData.ts:876 (completion lock give-up); src/server/utils/highlightFailureNotifications.ts:331 (busy reported as skipped_duplicate)",
+  "areas": ["7.04", "13.06", "9.08"],
+  "paths": [
+    "C6-app-account-recovery",
+    "C3-daily-baseline",
+    "C8-post-kind-migration",
+    "C8-after-subscribe-migration",
+    "C5-completion-detection",
+    "C6-highlight-reconciliation"
+  ],
+  "evidence": "See audit/lock-map.md. AGENTS.md says busy-lock callers should 'skip or defer the work and log the outcome'. Related silent cases already recorded: R-W5-03 (onboarding goal), R-S9-18 (onboarding warning), R-W5-08 (AutoGoal legacy lock), R-S9-08 (job runner).",
+  "required": "An info line with reason lock_busy for each skip (in cron paths, through the #255 run summary); report a busy notification lock as 'busy', not 'skipped_duplicate'.",
+  "criticality": {
+    "score": 4,
+    "why": "Starvation or repeated contention on any of these locks would be invisible."
+  },
+  "related": ["R-S7-01", "R-W5-03", "R-S9-08", "R-S9-18", "#239"]
+}
