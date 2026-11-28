@@ -122,13 +122,14 @@ export function logDiagnostic(
 }
 
 // Detection logs for conditions that, once true, would otherwise repeat on
-// every read (for example a corrupt stored record). Each key logs at most once
-// per server process, so a persistent problem shows up without flooding the
-// 5,000-event log window. Bounded so memory can't grow without limit.
+// every read (for example a corrupt stored record). A key logs once, then stays
+// quiet until 500 newer distinct keys have logged after it: at capacity only
+// the oldest key is forgotten, so memory is bounded and a key can only repeat
+// after that many other reports, never because the cache was wiped.
 const loggedOnceKeys = new Set<string>();
 const maxLoggedOnceKeys = 500;
 
-/** Logs like logDiagnostic, but at most once per `key` per process. */
+/** Logs like logDiagnostic, but once per `key` (see the eviction rule above). */
 export function logDiagnosticOnce(
   key: string,
   level: DiagnosticLevel,
@@ -138,7 +139,10 @@ export function logDiagnosticOnce(
 ): boolean {
   const onceKey = `${event}:${key}`;
   if (loggedOnceKeys.has(onceKey)) return false;
-  if (loggedOnceKeys.size >= maxLoggedOnceKeys) loggedOnceKeys.clear();
+  if (loggedOnceKeys.size >= maxLoggedOnceKeys) {
+    const oldest = loggedOnceKeys.values().next().value;
+    if (oldest !== undefined) loggedOnceKeys.delete(oldest);
+  }
   loggedOnceKeys.add(onceKey);
   logDiagnostic(level, event, context, error);
   return true;

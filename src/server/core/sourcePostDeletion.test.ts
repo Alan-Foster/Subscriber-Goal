@@ -390,6 +390,7 @@ describe("durable source post deletion", () => {
         entry.includes('"source_post_deletion_retry_scheduled"'),
       );
     expect(line).toContain('"reason":"source_still_live"');
+    expect(line).toContain('"removedByCategory":"none","removed":false');
     expect(line).toContain('"record":"R-S9-01"');
     info.mockRestore();
   });
@@ -430,8 +431,10 @@ describe("durable source post deletion", () => {
       const line = warn.mock.calls
         .map((call) => String(call[0]))
         .find((entry) =>
-          entry.includes('"source_post_deletion_lookup_failed"'),
+          entry.includes('"source_post_deletion_retry_scheduled"'),
         );
+      expect(line).toContain('"lookupOutcome":"retryable"');
+      expect(line).toContain('"errorName":"Error"');
       expect(line).toContain("upstream unavailable");
       expect(line).toContain('"record":"R-S9-01"');
     } finally {

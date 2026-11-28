@@ -26,6 +26,7 @@ import { onboardingSubscriberGoalStateKey } from "../core/onboardingSubscriberGo
 import { dispatchOnboardingJob } from "../jobs/onboarding";
 import { applyGoalPostFrameStyle } from "../core/post";
 import {
+  describePostRemovalEvidence,
   getPostAvailability,
   getPostUpdateRecheckKey,
   isMissingPostError,
@@ -536,7 +537,12 @@ async function updateQueuedPost(
       {
         workflow: "post_update",
         postId,
-        ...(observedPost ? describeObservedPost(observedPost) : {}),
+        ...(observedPost
+          ? {
+              ...describePostRemovalEvidence(observedPost),
+              record: "R-W6-01",
+            }
+          : {}),
       },
       e,
     );
@@ -544,17 +550,6 @@ async function updateQueuedPost(
 }
 
 type QueuedPost = Awaited<ReturnType<typeof reddit.getPostById>>;
-
-/** Removal fields already read from Reddit, for detection logs (R-W6-01). */
-function describeObservedPost(post: QueuedPost) {
-  return {
-    removedByCategory: post.removedByCategory ?? "none",
-    removed: post.removed,
-    spam: post.spam,
-    authorDeleted: post.authorName === "[deleted]",
-    record: "R-W6-01",
-  };
-}
 
 async function recordQueuedPostOperationalState(
   postId: string,

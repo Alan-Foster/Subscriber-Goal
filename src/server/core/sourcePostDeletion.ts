@@ -18,7 +18,11 @@ import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
 } from "./communityGoalMutation";
-import { logDiagnostic } from "../../shared/diagnostics";
+import {
+  logDiagnostic,
+  type DiagnosticContext,
+} from "../../shared/diagnostics";
+import { describePostRemovalEvidence } from "../utils/postStatus";
 
 const retryPolicy = { baseMs: 60_000, maxMs: 30 * 60_000, maxAttempts: 20 };
 const sourceDeletionJob = {
@@ -161,11 +165,15 @@ export async function queueConfirmedSourceDeletionCleanup(
   });
 }
 
+/** What the run saw, attached to the retry log so the cause isn't lost. */
+type RetryEvidence = { context?: DiagnosticContext; cause?: unknown };
+
 async function reschedule(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
   error: unknown,
   nowMs: number,
+  evidence: RetryEvidence = {},
 ): Promise<void> {
   const attemptCount = intent.attemptCount + 1;
   const retry = getJobRetry(retryPolicy, attemptCount);
@@ -181,24 +189,38 @@ async function reschedule(
     attemptCount,
     lastError: toErrorMessage(error),
   });
-  if (retry.exhausted) {
-    logDiagnostic("warn", "source_post_deletion_attempts_exhausted", {
-      workflow: "source_post_deletion",
-      postId: intent.postId,
-      attemptCount,
-    });
-  } else if (typeof error === "string") {
-    // Detection only (R-S9-01): reason codes such as source_still_live were
-    // rescheduled with no log. Thrown errors are already logged by callers.
-    logDiagnostic("info", "source_post_deletion_retry_scheduled", {
+  logRescheduleOutcome(intent, error, attemptCount, retry.exhausted, evidence);
+}
+
+// Detection only (R-S9-01): one line per retry with the reason code, what the
+// lookup returned, and the exception when there was one. Thrown dispatch errors
+// are already logged by their callers, so only the exhausted case repeats them.
+function logRescheduleOutcome(
+  intent: SourcePostDeletionIntent,
+  error: unknown,
+  attemptCount: number,
+  exhausted: boolean,
+  evidence: RetryEvidence,
+): void {
+  const reason = typeof error === "string" ? error : undefined;
+  if (!exhausted && reason === undefined) return;
+  const cause = evidence.cause ?? (reason === undefined ? error : undefined);
+  logDiagnostic(
+    exhausted || cause !== undefined ? "warn" : "info",
+    exhausted
+      ? "source_post_deletion_attempts_exhausted"
+      : "source_post_deletion_retry_scheduled",
+    {
       workflow: "source_post_deletion",
       phase: intent.status,
       postId: intent.postId,
-      reason: error,
+      reason: reason ?? "dispatch_failed",
       attemptCount,
+      ...evidence.context,
       record: "R-S9-01",
-    });
-  }
+    },
+    cause,
+  );
 }
 
 async function processOneDueIntent(
@@ -245,26 +267,15 @@ async function processOneDueIntent(
         (post as { removedByCategory?: unknown }).removedByCategory !==
         "deleted"
       ) {
-        await reschedule(redis, intent, "source_still_live", nowMs);
+        await reschedule(redis, intent, "source_still_live", nowMs, {
+          context: describePostRemovalEvidence(post),
+        });
         return;
       }
     } catch (error) {
-      // diagnostic-allow-silent: lookup failures are classified into expected missing evidence or durable retry state.
+      // diagnostic-allow-silent: a missing post is the expected deletion evidence; other outcomes log through reschedule.
       const outcome = classifyPostLookupError(error, intent.postId);
       if (outcome.status !== "missing") {
-        // Detection only (R-S9-01): the retry reason alone hid the Reddit error.
-        logDiagnostic(
-          "warn",
-          "source_post_deletion_lookup_failed",
-          {
-            workflow: "source_post_deletion",
-            phase: intent.status,
-            postId: intent.postId,
-            reason: outcome.status,
-            record: "R-S9-01",
-          },
-          error,
-        );
         await reschedule(
           redis,
           intent,
@@ -272,6 +283,7 @@ async function processOneDueIntent(
             ? outcome.reason
             : "source_lookup_inconclusive",
           nowMs,
+          { cause: error, context: { lookupOutcome: outcome.status } },
         );
         return;
       }

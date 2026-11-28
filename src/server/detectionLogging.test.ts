@@ -67,6 +67,23 @@ describe("logDiagnosticOnce", () => {
     expect(logDiagnosticOnce("k", "warn", "e", { workflow: "w" })).toBe(true);
     expect(warn).toHaveBeenCalledTimes(3);
   });
+
+  it("at capacity forgets only the oldest key, so recent keys stay quiet", () => {
+    resetDiagnosticOnceKeys();
+    for (let i = 0; i < 500; i++) {
+      logDiagnosticOnce(`k${i}`, "warn", "e", { workflow: "w" });
+    }
+    // The 501st key evicts k0 only.
+    expect(logDiagnosticOnce("k500", "warn", "e", { workflow: "w" })).toBe(
+      true,
+    );
+    expect(logDiagnosticOnce("k1", "warn", "e", { workflow: "w" })).toBe(false);
+    expect(logDiagnosticOnce("k499", "warn", "e", { workflow: "w" })).toBe(
+      false,
+    );
+    expect(logDiagnosticOnce("k0", "warn", "e", { workflow: "w" })).toBe(true);
+    resetDiagnosticOnceKeys();
+  });
 });
 
 describe("stored records with the wrong shape (R-S9-16)", () => {

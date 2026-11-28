@@ -18,6 +18,7 @@ import {
 } from "./subscriptionAttempt";
 import { retiredSubscriberGoalKeyPrefix } from "../core/postRetirement";
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
+import { filterStoredStringList } from "../utils/runtimeValidation";
 import {
   subscriberTrackingGenerationKey,
   subscriberTrackingPendingByOperationKey,
@@ -96,7 +97,20 @@ const decodePendingUsernameOwnership = (
   if (!raw.startsWith("{")) return { userId: raw };
   try {
     const value = JSON.parse(raw) as Partial<PendingUsernameOwnership>;
-    if (typeof value.userId !== "string") return;
+    if (typeof value?.userId !== "string") {
+      // Detection only: still treated as no pending ownership.
+      logDiagnosticOnce(
+        "pending_username",
+        "warn",
+        "persisted_record_shape_invalid",
+        {
+          workflow: "subscriber_tracking",
+          phase: "pending_username_decode",
+          record: "R-S9-16",
+        },
+      );
+      return;
+    }
     return {
       userId: value.userId,
       ...(typeof value.operationId === "string"
@@ -163,9 +177,10 @@ const parseList = (raw: string | undefined): string[] => {
   if (!raw) return [];
   try {
     const value: unknown = JSON.parse(raw);
-    return Array.isArray(value)
-      ? value.filter((item): item is string => typeof item === "string")
-      : [];
+    return filterStoredStringList(value, {
+      workflow: "subscriber_tracking",
+      phase: "index_decode",
+    });
   } catch (error) {
     logDiagnostic(
       "warn",

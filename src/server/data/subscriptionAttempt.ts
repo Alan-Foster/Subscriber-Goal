@@ -72,6 +72,27 @@ export function serializeSubscriptionAcceptanceEvidence(
   };
 }
 
+const hasAcceptanceEvidenceShape = (value: unknown): boolean => {
+  if (!value || typeof value !== "object") return false;
+  const evidence = value as Partial<SubscriptionAcceptanceEvidence>;
+  return (
+    typeof evidence.postId === "string" &&
+    typeof evidence.userId === "string" &&
+    typeof evidence.acceptedAt === "number" &&
+    typeof evidence.expiresAt === "number"
+  );
+};
+
+// Valid JSON with missing or wrong-typed fields. Logs the attempt ID prefix
+// only; the stored value holds a hashed user ID.
+const reportMalformedAttemptRecord = (phase: string, attemptId: string) =>
+  logDiagnostic("warn", "persisted_record_shape_invalid", {
+    workflow: "subscription_attempt",
+    phase,
+    recordId: attemptId.slice(0, 8),
+    record: "R-S9-16",
+  });
+
 export async function getSubscriptionAcceptanceEvidence(
   redis: Pick<RedisClient, "get">,
   attemptId: string,
@@ -83,6 +104,11 @@ export async function getSubscriptionAcceptanceEvidence(
   if (!raw) return;
   try {
     const evidence = JSON.parse(raw) as Partial<SubscriptionAcceptanceEvidence>;
+    if (!hasAcceptanceEvidenceShape(evidence)) {
+      // Detection only: still treated as absent. A post or owner mismatch and
+      // normal expiry stay quiet; only a malformed stored value logs.
+      reportMalformedAttemptRecord("acceptance_decode", attemptId);
+    }
     if (
       evidence.postId === postId &&
       matchesReceiptOwner(evidence.userId, attemptId, userId) &&
@@ -122,6 +148,13 @@ export async function hasSubscriptionAttemptReceipt(
   if (raw)
     try {
       const receipt = JSON.parse(raw) as Partial<SubscriptionAttemptReceipt>;
+      if (
+        !receipt ||
+        typeof receipt.postId !== "string" ||
+        typeof receipt.userId !== "string"
+      ) {
+        reportMalformedAttemptRecord("receipt_decode", attemptId);
+      }
       if (
         receipt.postId === postId &&
         matchesReceiptOwner(receipt.userId, attemptId, userId)
