@@ -17,7 +17,7 @@ import {
   subscriptionAcceptanceKey,
 } from "./subscriptionAttempt";
 import { retiredSubscriberGoalKeyPrefix } from "../core/postRetirement";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import {
   subscriberTrackingGenerationKey,
   subscriberTrackingPendingByOperationKey,
@@ -137,6 +137,17 @@ const decode = (
     ) {
       return value as PendingSubscriberTracking;
     }
+    logDiagnosticOnce(
+      `pending:${typeof value.operationId === "string" ? value.operationId : raw.slice(0, 80)}`,
+      "warn",
+      "persisted_record_shape_invalid",
+      {
+        workflow: "subscriber_tracking",
+        phase: "pending_decode",
+        postId: typeof value.postId === "string" ? value.postId : undefined,
+        record: "R-S9-16",
+      },
+    );
   } catch (error) {
     logDiagnostic(
       "warn",

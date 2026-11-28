@@ -189,12 +189,20 @@ describe("moderation and post creation trigger routes", () => {
   it.each([{ post: { id: 42 } }, { createdAt: post.createdAt }, undefined])(
     "rejects a post without a string ID (%j)",
     async (body) => {
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
       const { json, status } = await invoke(
         internalRoutes.triggers.onPostCreate,
         body,
       );
       expect(hoisted.recordCommunityPostCreated).not.toHaveBeenCalled();
       expect(status).toHaveBeenCalledExactlyOnceWith(400);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /internal_trigger_payload_invalid.*"record":"R-S9-09"/,
+        ),
+      );
       expect(json).toHaveBeenCalledExactlyOnceWith({
         status: "error",
         message: "Post ID is required.",

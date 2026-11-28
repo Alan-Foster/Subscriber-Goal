@@ -354,6 +354,46 @@ describe("durable source post deletion", () => {
     ).resolves.toMatchObject({ status: "dispatched", deleteAttemptCount: 1 });
   });
 
+  it("logs each reason-code retry of verification without changing it (R-S9-01)", async () => {
+    const redis = new TestRedis();
+    const prepared = await prepareSourcePostDeletionIntent(redis as never, {
+      ...input,
+      nowMs: 1_000,
+    });
+    const attempted = await recordSourceDeleteAttempt(
+      redis as never,
+      prepared,
+      { nowMs: 1_000 },
+    );
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: attempted.id,
+      score: 1_000,
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await processDueSourcePostDeletions(
+      {
+        getPostById: vi.fn(async () => ({ id: input.postId })),
+        updateWikiPage: vi.fn(),
+      } as never,
+      redis as never,
+      settings,
+      { nowMs: 100_000_000 },
+    );
+
+    await expect(
+      getSourcePostDeletionIntent(redis as never, attempted.id),
+    ).resolves.toMatchObject({ status: "verify_source" });
+    const line = info.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) =>
+        entry.includes('"source_post_deletion_retry_scheduled"'),
+      );
+    expect(line).toContain('"reason":"source_still_live"');
+    expect(line).toContain('"record":"R-S9-01"');
+    info.mockRestore();
+  });
+
   it("keeps a live or ambiguously looked-up source from dispatching", async () => {
     const redis = new TestRedis();
     const prepared = await prepareSourcePostDeletionIntent(redis as never, {

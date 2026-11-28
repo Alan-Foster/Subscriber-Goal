@@ -187,6 +187,17 @@ async function reschedule(
       postId: intent.postId,
       attemptCount,
     });
+  } else if (typeof error === "string") {
+    // Detection only (R-S9-01): reason codes such as source_still_live were
+    // rescheduled with no log. Thrown errors are already logged by callers.
+    logDiagnostic("info", "source_post_deletion_retry_scheduled", {
+      workflow: "source_post_deletion",
+      phase: intent.status,
+      postId: intent.postId,
+      reason: error,
+      attemptCount,
+      record: "R-S9-01",
+    });
   }
 }
 

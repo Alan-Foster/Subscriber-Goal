@@ -461,10 +461,14 @@ async function updateQueuedPost(
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
 ): Promise<void> {
+  // Detection only (R-W6-01): remembers the post as read, so a later failure
+  // can report what Reddit said about its removal state.
+  let observedPost: QueuedPost | undefined;
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings);
     if (!queued) return;
     const { post, subGoalData } = queued;
+    observedPost = post;
     let effectiveGoal = subGoalData.goal;
     let effectiveSubscribers = subreddit.numberOfSubscribers;
     if (!isUsableSubscriberGoal(effectiveGoal)) {
@@ -529,10 +533,27 @@ async function updateQueuedPost(
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
-      { workflow: "post_update", postId },
+      {
+        workflow: "post_update",
+        postId,
+        ...(observedPost ? describeObservedPost(observedPost) : {}),
+      },
       e,
     );
   }
+}
+
+type QueuedPost = Awaited<ReturnType<typeof reddit.getPostById>>;
+
+/** Removal fields already read from Reddit, for detection logs (R-W6-01). */
+function describeObservedPost(post: QueuedPost) {
+  return {
+    removedByCategory: post.removedByCategory ?? "none",
+    removed: post.removed,
+    spam: post.spam,
+    authorDeleted: post.authorName === "[deleted]",
+    record: "R-W6-01",
+  };
 }
 
 async function recordQueuedPostOperationalState(

@@ -98,3 +98,31 @@ export function logDiagnostic(
     // diagnostic-allow-silent: logging must never break application control flow.
   }
 }
+
+// Detection logs for conditions that, once true, would otherwise repeat on
+// every read (for example a corrupt stored record). Each key logs at most once
+// per server process, so a persistent problem shows up without flooding the
+// 5,000-event log window. Bounded so memory can't grow without limit.
+const loggedOnceKeys = new Set<string>();
+const maxLoggedOnceKeys = 500;
+
+/** Logs like logDiagnostic, but at most once per `key` per process. */
+export function logDiagnosticOnce(
+  key: string,
+  level: DiagnosticLevel,
+  event: string,
+  context: DiagnosticContext,
+  error?: unknown,
+): boolean {
+  const onceKey = `${event}:${key}`;
+  if (loggedOnceKeys.has(onceKey)) return false;
+  if (loggedOnceKeys.size >= maxLoggedOnceKeys) loggedOnceKeys.clear();
+  loggedOnceKeys.add(onceKey);
+  logDiagnostic(level, event, context, error);
+  return true;
+}
+
+/** Test helper: forget which once-only diagnostics were already logged. */
+export function resetDiagnosticOnceKeys(): void {
+  loggedOnceKeys.clear();
+}

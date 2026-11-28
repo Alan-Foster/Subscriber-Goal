@@ -442,6 +442,46 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     }
   });
 
+  it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_gone"]);
+    hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_test",
+      name: "SubGoal",
+      numberOfSubscribers: 20,
+    });
+    hoisted.reddit.getPostById.mockResolvedValue({
+      authorName: "[deleted]",
+      removed: false,
+      spam: false,
+    });
+    hoisted.applyTextFallback.mockRejectedValueOnce(
+      new Error(
+        "13 INTERNAL: failed to fetch existing post t3_gone from runtime db: post not found",
+      ),
+    );
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    await expect(onPostsUpdaterJob()).resolves.toBeUndefined();
+
+    expect(hoisted.queueUpdate).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_gone",
+      expect.anything(),
+    );
+    const line = errorSpy.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) => entry.includes('"scheduler_post_update_failed"'));
+    expect(line).toContain('"postId":"t3_gone"');
+    expect(line).toContain('"removedByCategory":"none"');
+    expect(line).toContain('"authorDeleted":true');
+    expect(line).toContain('"record":"R-W6-01"');
+    expect(line).toContain("post not found");
+    errorSpy.mockRestore();
+  });
+
   it.each([
     "pending",
     "processing",
