@@ -1,3 +1,4 @@
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   MILESTONE_NOTIFICATION_DELIVERY_ENABLED,
@@ -88,6 +89,7 @@ export async function dispatchMilestoneNotificationRecovery(
   redis: RedisClient,
   schedulerClient: NonNullable<RecoveryOptions["schedulerClient"]>,
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   if (!MILESTONE_NOTIFICATION_DELIVERY_ENABLED) return;
   const job = createMilestoneNotificationRecoveryJob(redis, {
@@ -114,5 +116,6 @@ export async function dispatchMilestoneNotificationRecovery(
       { workflow: "milestone_notification_recovery" },
       error,
     );
+    fail("milestone_notification_recovery");
   }
 }

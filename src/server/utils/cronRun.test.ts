@@ -190,4 +190,29 @@ describe("startCronRun", () => {
     await run.finish();
     expect(diagnosticEvents(error)[0]).toMatchObject({ repeatCount: 1 });
   });
+  it("counts a failure the action caught and reported, at warn with its reason", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { redis } = createRedis();
+    for (let i = 0; i < 2; i += 1) {
+      const run = await startCronRun(redis, "job");
+      const result = await run.action("caught", async (fail) => {
+        fail("post:t3_abc");
+        fail("post:t3_abc");
+        return "partial";
+      });
+      expect(result).toBe("partial");
+      await run.finish();
+    }
+    expect(error).not.toHaveBeenCalled();
+    const failed = diagnosticEvents(warn).filter(
+      (e) => e.event === "cron_action_failed",
+    );
+    expect(failed.map((e) => e.repeatCount)).toEqual([1, 2]);
+    expect(failed[1]).toMatchObject({ reason: "post:t3_abc", recurring: true });
+    const summaries = diagnosticEvents(warn).filter(
+      (e) => e.event === "cron_run_summary",
+    );
+    expect(summaries[1]?.a_caught).toMatch(/^failed\(x2\) \d+ms$/);
+  });
 });

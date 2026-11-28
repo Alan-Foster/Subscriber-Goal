@@ -67,18 +67,26 @@ boundary.
 
 ```ts
 const run = await startCronRun(redis, "posts_updater");
-await run.action("queued_post_updates", () =>
-  updateQueuedPosts(appSettings, subreddit),
+await run.action("queued_post_updates", (fail) =>
+  updateQueuedPosts(appSettings, subreddit, fail),
 );
 if (!allowed) run.skip("automatic_goal_retry", "permission_work_paused");
 await run.finish();
 ```
 
 - `run.action(name, fn, outcomeOf?)` runs one action. If it throws, the error is
-  logged as `cron_action_failed` with `repeatCount`, `firstSeenAt` and
+  logged as `cron_action_failed` (error) with `repeatCount`, `firstSeenAt` and
   `recurring`, and the run continues with the next action. `outcomeOf` can
   map the result to `acted` / `skipped` / `idle`. A failed gate counts as
   closed (confirmation rule).
+- **Actions that catch their own errors must report them.** `fn` receives
+  `fail(reason)`. Call it from the catch, after the action's own diagnostic,
+  with a short, stable reason (a workflow name, or `post:<id>` for a per-item
+  failure). The run then counts the failure like a throw and logs
+  `cron_action_failed` at `warn` with the `reason` (the action already logged
+  the error itself). Without this, a caught failure would show as `ran`.
+  Functions that take `fail` default it to `ignoreCronFailure` so they still
+  work outside a cron run.
 - Failure counts persist across runs in the Redis hash
   `cron_action_failures_v1:<job>` (field per action, 7-day expiry). The first
   success after failures logs `cron_action_recovered` and clears the field.
