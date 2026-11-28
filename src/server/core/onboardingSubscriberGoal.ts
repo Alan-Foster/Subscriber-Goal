@@ -49,7 +49,7 @@ import {
   getSubGoalPostMessages,
   resolveSubGoalLanguage,
 } from "../../shared/subGoalPostI18n";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import { getDefaultSubscriberGoal } from "../utils/numberUtils";
@@ -379,9 +379,19 @@ export function selectOnboardingGoalStaggerMinutes(
 export async function getOnboardingSubscriberGoalState(
   redis: RedisClient,
 ): Promise<OnboardingSubscriberGoalState | undefined> {
-  return parseOnboardingState(
-    await redis.hGetAll(onboardingSubscriberGoalStateKey),
-  );
+  const raw = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+  const state = parseOnboardingState(raw);
+  if (!state && hasOnboardingGoalFields(raw)) {
+    // Detection only: an unreadable state is still treated as absent.
+    logDiagnosticOnce("onboarding_state", "warn", "stored_state_conflict", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "state_parse",
+      stateStatus: raw.status ?? "missing",
+      stateVersion: raw.version ?? "missing",
+      record: "R-W5-02",
+    });
+  }
+  return state;
 }
 
 export async function scheduleOnboardingSubscriberGoalAfterWarning(

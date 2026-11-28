@@ -201,6 +201,64 @@ describe("internalUi eraseData routes", () => {
     });
   });
 
+  it("still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)", async () => {
+    hoisted.reddit.getCurrentUsername.mockRejectedValue(new Error("down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(internalRoutes.forms.eraseMyData)?.(
+      { body: { confirm: true } } as Request,
+      { json } as unknown as Response,
+    );
+
+    expect(hoisted.untrackSubscriberById).toHaveBeenCalledWith(
+      hoisted.redis,
+      "t2_mod",
+      undefined,
+    );
+    expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
+    expect(json).toHaveBeenCalledWith({
+      showToast: "Your Sub Goal user data has been removed.",
+    });
+    const lines = warn.mock.calls.map((call) => String(call[0]));
+    expect(
+      lines.find((line) =>
+        line.includes('"erase_self_recent_cleanup_skipped"'),
+      ),
+    ).toContain('"record":"R-S9-05"');
+    warn.mockRestore();
+  });
+
+  it("logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)", async () => {
+    hoisted.reddit.getUserById.mockResolvedValue({
+      id: "t2_user",
+      username: "OtherUser",
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(internalRoutes.forms.eraseData)?.(
+      { body: { userId: "user", confirm: true } } as Request,
+      { json } as unknown as Response,
+    );
+
+    expect(hoisted.untrackSubscriberById).toHaveBeenCalledWith(
+      hoisted.redis,
+      "t2_user",
+      "OtherUser",
+    );
+    expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
+    expect(json).toHaveBeenCalledTimes(1);
+    const line = info.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) => entry.includes('"erase_user_recent_cleanup_not_run"'));
+    expect(line).toContain('"usernameKnown":true');
+    expect(line).toContain('"record":"R-S9-04"');
+    info.mockRestore();
+  });
+
   it("responds once after moderator erasure continues past an identity lookup failure", async () => {
     hoisted.reddit.getUserById.mockRejectedValue(
       new Error("identity service unavailable"),

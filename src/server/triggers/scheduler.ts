@@ -26,6 +26,7 @@ import { onboardingSubscriberGoalStateKey } from "../core/onboardingSubscriberGo
 import { dispatchOnboardingJob } from "../jobs/onboarding";
 import { applyGoalPostFrameStyle } from "../core/post";
 import {
+  describePostRemovalEvidence,
   getPostAvailability,
   getPostUpdateRecheckKey,
   isMissingPostError,
@@ -461,10 +462,14 @@ async function updateQueuedPost(
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
 ): Promise<void> {
+  // Detection only (R-W6-01): remembers the post as read, so a later failure
+  // can report what Reddit said about its removal state.
+  let observedPost: QueuedPost | undefined;
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings);
     if (!queued) return;
     const { post, subGoalData } = queued;
+    observedPost = post;
     let effectiveGoal = subGoalData.goal;
     let effectiveSubscribers = subreddit.numberOfSubscribers;
     if (!isUsableSubscriberGoal(effectiveGoal)) {
@@ -529,11 +534,22 @@ async function updateQueuedPost(
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
-      { workflow: "post_update", postId },
+      {
+        workflow: "post_update",
+        postId,
+        ...(observedPost
+          ? {
+              ...describePostRemovalEvidence(observedPost),
+              record: "R-W6-01",
+            }
+          : {}),
+      },
       e,
     );
   }
 }
+
+type QueuedPost = Awaited<ReturnType<typeof reddit.getPostById>>;
 
 async function recordQueuedPostOperationalState(
   postId: string,

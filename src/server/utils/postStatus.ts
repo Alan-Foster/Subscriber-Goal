@@ -67,3 +67,28 @@ export class PostTemporarilyUnavailableError extends Error {
 
 export const isMissingPostError = (error: unknown, postId?: string): boolean =>
   classifyPostLookupError(error, postId).status === "missing";
+
+/**
+ * Removal fields already read from Reddit, flattened for one diagnostic line.
+ * Reads only what the caller already has; never calls Reddit.
+ */
+export function describePostRemovalEvidence(
+  post: unknown,
+): Record<string, string | boolean> {
+  if (!post || typeof post !== "object") return { postShape: typeof post };
+  const data = post as {
+    removedByCategory?: unknown;
+    removed?: unknown;
+    spam?: unknown;
+    authorName?: unknown;
+  };
+  return {
+    removedByCategory:
+      typeof data.removedByCategory === "string"
+        ? data.removedByCategory
+        : "none",
+    removed: data.removed === true,
+    spam: data.spam === true,
+    authorDeleted: data.authorName === "[deleted]",
+  };
+}

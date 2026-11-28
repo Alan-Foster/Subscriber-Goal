@@ -1,5 +1,6 @@
 import {
   logDiagnostic,
+  logDiagnosticOnce,
   type DiagnosticContext,
 } from "../../shared/diagnostics";
 import { appRepairStateKey } from "../data/highlightRepair";
@@ -138,7 +139,21 @@ async function checkGoalHealth({
 
 function readState(raw: string | undefined): CheckState | undefined {
   if (raw === undefined) return;
-  return JSON.parse(raw) as CheckState;
+  const state = JSON.parse(raw) as CheckState;
+  if (
+    !state ||
+    typeof state !== "object" ||
+    !Number.isFinite(state.checkedAt)
+  ) {
+    // Detection only: the value is still used as before. A JSON error still
+    // throws to the cron action, which logs it.
+    logDiagnosticOnce("check_state", "warn", "persisted_record_shape_invalid", {
+      workflow: "goal_health",
+      phase: "check_state_decode",
+      record: "R-S9-16",
+    });
+  }
+  return state;
 }
 
 async function claimHealthCheck(

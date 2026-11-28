@@ -5,7 +5,7 @@ import {
   type RedditClient,
   type RedisClient,
 } from "../types";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import { crosspostListKey } from "./crosspostMappings";
 export {
   crosspostListKey,
@@ -158,6 +158,27 @@ function isPendingCrosspostStatus(
   );
 }
 
+// Detection only (R-S9-16): a stored pending crosspost with the wrong shape is
+// still treated as absent.
+function reportInvalidPendingCrosspost(
+  candidate: Partial<PendingCrosspost>,
+): void {
+  const revisionId =
+    typeof candidate.revisionId === "string" ? candidate.revisionId : "unknown";
+  logDiagnosticOnce(
+    `pending:${revisionId}`,
+    "warn",
+    "persisted_record_shape_invalid",
+    {
+      workflow: "crosspost",
+      phase: "pending_decode",
+      postId:
+        typeof candidate.postId === "string" ? candidate.postId : undefined,
+      record: "R-S9-16",
+    },
+  );
+}
+
 function toPendingCrosspost(value: unknown): PendingCrosspost | undefined {
   if (!value || typeof value !== "object") {
     return undefined;
@@ -176,6 +197,7 @@ function toPendingCrosspost(value: unknown): PendingCrosspost | undefined {
     !Number.isFinite(candidate.attemptCount) ||
     !isPendingCrosspostStatus(candidate.status)
   ) {
+    reportInvalidPendingCrosspost(candidate);
     return undefined;
   }
 
@@ -452,6 +474,17 @@ export async function getCrosspostDeletionMarker(
       typeof value.firstRevisionId !== "string" ||
       typeof value.recordedAtMs !== "number"
     ) {
+      logDiagnosticOnce(
+        `marker:${sourcePostId}`,
+        "warn",
+        "persisted_record_shape_invalid",
+        {
+          workflow: "crosspost",
+          phase: "deletion_marker_decode",
+          postId: sourcePostId,
+          record: "R-S9-16",
+        },
+      );
       return undefined;
     }
     return value as CrosspostDeletionMarker;

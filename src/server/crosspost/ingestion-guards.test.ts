@@ -340,6 +340,26 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     expect(mockReddit.updateWikiPage).not.toHaveBeenCalled();
   });
 
+  it("still skips an unsticky with no moderator name, and logs it (R-S9-10)", async () => {
+    mockContext.subredditName = "ExampleSub";
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    await onModAction({
+      action: "unsticky",
+      targetPost: { id: "t3_goal", authorId: "t2_app" },
+      actionedAt: "2026-11-18T12:00:00.000Z",
+    });
+
+    expect(await redisMock.hGetAll(scheduledPostDisplacementKey)).toEqual({});
+    const line = info.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) =>
+        entry.includes('"scheduled_post_displacement_check_skipped"'),
+      );
+    expect(line).toContain('"reason":"moderator_missing"');
+    expect(line).toContain('"record":"R-S9-10"');
+    info.mockRestore();
+  });
+
   it.each([
     ["subscriber-goal", "t2_app", "ExampleSub"],
     ["Subscriber-Goal", "t2_app", "ExampleSub"],
