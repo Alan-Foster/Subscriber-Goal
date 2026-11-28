@@ -1,0 +1,24 @@
+{
+  "id": "R-S7-04",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "AutoGoal queue and state updates are parallel, non-atomic writes",
+  "current": "Scheduling, marking exhausted, marking reconciliation-exhausted and cancelling an AutoGoal source each update the due queue and one or more state hashes with Promise.all. If one write fails, the others may already have landed: Promise.all rejects on the first failure and the rest keep running.",
+  "location": "src/server/data/subGoalData.ts:692 (markAutoCreateNextGoalExhausted); src/server/data/subGoalData.ts:679 (markAutoCreateNextGoalReconciliationExhausted); src/server/data/subGoalData.ts:562 (scheduleAutoCreateNextGoal); src/server/data/subGoalData.ts:727 (cancelAutoCreateNextGoal)",
+  "areas": ["7.07", "6.07", "5.02", "6.04"],
+  "paths": ["C5-autogoal-successor", "C5-completion-detection"],
+  "evidence": "markAutoCreateNextGoalExhausted runs zRem(queue) and hSet(exhausted) in parallel. If the hSet fails after the zRem lands, the source has left the due queue but isn't marked exhausted. No successor is created, the exhausted notification and rearm logic never see it, and only the thrown error (logged by the caller) remains.",
+  "outcome": "Not observed.",
+  "investigate": [
+    "Use one multi/exec per state change (with the #226 conflict handling), or order the writes so a partial failure leaves the source retryable.",
+    "Does goal health (src/server/core/goalHealth.ts) detect a completed goal that is neither queued, mapped nor exhausted?"
+  ],
+  "tests": [
+    "A failure of the second write leaves the source either still queued or marked exhausted, never neither."
+  ],
+  "criticality": {
+    "score": 5,
+    "why": "A single failed write can silently strand a completed goal with no successor and no exhausted marker."
+  },
+  "related": ["R-S7-03", "R-W5-07", "#245", "#239"]
+}
