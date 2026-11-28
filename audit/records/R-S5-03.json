@@ -1,0 +1,26 @@
+{
+  "id": "R-S5-03",
+  "type": "test_gap",
+  "title": "Some stored formats have no test that reads back what was written",
+  "current": "Several data modules have no test file of their own, and three are not imported by any test at all.",
+  "location": "src/server/data/appAccountHealthRetry.ts:1; src/server/data/recentSubscriberErasure.ts:29; src/server/data/recentSubscriberOrder.ts:1",
+  "areas": ["5.09", "5.01", "5.06"],
+  "paths": [
+    "C6-app-account-health",
+    "C2-erase-other-user",
+    "C2-erase-my-data",
+    "C2-join-goal"
+  ],
+  "evidence": "Not imported by any test: appAccountHealthRetry, recentSubscriberErasure, recentSubscriberOrder. No direct test but covered indirectly through other modules' tests: crosspostMappings, highlightContradiction, highlightManagement, highlightRepair, postOperationalState, scheduledPostDisplacementQueue, sourcePostDeletion, updaterData. Erasure correctness is already in question (R-S9-04, R-S9-05), and the corrupt-order case is R-S9-02.",
+  "required": "For each untested module, a test that writes a record, reads it back, and checks that a malformed stored value is reported rather than silently treated as absent.",
+  "tests": [
+    "recentSubscriberErasure: erasing a user removes their order entries and leaves others intact.",
+    "recentSubscriberOrder: a malformed record logs and returns undefined.",
+    "appAccountHealthRetry: a scheduled retry round-trips and its attempt count increases."
+  ],
+  "criticality": {
+    "score": 5,
+    "why": "The erasure modules carry privacy guarantees and have no direct tests."
+  },
+  "related": ["R-S9-02", "R-S9-04", "R-S9-05", "#241"]
+}
