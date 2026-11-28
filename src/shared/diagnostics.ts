@@ -52,20 +52,42 @@ const sanitizeContext = (context: DiagnosticContext): DiagnosticContext =>
       }),
   ) as DiagnosticContext;
 
+// Keeps each log entry short: the first three stack frames, each reduced to
+// `function@file:line`, joined on one line. The message carries the rest.
+const maxStackFrames = 3;
+const compactStack = (stack: string): string =>
+  stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("at "))
+    .slice(0, maxStackFrames)
+    .map((line) => {
+      const match =
+        /^at (?:(.+?) \()?(?:.*[/\\])?([^/\\]+?):(\d+)(?::\d+)?\)?$/u.exec(
+          line,
+        );
+      if (!match) return line.slice(3);
+      const [, fn, file, lineNumber] = match;
+      return fn ? `${fn}@${file}:${lineNumber}` : `${file}:${lineNumber}`;
+    })
+    .join(" < ");
+
+// Multi-line messages (gRPC errors embed their own call stack) become one line.
+const oneLine = (value: unknown): string =>
+  sanitizeDiagnosticText(value).replace(/\s*\n\s*/g, " | ");
+
 const errorDetails = (error: unknown): Record<string, string> => {
   if (!(error instanceof Error)) {
-    return {
-      errorName: "NonError",
-      errorMessage: sanitizeDiagnosticText(error),
-    };
+    return { errorName: "NonError", errorMessage: oneLine(error) };
   }
   const details: Record<string, string> = {
     errorName: sanitizeDiagnosticText(error.name),
-    errorMessage: sanitizeDiagnosticText(error.message),
+    errorMessage: oneLine(error.message),
   };
-  if (error.stack) details.stack = sanitizeDiagnosticText(error.stack);
+  const stack = error.stack ? compactStack(error.stack) : "";
+  if (stack) details.stack = sanitizeDiagnosticText(stack);
   if (error.cause !== undefined) {
-    details.cause = sanitizeDiagnosticText(error.cause);
+    details.cause = oneLine(error.cause);
   }
   return details;
 };
