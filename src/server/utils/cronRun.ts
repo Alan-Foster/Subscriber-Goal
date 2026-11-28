@@ -62,6 +62,17 @@ function describeOutcome(outcome: RecordedOutcome, durationMs: number): string {
   }
 }
 
+/**
+ * Lets an action report a failure it caught and logged itself, so the run
+ * still counts it (repeat count, summary) even though nothing was thrown.
+ * `reason` should be short and stable across runs, e.g. a workflow name or
+ * `post:t3_abc`, because it's shown in the summary.
+ */
+export type CronFailureReporter = (reason: string) => void;
+
+/** Default for actions called outside a cron run. */
+export const ignoreCronFailure: CronFailureReporter = () => undefined;
+
 export type CronRun = {
   /**
    * Runs one action. A thrown error is logged with its repeat count and
@@ -69,7 +80,7 @@ export type CronRun = {
    */
   action<T>(
     name: string,
-    run: () => Promise<T>,
+    run: (fail: CronFailureReporter) => Promise<T>,
     outcomeOf?: (result: T) => CronActionOutcome,
   ): Promise<T | undefined>;
   /** Records an action that was deliberately not run, with its reason. */
@@ -100,52 +111,83 @@ export async function startCronRun(
   const failures = new Map<string, FailureRecord>();
   const recovered: string[] = [];
 
+  // A thrown error is logged here at error level with the error itself. A
+  // failure the action reported through `fail` was already logged by the
+  // action, so this adds only the repeat count at warn level.
+  const recordFailure = (
+    name: string,
+    actionStart: number,
+    detail: string,
+    thrown?: { error: unknown },
+  ): void => {
+    const prior = parseFailure(previous[name]);
+    const failure: FailureRecord = {
+      count: (prior?.count ?? 0) + 1,
+      firstSeenMs: prior?.firstSeenMs ?? actionStart,
+      lastError: detail.slice(0, maxErrorTextLength),
+    };
+    failures.set(name, failure);
+    outcomes.set(name, {
+      outcome: { status: "failed", repeatCount: failure.count },
+      ms: nowMs() - actionStart,
+    });
+    logDiagnostic(
+      thrown ? "error" : "warn",
+      "cron_action_failed",
+      {
+        workflow: job,
+        phase: name,
+        repeatCount: failure.count,
+        firstSeenAt: new Date(failure.firstSeenMs).toISOString(),
+        recurring: failure.count > 1,
+        ...(thrown ? {} : { reason: detail }),
+      },
+      thrown?.error,
+    );
+  };
+
+  const recordSuccess = (
+    name: string,
+    actionStart: number,
+    outcome: RecordedOutcome,
+  ): void => {
+    outcomes.set(name, { outcome, ms: nowMs() - actionStart });
+    const prior = parseFailure(previous[name]);
+    if (!prior) return;
+    recovered.push(name);
+    logDiagnostic("info", "cron_action_recovered", {
+      workflow: job,
+      phase: name,
+      previousFailures: prior.count,
+      firstSeenAt: new Date(prior.firstSeenMs).toISOString(),
+    });
+  };
+
   return {
     async action(name, run, outcomeOf) {
       const actionStart = nowMs();
+      const reported: string[] = [];
       try {
-        const result = await run();
-        const outcome: RecordedOutcome = outcomeOf
-          ? outcomeOf(result)
-          : { status: "ran" };
-        outcomes.set(name, { outcome, ms: nowMs() - actionStart });
-        const prior = parseFailure(previous[name]);
-        if (prior) {
-          recovered.push(name);
-          logDiagnostic("info", "cron_action_recovered", {
-            workflow: job,
-            phase: name,
-            previousFailures: prior.count,
-            firstSeenAt: new Date(prior.firstSeenMs).toISOString(),
-          });
+        const result = await run((reason) => {
+          reported.push(reason);
+        });
+        if (reported.length > 0) {
+          recordFailure(name, actionStart, [...new Set(reported)].join(","));
+        } else {
+          recordSuccess(
+            name,
+            actionStart,
+            outcomeOf ? outcomeOf(result) : { status: "ran" },
+          );
         }
         return result;
       } catch (error) {
-        const prior = parseFailure(previous[name]);
-        const failure: FailureRecord = {
-          count: (prior?.count ?? 0) + 1,
-          firstSeenMs: prior?.firstSeenMs ?? actionStart,
-          lastError: (error instanceof Error
-            ? error.message
-            : String(error)
-          ).slice(0, maxErrorTextLength),
-        };
-        failures.set(name, failure);
-        outcomes.set(name, {
-          outcome: { status: "failed", repeatCount: failure.count },
-          ms: nowMs() - actionStart,
-        });
-        logDiagnostic(
-          "error",
-          "cron_action_failed",
-          {
-            workflow: job,
-            phase: name,
-            repeatCount: failure.count,
-            firstSeenAt: new Date(failure.firstSeenMs).toISOString(),
-            recurring: failure.count > 1,
-          },
-          error,
+        // diagnostic-allow-silent: recordFailure logs cron_action_failed at error level with this error.
+        recordFailure(
+          name,
+          actionStart,
+          error instanceof Error ? error.message : String(error),
+          { error },
         );
         return undefined;
       }

@@ -56,7 +56,13 @@ import { withCommunityGoalMutationLease } from "../core/communityGoalMutation";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTracking";
 import { queueConfirmedSourceDeletionCleanup } from "../core/sourcePostDeletion";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
-import { startCronRun, type CronActionOutcome } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  startCronRun,
+  type CronActionOutcome,
+  type CronFailureReporter,
+  type CronRun,
+} from "../utils/cronRun";
 
 type CompletedUpdateCleanupPreparation =
   | "auto_disabled"
@@ -158,6 +164,7 @@ async function cleanupInactivePost(
 
 async function appAccountRecoveryAllowsPermissionWork(
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<boolean> {
   try {
     const recovery = await resolveAppAccountRecoveryGate({
@@ -174,12 +181,14 @@ async function appAccountRecoveryAllowsPermissionWork(
       { workflow: "app_account_recovery" },
       error,
     );
+    fail("app_account_recovery");
     return false;
   }
 }
 
 async function appAccountHealthAllowsPermissionWork(
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<boolean> {
   try {
     const health = await resolveAppAccountHealthGate({
@@ -195,13 +204,16 @@ async function appAccountHealthAllowsPermissionWork(
       { workflow: "app_account_health" },
       error,
     );
+    fail("app_account_health");
     return false;
   }
 }
 
 type CurrentSubreddit = Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
 
-async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
+async function observeCommunityActivity(
+  fail: CronFailureReporter = ignoreCronFailure,
+): Promise<CurrentSubreddit | null> {
   let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>> | null =
     null;
   try {
@@ -214,6 +226,7 @@ async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
       { workflow: "subscriber_daily_stats" },
       error,
     );
+    fail("subscriber_daily_stats");
   }
   if (subreddit) {
     try {
@@ -225,6 +238,7 @@ async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
         { workflow: "community_post_activity_backfill" },
         error,
       );
+      fail("community_post_activity_backfill");
     }
   }
   return subreddit;
@@ -236,6 +250,7 @@ async function runPermissionGatedJobs(
   subreddit: CurrentSubreddit | null,
   currentSubredditName: string | undefined,
   permissionWorkAllowed: boolean,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     if (permissionWorkAllowed) {
@@ -267,6 +282,7 @@ async function runPermissionGatedJobs(
       { workflow: "job_runner" },
       error,
     );
+    fail("job_runner");
   }
 }
 
@@ -275,6 +291,7 @@ async function runCrosspostDispatch(
   currentSubredditName: string | undefined,
   permissionWorkAllowed: boolean,
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     if (
@@ -320,11 +337,13 @@ async function runCrosspostDispatch(
       { workflow: "crosspost_dispatch" },
       error,
     );
+    fail("crosspost_dispatch");
   }
 }
 
 async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     await processPostKindMigrationBatch(reddit, redis);
@@ -335,6 +354,7 @@ async function runMaintenanceMigrations(
       { workflow: "post_kind_migration" },
       error,
     );
+    fail("post_kind_migration");
   }
   try {
     if (subreddit) {
@@ -350,6 +370,7 @@ async function runMaintenanceMigrations(
       { workflow: "after_subscribe_action_migration" },
       error,
     );
+    fail("after_subscribe_action_migration");
   }
   try {
     await processSubscriberTrackingRepairs(redis);
@@ -360,12 +381,14 @@ async function runMaintenanceMigrations(
       { workflow: "subscriber_tracking_repair" },
       error,
     );
+    fail("subscriber_tracking_repair");
   }
 }
 
 async function updateQueuedPosts(
   appSettings: ServerAppSettings,
   initialSubreddit: CurrentSubreddit | null,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   let subreddit = initialSubreddit;
   const postIds = await getQueuedUpdates(redis);
@@ -382,13 +405,14 @@ async function updateQueuedPosts(
         { workflow: "subreddit_lookup" },
         error,
       );
+      fail("subreddit_lookup");
       return;
     }
   }
   console.log(`Updating ${postIds.length} posts`);
 
   for (const postId of postIds) {
-    await updateQueuedPost(postId, subreddit, appSettings);
+    await updateQueuedPost(postId, subreddit, appSettings, fail);
   }
 }
 
@@ -461,6 +485,7 @@ async function updateQueuedPost(
   postId: string,
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings);
@@ -533,6 +558,7 @@ async function updateQueuedPost(
       { workflow: "post_update", postId },
       e,
     );
+    fail(`post:${postId}`);
   }
 }
 
@@ -595,25 +621,100 @@ export async function onPostsUpdaterJob(): Promise<void> {
   console.log(`postsUpdaterJob ran at ${new Date().toISOString()}`);
 
   const appSettings = getAppSettings();
-  // Cron rule: every action is wrapped so a throw is logged with its repeat
-  // count and later actions still run, and the run ends with a summary line.
+  // Cron rule: every action is wrapped so a failure is counted (whether it is
+  // thrown or caught and reported through `fail`), later actions still run,
+  // and the run ends with a summary line.
   const run = await startCronRun(redis, "posts_updater");
-  await run.action("milestone_recovery", () =>
+  await run.action("milestone_recovery", (fail) =>
     dispatchMilestoneNotificationRecovery(
       reddit,
       redis,
       scheduler,
       jobDeadlineMs,
+      fail,
     ),
   );
-  // Own-post rendering, completion detection, statistics, and data migrations
-  // remain independent. Posting and moderation workers retain their queues
-  // until the current recovery incident permits them to run. A gate that
-  // fails counts as closed (confirmation rule).
+  const { subreddit, permissionWorkAllowed } = await runPermissionGates(
+    run,
+    jobDeadlineMs,
+  );
+  const currentSubredditName = context.subredditName ?? subreddit?.name;
+  await run.action("permission_gated_jobs", (fail) =>
+    runPermissionGatedJobs(
+      appSettings,
+      jobDeadlineMs,
+      subreddit,
+      currentSubredditName,
+      permissionWorkAllowed,
+      fail,
+    ),
+  );
+  await run.action("crosspost_dispatch", (fail) =>
+    runCrosspostDispatch(
+      appSettings,
+      currentSubredditName,
+      permissionWorkAllowed,
+      jobDeadlineMs,
+      fail,
+    ),
+  );
+  await run.action("maintenance_migrations", (fail) =>
+    runMaintenanceMigrations(subreddit, fail),
+  );
+  await run.action("onboarding", (fail) =>
+    dispatchOnboardingJob({
+      reddit,
+      redis,
+      appSettings,
+      permissionWorkAllowed,
+      deadlineMs: jobDeadlineMs,
+      fail,
+    }),
+  );
+  if (permissionWorkAllowed) {
+    await run.action("automatic_goal_retry", (fail) =>
+      dispatchAutomaticGoalRetryJob(
+        reddit,
+        redis,
+        appSettings,
+        jobDeadlineMs,
+        fail,
+      ),
+    );
+  } else {
+    run.skip("automatic_goal_retry", "permission_work_paused");
+  }
+
+  await run.action("queued_post_updates", (fail) =>
+    updateQueuedPosts(appSettings, subreddit, fail),
+  );
+  await run.action("goal_health", (fail) =>
+    runGoalHealthCheck({
+      reddit,
+      redis,
+      deadlineMs: jobDeadlineMs,
+      subreddit,
+      fail,
+    }),
+  );
+  await run.finish();
+}
+
+// Own-post rendering, completion detection, statistics, and data migrations
+// remain independent. Posting and moderation workers retain their queues
+// until the current recovery incident permits them to run. A gate that fails
+// counts as closed (confirmation rule).
+async function runPermissionGates(
+  run: CronRun,
+  jobDeadlineMs: number,
+): Promise<{
+  subreddit: CurrentSubreddit | null;
+  permissionWorkAllowed: boolean;
+}> {
   const recoveryAllows =
     (await run.action(
       "recovery_gate",
-      () => appAccountRecoveryAllowsPermissionWork(jobDeadlineMs),
+      (fail) => appAccountRecoveryAllowsPermissionWork(jobDeadlineMs, fail),
       gateOutcome,
     )) ?? false;
   const subreddit =
@@ -621,62 +722,12 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const healthAllows = recoveryAllows
     ? ((await run.action(
         "health_gate",
-        () => appAccountHealthAllowsPermissionWork(jobDeadlineMs),
+        (fail) => appAccountHealthAllowsPermissionWork(jobDeadlineMs, fail),
         gateOutcome,
       )) ?? false)
     : false;
   if (!recoveryAllows) run.skip("health_gate", "recovery_gate_closed");
-  const permissionWorkAllowed = recoveryAllows && healthAllows;
-  const currentSubredditName = context.subredditName ?? subreddit?.name;
-  await run.action("permission_gated_jobs", () =>
-    runPermissionGatedJobs(
-      appSettings,
-      jobDeadlineMs,
-      subreddit,
-      currentSubredditName,
-      permissionWorkAllowed,
-    ),
-  );
-  await run.action("crosspost_dispatch", () =>
-    runCrosspostDispatch(
-      appSettings,
-      currentSubredditName,
-      permissionWorkAllowed,
-      jobDeadlineMs,
-    ),
-  );
-  await run.action("maintenance_migrations", () =>
-    runMaintenanceMigrations(subreddit),
-  );
-  await run.action("onboarding", () =>
-    dispatchOnboardingJob({
-      reddit,
-      redis,
-      appSettings,
-      permissionWorkAllowed,
-      deadlineMs: jobDeadlineMs,
-    }),
-  );
-  if (permissionWorkAllowed) {
-    await run.action("automatic_goal_retry", () =>
-      dispatchAutomaticGoalRetryJob(reddit, redis, appSettings, jobDeadlineMs),
-    );
-  } else {
-    run.skip("automatic_goal_retry", "permission_work_paused");
-  }
-
-  await run.action("queued_post_updates", () =>
-    updateQueuedPosts(appSettings, subreddit),
-  );
-  await run.action("goal_health", () =>
-    runGoalHealthCheck({
-      reddit,
-      redis,
-      deadlineMs: jobDeadlineMs,
-      subreddit,
-    }),
-  );
-  await run.finish();
+  return { subreddit, permissionWorkAllowed: recoveryAllows && healthAllows };
 }
 
 function gateOutcome(allowed: boolean): CronActionOutcome {

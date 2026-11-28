@@ -402,6 +402,35 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(summary).toContain('"a_queued_post_updates":"ran');
   });
 
+  it("counts a failure that a real action catches itself (R-S8-02)", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.processPostKindMigrationBatch.mockRejectedValueOnce(
+      new Error("migration exploded"),
+    );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await onPostsUpdaterJob();
+
+    const errorLines = error.mock.calls.map((c) => String(c[0]));
+    expect(errorLines.some((l) => l.includes('"scheduler_task_failed"'))).toBe(
+      true,
+    );
+    expect(errorLines.some((l) => l.includes('"cron_action_failed"'))).toBe(
+      false,
+    );
+    const warnLines = warn.mock.calls.map((c) => String(c[0]));
+    const failed = warnLines.find((l) => l.includes('"cron_action_failed"'));
+    expect(failed).toContain('"phase":"maintenance_migrations"');
+    // The test Redis has no zRange, so tracking repair also fails and is
+    // reported alongside the injected failure.
+    expect(failed).toMatch(/"reason":"[^"]*post_kind_migration/);
+    const summary = warnLines.find((l) => l.includes('"cron_run_summary"'));
+    expect(summary).toContain('"a_maintenance_migrations":"failed(x1)');
+    expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
+  });
+
   it("records the aggregate total even with no queued posts", async () => {
     hoisted.context.subredditName = "CorporateGifts";
 
@@ -617,7 +646,15 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     await expect(onPostsUpdaterJob()).resolves.toBeUndefined();
 
     expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
-    expect(hoisted.getQueuedUpdates).toHaveBeenCalledBefore(warning);
+    // Earlier actions can warn too (cron_action_failed), so compare against
+    // the goal health warning itself.
+    const healthWarning = warning.mock.calls.findIndex((call) =>
+      String(call[0]).includes("goal_health_check_failed"),
+    );
+    expect(healthWarning).toBeGreaterThanOrEqual(0);
+    expect(hoisted.getQueuedUpdates.mock.invocationCallOrder[0]).toBeLessThan(
+      warning.mock.invocationCallOrder[healthWarning] ?? 0,
+    );
     expect(hoisted.dispatchAutomaticGoalRetryJob).toHaveBeenCalledOnce();
     expect(warning).toHaveBeenCalledWith(
       expect.stringMatching(
