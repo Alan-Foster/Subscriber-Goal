@@ -394,6 +394,51 @@ describe("durable source post deletion", () => {
     info.mockRestore();
   });
 
+  it("logs the Reddit error when the source lookup fails, and still retries (R-S9-01)", async () => {
+    const redis = new TestRedis();
+    const prepared = await prepareSourcePostDeletionIntent(redis as never, {
+      ...input,
+      nowMs: 1_000,
+    });
+    const attempted = await recordSourceDeleteAttempt(
+      redis as never,
+      prepared,
+      { nowMs: 1_000 },
+    );
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: attempted.id,
+      score: 1_000,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      await processDueSourcePostDeletions(
+        {
+          getPostById: vi.fn(async () => {
+            throw new Error("13 INTERNAL: upstream unavailable");
+          }),
+          updateWikiPage: vi.fn(),
+        } as never,
+        redis as never,
+        settings,
+        { nowMs: 100_000_000 },
+      );
+
+      await expect(
+        getSourcePostDeletionIntent(redis as never, attempted.id),
+      ).resolves.toMatchObject({ status: "verify_source" });
+      const line = warn.mock.calls
+        .map((call) => String(call[0]))
+        .find((entry) =>
+          entry.includes('"source_post_deletion_lookup_failed"'),
+        );
+      expect(line).toContain("upstream unavailable");
+      expect(line).toContain('"record":"R-S9-01"');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("keeps a live or ambiguously looked-up source from dispatching", async () => {
     const redis = new TestRedis();
     const prepared = await prepareSourcePostDeletionIntent(redis as never, {

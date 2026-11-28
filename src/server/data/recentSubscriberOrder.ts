@@ -1,3 +1,5 @@
+import { logDiagnosticOnce } from "../../shared/diagnostics";
+
 export type RecentSubscriberOrder = {
   timestamp: number;
   operationId: string;
@@ -33,10 +35,23 @@ export const parseRecentSubscriberOrder = (
     ) {
       return value as RecentSubscriberOrder;
     }
+    reportInvalidRecentSubscriberOrder("shape_invalid");
   } catch {
-    // diagnostic-allow-silent: legacy posts do not have an ordering record.
+    // diagnostic-allow-silent: reported below without the stored contents (it holds a user ID).
+    reportInvalidRecentSubscriberOrder("json_invalid");
   }
 };
+
+// Detection only (R-S9-16): a stored order that can't be read is still treated
+// as absent. Legacy posts have no order at all and return before this point.
+function reportInvalidRecentSubscriberOrder(reason: string): void {
+  logDiagnosticOnce(reason, "warn", "persisted_record_shape_invalid", {
+    workflow: "recent_subscriber",
+    phase: "order_decode",
+    reason,
+    record: "R-S9-16",
+  });
+}
 
 export const compareRecentSubscriberOrder = (
   left: Pick<RecentSubscriberOrder, "timestamp" | "operationId">,

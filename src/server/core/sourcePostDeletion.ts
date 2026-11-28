@@ -252,6 +252,19 @@ async function processOneDueIntent(
       // diagnostic-allow-silent: lookup failures are classified into expected missing evidence or durable retry state.
       const outcome = classifyPostLookupError(error, intent.postId);
       if (outcome.status !== "missing") {
+        // Detection only (R-S9-01): the retry reason alone hid the Reddit error.
+        logDiagnostic(
+          "warn",
+          "source_post_deletion_lookup_failed",
+          {
+            workflow: "source_post_deletion",
+            phase: intent.status,
+            postId: intent.postId,
+            reason: outcome.status,
+            record: "R-S9-01",
+          },
+          error,
+        );
         await reschedule(
           redis,
           intent,
