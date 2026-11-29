@@ -204,9 +204,13 @@ type CurrentSubreddit = Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
 async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
   let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>> | null =
     null;
+  let stepStartedAt = Date.now();
   try {
     subreddit = await reddit.getCurrentSubreddit();
     await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
+    console.info(
+      `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -216,8 +220,12 @@ async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
     );
   }
   if (subreddit) {
+    stepStartedAt = Date.now();
     try {
       await ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name);
+      console.info(
+        `[posts-updater] step=post_activity_backfill ms=${Date.now() - stepStartedAt}`,
+      );
     } catch (error) {
       logDiagnostic(
         "error",
@@ -326,8 +334,12 @@ async function runCrosspostDispatch(
 async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
 ): Promise<void> {
+  let stepStartedAt = Date.now();
   try {
-    await processPostKindMigrationBatch(reddit, redis);
+    const summary = await processPostKindMigrationBatch(reddit, redis);
+    console.info(
+      `[posts-updater] step=post_kind_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -336,12 +348,23 @@ async function runMaintenanceMigrations(
       error,
     );
   }
+  stepStartedAt = Date.now();
   try {
     if (subreddit) {
-      await processLegacyAfterSubscribeActionMigrationBatch(redis, {
-        name: subreddit.name,
-        type: subreddit.type,
-      });
+      const summary = await processLegacyAfterSubscribeActionMigrationBatch(
+        redis,
+        {
+          name: subreddit.name,
+          type: subreddit.type,
+        },
+      );
+      console.info(
+        `[posts-updater] step=after_subscribe_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+      );
+    } else {
+      console.info(
+        `[posts-updater] step=after_subscribe_migration skipped=subreddit_unavailable`,
+      );
     }
   } catch (error) {
     logDiagnostic(
@@ -351,8 +374,12 @@ async function runMaintenanceMigrations(
       error,
     );
   }
+  stepStartedAt = Date.now();
   try {
-    await processSubscriberTrackingRepairs(redis);
+    const summary = await processSubscriberTrackingRepairs(redis);
+    console.info(
+      `[posts-updater] step=subscriber_tracking_repair ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -606,8 +633,12 @@ async function recordQueuedPostOperationalState(
 }
 
 export async function onPostsUpdaterJob(): Promise<void> {
-  const jobDeadlineMs = Date.now() + jobRunnerBudgetMs;
+  const runStartedAt = Date.now();
+  const jobDeadlineMs = runStartedAt + jobRunnerBudgetMs;
   console.log(`postsUpdaterJob ran at ${new Date().toISOString()}`);
+  // Logging only: one line per step with its duration, so a slow step or a
+  // run cut off at the 30-second limit shows which step it was in.
+  let stepStartedAt = Date.now();
 
   const appSettings = getAppSettings();
   await dispatchMilestoneNotificationRecovery(
@@ -616,15 +647,27 @@ export async function onPostsUpdaterJob(): Promise<void> {
     scheduler,
     jobDeadlineMs,
   );
+  console.info(
+    `[posts-updater] step=milestone_recovery ms=${Date.now() - stepStartedAt}`,
+  );
   // Own-post rendering, completion detection, statistics, and data migrations
   // remain independent. Posting and moderation workers retain their queues
   // until the current recovery incident permits them to run.
+  stepStartedAt = Date.now();
   let permissionWorkAllowed =
     await appAccountRecoveryAllowsPermissionWork(jobDeadlineMs);
+  console.info(
+    `[posts-updater] step=app_account_recovery_gate ms=${Date.now() - stepStartedAt} allowed=${permissionWorkAllowed}`,
+  );
   const subreddit = await observeCommunityActivity();
+  stepStartedAt = Date.now();
   permissionWorkAllowed &&=
     await appAccountHealthAllowsPermissionWork(jobDeadlineMs);
+  console.info(
+    `[posts-updater] step=app_account_health_gate ms=${Date.now() - stepStartedAt} permissionWorkAllowed=${permissionWorkAllowed}`,
+  );
   const currentSubredditName = context.subredditName ?? subreddit?.name;
+  stepStartedAt = Date.now();
   await runPermissionGatedJobs(
     appSettings,
     jobDeadlineMs,
@@ -632,13 +675,21 @@ export async function onPostsUpdaterJob(): Promise<void> {
     currentSubredditName,
     permissionWorkAllowed,
   );
+  console.info(
+    `[posts-updater] step=queued_jobs ms=${Date.now() - stepStartedAt} ran=${permissionWorkAllowed}`,
+  );
+  stepStartedAt = Date.now();
   await runCrosspostDispatch(
     appSettings,
     currentSubredditName,
     permissionWorkAllowed,
     jobDeadlineMs,
   );
+  console.info(
+    `[posts-updater] step=crosspost_dispatch ms=${Date.now() - stepStartedAt}`,
+  );
   await runMaintenanceMigrations(subreddit);
+  stepStartedAt = Date.now();
   await dispatchOnboardingJob({
     reddit,
     redis,
@@ -646,6 +697,10 @@ export async function onPostsUpdaterJob(): Promise<void> {
     permissionWorkAllowed,
     deadlineMs: jobDeadlineMs,
   });
+  console.info(
+    `[posts-updater] step=onboarding ms=${Date.now() - stepStartedAt}`,
+  );
+  stepStartedAt = Date.now();
   if (permissionWorkAllowed) {
     await dispatchAutomaticGoalRetryJob(
       reddit,
@@ -654,12 +709,26 @@ export async function onPostsUpdaterJob(): Promise<void> {
       jobDeadlineMs,
     );
   }
+  console.info(
+    `[posts-updater] step=autogoal_retry ms=${Date.now() - stepStartedAt} ran=${permissionWorkAllowed}`,
+  );
 
+  stepStartedAt = Date.now();
   await updateQueuedPosts(appSettings, subreddit);
+  console.info(
+    `[posts-updater] step=update_posts ms=${Date.now() - stepStartedAt}`,
+  );
+  stepStartedAt = Date.now();
   await runGoalHealthCheck({
     reddit,
     redis,
     deadlineMs: jobDeadlineMs,
     subreddit,
   });
+  console.info(
+    `[posts-updater] step=goal_health ms=${Date.now() - stepStartedAt}`,
+  );
+  console.info(
+    `[posts-updater] step=run_complete ms=${Date.now() - runStartedAt}`,
+  );
 }
