@@ -1,8 +1,13 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, RequestHandler } from "express";
 import type { UiResponse } from "@devvit/web/shared";
 import type { ErrorResponse } from "../../shared/types/api";
 import { context, reddit } from "@devvit/web/server";
-import { createOperationId, logDiagnostic } from "../../shared/diagnostics";
+import {
+  createOperationId,
+  logDiagnostic,
+  sanitizeDiagnosticText,
+} from "../../shared/diagnostics";
+import { apiRoutes } from "../../shared/routes";
 import { resolveAppLanguage, translate } from "../../shared/i18n/catalog";
 
 export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
@@ -65,3 +70,51 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     messageParams: { operationId },
   } satisfies ErrorResponse);
 };
+
+// Logging only: one line per user action (subscribe, moderator menus and
+// forms) with its duration and, for menus and forms, what the moderator was
+// shown next: the next form's name or the toast text. Page loads and refresh
+// polling are left out to keep log volume low. The response is sent unchanged.
+export const userActionTimingLogger: RequestHandler = (req, res, next) => {
+  const isUiRoute =
+    req.path.startsWith("/internal/menu/") ||
+    req.path.startsWith("/internal/form/");
+  if (!isUiRoute && req.path !== apiRoutes.subscribe) {
+    next();
+    return;
+  }
+  const requestStartedAt = Date.now();
+  let shown = "";
+  if (isUiRoute) {
+    const sendJson = res.json.bind(res);
+    res.json = (body: unknown) => {
+      shown = describeUiResponse(body);
+      return sendJson(body);
+    };
+  }
+  res.on("finish", () =>
+    console.info(
+      `[timing] route=${req.path} ms=${Date.now() - requestStartedAt} status=${res.statusCode}${shown}`,
+    ),
+  );
+  next();
+};
+
+function describeUiResponse(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const ui = body as {
+    showForm?: { name?: unknown };
+    showToast?: unknown;
+  };
+  const form =
+    typeof ui.showForm?.name === "string" ? ` form=${ui.showForm.name}` : "";
+  const toastText =
+    typeof ui.showToast === "string"
+      ? ui.showToast
+      : (ui.showToast as { text?: unknown } | undefined)?.text;
+  const toast =
+    typeof toastText === "string"
+      ? ` toast=${JSON.stringify(sanitizeDiagnosticText(toastText).slice(0, 120))}`
+      : "";
+  return form + toast;
+}
