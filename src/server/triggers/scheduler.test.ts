@@ -366,6 +366,60 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     });
   });
 
+  it("prints one line per cron step, with its duration, and a run total", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      await onPostsUpdaterJob();
+      // A step that fails prints its scheduler_task_failed error instead.
+      // Sorted into call order across both spies.
+      const steps = [...info.mock.calls, ...error.mock.calls]
+        .map((call, index) => ({
+          call,
+          order:
+            (index < info.mock.calls.length
+              ? info.mock.invocationCallOrder[index]
+              : error.mock.invocationCallOrder[
+                  index - info.mock.calls.length
+                ]) ?? 0,
+        }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ call }) => call)
+        .map((call) => String(call[0]))
+        .map((line) =>
+          line.startsWith("[posts-updater] step=")
+            ? /step=(\w+) /.exec(line)?.[1]
+            : /"workflow":"subscriber_tracking_repair"/.test(line)
+              ? "subscriber_tracking_repair"
+              : undefined,
+        )
+        .filter(Boolean);
+      expect(steps).toEqual([
+        "milestone_recovery",
+        "app_account_recovery_gate",
+        "daily_subscriber_stats",
+        "post_activity_backfill",
+        "app_account_health_gate",
+        "queued_jobs",
+        "crosspost_dispatch",
+        "post_kind_migration",
+        "after_subscribe_migration",
+        "subscriber_tracking_repair",
+        "onboarding",
+        "autogoal_retry",
+        "update_posts",
+        "goal_health",
+        "run_complete",
+      ]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   it("runs the legacy after-subscribe migration during an NSFW scheduler tick", async () => {
     hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
       name: "CorporateGifts",
