@@ -57,7 +57,7 @@
     "globals": "15.15.0",
     "prettier": "3.9.10",
     "prettier-package-json": "2.8.0",
-    "tailwindcss": "4.1.18",
+    "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.72.1",
     "vite": "7.3.7",
