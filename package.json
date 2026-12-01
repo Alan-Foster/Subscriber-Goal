@@ -55,7 +55,7 @@
     "eslint-plugin-react-hooks": "5.2.0",
     "eslint-plugin-react-refresh": "0.4.20",
     "globals": "15.15.0",
-    "prettier": "3.9.10",
+    "prettier": "3.10.1",
     "prettier-package-json": "2.8.0",
     "tailwindcss": "4.1.18",
     "typescript": "npm:@typescript/typescript6@6.0.2",
