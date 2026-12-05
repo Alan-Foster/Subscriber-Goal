@@ -19,7 +19,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204"

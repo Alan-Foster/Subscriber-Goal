@@ -19,7 +19,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W6-01", "R-S8-03"],
+      "records": ["R-W6-01", "R-S8-03", "R-S9-11"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
       "evidence": "src/server/triggers/scheduler.ts:561",
