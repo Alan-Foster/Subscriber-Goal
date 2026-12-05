@@ -285,6 +285,92 @@
       "test": "src/server/core/autoCreateNextGoal.test.ts: adopts an untracked incomplete highlighted classic as the live successor",
       "evidence": "src/server/core/autoCreateNextGoal.ts:482"
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared write on this path.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-08"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: leaves a due source queued while a pre-upgrade worker still owns its source lock",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps %s uncertainty outside creation attempts across repeated failures",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/core/automaticGoalRetry.test.ts: deletes both fields on success and starts a fresh window on re-arm",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

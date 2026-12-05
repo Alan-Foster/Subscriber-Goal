@@ -185,6 +185,89 @@
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "by": "W2"
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/ctaActivity.test.ts: deduplicates concurrent anonymous deliveries without consuming extra quota slots",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/ctaActivity.test.ts: deduplicates concurrent anonymous deliveries without consuming extra quota slots",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Takes no lock or lease (audit/lock-map.md).",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

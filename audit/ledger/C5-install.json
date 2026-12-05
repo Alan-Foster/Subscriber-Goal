@@ -287,6 +287,86 @@
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
       "evidence": "src/server/triggers/appChanged.ts:250"
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-17"],
+      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: recovers legacy NSFW onboarding once across repeated upgrades",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: runs AutoGoal at its original deadline while the highlight gets a grace period",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry on this path; a failure is returned to the caller.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No background or hand-off work.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

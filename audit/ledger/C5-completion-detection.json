@@ -280,6 +280,92 @@
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
       "evidence": "src/server/data/subGoalData.ts:970"
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/core/raceConditions.test.ts: a moderator swapping highlights during a repair ends the same as without overlap",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/raceConditions.test.ts: a duplicate final submit during creation is refused, and a delayed one returns the same goal",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No background or hand-off work.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

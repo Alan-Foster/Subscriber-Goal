@@ -178,6 +178,75 @@
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes",
       "by": "W3"
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S7-08"],
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared state that two runs could touch out of order.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared write on this path.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Takes no lock or lease (audit/lock-map.md).",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No write or side effect that a duplicate check could block.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S7-08"],
+      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts only after a committed background celebration",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

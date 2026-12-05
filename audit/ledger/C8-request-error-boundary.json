@@ -250,6 +250,74 @@
       "by": "W8",
       "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:43",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared state that two runs could touch out of order.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared write on this path.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Takes no lock or lease (audit/lock-map.md).",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No write or side effect that a duplicate check could block.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:43",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry on this path; a failure is returned to the caller.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No background or hand-off work.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

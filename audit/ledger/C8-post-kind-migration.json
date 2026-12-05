@@ -256,6 +256,84 @@
       "by": "W8",
       "note": "Not part of the post-kind migration's behavior."
     },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared write on this path.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S7-02"],
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No write or side effect that a duplicate check could block.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: doubles the retry delay and requires a failed attempt at the 24-hour deadline",
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: doubles the retry delay and requires a failed attempt at the 24-hour deadline",
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: keeps failed posts queued for a later retry",
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",
