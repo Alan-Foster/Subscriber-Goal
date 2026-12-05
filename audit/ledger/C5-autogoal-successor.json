@@ -19,7 +19,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S9-11"],
+      "records": ["R-S9-11", "R-S7-06"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204"
@@ -351,7 +351,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
       "evidence": "src/server/core/autoCreateNextGoal.ts:725"
@@ -481,7 +481,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-08", "R-W5-07"],
+      "records": ["R-W5-08", "R-W5-07", "R-S7-06"],
       "by": "W5",
       "evidence": "src/server/jobs/automaticGoalRetry.ts:120"
     },

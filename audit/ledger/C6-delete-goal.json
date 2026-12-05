@@ -28,7 +28,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-16"],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports a Redis write error at lease acquisition without persisting an intent or deleting",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
       "by": "W6"

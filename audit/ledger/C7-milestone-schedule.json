@@ -15,6 +15,55 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit API call; scheduling uses the Devvit scheduler.",
+      "by": "W7"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "Completion is saved before scheduling; a later failure is logged.",
+      "by": "W7"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit-originated data.",
+      "by": "W7"
+    },
+    "1.06": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "A runJob failure is logged once and the campaign is never retried; no test makes runJob throw.",
+      "by": "W7"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W7"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "by": "W7"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +127,223 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"goal milestone reached\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "by": "W7"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-10"],
+      "note": "Non-link post ids (:929) skip scheduling with no line.",
+      "by": "W7"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission gate.",
+      "by": "W7"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W7"
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No compound condition decides scheduling.",
+      "by": "W7"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W7"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization.",
+      "by": "W7"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W7"
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subGoalData.display-name.test.ts: prepares the campaign before isolating an auto-next failure",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "by": "W7"
+    },
+    "6.05": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "No recovery path re-schedules a campaign whose runJob failed.",
+      "by": "W7"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state at scheduling.",
+      "by": "W7"
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "Completion saved and campaign not scheduled is a lasting partial state.",
+      "by": "W7"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No state synchronization.",
+      "by": "W7"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No listing.",
+      "by": "W7"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W7"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change scheduling.",
+      "by": "W7"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change scheduling.",
+      "by": "W7"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W7"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W7"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W7"
+    },
+    "10.08": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "runJob allows 60 calls a minute per installation; a burst of completions can exceed it.",
+      "by": "W7"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Completion is decided before this step.",
+      "by": "W7"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W7"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +406,76 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-10"],
+      "note": "The non-link id skip happens before any line.",
+      "by": "W7"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-10"],
+      "note": "A successful schedule prints nothing; only the suppressed and failed branches log.",
+      "by": "W7"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W7"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "W7"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-10"],
+      "by": "W7"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check; runJob returns the job id.",
+      "by": "W7"
+    },
+    "13.08": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "by": "W7"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-10"],
+      "by": "W7"
     }
   }
 }

@@ -15,6 +15,61 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06", "R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:143",
+      "note": "A transient failure leaves the revision unprocessed and retries every run with no cap.",
+      "by": "W7"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "note": "A mapping with the wrong shape reads as missing and the action is marked done.",
+      "by": "W7"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "by": "W7"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "by": "W7"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W7"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:74",
+      "note": "A mapping that isn't a post id is dropped with a warn.",
+      "by": "W7"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +133,237 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"mod action / deletion cleanup\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "by": "W7"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-06"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "by": "W7"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:192",
+      "by": "W7"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:192",
+      "by": "W7"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when running outside authority subreddit",
+      "evidence": "src/server/crosspost/dispatch.ts:123",
+      "by": "W7"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips when ingestion is disabled",
+      "evidence": "src/server/crosspost/dispatch.ts:108",
+      "by": "W7"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default values decide the outcome.",
+      "by": "W7"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W7"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:125",
+      "note": "Not-found text in the error ends the action and drops the mapping.",
+      "by": "W7"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W7"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "evidence": "src/server/crosspost/dispatch.ts:99",
+      "by": "W7"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W7"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W7"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W7"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
+      "evidence": "src/server/crosspost/moderation.ts:143",
+      "by": "W7"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-06", "R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "by": "W7"
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "note": "If the processed marker write fails after a mirror, the next run repeats the idempotent remove or approve.",
+      "by": "W7"
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-06"],
+      "test": "src/server/crosspost/bookkeeping.test.ts: rebuilds each page once, preserves a newer mapping, and folds in pending mirrors",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "by": "W7"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No listing read.",
+      "by": "W7"
+    },
+    "10.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-04", "R-W7-05"],
+      "note": "Action revisions come from the same 100-revision wiki page read.",
+      "by": "W7"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change mirroring.",
+      "by": "W7"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:175",
+      "by": "W7"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights here.",
+      "by": "W7"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:125",
+      "note": "A context error on the hub ends the action as terminal_context_error.",
+      "by": "W7"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W7"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "evidence": "src/server/crosspost/moderation.ts:143",
+      "note": "A rate-limited remove retries next run with no backoff.",
+      "by": "W7"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W7"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:125",
+      "by": "W7"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +426,84 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "evidence": "src/server/crosspost/dispatch.ts:123",
+      "by": "W7"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
+      "evidence": "src/server/crosspost/moderation.ts:40",
+      "by": "W7"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "by": "W7"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W7"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-07"],
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "note": "A missing mapping ends the action with an info line only.",
+      "by": "W7"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W7-07", "R-S7-06"],
+      "note": "A repeating mirror failure carries no repeat count or first-seen time.",
+      "by": "W7"
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "note": "The hub post isn't re-read after remove or approve.",
+      "by": "W7"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-06", "R-W7-04", "R-W7-05"],
+      "test": "src/server/crosspost/bookkeeping.test.ts: rebuilds each page once, preserves a newer mapping, and folds in pending mirrors",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "by": "W7"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "evidence": "src/server/crosspost/dispatch.ts:99",
+      "by": "W7"
     }
   }
 }

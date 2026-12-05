@@ -1,0 +1,22 @@
+{
+  "id": "R-W7-02",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "A failed hub duplicate scan is treated as no duplicate before creating a crosspost",
+  "current": "findExistingTargetCrosspost catches a getNewPosts failure, logs crosspost_phase_failed and returns undefined (:117-130). processPendingCrosspost then creates a crosspost. If an earlier run created one but died before the cooldown (:594) and mapping were written, a second crosspost is posted.",
+  "location": "src/server/crosspost/pending.ts:90 findExistingTargetCrosspost; src/server/crosspost/pending.ts:213",
+  "evidence": "main 6eb8341. The in-flight lock and source cooldown narrow the window; the lookup failure itself is logged at warn.",
+  "outcome": "Not observed.",
+  "required": "On a failed scan, defer with scheduleRetry(reason existing_target_detection_failed) instead of creating (confirmation rule).",
+  "investigate": [
+    "Does the in-flight lock TTL (bookkeeping.ts:34) outlast a killed 30 s run?",
+    "Test: crosspost succeeds, persistence throws, cooldown write fails, next run's getNewPosts throws; assert no second reddit.crosspost call."
+  ],
+  "criticality": {
+    "score": 4,
+    "why": "Needs three failures in a row; the result is a visible duplicate on the hub."
+  },
+  "related": ["#248"],
+  "areas": ["10.01"],
+  "paths": ["C7-crosspost-dispatch"]
+}

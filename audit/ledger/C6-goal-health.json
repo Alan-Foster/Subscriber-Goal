@@ -28,7 +28,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-16"],
       "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
       "evidence": "src/server/core/goalHealth.ts:111",
       "by": "W6"

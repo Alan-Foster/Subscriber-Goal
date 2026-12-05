@@ -19,7 +19,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
       "evidence": "src/server/core/appAccountRecovery.ts:679",
       "by": "W6"
@@ -337,7 +337,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
       "evidence": "src/server/core/appAccountRecovery.ts:679",
       "by": "W6"
@@ -460,7 +460,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W6-06", "R-S7-02"],
+      "records": ["R-W6-06", "R-S7-02", "R-S7-06"],
       "note": "The route returns the result as JSON to the scheduler; nothing prints it.",
       "by": "W6"
     },
