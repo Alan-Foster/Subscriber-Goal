@@ -4,13 +4,13 @@
   "confidence": "suspected",
   "title": "Onboarding saves 'processing' before its checks run",
   "current": "status: processing is saved before eligibility, health and discovery run, so a run killed at 30 s leaves 'processing'.",
-  "location": "src/server/core/onboardingSubscriberGoal.ts:764",
-  "areas": ["6.07", "7.06"],
+  "location": "src/server/core/onboardingSubscriberGoal.ts:776",
+  "areas": ["6.07", "7.06", "6.05", "13.08"],
   "paths": ["C5-onboarding-goal"],
   "evidence": "Recovery appears to re-run it because nextRunAt is kept, but nothing confirms that no path reads 'processing' as 'creation started'.",
   "outcome": "Not observed.",
   "investigate": [
-    "Test: kill after line 764 and before creation; confirm the next run proceeds and doesn't trigger unknown-creation recovery."
+    "Test: kill after line 776 (main e8de3ce) and before creation; confirm the next run proceeds and doesn't trigger unknown-creation recovery."
   ],
   "criticality": {
     "score": 4,
