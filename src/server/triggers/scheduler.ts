@@ -57,6 +57,13 @@ import { withCommunityGoalMutationLease } from "../core/communityGoalMutation";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTracking";
 import { queueConfirmedSourceDeletionCleanup } from "../core/sourcePostDeletion";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
+import {
+  ignoreCronFailure,
+  startCronRun,
+  type CronActionOutcome,
+  type CronFailureReporter,
+  type CronRun,
+} from "../utils/cronRun";
 
 type CompletedUpdateCleanupPreparation =
   | "auto_disabled"
@@ -158,6 +165,7 @@ async function cleanupInactivePost(
 
 async function appAccountRecoveryAllowsPermissionWork(
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<boolean> {
   try {
     const recovery = await resolveAppAccountRecoveryGate({
@@ -174,12 +182,14 @@ async function appAccountRecoveryAllowsPermissionWork(
       { workflow: "app_account_recovery" },
       error,
     );
+    fail("app_account_recovery");
     return false;
   }
 }
 
 async function appAccountHealthAllowsPermissionWork(
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<boolean> {
   try {
     const health = await resolveAppAccountHealthGate({
@@ -195,13 +205,16 @@ async function appAccountHealthAllowsPermissionWork(
       { workflow: "app_account_health" },
       error,
     );
+    fail("app_account_health");
     return false;
   }
 }
 
 type CurrentSubreddit = Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
 
-async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
+async function observeCommunityActivity(
+  fail: CronFailureReporter = ignoreCronFailure,
+): Promise<CurrentSubreddit | null> {
   let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>> | null =
     null;
   let stepStartedAt = Date.now();
@@ -218,6 +231,7 @@ async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
       { workflow: "subscriber_daily_stats" },
       error,
     );
+    fail("subscriber_daily_stats");
   }
   if (subreddit) {
     stepStartedAt = Date.now();
@@ -233,6 +247,7 @@ async function observeCommunityActivity(): Promise<CurrentSubreddit | null> {
         { workflow: "community_post_activity_backfill" },
         error,
       );
+      fail("community_post_activity_backfill");
     }
   }
   return subreddit;
@@ -244,6 +259,7 @@ async function runPermissionGatedJobs(
   subreddit: CurrentSubreddit | null,
   currentSubredditName: string | undefined,
   permissionWorkAllowed: boolean,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     if (permissionWorkAllowed) {
@@ -275,6 +291,7 @@ async function runPermissionGatedJobs(
       { workflow: "job_runner" },
       error,
     );
+    fail("job_runner");
   }
 }
 
@@ -283,6 +300,7 @@ async function runCrosspostDispatch(
   currentSubredditName: string | undefined,
   permissionWorkAllowed: boolean,
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     if (
@@ -328,11 +346,13 @@ async function runCrosspostDispatch(
       { workflow: "crosspost_dispatch" },
       error,
     );
+    fail("crosspost_dispatch");
   }
 }
 
 async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   let stepStartedAt = Date.now();
   try {
@@ -347,6 +367,7 @@ async function runMaintenanceMigrations(
       { workflow: "post_kind_migration" },
       error,
     );
+    fail("post_kind_migration");
   }
   stepStartedAt = Date.now();
   try {
@@ -373,6 +394,7 @@ async function runMaintenanceMigrations(
       { workflow: "after_subscribe_action_migration" },
       error,
     );
+    fail("after_subscribe_action_migration");
   }
   stepStartedAt = Date.now();
   try {
@@ -387,12 +409,14 @@ async function runMaintenanceMigrations(
       { workflow: "subscriber_tracking_repair" },
       error,
     );
+    fail("subscriber_tracking_repair");
   }
 }
 
 async function updateQueuedPosts(
   appSettings: ServerAppSettings,
   initialSubreddit: CurrentSubreddit | null,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   let subreddit = initialSubreddit;
   const postIds = await getQueuedUpdates(redis);
@@ -409,13 +433,14 @@ async function updateQueuedPosts(
         { workflow: "subreddit_lookup" },
         error,
       );
+      fail("subreddit_lookup");
       return;
     }
   }
   console.log(`Updating ${postIds.length} posts`);
 
   for (const postId of postIds) {
-    await updateQueuedPost(postId, subreddit, appSettings);
+    await updateQueuedPost(postId, subreddit, appSettings, fail);
   }
 }
 
@@ -488,6 +513,7 @@ async function updateQueuedPost(
   postId: string,
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   // Detection only (R-W6-01): remembers the post as read, so a later failure
   // can report what Reddit said about its removal state.
@@ -573,6 +599,7 @@ async function updateQueuedPost(
       },
       e,
     );
+    fail(`post:${postId}`);
   }
 }
 
@@ -636,99 +663,118 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const runStartedAt = Date.now();
   const jobDeadlineMs = runStartedAt + jobRunnerBudgetMs;
   console.log(`postsUpdaterJob ran at ${new Date().toISOString()}`);
-  // Logging only: one line per step with its duration, so a slow step or a
-  // run cut off at the 30-second limit shows which step it was in.
-  let stepStartedAt = Date.now();
-
   const appSettings = getAppSettings();
-  await dispatchMilestoneNotificationRecovery(
-    reddit,
-    redis,
-    scheduler,
+  // Cron rule: every action is wrapped so a failure is counted (whether it is
+  // thrown or caught and reported through `fail`), later actions still run,
+  // and the run ends with a summary line.
+  const run = await startCronRun(redis, "posts_updater");
+  await run.action("milestone_recovery", (fail) =>
+    dispatchMilestoneNotificationRecovery(
+      reddit,
+      redis,
+      scheduler,
+      jobDeadlineMs,
+      fail,
+    ),
+  );
+  const { subreddit, permissionWorkAllowed } = await runPermissionGates(
+    run,
     jobDeadlineMs,
-  );
-  console.info(
-    `[posts-updater] step=milestone_recovery ms=${Date.now() - stepStartedAt}`,
-  );
-  // Own-post rendering, completion detection, statistics, and data migrations
-  // remain independent. Posting and moderation workers retain their queues
-  // until the current recovery incident permits them to run.
-  stepStartedAt = Date.now();
-  let permissionWorkAllowed =
-    await appAccountRecoveryAllowsPermissionWork(jobDeadlineMs);
-  console.info(
-    `[posts-updater] step=app_account_recovery_gate ms=${Date.now() - stepStartedAt} allowed=${permissionWorkAllowed}`,
-  );
-  const subreddit = await observeCommunityActivity();
-  stepStartedAt = Date.now();
-  permissionWorkAllowed &&=
-    await appAccountHealthAllowsPermissionWork(jobDeadlineMs);
-  console.info(
-    `[posts-updater] step=app_account_health_gate ms=${Date.now() - stepStartedAt} permissionWorkAllowed=${permissionWorkAllowed}`,
   );
   const currentSubredditName = context.subredditName ?? subreddit?.name;
-  stepStartedAt = Date.now();
-  await runPermissionGatedJobs(
-    appSettings,
-    jobDeadlineMs,
-    subreddit,
-    currentSubredditName,
-    permissionWorkAllowed,
+  await run.action("permission_gated_jobs", (fail) =>
+    runPermissionGatedJobs(
+      appSettings,
+      jobDeadlineMs,
+      subreddit,
+      currentSubredditName,
+      permissionWorkAllowed,
+      fail,
+    ),
   );
-  console.info(
-    `[posts-updater] step=queued_jobs ms=${Date.now() - stepStartedAt} ran=${permissionWorkAllowed}`,
+  await run.action("crosspost_dispatch", (fail) =>
+    runCrosspostDispatch(
+      appSettings,
+      currentSubredditName,
+      permissionWorkAllowed,
+      jobDeadlineMs,
+      fail,
+    ),
   );
-  stepStartedAt = Date.now();
-  await runCrosspostDispatch(
-    appSettings,
-    currentSubredditName,
-    permissionWorkAllowed,
-    jobDeadlineMs,
+  await run.action("maintenance_migrations", (fail) =>
+    runMaintenanceMigrations(subreddit, fail),
   );
-  console.info(
-    `[posts-updater] step=crosspost_dispatch ms=${Date.now() - stepStartedAt}`,
-  );
-  await runMaintenanceMigrations(subreddit);
-  stepStartedAt = Date.now();
-  await dispatchOnboardingJob({
-    reddit,
-    redis,
-    appSettings,
-    permissionWorkAllowed,
-    deadlineMs: jobDeadlineMs,
-  });
-  console.info(
-    `[posts-updater] step=onboarding ms=${Date.now() - stepStartedAt}`,
-  );
-  stepStartedAt = Date.now();
-  if (permissionWorkAllowed) {
-    await dispatchAutomaticGoalRetryJob(
+  await run.action("onboarding", (fail) =>
+    dispatchOnboardingJob({
       reddit,
       redis,
       appSettings,
-      jobDeadlineMs,
+      permissionWorkAllowed,
+      deadlineMs: jobDeadlineMs,
+      fail,
+    }),
+  );
+  if (permissionWorkAllowed) {
+    await run.action("automatic_goal_retry", (fail) =>
+      dispatchAutomaticGoalRetryJob(
+        reddit,
+        redis,
+        appSettings,
+        jobDeadlineMs,
+        fail,
+      ),
     );
+  } else {
+    run.skip("automatic_goal_retry", "permission_work_paused");
   }
-  console.info(
-    `[posts-updater] step=autogoal_retry ms=${Date.now() - stepStartedAt} ran=${permissionWorkAllowed}`,
-  );
 
-  stepStartedAt = Date.now();
-  await updateQueuedPosts(appSettings, subreddit);
-  console.info(
-    `[posts-updater] step=update_posts ms=${Date.now() - stepStartedAt}`,
+  await run.action("queued_post_updates", (fail) =>
+    updateQueuedPosts(appSettings, subreddit, fail),
   );
-  stepStartedAt = Date.now();
-  await runGoalHealthCheck({
-    reddit,
-    redis,
-    deadlineMs: jobDeadlineMs,
-    subreddit,
-  });
-  console.info(
-    `[posts-updater] step=goal_health ms=${Date.now() - stepStartedAt}`,
+  await run.action("goal_health", (fail) =>
+    runGoalHealthCheck({
+      reddit,
+      redis,
+      deadlineMs: jobDeadlineMs,
+      subreddit,
+      fail,
+    }),
   );
-  console.info(
-    `[posts-updater] step=run_complete ms=${Date.now() - runStartedAt}`,
-  );
+  await run.finish();
+}
+
+// Own-post rendering, completion detection, statistics, and data migrations
+// remain independent. Posting and moderation workers retain their queues
+// until the current recovery incident permits them to run. A gate that fails
+// counts as closed (confirmation rule).
+async function runPermissionGates(
+  run: CronRun,
+  jobDeadlineMs: number,
+): Promise<{
+  subreddit: CurrentSubreddit | null;
+  permissionWorkAllowed: boolean;
+}> {
+  const recoveryAllows =
+    (await run.action(
+      "recovery_gate",
+      (fail) => appAccountRecoveryAllowsPermissionWork(jobDeadlineMs, fail),
+      gateOutcome,
+    )) ?? false;
+  const subreddit =
+    (await run.action("community_activity", observeCommunityActivity)) ?? null;
+  const healthAllows = recoveryAllows
+    ? ((await run.action(
+        "health_gate",
+        (fail) => appAccountHealthAllowsPermissionWork(jobDeadlineMs, fail),
+        gateOutcome,
+      )) ?? false)
+    : false;
+  if (!recoveryAllows) run.skip("health_gate", "recovery_gate_closed");
+  return { subreddit, permissionWorkAllowed: recoveryAllows && healthAllows };
+}
+
+function gateOutcome(allowed: boolean): CronActionOutcome {
+  return allowed
+    ? { status: "acted", detail: "open" }
+    : { status: "skipped", reason: "gate_closed" };
 }

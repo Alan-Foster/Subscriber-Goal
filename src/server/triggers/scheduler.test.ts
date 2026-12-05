@@ -366,7 +366,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     });
   });
 
-  it("prints one line per cron step, with its duration, and a run total", async () => {
+  it("prints one line per cron step, with its duration", async () => {
     hoisted.context.subredditName = "CorporateGifts";
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const error = vi
@@ -399,20 +399,21 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         .filter(Boolean);
       expect(steps).toEqual([
         "milestone_recovery",
-        "app_account_recovery_gate",
+        "recovery_gate",
         "daily_subscriber_stats",
         "post_activity_backfill",
-        "app_account_health_gate",
-        "queued_jobs",
+        "community_activity",
+        "health_gate",
+        "permission_gated_jobs",
         "crosspost_dispatch",
         "post_kind_migration",
         "after_subscribe_migration",
         "subscriber_tracking_repair",
+        "maintenance_migrations",
         "onboarding",
-        "autogoal_retry",
-        "update_posts",
+        "automatic_goal_retry",
+        "queued_post_updates",
         "goal_health",
-        "run_complete",
       ]);
     } finally {
       info.mockRestore();
@@ -431,6 +432,58 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(
       hoisted.processLegacyAfterSubscribeActionMigrationBatch,
     ).toHaveBeenCalledOnce();
+  });
+
+  it("keeps running later actions when one throws, and prints a run summary", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.dispatchAutomaticGoalRetryJob.mockRejectedValueOnce(
+      new Error("autogoal exploded"),
+    );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await onPostsUpdaterJob();
+
+    expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
+    const lines = [...error.mock.calls, ...warn.mock.calls].map((c) =>
+      String(c[0]),
+    );
+    const failed = lines.find((l) => l.includes('"cron_action_failed"'));
+    expect(failed).toContain('"phase":"automatic_goal_retry"');
+    expect(failed).toContain('"repeatCount":1');
+    const summary = lines.find((l) => l.includes('"cron_run_summary"'));
+    expect(summary).toContain('"a_automatic_goal_retry":"failed(x1)');
+    expect(summary).toContain('"a_queued_post_updates":"ran');
+  });
+
+  it("counts a failure that a real action catches itself (R-S8-02)", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.processPostKindMigrationBatch.mockRejectedValueOnce(
+      new Error("migration exploded"),
+    );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await onPostsUpdaterJob();
+
+    const errorLines = error.mock.calls.map((c) => String(c[0]));
+    expect(errorLines.some((l) => l.includes('"scheduler_task_failed"'))).toBe(
+      true,
+    );
+    expect(errorLines.some((l) => l.includes('"cron_action_failed"'))).toBe(
+      false,
+    );
+    const warnLines = warn.mock.calls.map((c) => String(c[0]));
+    const failed = warnLines.find((l) => l.includes('"cron_action_failed"'));
+    expect(failed).toContain('"phase":"maintenance_migrations"');
+    // The test Redis has no zRange, so tracking repair also fails and is
+    // reported alongside the injected failure.
+    expect(failed).toMatch(/"reason":"[^"]*post_kind_migration/);
+    const summary = warnLines.find((l) => l.includes('"cron_run_summary"'));
+    expect(summary).toContain('"a_maintenance_migrations":"failed(x1)');
+    expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
   });
 
   it("records the aggregate total even with no queued posts", async () => {
@@ -688,7 +741,15 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     await expect(onPostsUpdaterJob()).resolves.toBeUndefined();
 
     expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
-    expect(hoisted.getQueuedUpdates).toHaveBeenCalledBefore(warning);
+    // Earlier actions can warn too (cron_action_failed), so compare against
+    // the goal health warning itself.
+    const healthWarning = warning.mock.calls.findIndex((call) =>
+      String(call[0]).includes("goal_health_check_failed"),
+    );
+    expect(healthWarning).toBeGreaterThanOrEqual(0);
+    expect(hoisted.getQueuedUpdates.mock.invocationCallOrder[0]).toBeLessThan(
+      warning.mock.invocationCallOrder[healthWarning] ?? 0,
+    );
     expect(hoisted.dispatchAutomaticGoalRetryJob).toHaveBeenCalledOnce();
     expect(warning).toHaveBeenCalledWith(
       expect.stringMatching(

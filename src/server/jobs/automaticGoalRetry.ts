@@ -1,3 +1,4 @@
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   processDueAutoCreateNextGoals,
@@ -105,6 +106,7 @@ export async function dispatchAutomaticGoalRetryJob(
   redis: RedisClient,
   appSettings: ServerAppSettings,
   deadlineMs: number,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   try {
     const summary = await runAutoGoalSuccessorQueue({
@@ -126,5 +128,6 @@ export async function dispatchAutomaticGoalRetryJob(
       { workflow: "auto_create_next_goal" },
       error,
     );
+    fail("auto_create_next_goal");
   }
 }

@@ -1,3 +1,4 @@
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { processDueOnboarding } from "../core/onboarding";
 import { parseOnboardingState } from "../core/onboardingGoalState";
@@ -70,7 +71,7 @@ export async function dispatchOnboardingJob(
   options: Pick<
     Parameters<typeof processDueOnboarding>[0],
     "reddit" | "redis" | "appSettings" | "permissionWorkAllowed"
-  > & { deadlineMs?: number },
+  > & { deadlineMs?: number; fail?: CronFailureReporter },
 ): Promise<void> {
   const { redis, deadlineMs } = options;
   const worker = defineDueJob({
@@ -108,5 +109,6 @@ export async function dispatchOnboardingJob(
       { workflow: "onboarding" },
       error,
     );
+    (options.fail ?? ignoreCronFailure)("onboarding");
   }
 }
