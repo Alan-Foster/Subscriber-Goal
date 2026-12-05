@@ -352,7 +352,7 @@
       "tests": "no_test",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S7-03"],
+      "records": ["R-S7-03", "R-S9-15"],
       "by": "W5",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "A missing numberOfSubscribers (typed as number) would pass the < comparison; callers guard with >=."

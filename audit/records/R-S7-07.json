@@ -5,7 +5,7 @@
   "title": "Long phases ignore the 30-second budget, so busy runs are killed mid-work",
   "current": "On busy minutes the posts-updater job can run past 30 s and be killed, skipping its last phase. On long-lived installs, manual goal creation can spin, show a platform error, and leave the community lease held for up to its TTL.",
   "location": "src/server/triggers/scheduler.ts:592 (onPostsUpdaterJob); src/server/core/subscriberGoalCreationSteps.ts:499 (approveAndHighlightGoal); src/server/utils/timeBudget.ts:1",
-  "areas": ["7.06", "8.08", "6.07"],
+  "areas": ["7.06", "8.08", "6.07", "10.01", "10.02"],
   "paths": [
     "C8-posts-updater-run",
     "C5-queued-post-update",
