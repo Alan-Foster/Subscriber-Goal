@@ -1,0 +1,17 @@
+{
+  "id": "R-W4-05",
+  "type": "log_gap",
+  "title": "The create menu saves no draft for a missing user and says nothing",
+  "current": "registerCreateGoalMenuRoute saves the setup draft only when context.userId is set (internalUi.createGoal.ts:158). Without it the setup form still opens, and the next submit reports the form expired. No line records the skipped draft.",
+  "location": "src/server/routes/internalUi.createGoal.ts:158",
+  "evidence": "main 5321b73. The [timing] line records only that the setup form was shown.",
+  "required": "info create_goal_setup_skipped {reason: missing_user}; or return the login-required toast at menu open.",
+  "investigate": [],
+  "criticality": {
+    "score": 1,
+    "why": "Rare, and the moderator sees a clear expired-form toast."
+  },
+  "related": ["#249"],
+  "areas": ["4.05", "13.01", "13.03"],
+  "paths": ["C4-create-menu-setup"]
+}
