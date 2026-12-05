@@ -1,0 +1,34 @@
+{
+  "id": "R-W7-09",
+  "type": "log_gap",
+  "title": "Milestone batch and recovery outcomes are returned or counted but never logged",
+  "current": "processMilestoneNotificationBatch returns processed, duplicate, unresolved, expired, ineligible or campaign_cap results, and the route sends them as JSON with no line. 400, 409 and 410 returns print nothing, and scheduler routes get no [timing] line. recoverMilestoneNotificationContinuations builds {due, scheduled, failed, expired} and the job discards it. terminalRecovery ends a continuation silently, and milestone_notification_recovery_failed carries no attempt count.",
+  "location": "src/server/routes/internalSystem.ts:250; src/server/routes/internalSystem.ts:275; src/server/routes/internalSystem.ts:291; src/server/core/milestoneNotifications.ts:418; src/server/core/milestoneNotifications.ts:850; src/server/core/milestoneNotifications.ts:981",
+  "evidence": "main 6eb8341. Thrown errors are logged (internalSystem.ts:308, milestoneNotifications.ts:882). Dormant while delivery is disabled.",
+  "required": "info milestone_notification_batch {status, recipients, successCount, failureCount} (warn when failureCount > 0 or status unresolved); warn on 409/410; info milestone_notification_recovery_summary; add recoveryAttempts to the recovery warn.",
+  "investigate": [],
+  "criticality": {
+    "score": 2,
+    "why": "Nothing would show a stuck or failing campaign once delivery is enabled."
+  },
+  "related": ["R-W7-11", "#248"],
+  "areas": [
+    "1.03",
+    "1.05",
+    "1.08",
+    "4.01",
+    "4.02",
+    "4.03",
+    "4.04",
+    "4.09",
+    "6.06",
+    "10.01",
+    "10.08",
+    "13.01",
+    "13.03",
+    "13.05",
+    "13.06",
+    "13.09"
+  ],
+  "paths": ["C7-milestone-batch"]
+}
