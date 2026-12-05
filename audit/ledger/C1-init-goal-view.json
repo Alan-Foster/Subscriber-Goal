@@ -53,6 +53,72 @@
       "note": "A malformed init response is rejected in the browser (fetchWithRetry.ts:208) only.",
       "by": "W1"
     },
+    "3.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the install trigger.",
+      "by": "S3"
+    },
+    "3.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on the upgrade trigger.",
+      "by": "S3"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "by": "S3"
+    },
+    "3.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't need to detect new posts.",
+      "by": "S3"
+    },
+    "3.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on noticing a deleted post.",
+      "by": "S3"
+    },
+    "3.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't react to moderator actions.",
+      "by": "S3"
+    },
+    "3.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S3"
+    },
+    "3.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a trigger handler; no event filter.",
+      "by": "S3"
+    },
+    "3.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt",
+      "evidence": "src/server/routes/public/init.ts:36",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
     "4.01": {
       "tests": "covered",
       "problem": "none",
@@ -137,6 +203,97 @@
       "evidence": "src/server/routes/public/init.ts:158",
       "by": "W1"
     },
+    "5.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: records secondary CTA statistics events from %s without requiring Join",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts the nullable regular fields and CTA without viewer fields",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "suspected",
@@ -198,6 +355,154 @@
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
       "evidence": "src/server/routes/public/init.ts:158",
       "by": "W1"
+    },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Takes no lock or lease (audit/lock-map.md).",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not start another request once wall-clock time reaches the deadline",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "8.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No delayed work; it runs within the request.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a recurring operation.",
+      "by": "S8"
     },
     "9.01": {
       "tests": "covered",
@@ -348,6 +653,62 @@
       "test": "src/server/routes/publicApi.test.ts: reports init phase durations through Server-Timing",
       "evidence": "src/server/routes/public/init.ts:158",
       "by": "W1"
+    },
+    "12.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
+      "evidence": "src/server/routes/public/init.ts:36",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No older stored format or older runtime job affects this path.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
     },
     "13.01": {
       "tests": "covered",

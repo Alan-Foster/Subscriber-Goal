@@ -126,6 +126,75 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
     },
+    "3.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the install trigger.",
+      "by": "S3"
+    },
+    "3.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on the upgrade trigger.",
+      "by": "S3"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "by": "S3"
+    },
+    "3.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't need to detect new posts.",
+      "by": "S3"
+    },
+    "3.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on noticing a deleted post.",
+      "by": "S3"
+    },
+    "3.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't react to moderator actions.",
+      "by": "S3"
+    },
+    "3.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
+    "3.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a trigger handler; no event filter.",
+      "by": "S3"
+    },
+    "3.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
     "4.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -203,6 +272,98 @@
       "note": "No optional chaining decides the outcome.",
       "by": "W2"
     },
+    "5.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: erases an ordering record when shareUsername is %s",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: retries display transaction conflicts and preserves another ID with the same name",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -266,6 +427,159 @@
       "test": "src/server/data/subscriberTracking.test.ts: leaves a fresh post-erasure join intact when stale repair resumes",
       "evidence": "src/server/data/subscriberTracking.ts:840",
       "by": "W2"
+    },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: leaves a fresh post-erasure join intact when stale repair resumes",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Takes no lock or lease (audit/lock-map.md).",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S7-06", "R-S8-03"],
+      "test": "src/server/data/subscriberTracking.test.ts: retains ID evidence when pending cleanup fails and retries safely",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: uses the operation ID as a deterministic timestamp tie-breaker",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No expiration check in this path's steps.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/data/subscriberTracking.test.ts: keeps display order when a paused $name repair resumes",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
     },
     "9.01": {
       "tests": "covered",
@@ -469,6 +783,63 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "12.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "evidence": "src/server/triggers/scheduler.ts:380",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Server code is one bundle; a missing route is 12.01.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
     },
     "13.01": {
       "tests": "partial",

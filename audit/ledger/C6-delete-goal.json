@@ -70,6 +70,75 @@
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:98",
       "by": "W6"
     },
+    "3.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the install trigger.",
+      "by": "S3"
+    },
+    "3.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on the upgrade trigger.",
+      "by": "S3"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "by": "S3"
+    },
+    "3.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't need to detect new posts.",
+      "by": "S3"
+    },
+    "3.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
+    "3.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't react to moderator actions.",
+      "by": "S3"
+    },
+    "3.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S3"
+    },
+    "3.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a trigger handler; no event filter.",
+      "by": "S3"
+    },
+    "3.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
     "4.01": {
       "tests": "covered",
       "problem": "none",
@@ -157,6 +226,95 @@
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:199",
       "by": "W6"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes a verified app post when its Redis registration is missing",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports a Redis write error at lease acquisition without persisting an intent or deleting",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes once when a background lease is released during the bounded wait",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects malformed custom post metadata without consulting the app user",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",
@@ -222,6 +380,148 @@
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: reuses one intent when a fresh authorized submit retries a live source",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:359",
       "by": "W6"
+    },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: sends one Reddit delete across concurrent submits (uncertain=%s, second submit delay=%d)",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: sends one Reddit delete across concurrent submits (uncertain=%s, second submit delay=%d)",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes once when a background lease is released during the bounded wait",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes once when a background lease is released during the bounded wait",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No parallel operations in this path's steps (audit/reviews/s7-parallel.md).",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-01"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No background or hand-off work.",
+      "by": "S7"
+    },
+    "8.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: makes the final acquire attempt when each retry timer wakes one millisecond late",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No expiration check in this path's steps.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No delayed work; it runs within the request.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a recurring operation.",
+      "by": "S8"
     },
     "9.01": {
       "tests": "covered",
@@ -438,6 +738,60 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "12.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No older stored format or older runtime job affects this path.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Server code is one bundle; a missing route is 12.01.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
     },
     "13.01": {
       "tests": "partial",

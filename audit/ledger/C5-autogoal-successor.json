@@ -128,6 +128,75 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → automatic goal retry job\"."
     },
+    "3.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the install trigger.",
+      "by": "S3"
+    },
+    "3.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on the upgrade trigger.",
+      "by": "S3"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "by": "S3"
+    },
+    "3.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't need to detect new posts.",
+      "by": "S3"
+    },
+    "3.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps a %s-removed source queued past 48 hours and resumes after approval",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
+    "3.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't react to moderator actions.",
+      "by": "S3"
+    },
+    "3.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
+    "3.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a trigger handler; no event filter.",
+      "by": "S3"
+    },
+    "3.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No trigger, menu, form or scheduler handler of its own.",
+      "by": "S3"
+    },
     "4.01": {
       "tests": "covered",
       "problem": "none",
@@ -216,6 +285,99 @@
       "test": "src/server/core/autoCreateNextGoal.test.ts: inherits the source goal language instead of re-detecting the subreddit language",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips due jobs whose source post is missing",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: clears prerequisite fields when a successor recovers before the ceiling",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: restarts the error window after waiting behind a pinned Tiny post past 48 hours",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -284,6 +446,168 @@
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: adopts an untracked incomplete highlighted classic as the live successor",
       "evidence": "src/server/core/autoCreateNextGoal.ts:482"
+    },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No shared write on this path.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-08"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: leaves a due source queued while a pre-upgrade worker still owns its source lock",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps %s uncertainty outside creation attempts across repeated failures",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/core/automaticGoalRetry.test.ts: deletes both fields on success and starts a fresh window on re-arm",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: honors the reconciliation score on a stale scheduler tick",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker removes the source",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: resumes the deferred successor after a Tiny blocker is retired",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
     },
     "9.01": {
       "tests": "covered",
@@ -506,6 +830,57 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "12.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Registers no manifest capability or handler.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No older stored format or older runtime job affects this path.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Server code is one bundle; a missing route is 12.01.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
     },
     "13.01": {
       "tests": "partial",

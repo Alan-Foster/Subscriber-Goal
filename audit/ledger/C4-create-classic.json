@@ -68,6 +68,72 @@
       "evidence": "src/server/data/createGoalDraft.ts:134",
       "by": "W4"
     },
+    "3.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the install trigger.",
+      "by": "S3"
+    },
+    "3.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on the upgrade trigger.",
+      "by": "S3"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "by": "S3"
+    },
+    "3.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't need to detect new posts.",
+      "by": "S3"
+    },
+    "3.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't depend on noticing a deleted post.",
+      "by": "S3"
+    },
+    "3.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Doesn't react to moderator actions.",
+      "by": "S3"
+    },
+    "3.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S3"
+    },
+    "3.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not a trigger handler; no event filter.",
+      "by": "S3"
+    },
+    "3.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "Assessed from audit/reviews/s3-events.md.",
+      "by": "S3"
+    },
     "4.01": {
       "tests": "covered",
       "problem": "none",
@@ -156,6 +222,103 @@
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: blocks blacklisted %s posts before creation side effects",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: resumes the same %s-removed submitted post without a duplicate",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: preserves an incomplete manual operation on transient lookup failure and resumes once",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/createGoalDraft.test.ts: returns null for missing, malformed, or unsupported drafts",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",
@@ -227,6 +390,161 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a ready replacement unhighlighted when a full list cannot free the managed slot",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
       "by": "W4"
+    },
+    "7.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "by": "S7"
+    },
+    "7.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-01"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-01"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: revalidates a manual actor after acquiring the operation lock",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: resumes the same %s-removed submitted post without a duplicate",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.06": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps automatic pre-submit Redis failures outside the creation attempt budget",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded when a recovered goal completed before retry",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7"
+    },
+    "7.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No background or hand-off work.",
+      "by": "S7"
+    },
+    "8.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns $outcome recovering an automatic successor with a newer $height candidate (removal $removal, canonical only $canonical)",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a missing marker match blocked until it becomes visible",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-01"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: revalidates a manual actor after acquiring the operation lock",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns highlighted when highlight succeeds and verification confirms the post is stickied",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
     },
     "9.01": {
       "tests": "covered",
@@ -454,6 +772,60 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "12.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: fails before creation side effects when the app lacks Manage Posts permission",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No older stored format or older runtime job affects this path.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Server code is one bundle; a missing route is 12.01.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
     },
     "13.01": {
       "tests": "partial",
