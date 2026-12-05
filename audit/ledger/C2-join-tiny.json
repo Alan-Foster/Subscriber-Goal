@@ -57,7 +57,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W2"
@@ -75,7 +75,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
       "evidence": "src/server/routes/public/subscribe.ts:199",
       "by": "W2"

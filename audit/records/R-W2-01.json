@@ -29,6 +29,9 @@
     "C2-join-goal",
     "C2-join-tiny",
     "C2-subscription-reconcile",
-    "C2-realtime-updates"
+    "C2-realtime-updates",
+    "C2-after-subscribe-target",
+    "C2-cta-click",
+    "C2-notification-settings"
   ]
 }
