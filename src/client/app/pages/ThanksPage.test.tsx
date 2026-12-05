@@ -100,11 +100,7 @@ describe("ThanksPage", () => {
 
   it.each([
     ["pa", "ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਧੰਨਵਾਦ!", "ਇਸ ਕਮਿਊਨਿਟੀ ਵਿੱਚ ਹੁਣ 10 ਸਬਸਕ੍ਰਾਈਬਰ ਹਨ!"],
-    [
-      "mr",
-      "सामील झाल्याबद्दल धन्यवाद!",
-      "या समुदायात आता 10 सबस्क्राइबर आहेत!",
-    ],
+    ["mr", "सामील झाल्याबद्दल धन्यवाद!", "या समुदायात आता 10 सबस्क्राइबर आहेत!"],
   ] as const)("renders the %s Thanks experience", (language, title, body) => {
     const html = renderToStaticMarkup(
       <ThanksPage state={{ ...baseState, language }} {...commonProps} />,
@@ -125,9 +121,7 @@ describe("ThanksPage", () => {
     );
 
     expect(html).toContain("ਸਤ ਸ੍ਰੀ ਅਕਾਲ");
-    expect(html).toContain(
-      "ਹੁਣੇ ਆਪਣੇ ਸਬਰੇਡਿਟਾਂ ਵਿੱਚ Subscriber Goal ਸ਼ਾਮਲ ਕਰੋ!",
-    );
+    expect(html).toContain("ਹੁਣੇ ਆਪਣੇ ਸਬਰੇਡਿਟਾਂ ਵਿੱਚ Subscriber Goal ਸ਼ਾਮਲ ਕਰੋ!");
     expect(html).toContain("ਹੁਣੇ SubGoal ਇੰਸਟਾਲ ਕਰੋ");
   });
 
