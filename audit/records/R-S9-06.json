@@ -1,7 +1,7 @@
 {
   "id": "R-S9-06",
   "type": "problem",
-  "confidence": "question",
+  "confidence": "confirmed",
   "title": "Recovered creation always says a goal was created, even for Action Button or Tiny posts",
   "current": "When a follow-up form's draft has expired but the creation is recovered as complete, the success toast always uses the 'goal' label.",
   "location": "src/server/routes/internalUi.createGoal.ts:757 (respondToMissingFollowUpDraft)",
@@ -15,5 +15,7 @@
     "score": 2,
     "why": "Wording only; the right post is created and linked."
   },
-  "related": ["#249", "#238"]
+  "related": ["#249", "#238"],
+  "blockers": "Confirmed by the maintainer on 2026-12-05 as an unintended, low-priority bug.",
+  "required": "Use the recovered post's kind (goal, Tiny, Action Button) for the toast label, as the normal path does."
 }

@@ -1,7 +1,7 @@
 {
   "id": "R-W5-21",
   "type": "problem",
-  "confidence": "question",
+  "confidence": "confirmed",
   "title": "A warning send with an unknown result ends onboarding for good, and no upgrade re-arms it",
   "current": "When the onboarding warning's modmail send is interrupted mid-dispatch (a job killed at 30 s, or a send whose confirmation can't be saved), settleUnknownOnboardingWarning ends the goal state as complete / delivery_unknown. Lifecycle reconciliation then returns warning_delivery_unknown_preserved on every later install or upgrade, so the subreddit never gets an onboarding goal. This avoids a duplicate modmail, but it also stops goal creation, even though the warning may have been delivered.",
   "location": "src/server/core/onboardingWarning.ts:1211; src/server/core/onboardingWarning.ts:518; src/server/core/onboardingWarning.ts:1119; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingSubscriberGoal.ts:334",
@@ -16,5 +16,7 @@
     "score": 4,
     "why": "One subreddit at a time silently never gets its first goal, with a single warn line as the only trace."
   },
-  "related": ["#245", "R-W5-14", "R-W5-15"]
+  "related": ["#245", "R-W5-14", "R-W5-15"],
+  "blockers": "Decided by the maintainer on 2026-12-05: an unknown warning delivery blocks only resending the warning, not goal creation.",
+  "required": "After delivery_unknown, never resend the warning, but keep goal creation scheduled (at the normal delay after the dispatch time) instead of ending onboarding. Existing delivery_unknown states need a replay-safe path that re-arms creation once, without a second warning. Log the decision at warn."
 }

@@ -3790,6 +3790,7 @@
 <circle cx="663" cy="941" r="3" fill="none" stroke="#1b1f23"/>
 <path d="M 663 938 A 3 3 0 0 1 663 944 Z" fill="#1b1f23"/>
 <rect x="670" y="934" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="677,934 684,934 684,941" fill="#d0312d"/>
 <circle cx="677" cy="941" r="3" fill="#1b1f23"/>
 <rect x="684" y="934" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="698" y="934" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3917,6 +3918,7 @@
 <polygon points="663,948 670,948 670,955" fill="#f08c00"/>
 <circle cx="663" cy="955" r="3" fill="none" stroke="#1b1f23"/>
 <rect x="670" y="948" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="677,948 684,948 684,955" fill="#d0312d"/>
 <circle cx="677" cy="955" r="3" fill="none" stroke="#1b1f23"/>
 <rect x="684" y="948" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="698" y="948" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>

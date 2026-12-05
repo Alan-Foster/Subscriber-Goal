@@ -246,7 +246,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "none",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
       "by": "W5",
@@ -255,7 +255,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "none",
+      "problem": "confirmed",
       "output": "silent",
       "records": ["R-W5-15", "R-W5-01", "R-W5-11", "R-W5-21"],
       "by": "W5",
