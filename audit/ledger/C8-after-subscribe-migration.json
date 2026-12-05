@@ -152,7 +152,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S8-03"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: does not overwrite an action changed after eligibility is read",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242"

@@ -1,0 +1,29 @@
+{
+  "id": "R-W5-18",
+  "type": "log_gap",
+  "title": "The minute updater skips posts silently and has no per-run outcome count",
+  "current": "Every queued post is processed every minute. A post in its removed-recheck window, or a CTA/Tiny post without a usable goal, returns with no line, every minute. The run prints 'Updating N posts' before the loop, but nothing after it says how many were updated, skipped, retired or failed. Retirement is console.info only.",
+  "location": "src/server/triggers/scheduler.ts:414; src/server/triggers/scheduler.ts:429; src/server/triggers/scheduler.ts:430; src/server/triggers/scheduler.ts:478; src/server/triggers/scheduler.ts:556",
+  "areas": [
+    "4.02",
+    "10.01",
+    "10.02",
+    "13.02",
+    "13.03",
+    "13.05",
+    "13.06",
+    "13.09"
+  ],
+  "paths": ["C5-queued-post-update"],
+  "evidence": "main e8de3ce. getQueuedUpdates (updaterData.ts:52) returns all members; the loop at :417 has no budget check or counter. #277's step=update_posts line shows only the duration.",
+  "required": "One info line after the loop: updater_posts_summary {queued, updated, completed, skippedRecheck, skippedNonGoal, retired, failed}. Warn when a post has been skipped as non-goal for more than a day.",
+  "investigate": [
+    "Can a CTA/Tiny post sit in the update queue? If so, should it be removed rather than skipped every minute?",
+    "How large does the queue get on busy installs (R-S7-07)?"
+  ],
+  "criticality": {
+    "score": 4,
+    "why": "Stuck or skipped posts repeat every minute with no trace, against the cron rule."
+  },
+  "related": ["R-S8-03", "R-S7-07", "#245"]
+}

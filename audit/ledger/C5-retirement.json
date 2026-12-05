@@ -15,6 +15,59 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01"],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98"
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "by": "W5",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Deletions are found only by polling."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/completedGoalReconciliation.test.ts: acquires a lease before reading and repairing, then reuses it for the inline worker",
+      "evidence": "src/server/core/completedGoalReconciliation.ts:166"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "The tombstone is JSON {reason, retiredAt}."
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +131,233 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"posts-updater / discovery\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/completedGoalReconciliation.test.ts: repairs legacy false state using the original completion deadline",
+      "evidence": "src/server/core/completedGoalReconciliation.ts:166"
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/completedGoalReconciliation.test.ts: leaves suppression and queue state intact when lease acquisition contends",
+      "evidence": "src/server/core/completedGoalReconciliation.ts:166",
+      "note": "Non-lifecycle callers return completed_no_recovery by design."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No eligibility check."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No permission check."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No feature flag."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No default values decide retirement."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement."
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No initialization."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No goal creation."
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/completedGoalReconciliation.test.ts: repairs legacy false state using the original completion deadline",
+      "evidence": "src/server/core/completedGoalReconciliation.ts:166"
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/completedGoalReconciliation.test.ts: reuses an inherited lease without acquiring or releasing it",
+      "evidence": "src/server/core/completedGoalReconciliation.ts:166"
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:178",
+      "note": "A retry happens only if the update-queue entry survived the failed run."
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-11", "R-W6-01", "R-W5-19", "R-W5-20"],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "note": "Retirement is permanent; callers log it with console.info only."
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "No test injects a phase failure."
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S3-03", "R-W6-01"],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "A retired canonical goal schedules a forced highlight repair."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No post listing; callers pass the post."
+    },
+    "10.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "The reverse successor scan pages with hScan until cursor 0."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "NSFW doesn't affect retirement."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Visibility doesn't affect retirement."
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "evidence": "src/server/core/postRetirement.ts:98"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No moderator permissions needed."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No app-account action."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Redis only; no Reddit calls inside retirement."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No subscriber counts."
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01"],
+      "by": "W5",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +420,77 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:98"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "The tombstone write (:106) isn't wrapped; its failure throws to the caller's log."
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:98"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-19", "R-W5-20"],
+      "by": "W5",
+      "note": "A completed retirement is console.info at the caller only."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-19", "R-W5-20"],
+      "by": "W5"
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:178",
+      "note": "Failures are collected and thrown; nothing re-checks the leftover keys later."
+    },
+    "13.08": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19", "R-S3-03", "R-W6-01"],
+      "by": "W5",
+      "evidence": "src/server/core/postRetirement.ts:178"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Retirement is a one-shot cleanup, not an expected recurring activity."
     }
   }
 }

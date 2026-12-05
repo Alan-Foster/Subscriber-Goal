@@ -1,0 +1,31 @@
+{
+  "id": "R-W5-15",
+  "type": "log_gap",
+  "title": "Onboarding warning pause, lock-busy skip, prerequisite defer and exhaustion print nothing",
+  "current": "The warning path mirrors R-W5-10: automation-off pauses, a busy onboarding lock, and deferWarningPrerequisite (reschedule or end as retry_exhausted after 48 h) write no diagnostic. The lease-busy skip is R-S9-18.",
+  "location": "src/server/core/onboardingWarning.ts:436; src/server/core/onboardingWarning.ts:541; src/server/core/onboardingWarning.ts:657; src/server/core/onboardingWarning.ts:943",
+  "areas": [
+    "4.01",
+    "4.02",
+    "4.05",
+    "4.06",
+    "6.06",
+    "10.06",
+    "13.01",
+    "13.02",
+    "13.03",
+    "13.06",
+    "13.09"
+  ],
+  "paths": ["C5-onboarding-warning"],
+  "evidence": "main e8de3ce. :436 returns not_due on a busy lock. :541 and :657 return paused. deferWarningPrerequisite (:943-:990) saves pending/nextRunAt or complete/retry_exhausted and calls notifyAutomaticGoalExhausted, with no logDiagnostic. handleOnboardingWarningFailure logs onboarding_reminder_retry_scheduled (:1159) for its own retries.",
+  "required": "info onboarding_reminder_skipped {reason:'lock_busy'|'automation_disabled'}; info onboarding_reminder_prerequisite_deferred {reason, nextRunAt}; warn onboarding_reminder_prerequisite_exhausted. Share event names with R-W5-10 where possible.",
+  "investigate": [
+    "Can one shared helper log both the goal and warning prerequisite defers (they use the same nextAutomaticGoalPrerequisiteRetry)?"
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "The warning can end permanently (retry_exhausted) with no line in devvit logs, which also stops goal creation."
+  },
+  "related": ["R-W5-10", "R-S9-18", "#245"]
+}

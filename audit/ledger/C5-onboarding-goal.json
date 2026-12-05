@@ -15,6 +15,59 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Reddit failures in creation reach handleOnboardingCreationFailure, which logs warn/error."
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:386",
+      "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed."
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "This path is started by the scheduler, not by a Reddit event."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs each successful onboarding transition in order",
+      "evidence": "src/server/core/onboarding.ts:43",
+      "note": "Thrown errors from the goal step are caught and logged as scheduler_task_failed."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API outside Reddit and Redis."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: migrates legacy v1 JSON work",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:386"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +131,239 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
     },
+    "4.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-10", "R-W5-11"],
+      "by": "W5",
+      "note": "Pause and prerequisite-defer branches return without a log line."
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-03"],
+      "by": "W5",
+      "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently."
+    },
+    "4.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: suppresses creation when a goal appears after the initial duplicate check"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857",
+      "note": "The ineligible terminal is logged only at info."
+    },
+    "4.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-10"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
+      "note": "app_account_unhealthy warns from appAccountHealth.ts:355, but the onboarding defer itself (:812) prints nothing."
+    },
+    "4.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-06", "R-W5-10"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: pauses armed creation and re-randomizes it when re-enabled",
+      "note": "Automation-disabled pause (:702, :786, :829) prints nothing."
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: falls back to English when the subreddit language is unsupported",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement on this path decides an outcome."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
+      "note": "!(count >= min) treats NaN or missing as ineligible."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No optional chaining on a decision value on this path."
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: arms creation from the actual successful modmail time",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+    },
+    "6.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Goal completion is assessed on C5-completion-detection."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Successor creation is assessed on C5-autogoal-successor."
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-05", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+    },
+    "6.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-01", "R-W5-10", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
+      "note": "Prerequisite exhaustion saves retry_exhausted (:1231) with no log; ineligible is info only."
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-05", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears"
+    },
+    "10.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recognizes a highlighted Tiny post and an author-search legacy app post"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses the latest NSFW status for the action and crosspost flag",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+    },
+    "10.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a restricted NSFW subreddit",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates a created but unhighlighted goal without retrying",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-10"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: retries an unknown permission result from the creation boundary"
+    },
+    "10.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-10"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: skips a community that drops to 39 subscribers after its warning",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+    },
+    "10.10": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "A missing numberOfSubscribers field ends onboarding as ineligible."
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +426,75 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-03"],
+      "by": "W5",
+      "note": "Lock and lease busy return before any log."
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-03", "R-W5-10"],
+      "by": "W5"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-02", "R-W5-03", "R-W5-10", "R-W5-11"],
+      "by": "W5"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution on this path."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "The permanent ineligible terminal logs only at info, so warn-level filtering hides it."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-03", "R-W5-10", "R-S9-08"],
+      "by": "W5"
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates a created but unhighlighted goal without retrying",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-05", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-03"],
+      "by": "W5",
+      "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration."
     }
   }
 }
