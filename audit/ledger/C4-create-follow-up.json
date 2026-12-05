@@ -15,6 +15,294 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "by": "W4"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/createGoalDraft.test.ts: stores and validates the post-kind-specific follow-up stage",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "by": "W4"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W4-01"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "by": "W4"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W4"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a 301-character %s title and accepts a corrected 300-character title",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "readCreationAttemptCallback returns nothing for zero or several carrier fields; the moderator sees the expired toast.",
+      "by": "W4"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a Tiny draft submitted through the subscriber-goal form",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
+      "note": "A busy draft lease (:418) shows a toast with no diagnostic.",
+      "by": "W4"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: hides goal crossposting for %s communities",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: blocks revoked manual creation for the %s variant while preserving its draft",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: resumes a pre-existing draft with a stored developer field without showing it or applying it",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W4"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid CTA data and preserves the submitted values",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: stores Tiny Step 2 and opens a follow-up form without goal-only fields",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Creation itself is assessed on the create paths.",
+      "by": "W4"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W4"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W4"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "An unknown outcome after expiry is reported, not reconciled (:787).",
+      "by": "W4"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: retains the draft when subscriber-goal validation fails",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: successful cleanup removes only its attempt while a newer draft survives",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:582",
+      "by": "W4"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No listing.",
+      "by": "W4"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W4"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: defaults goal forms to Most Recent and omits Top Post when nsfw=%s",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: hides goal crossposting for %s communities",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W4"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: blocks revoked manual creation for the %s variant while preserving its draft",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W4"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "One Reddit read per step.",
+      "by": "W4"
+    },
+    "10.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: retains the draft when subscriber-goal validation fails",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: persists the URL-free %s dynamic action",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -77,6 +365,75 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "A missing user restarts the form (:325); only [timing] records it.",
+      "by": "W4"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:20",
+      "by": "W4"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "by": "W4"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Forms are rendered by Reddit; the logic runs on the server.",
+      "by": "W4"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "by": "W4"
+    },
+    "13.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The next form or toast is the outcome; [timing] records it.",
+      "by": "W4"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The draft is re-read on the next step.",
+      "by": "W4"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
     }
   }
 }

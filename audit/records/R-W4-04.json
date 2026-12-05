@@ -18,5 +18,10 @@
   },
   "related": ["R-W4-03", "#249"],
   "areas": ["6.05", "13.08"],
-  "paths": ["C4-create-classic", "C4-create-tiny", "C4-create-cta"]
+  "paths": [
+    "C4-create-classic",
+    "C4-create-tiny",
+    "C4-create-cta",
+    "C4-create-follow-up"
+  ]
 }
