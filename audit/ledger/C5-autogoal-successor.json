@@ -15,6 +15,56 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Started by the scheduler, not a Reddit event."
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:799"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15", "R-W5-07"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: still cancels a source with no completedTime, and now logs why (R-W5-07)",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:289"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +128,252 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → automatic goal retry job\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: lets a valid Tiny primary suppress a due milestone successor",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:456"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker removes the source",
+      "note": "Lease busy (:171), stale run time (:180) and old source lock (:188) count as skipped in the summary but print no reason."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules when the live Highlights check fails",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:428"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: defers unknown subreddit type and resumes the same successor when public",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:322"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: clears prerequisite fields when a successor recovers before the ceiling",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:345"
+    },
+    "4.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not let a newer completed classic suppress required creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:456"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-09", "R-S9-15"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement."
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: retries an unknown subreddit type even when NSFW is confirmed",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:322"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: inherits the source goal language instead of re-detecting the subreddit language",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No initialization; the queue entry is created on C5-completion-detection."
+    },
+    "6.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Completion is assessed on C5-completion-detection."
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-07", "R-W5-08", "R-S7-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not map or cancel follow-up work for a superseded creation retry",
+      "note": "An existing successor cancels the queue entry (:276-:282) with no log."
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:670"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-07", "R-S9-11", "R-W5-08"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:824",
+      "note": "A terminal source post cancels the successor with console.info only (:379, :393)."
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:627"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: adopts an untracked incomplete highlighted classic as the live successor",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:482"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: allows creation when the live highlighted classic is complete",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:428"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "by": "W5",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:428"
+    },
+    "10.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: retries an unknown subreddit type even when NSFW is confirmed",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:322"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: cancels a queued successor for a profile surface",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:322"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:627"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: clears prerequisite fields when a successor recovers before the ceiling",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:345"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/automaticGoalRetry.test.ts: keeps uncapped attempts and the original first deferral, with capped delays and a 48-hour deadline",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:824"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:725"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-09"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-S9-15"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips due jobs whose source post is missing",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:393"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +436,81 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "by": "W5",
+      "note": "The lease-busy skip (:171) happens before any per-source log."
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: leaves a due source queued while a pre-upgrade worker still owns its source lock"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "by": "W5",
+      "evidence": "src/server/jobs/automaticGoalRetry.ts:120",
+      "note": "Skipped branches are counted in the scheduler summary, without reasons."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-08", "R-W5-07"],
+      "by": "W5",
+      "note": "Source-gone cancels are console.info only; the run summary is console.info and printed only when something was due."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-08", "R-W5-07"],
+      "by": "W5",
+      "evidence": "src/server/jobs/automaticGoalRetry.ts:120"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:627"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: removes an exhausted reconciliation without changing ordinary retries",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:750"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "goal_missing (successor_overdue / successor_exhausted) warns when a successor never appears."
     }
   }
 }
