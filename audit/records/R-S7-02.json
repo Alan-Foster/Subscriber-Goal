@@ -4,7 +4,7 @@
   "title": "Most busy-lock outcomes leave no trace in the logs",
   "current": "Of 17 locks, a busy lock is logged only for the creation operation lock, the crosspost ingestion lock and the crosspost in-flight lock. The others skip, return 'locked'/'not_due'/an empty summary, or report 'skipped_duplicate', silently.",
   "location": "src/server/core/appAccountRecovery.ts:583 (returns locked); src/server/data/ctaActivity.ts:90 (backfill skip); src/server/data/postKindMigration.ts:96 (empty summary); src/server/data/legacyAfterSubscribeActionMigration.ts:151 (per-post skip); src/server/data/subGoalData.ts:876 (completion lock give-up); src/server/utils/highlightFailureNotifications.ts:331 (busy reported as skipped_duplicate)",
-  "areas": ["7.04", "13.06", "9.08"],
+  "areas": ["7.04", "13.06", "9.08", "1.06", "13.01"],
   "paths": [
     "C6-app-account-recovery",
     "C3-daily-baseline",

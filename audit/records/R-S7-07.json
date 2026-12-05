@@ -9,7 +9,8 @@
   "paths": [
     "C8-posts-updater-run",
     "C5-queued-post-update",
-    "C4-create-classic"
+    "C4-create-classic",
+    "C6-highlight-reconciliation"
   ],
   "evidence": "Documented in #207 (F-15-3, F-01-2, F-01-3, F-03-4), which depends on #201 for the shared deadline helper. A killed run also leaves the community lease held until its TTL expires, the mechanism behind R-S7-01.",
   "outcome": "Verified in code (#207); no production occurrence recorded.",

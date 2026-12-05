@@ -45,7 +45,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W5-16"],
+      "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
       "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
       "evidence": "src/server/routes/public/subscribe.ts:217",
@@ -424,7 +424,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W5-16"],
+      "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
       "evidence": "src/server/routes/public/subscribe.ts:217"
     },
