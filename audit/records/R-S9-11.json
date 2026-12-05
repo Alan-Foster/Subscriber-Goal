@@ -13,7 +13,8 @@
     "C5-queued-post-update",
     "C5-autogoal-successor",
     "C5-retirement",
-    "C6-highlight-reconciliation"
+    "C6-highlight-reconciliation",
+    "C4-create-classic"
   ],
   "evidence": "Three crosspost sites use /not[\\s-]?found|does not exist|deleted|no longer exists/i on the error text. Messages like 'subreddit not found' during an outage, or an error about a deleted user, would match. Core uses status codes plus a pattern tied to the post id.",
   "outcome": "The core side is confirmed in production (R-W6-01). The crosspost side has not been observed.",
