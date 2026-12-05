@@ -434,7 +434,7 @@
       "tests": "no_test",
       "problem": "none",
       "output": "silent",
-      "records": ["R-S9-08"],
+      "records": ["R-S9-08", "R-S7-06"],
       "by": "W8",
       "note": "Per-job results are discarded by callers; busy worker locks return not_due silently."
     },

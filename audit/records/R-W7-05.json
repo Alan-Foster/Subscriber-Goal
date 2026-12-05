@@ -13,5 +13,5 @@
   },
   "related": ["R-W7-04", "#248"],
   "areas": ["10.01", "10.02", "13.08"],
-  "paths": ["C7-crosspost-ingestion"]
+  "paths": ["C7-crosspost-ingestion", "C7-moderation-mirror"]
 }
