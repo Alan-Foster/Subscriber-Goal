@@ -15,6 +15,57 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "note": "getCurrentSubreddit failures propagate to the caller's side-effect or per-post log."
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Started by subscribe, refresh or the updater, not a Reddit event."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-16"],
+      "by": "W5",
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "note": "A busy community lease makes the subscribe request wait about 5 s before failing."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-15", "R-W5-17"],
+      "by": "W5",
+      "note": "A corrupt goal field parses to NaN or 0, and the comparison then decides completion."
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +129,234 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"subscribe, refresh or posts-updater\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: persists intentional successor suppression atomically with completion",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:909",
+      "note": "Already-complete early returns are deliberate no-ops."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal",
+      "evidence": "src/server/data/subGoalData.ts:909"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No eligibility check; completion is a count comparison."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No permission check."
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when a legacy-disabled goal reaches completion",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-15", "R-W5-17"],
+      "by": "W5",
+      "note": "Missing goal fields default through parsing; see R-S9-15."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when an enabled goal reaches completion",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "currentSubscribers < goal: a missing count would complete the goal, but every caller checks the count first."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No optional chaining on a decision value."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No initialization on this path."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No goal creation."
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:909",
+      "note": "completedTime is set once under a per-post lock and never reset."
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "A failed schedule is repaired by the posts updater (scheduler.ts:102)."
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Completion isn't terminal here; retirement is C5-retirement."
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No post listing."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No pagination."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "NSFW doesn't affect completion."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Visibility doesn't affect completion."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No highlight change here."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No moderator permissions needed."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No app-account action."
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when an enabled goal reaches completion",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "Count is re-read under the lease; a lower second read returns 0 and the next caller retries."
+    },
+    "10.10": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W5",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "note": "A missing numberOfSubscribers (typed as number) would pass the < comparison; callers guard with >=."
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +419,81 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-16"],
+      "by": "W5",
+      "evidence": "src/server/routes/public/subscribe.ts:217"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:909"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-16", "R-W5-17"],
+      "by": "W5",
+      "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/data/subGoalData.ts:941"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
+      "by": "W5",
+      "note": "Completion itself (completedTime set) has no info line."
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:909"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
+      "evidence": "src/server/triggers/scheduler.ts:102"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "goal_missing with reason successor_missing warns when a successor never appears."
     }
   }
 }
