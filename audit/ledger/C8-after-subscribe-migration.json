@@ -152,9 +152,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [
-        "R-S8-03"
-      ],
+      "records": ["R-S8-03"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: does not overwrite an action changed after eligibility is read",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242"
@@ -291,10 +289,7 @@
       "tests": "partial",
       "problem": "confirmed",
       "output": "partial",
-      "records": [
-        "R-S7-06",
-        "R-S8-03"
-      ],
+      "records": ["R-S7-06", "R-S8-03"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
@@ -432,10 +427,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "partial",
-      "records": [
-        "R-S7-02",
-        "R-S8-03"
-      ],
+      "records": ["R-S7-02", "R-S8-03"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "Per-record failures log; busy per-post locks skip silently; recurring failures have no count."
