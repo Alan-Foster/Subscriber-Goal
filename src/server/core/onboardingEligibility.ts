@@ -4,6 +4,11 @@ import {
 } from "./automaticGoalEligibility";
 import { onboardingMinimumSubscriberCount } from "./onboardingConfig";
 
+// "subreddit_not_sfw" is legacy only: older versions stored it, and onboarding
+// now creates goals in NSFW subreddits on purpose (maintainer decision on audit
+// record R-W5-06, 2026-12-05). It is never produced, but it stays in the type
+// and the parser so stored state from those versions still reads, and upgrade
+// reconciliation can re-arm it.
 export type OnboardingIneligibilityReason =
   "subscriber_count" | "subreddit_not_sfw" | AutomaticGoalIneligibilityReason;
 
