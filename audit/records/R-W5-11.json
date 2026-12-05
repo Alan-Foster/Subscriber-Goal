@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Onboarding's lasting decisions are logged only at info, once per process, or not at all",
   "current": "The decisions that end or stall onboarding print at most an info line: the ineligible terminal (info onboarding_eligibility_checked), an unparseable state (one stored_state_conflict warn per warm process, then nothing), a 'processing' state reused after a killed run (nothing), and duplicate-goal discovery that ends onboarding as existing or completed_no_recovery (info or console.info).",
-  "location": "src/server/core/onboardingSubscriberGoal.ts:857; src/server/core/onboardingSubscriberGoal.ts:886; src/server/core/onboardingSubscriberGoal.ts:680; src/server/core/onboardingSubscriberGoal.ts:760; src/server/core/onboardingSubscriberGoal.ts:776; src/server/core/onboardingSubscriberGoal.ts:953; src/server/core/onboardingSubscriberGoal.ts:1012",
+  "location": "src/server/core/onboardingSubscriberGoal.ts:857; src/server/core/onboardingSubscriberGoal.ts:886; src/server/core/onboardingSubscriberGoal.ts:680; src/server/core/onboardingSubscriberGoal.ts:760; src/server/core/onboardingSubscriberGoal.ts:776; src/server/core/onboardingSubscriberGoal.ts:953; src/server/core/onboardingSubscriberGoal.ts:1012; src/server/core/onboardingSubscriberGoal.ts:552",
   "areas": [
     "1.04",
     "1.08",
@@ -19,10 +19,13 @@
     "10.09",
     "10.10",
     "13.05",
-    "13.08"
+    "13.08",
+    "4.01",
+    "6.06",
+    "13.03"
   ],
-  "paths": ["C5-onboarding-goal"],
-  "evidence": "main e8de3ce. Ineligible saves complete/resultStatus ineligible at :886 after an info line at :857. :680 and :760 return without a log, relying on the once-only warn at :386. Saving processing at :776 has no matching recovery log. Discovery terminals at :953 and :1012 use info. Goal discovery reports no incomplete-search signal to this path (R-W5-04).",
+  "paths": ["C5-onboarding-goal", "C5-install"],
+  "evidence": "main e8de3ce. Ineligible saves complete/resultStatus ineligible at :886 after an info line at :857. :680 and :760 return without a log, relying on the once-only warn at :386. Saving processing at :776 has no matching recovery log. Discovery terminals at :953 and :1012 use info. Goal discovery reports no incomplete-search signal to this path (R-W5-04). On install and upgrade, markOnboardingSubscriberGoalIneligible (:552) prints only console.info.",
   "required": "warn onboarding_ended {resultStatus, reason, subscriberCount} for every permanent terminal other than created; warn onboarding_state_unreadable on each run that skips because of it (with a repeat count, per the cron rule); info onboarding_processing_resumed when a run starts from an existing processing state.",
   "investigate": [
     "Can discovery tell this path that its search was incomplete, so the log can say 'uncertain' instead of 'no goal'?"

@@ -135,7 +135,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W5-10"],
+      "records": ["R-W5-10", "R-W5-11"],
       "by": "W5",
       "note": "Pause and prerequisite-defer branches return without a log line."
     },
@@ -259,7 +259,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "silent",
-      "records": ["R-W5-01", "R-W5-10"],
+      "records": ["R-W5-01", "R-W5-10", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
       "note": "Prerequisite exhaustion saves retry_exhausted (:1231) with no log; ineligible is info only."
@@ -446,7 +446,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "silent",
-      "records": ["R-W5-02", "R-W5-03", "R-W5-10"],
+      "records": ["R-W5-02", "R-W5-03", "R-W5-10", "R-W5-11"],
       "by": "W5"
     },
     "13.04": {

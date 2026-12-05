@@ -15,6 +15,61 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
+      "evidence": "src/server/triggers/appChanged.ts:166"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: throws when the durable repair marker cannot be written",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Redis failures in the first phase abort the whole setup; the route logs internal_trigger_failed at error."
+    },
+    "1.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "The 503 response assumes Reddit redelivers the trigger; the docs only say it can be delivered more than once."
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails",
+      "evidence": "src/server/triggers/appChanged.ts:106"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API outside Reddit and Redis."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "Unparseable state is reported as missing_or_unparseable in the setup line."
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +133,237 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"trigger: onAppInstall\"."
     },
+    "4.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context",
+      "evidence": "src/server/triggers/appChanged.ts:55",
+      "note": "The no-context skip prints a console.info line with its reason."
+    },
+    "4.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-17", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "evidence": "src/server/triggers/appChanged.ts:138"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "evidence": "src/server/triggers/appChanged.ts:176",
+      "note": "Install has no uncertainty check: subredditType 'unknown' marks onboarding ineligible for good."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Install does not check moderator permissions; app account health is recorded and checked by the recovery job."
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: uses the automation flag for lifecycle initialization",
+      "evidence": "src/server/triggers/appChanged.ts:250"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "installerUsername falls back to 'unknown' in the log."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement decides an outcome on this path."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "!(count >= min) treats a missing count as ineligible."
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "goalState?.status etc. only feed the setup log."
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-17"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
+      "evidence": "src/server/triggers/appChanged.ts:250"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Install arms creation; the goal is created on C5-onboarding-goal."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Goal completion is assessed on C5-completion-detection."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Successor creation is assessed on C5-autogoal-successor."
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: re-arms prerequisite exhaustion with the same operation and a fresh window",
+      "evidence": "src/server/routes/internalSystem.ts:46"
+    },
+    "6.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "note": "markOnboardingSubscriberGoalIneligible prints only console.info (onboardingSubscriberGoal.ts:552)."
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "The reminder is marked ineligible (:203) before the goal (:209); a busy goal lock throws between them and leaves them split."
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
+      "evidence": "src/server/triggers/appChanged.ts:250"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Install defers discovery to the app repair job."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Install defers discovery to the app repair job."
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: arms onboarding and the reminder for a public NSFW subreddit",
+      "evidence": "src/server/triggers/appChanged.ts:176"
+    },
+    "10.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
+      "by": "W5",
+      "note": "A subredditType of 'unknown' at install ends onboarding as ineligible."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Highlights are handled by the repair job, not at install."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Install doesn't call permission-gated APIs."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "App account health is checked by the recovery job scheduled here (C6-app-account-recovery)."
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
+      "evidence": "src/server/triggers/appChanged.ts:166"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "evidence": "src/server/triggers/appChanged.ts:176"
+    },
+    "10.10": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +426,82 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Failures before onAppChanged's own logs are caught by the route."
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails",
+      "evidence": "src/server/triggers/appChanged.ts:68"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11"],
+      "by": "W5",
+      "note": "The ineligible terminal is console.info only."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution on this path."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "A permanent ineligible outcome is info-level only."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "The setup line reports reconciliation, next action and state, success or not."
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "State is re-read after setup and printed."
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "by": "W5",
+      "note": "Nothing re-runs install setup if the trigger fails and is not redelivered.",
+      "evidence": "src/server/routes/internalSystem.ts:46"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:46"
     }
   }
 }

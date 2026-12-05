@@ -1,0 +1,21 @@
+{
+  "id": "R-W5-12",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "Install and upgrade end onboarding as ineligible on an uncertain subreddit type",
+  "current": "At install or upgrade, any ineligible result marks onboarding complete/ineligible. The cron path defers when subredditType is 'unknown' (isAutomaticGoalEligibilityUncertain), but the lifecycle path has no such check.",
+  "location": "src/server/triggers/appChanged.ts:175; src/server/triggers/appChanged.ts:203; src/server/triggers/appChanged.ts:209",
+  "areas": ["4.01", "4.04", "6.06", "10.04", "13.03"],
+  "paths": ["C5-install"],
+  "evidence": "main e8de3ce: setUpLifecycleOnboarding passes eligibility straight to initializeLifecycleOnboarding, which calls markOnboardingReminderIneligible and markOnboardingSubscriberGoalIneligible whenever !eligibility.eligible. onboardingSubscriberGoal.ts:873 shows the cron path treats subredditType 'unknown' as uncertain and defers.",
+  "outcome": "Not observed.",
+  "investigate": [
+    "Can getCurrentSubreddit return a type that maps to 'unknown' at install time?",
+    "Test: install with subredditType unknown; expect pending or deferred state, not complete/ineligible."
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "A transient unknown type at install stops onboarding until the next upgrade, logged only at info."
+  },
+  "related": ["R-W5-01", "R-W5-11", "#245"]
+}
