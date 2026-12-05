@@ -365,6 +365,77 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08"],
+      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-08", "R-S9-07"],
+      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S9-08", "R-S7-06"],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

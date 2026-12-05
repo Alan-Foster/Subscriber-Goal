@@ -293,6 +293,71 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps repeated Tiny bursts on independent timelines",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No delayed work; it runs within the request.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

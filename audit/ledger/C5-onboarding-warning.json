@@ -366,6 +366,86 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: sends no warning and cancels automatic creation at %i subscribers",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: persists the configured maximum reminder delay",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: suppresses warning dispatch when a highlighted %s experience appears after reconciliation",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: keeps upgrade account recovery paused beyond 48 hours and resumes without an exhaustion notice",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

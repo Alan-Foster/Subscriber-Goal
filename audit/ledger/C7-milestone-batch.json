@@ -370,6 +370,80 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/core/milestoneNotifications.ts:644",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: records the %s post using its ID and timestamp",
+      "evidence": "src/server/core/milestoneNotifications.ts:644",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
+      "evidence": "src/server/core/milestoneNotifications.ts:644",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
+      "evidence": "src/server/core/milestoneNotifications.ts:644",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

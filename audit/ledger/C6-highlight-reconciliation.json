@@ -373,6 +373,70 @@
       "note": "No background or hand-off work.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Not started by the scheduler.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No delayed work; it runs within the request.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "test": "src/server/utils/communityHighlights.test.ts: leaves an already-highlighted goal in place behind a scheduled Sticky",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

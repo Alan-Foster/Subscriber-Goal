@@ -358,6 +358,79 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: is quiet for an unfinished goal (registered: %s)",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Cancels no future work; the code never calls cancelJob.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: is quiet for a completed goal with a queued successor inside the 24-hour window",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: is quiet for a completed goal with a queued successor inside the 24-hour window",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: treats a newer Tiny surface as intentional even if an older classic completed later",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

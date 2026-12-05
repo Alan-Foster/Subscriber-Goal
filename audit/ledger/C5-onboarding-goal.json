@@ -368,6 +368,84 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-08"],
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not remap or cancel onboarding follow-up work for a superseded retry",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps installs non-runnable until the warning succeeds",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses a separate due time for ambiguous submission reconciliation",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not remap or cancel onboarding follow-up work for a superseded retry",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",

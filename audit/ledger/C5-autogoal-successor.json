@@ -371,6 +371,82 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
+    "8.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-08"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: honors the reconciliation score on a stale scheduler tick",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker removes the source",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cooldown, throttle or backoff in this path's steps.",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
+    "8.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: resumes the deferred successor after a Tiny blocker is retired",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "by": "S8"
+    },
     "9.01": {
       "tests": "covered",
       "problem": "none",
