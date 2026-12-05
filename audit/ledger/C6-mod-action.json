@@ -268,7 +268,7 @@
       "tests": "no_test",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-03"],
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Recovery handling runs before post handling; a failure in either returns 503 and logs.",
       "by": "W6"

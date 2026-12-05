@@ -303,7 +303,7 @@
       "tests": "no_test",
       "problem": "confirmed",
       "output": "silent",
-      "records": ["R-S7-07", "R-S7-02"],
+      "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
       "by": "W8",
       "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires."
     },

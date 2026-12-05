@@ -1,0 +1,17 @@
+{
+  "id": "R-W2-02",
+  "type": "log_gap",
+  "title": "Public API routes reject requests with 4xx and log no reason",
+  "current": "subscribe (:54, :64, :73, :77, :86, :114), after-subscribe-target (:42, :46, :63, :68, :76, :81), cta-click (:14, :24) and notification-settings (:58, :65) return 400/401/403 with no diagnostic. Subscribe gets a [timing] line with the status only; the other routes get nothing.",
+  "location": "src/server/routes/public/subscribe.ts:54; src/server/routes/public/afterSubscribeTarget.ts:42; src/server/routes/public/ctaClick.ts:14; src/server/routes/public/notificationSettings.ts:58",
+  "evidence": "main e7a3864. userActionTimingLogger covers only UI routes and /api/subscribe (requestErrorBoundary.ts:82).",
+  "required": "info api_request_rejected {route, status, reason} for each 4xx.",
+  "investigate": [],
+  "criticality": {
+    "score": 2,
+    "why": "Rejections are usually correct; logs can't show a client sending bad requests at scale."
+  },
+  "related": ["#247"],
+  "areas": ["4.02", "4.04", "4.05", "13.01", "13.03"],
+  "paths": ["C2-join-goal"]
+}

@@ -494,7 +494,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: runs reconciliation again when the recurring active-surface check is due",
       "evidence": "src/server/core/appRepair.ts:273",
       "by": "W6"

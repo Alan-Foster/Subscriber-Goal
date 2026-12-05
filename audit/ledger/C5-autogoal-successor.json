@@ -498,7 +498,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: removes an exhausted reconciliation without changing ordinary retries",
       "evidence": "src/server/core/autoCreateNextGoal.ts:750"

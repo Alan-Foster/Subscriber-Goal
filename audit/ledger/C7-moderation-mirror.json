@@ -491,7 +491,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W7-06", "R-W7-04", "R-W7-05"],
+      "records": ["R-W7-06", "R-W7-04", "R-W7-05", "R-S7-06"],
       "test": "src/server/crosspost/bookkeeping.test.ts: rebuilds each page once, preserves a newer mapping, and folds in pending mirrors",
       "evidence": "src/server/crosspost/moderation.ts:52",
       "by": "W7"

@@ -1,0 +1,19 @@
+{
+  "id": "R-W2-01",
+  "type": "log_gap",
+  "title": "Client-side failures never reach devvit logs",
+  "current": "Browser code calls logDiagnostic, which writes to the browser console. Subscribe timeouts and reconciliation results (subscriptionRequests.ts:136, :274, :318), realtime connection errors (useSubGoalRealtime.ts:83, :94), after-join target and CTA-click failures (AfterSubscribeButton.tsx:54, :88, :160, :198), and malformed responses never reach the server. There is no client error route (src/shared/routes.ts).",
+  "location": "src/client/hooks/subGoal/subscriptionRequests.ts:136; src/client/hooks/subGoal/useSubGoalRealtime.ts:83; src/client/app/components/AfterSubscribeButton.tsx:54; src/shared/routes.ts:1",
+  "evidence": "main e7a3864. The #237 spec plans a client error route; it doesn't exist yet.",
+  "required": "POST /api/client-diagnostic accepting {event, level, workflow, phase, errorName} (sanitized, rate-limited), called for warn and error client diagnostics.",
+  "investigate": [
+    "Does the Devvit 0.15.6 web view forward console output anywhere an operator can read?"
+  ],
+  "criticality": {
+    "score": 4,
+    "why": "User-visible join, realtime and navigation failures are invisible to operators."
+  },
+  "related": ["#237", "#247"],
+  "areas": ["1.08", "13.04"],
+  "paths": ["C2-join-goal"]
+}
