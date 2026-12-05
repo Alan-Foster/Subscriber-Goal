@@ -211,6 +211,93 @@
       "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
       "by": "W6"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Redis writes on this path.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: resumes a paged legacy migration and retains both original deadlines",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: resumes a paged legacy migration and retains both original deadlines",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps the next due check queued when a check spends the budget",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Writes nothing to storage.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",

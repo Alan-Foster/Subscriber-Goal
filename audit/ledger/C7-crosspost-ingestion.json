@@ -223,6 +223,100 @@
       "evidence": "src/server/crosspost/wikiRevisions.ts:96",
       "by": "W7"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: records one check when a moderator unstickies an app-authored goal twice",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/crosspostData.test.ts: storeProcessedRevision writes hash and time index",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: expires retrying stale-source pending work after retry window",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: preserves the crosspost dispatch for %s",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: checks app-account health after %s targets the app",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",

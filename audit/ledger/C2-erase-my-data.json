@@ -141,6 +141,99 @@
       "note": "No optional chaining decides the outcome.",
       "by": "W2"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S5-03"],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: rejects a malformed account ID before erasing anything",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: erases an ordering record when shareUsername is %s",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: shows a self-erasure form with only a confirmation field",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-02", "R-S5-01"],
+      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S5-03"],
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-01"],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: keeps moderator erasure fields available for username or user id",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S5-03"],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: rejects self-erasure without confirmation",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: retries display transaction conflicts and preserves another ID with the same name",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

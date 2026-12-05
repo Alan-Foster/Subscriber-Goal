@@ -203,6 +203,100 @@
       "note": "No optional chaining decides the outcome.",
       "by": "W3"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",

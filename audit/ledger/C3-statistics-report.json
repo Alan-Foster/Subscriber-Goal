@@ -132,6 +132,98 @@
       "evidence": "src/server/routes/public/statistics.ts:124",
       "by": "W3"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

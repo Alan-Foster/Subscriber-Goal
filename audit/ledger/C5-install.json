@@ -221,6 +221,102 @@
       "evidence": "src/server/triggers/appChanged.ts:250",
       "note": "goalState?.status etc. only feed the setup log."
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/appChanged.test.ts: throws when the durable repair marker cannot be written",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves inventory and pending work during %s removal, then restores the same goal",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves inventory and pending work during %s removal, then restores the same goal",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: recovers legacy NSFW onboarding once across repeated upgrades",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",

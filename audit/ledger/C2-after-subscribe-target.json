@@ -134,6 +134,87 @@
       "note": "No optional chaining decides the outcome.",
       "by": "W2"
     },
+    "5.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Redis writes on this path.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: shows a localized error and restores the button after a request failure",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No expiring key decides this path's outcome.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Writes nothing to storage.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

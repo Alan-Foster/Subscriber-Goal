@@ -214,6 +214,100 @@
       "evidence": "src/server/triggers/scheduler.ts:597",
       "note": "subredditDisplayName ?? subreddit.name only affects text."
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost dispatch and depth reads on a permission-gated authority tick",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: rechecks %s-removed completed posts hourly while retaining queued work",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

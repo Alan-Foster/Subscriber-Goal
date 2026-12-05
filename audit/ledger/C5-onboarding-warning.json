@@ -217,6 +217,94 @@
       "test": "src/server/core/onboardingReminder.test.ts: waits one minute, then sends one modmail when no goal exists",
       "evidence": "src/server/core/onboardingWarning.ts:1071"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-02"],
+      "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Redis writes on this path.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Writes nothing to storage.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",

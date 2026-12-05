@@ -217,6 +217,91 @@
       "evidence": "src/server/triggers/modAction.ts:118",
       "by": "W6"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Redis writes on this path.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Writes nothing to storage.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/raceConditions.test.ts: #112: a repair forced while another repair is running is not lost",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "partial",
       "problem": "none",

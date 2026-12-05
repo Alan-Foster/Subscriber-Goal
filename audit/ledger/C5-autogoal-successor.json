@@ -216,6 +216,99 @@
       "test": "src/server/core/autoCreateNextGoal.test.ts: inherits the source goal language instead of re-detecting the subreddit language",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204"
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips due jobs whose source post is missing",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: clears prerequisite fields when a successor recovers before the ceiling",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: restarts the error window after waiting behind a pinned Tiny post past 48 hours",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Deletes no stored data.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

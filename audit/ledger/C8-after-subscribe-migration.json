@@ -194,6 +194,98 @@
       "by": "W8",
       "note": "Not part of the legacy after-subscribe migration's behavior."
     },
+    "5.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: does not overwrite an action changed after eligibility is read",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: does not overwrite an action changed after eligibility is read",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: retains Top Post defaults and repairs actionless records to that default",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cached copy of remote data is read.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: preserves explicit choices and skips Tiny, CTA, and invalid records",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No stored counter.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: preserves explicit choices and skips Tiny, CTA, and invalid records",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "not_relevant",
       "problem": "none",

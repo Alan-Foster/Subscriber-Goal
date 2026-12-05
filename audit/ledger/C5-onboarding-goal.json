@@ -218,6 +218,103 @@
       "by": "W5",
       "note": "No optional chaining on a decision value on this path."
     },
+    "5.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-02"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: exhausts missing permissions after the 48-hour window at %s",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: persists one upgrade stagger without redrawing it",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves inventory and pending work during %s removal, then restores the same goal",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps a known removed creation pending beyond 48 hours without losing its operation",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02"],
+      "test": "src/server/core/onboardingLifecycle.test.ts: seeds and resumes legacy successor recovery around a protected Tiny post",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reads no older stored format.",
+      "by": "S5"
+    },
+    "5.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps installs non-runnable until the warning succeeds",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a moderator-authored tracked goal",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "by": "S5"
+    },
+    "5.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "by": "S5"
+    },
     "6.01": {
       "tests": "covered",
       "problem": "none",
