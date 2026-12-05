@@ -143,7 +143,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-03"],
       "by": "W5",
       "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently.",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
@@ -170,7 +170,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
       "note": "app_account_unhealthy warns from appAccountHealth.ts:355, but the onboarding defer itself (:812) prints nothing.",
@@ -180,7 +180,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W5-06"],
+      "records": ["R-W5-06", "R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: pauses armed creation and re-randomizes it when re-enabled",
       "note": "Automation-disabled pause (:702, :786, :829) prints nothing.",
@@ -329,7 +329,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: retries an unknown permission result from the creation boundary",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
@@ -338,7 +338,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
@@ -444,7 +444,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-03", "R-W5-10"],
       "by": "W5",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
@@ -498,7 +498,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-03"],
       "by": "W5",
       "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration.",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"

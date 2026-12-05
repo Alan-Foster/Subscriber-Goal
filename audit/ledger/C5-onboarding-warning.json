@@ -140,7 +140,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
       "note": "Lock busy (:436) and lease busy (:464) return not_due silently.",
@@ -169,7 +169,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified",
       "note": "deferWarningPrerequisite (:943) writes no log.",
@@ -179,7 +179,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
@@ -330,7 +330,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
@@ -436,7 +436,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
@@ -445,7 +445,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W5-15"],
       "by": "W5",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
@@ -475,7 +475,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
@@ -501,7 +501,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     }
