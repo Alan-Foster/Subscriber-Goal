@@ -456,7 +456,7 @@
       "tests": "no_test",
       "problem": "none",
       "output": "silent",
-      "records": ["R-S9-08"],
+      "records": ["R-S9-08", "R-S9-07"],
       "by": "W8",
       "note": "A job that is due but never runs isn't detected."
     }

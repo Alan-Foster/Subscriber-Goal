@@ -431,7 +431,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W5-03"],
+      "records": ["R-W5-03", "R-S9-08"],
       "by": "W5",
       "note": "Lock and lease busy return before any log."
     },
