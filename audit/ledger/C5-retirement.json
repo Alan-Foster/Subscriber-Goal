@@ -198,7 +198,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/triggers/scheduler.ts:561"

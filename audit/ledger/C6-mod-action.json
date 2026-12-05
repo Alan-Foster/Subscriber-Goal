@@ -15,6 +15,58 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
+      "evidence": "src/server/routes/internalSystem.ts:102",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "by": "W6"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +130,239 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"trigger: onModAction\"."
     },
+    "4.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: onModAction wikirevise only runs from r/SubGoal",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "Unhandled actions and the app's own actions return without a line by design (high volume).",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "evidence": "src/server/triggers/modAction.ts:163",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "Moderator changes to the app account route into recovery.",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "storedAppUsername || subscriberGoalAppUsername.",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "A Set and a map lookup, no switch.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "Starts an app-account recovery incident.",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/triggers/modAction.ts:191",
+      "note": "approvelink clears the removed-post recheck so updates resume.",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Removals are reversible by policy; the handler never retires a goal.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "Recovery handling runs before post handling; a failure in either returns 503 and logs.",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: onModAction wikirevise only runs from r/SubGoal",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "note": "Remove/approve/spam on an app post mirrors to the hub crosspost.",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change handling.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change handling.",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "evidence": "src/server/triggers/modAction.ts:101",
+      "note": "An unpin records a displacement check; re-highlighting is done by repair.",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
+      "evidence": "src/server/routes/internalSystem.ts:102",
+      "by": "W6"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +425,74 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalSystem.ts:118",
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "note": "Filter returns (other actions, the app's own actions, other authors) are deliberately quiet.",
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/triggers/modAction.ts:118",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Trigger successes are not logged by design (high volume).",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The handler forwards to recovery and dispatch, which check their own results.",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Missed events are covered by polling (app-account health, post updater).",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Trigger-driven, not an expected recurring activity.",
+      "by": "W6"
     }
   }
 }

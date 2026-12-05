@@ -15,6 +15,56 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/utils/communityHighlights.test.ts: reports a write that threw after Reddit applied it from one listing read",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Called by onboarding, AutoGoal and repair; no Reddit event entry.",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
+      "note": "A busy community lease throws to the caller; whether that is logged depends on the caller.",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves a moderator-edited highlight label and expiration",
+      "evidence": "src/server/core/goalDiscovery.ts:509",
+      "by": "W6"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +128,251 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"onboarding, AutoGoal, repair\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: pins the newest active classic and keeps the older one in inventory",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/utils/communityHighlights.test.ts: makes no Reddit calls when the deadline has already expired",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/utils/communityHighlights.test.ts: does not mutate highlights when isHighlighted is unavailable",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: sends permission Modmail for the selected goal and reopens the incident after recovery",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: restores a moderator-unhighlighted active goal",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Re-highlighting after a moderator unhighlight is intended policy.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: restores the canonical goal after its highlight expires",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement decides an outcome.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/utils/communityHighlights.test.ts: refuses the write when capacity changes from five to six",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization.",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation; this highlights existing goals.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: keeps the only active goal and removes two completed legacy classics",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "refreshCandidateCompletion runs the completion check before selection.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: pins the newest active classic and keeps the older one in inventory",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Completed goals are mapped to the active classic as their successor.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "note": "Discovery retires a post on one missing-post response (goalDiscovery.ts:367, :404).",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-S7-07"],
+      "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Discovery throws on any failed lookup, so a failure never reads as 'no goal'.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-S7-07"],
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Author search is capped at 100 (goalDiscovery.ts:34); known-source inspection loops without a time bound.",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change highlight choice.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change highlight choice.",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/communityHighlights.test.ts: replaces only an explicitly managed highlight when all slots are full",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: records a failed existing-goal highlight and sends one accurate modmail",
+      "evidence": "src/server/core/highlightReconciliation.ts:715",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: sends permission Modmail for the selected goal and reopens the incident after recovery",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/communityHighlights.test.ts: shares a caller deadline across removal, replacement and rollback verification",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts decide highlights.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/utils/communityHighlights.test.ts: does not mutate highlights when isHighlighted is unavailable",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +435,82 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02"],
+      "note": "Lease busy throws before any highlight log.",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "Every return path goes through logHighlightEnsurance.",
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W6-02"],
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "note": "A degraded or failed outcome is reported inside an info line.",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
+      "evidence": "src/server/core/highlightReconciliation.ts:472",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "Goal health warns goal_missing when no goal stays highlighted.",
+      "by": "W6"
     }
   }
 }

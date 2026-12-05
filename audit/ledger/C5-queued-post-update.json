@@ -199,7 +199,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: continues rendering a locked goal without unlocking it",
       "evidence": "src/server/triggers/scheduler.ts:624"
@@ -248,7 +248,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S8-03"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
       "evidence": "src/server/triggers/scheduler.ts:455"

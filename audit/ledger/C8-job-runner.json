@@ -152,7 +152,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-03"],
       "by": "W8",
       "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
       "evidence": "src/server/jobs/runner.ts:118"
@@ -456,7 +456,7 @@
       "tests": "no_test",
       "problem": "none",
       "output": "silent",
-      "records": ["R-S9-08"],
+      "records": ["R-S9-08", "R-S9-07"],
       "by": "W8",
       "note": "A job that is due but never runs isn't detected."
     }
