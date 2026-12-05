@@ -18,6 +18,7 @@ import {
   logOnboardingPaused,
   logOnboardingPrerequisiteDecision,
 } from "./onboardingDecisionLogs";
+import { logGoalScheduledAfterUnknownWarning } from "./onboardingUnknownWarning";
 export { onboardingReminderStateKey } from "./onboardingState";
 import {
   PostTemporarilyUnavailableError,
@@ -1254,12 +1255,11 @@ async function settleUnknownOnboardingWarning(
     errorMessage,
   };
   if (goal?.status === "awaiting_warning") {
-    await markOnboardingSubscriberGoalCancelled(
+    // R-W5-21: never resend the warning, but keep goal creation scheduled.
+    await keepGoalAfterUnknownWarning(
       redis,
-      "delivery_unknown",
       nowMs,
-      errorMessage,
-      true,
+      nowMs,
       serializeOnboardingReminderState(warning),
     );
     return;
@@ -1271,6 +1271,23 @@ function formatReminderDiagnostics(
   diagnostics: OnboardingDetectionDiagnostics,
 ): string {
   return `registeredInspected=${diagnostics.registeredInspected} trackedInspected=${diagnostics.trackedInspected} queuedInspected=${diagnostics.queuedInspected} persistedInspected=${diagnostics.persistedInspected} highlightedInspected=${diagnostics.highlightedInspected} searchInspected=${diagnostics.searchInspected} recentInspected=${diagnostics.recentInspected} validated=${diagnostics.validated} stalePruned=${diagnostics.stalePruned} failed=${diagnostics.failed}`;
+}
+
+/** Schedules the goal as if the warning were sent at `anchorMs` (R-W5-21). */
+async function keepGoalAfterUnknownWarning(
+  redis: RedisClient,
+  anchorMs: number | undefined,
+  nowMs: number,
+  warning: Record<string, string> | undefined,
+): Promise<void> {
+  const scheduled = await scheduleOnboardingSubscriberGoalAfterWarning(
+    redis,
+    anchorMs ?? nowMs,
+    true,
+    warning,
+  );
+  if (scheduled)
+    logGoalScheduledAfterUnknownWarning("warning_settled", scheduled);
 }
 
 async function reconcileCompletedReminder(
@@ -1327,10 +1344,10 @@ async function reconcileCompletedReminder(
       true,
       warning,
     );
-  } else if (
-    state.result === "cancelled_permission" ||
-    state.result === "delivery_unknown"
-  ) {
+  } else if (state.result === "delivery_unknown") {
+    // R-W5-21: an unknown delivery keeps goal creation scheduled.
+    await keepGoalAfterUnknownWarning(redis, state.completedAt, nowMs, warning);
+  } else if (state.result === "cancelled_permission") {
     await markOnboardingSubscriberGoalCancelled(
       redis,
       state.result,

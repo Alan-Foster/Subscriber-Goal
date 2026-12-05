@@ -1362,7 +1362,7 @@ describe("onboarding reminder", () => {
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 
-  it("cancels a stale dispatching state without resending", async () => {
+  it("settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)", async () => {
     await scheduleOnboardingReminder(redis as never, { nowMs });
     const oldWarning = await readOnboardingWarningFields(redis as never);
     await redis.hSet(
@@ -1382,17 +1382,20 @@ describe("onboarding reminder", () => {
       }),
     ).resolves.toMatchObject({ status: "cancelled" });
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
-    expect(hoisted.markOnboardingSubscriberGoalCancelled).toHaveBeenCalledWith(
+    expect(
+      hoisted.scheduleOnboardingSubscriberGoalAfterWarning,
+    ).toHaveBeenCalledWith(
       expect.anything(),
-      "delivery_unknown",
       nowMs + onboardingReminderDelayMs,
-      expect.any(String),
       true,
       expect.objectContaining({ result: "delivery_unknown" }),
     );
+    expect(
+      hoisted.markOnboardingSubscriberGoalCancelled,
+    ).not.toHaveBeenCalled();
   });
 
-  it("cancels when a started modmail dispatch cannot be confirmed", async () => {
+  it("keeps the goal scheduled when a started modmail dispatch cannot be confirmed (R-W5-21)", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     await scheduleOnboardingReminder(redis as never, { nowMs });
     reddit.modMail.createModNotification.mockRejectedValue(
@@ -1415,20 +1418,26 @@ describe("onboarding reminder", () => {
       status: "complete",
       result: "delivery_unknown",
     });
-    expect(hoisted.markOnboardingSubscriberGoalCancelled).toHaveBeenCalledWith(
+    expect(
+      hoisted.scheduleOnboardingSubscriberGoalAfterWarning,
+    ).toHaveBeenCalledWith(
       expect.anything(),
-      "delivery_unknown",
       nowMs + onboardingReminderDelayMs,
-      "Error: modmail unavailable",
       true,
-      expect.objectContaining({ result: "delivery_unknown" }),
+      expect.objectContaining({
+        result: "delivery_unknown",
+        errorMessage: "Error: modmail unavailable",
+      }),
     );
+    expect(
+      hoisted.markOnboardingSubscriberGoalCancelled,
+    ).not.toHaveBeenCalled();
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('"event":"onboarding_modmail_delivery_unknown"'),
     );
   });
 
-  it("cancels when sent-modmail confirmation cannot be persisted", async () => {
+  it("keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)", async () => {
     await scheduleOnboardingReminder(redis as never, { nowMs });
     const originalHSet = redis.hSet.bind(redis);
     reddit.modMail.createModNotification.mockImplementation(async () => {
@@ -1460,8 +1469,14 @@ describe("onboarding reminder", () => {
       status: "complete",
       result: "delivery_unknown",
     });
+    // Once for the "sent" result whose write failed, once when the unknown
+    // delivery is settled. Scheduling only acts on a goal still awaiting its
+    // warning, so the second call can't move an already scheduled goal.
     expect(
       hoisted.scheduleOnboardingSubscriberGoalAfterWarning,
-    ).toHaveBeenCalledOnce();
+    ).toHaveBeenCalledTimes(2);
+    expect(
+      hoisted.scheduleOnboardingSubscriberGoalAfterWarning.mock.calls[1]?.[3],
+    ).toMatchObject({ result: "delivery_unknown" });
   });
 });
