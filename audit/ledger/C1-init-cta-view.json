@@ -1,4 +1,350 @@
 {
   "path": "C1-init-cta-view",
-  "cells": {}
+  "cells": {
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: initializes CTA-only posts without subscriber state",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "CTA-only skips the optional icon and user lookups.",
+      "by": "W1"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns custom header text through init state",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
+      "evidence": "src/server/routes/public/init.ts:199",
+      "by": "W1"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W1"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
+      "note": "A malformed init response is rejected in the browser (fetchWithRetry.ts:208) only.",
+      "by": "W1"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02"],
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/init.ts:36",
+      "by": "W1"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S5-02", "R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "note": "A blacklisted subreddit returns 403 (:117) with no line; the check fails open when the list can't load.",
+      "by": "W1"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Action Button posts have no moderator promotion.",
+      "by": "W1"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check.",
+      "by": "W1"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W1"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/app/viewSelection.test.ts: falls back for missing state or a disabled CTA",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W1"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S9-14"],
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "by": "W1"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W1"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W1"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W1"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "by": "W1"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
+      "by": "W1"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W1"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W1"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W1"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change an Action Button load.",
+      "by": "W1"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S5-02", "R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "by": "W1"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W1"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Action Button posts don't read moderator status.",
+      "by": "W1"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W1"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: initializes CTA-only posts without subscriber state",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Action Button posts show no subscriber count.",
+      "by": "W1"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: reports init phase durations through Server-Timing",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/init.ts:36",
+      "by": "W1"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "by": "W1"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S9-14"],
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "by": "W1"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: reports init phase durations through Server-Timing",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Successful loads are not logged, by design, to save log volume.",
+      "by": "W1"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "by": "W1"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W1"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W1"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Runs only on demand; no activity line expected.",
+      "by": "W1"
+    }
+  }
 }

@@ -150,7 +150,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-W5-04"],
+      "records": ["R-W5-04", "R-S5-02"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules when the live Highlights check fails",
       "evidence": "src/server/core/autoCreateNextGoal.ts:428"
@@ -315,7 +315,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S5-02"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: cancels a queued successor for a profile surface",
       "evidence": "src/server/core/autoCreateNextGoal.ts:322"

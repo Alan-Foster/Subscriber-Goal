@@ -5,8 +5,8 @@
   "title": "An unexpected throw during first load leaves the post loading forever",
   "current": "useSubGoalLoading turns request failures into an error state, but if runInit throws unexpectedly, the outer catch only logs to the browser console. loading stays true and no error is set, so the skeleton never goes away.",
   "location": "src/client/hooks/subGoal/useSubGoalLoading.ts:78 (runInit().catch)",
-  "areas": ["11.03", "9.07", "13.04"],
-  "paths": ["C1-init-goal-view"],
+  "areas": ["11.03", "9.07", "13.04", "6.01"],
+  "paths": ["C1-init-goal-view", "C1-init-tiny-view", "C1-init-cta-view"],
   "evidence": "The .catch calls logDiagnostic and nothing else; setLoading(false) and setError run only inside runInit's own branches. requestJsonWithRetry returns failures as results, so this needs a throw from elsewhere (for example a header helper or a state setter).",
   "outcome": "Not observed.",
   "investigate": [

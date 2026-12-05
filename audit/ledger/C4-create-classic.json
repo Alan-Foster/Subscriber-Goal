@@ -90,7 +90,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W4-01"],
+      "records": ["R-W4-01", "R-S5-02"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
       "note": "A busy draft lease shows a toast; only the [timing] info line records it.",
       "by": "W4"
@@ -255,7 +255,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S5-02"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: hides goal crossposting for %s communities",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"

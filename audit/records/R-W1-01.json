@@ -1,0 +1,22 @@
+{
+  "id": "R-W1-01",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "A failed optional lookup fails the whole post load",
+  "current": "handleInit gathers six lookups with Promise.allSettled and then rethrows any rejection (:122-141). The subreddit icon (getSubredditStyles via cache, redditUtils.ts:62) and the username fallback (state.ts:148) are optional, yet their failure returns 503 and the post shows an error instead of loading.",
+  "location": "src/server/routes/public/init.ts:122; src/server/utils/redditUtils.ts:62; src/server/routes/public/state.ts:148",
+  "evidence": "main e7a3864. The user lookup catches getCurrentUser but not the getCurrentUsername fallback. No test makes the icon lookup fail.",
+  "outcome": "Not observed.",
+  "required": "Treat icon and user-context failures as degraded: log warn init_optional_lookup_failed {phase} and continue with the default icon and a null user.",
+  "investigate": [
+    "How often does getSubredditStyles fail or rate-limit in production logs?",
+    "Test: getSubredditStyles rejects; assert init returns 200 with the default icon."
+  ],
+  "criticality": {
+    "score": 5,
+    "why": "Every viewer of every goal post in a community sees a load error while the lookup fails."
+  },
+  "related": ["R-S9-14", "#250"],
+  "areas": ["1.03", "10.08"],
+  "paths": ["C1-init-goal-view"]
+}

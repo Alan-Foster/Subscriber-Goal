@@ -233,7 +233,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
       "evidence": "src/server/routes/public/subscribe.ts:239",
       "by": "W2"
