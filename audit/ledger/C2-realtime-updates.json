@@ -1,6 +1,22 @@
 {
   "path": "C2-realtime-updates",
   "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Realtime is server to client only; no client request on this path."
+    },
+    "1.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
+      "note": "A dropped or malformed realtime message is not tested; polling is the fallback for Tiny only."
+    },
     "1.03": {
       "tests": "not_relevant",
       "problem": "none",
@@ -649,6 +665,75 @@
       "output": null,
       "note": "No API response parsed.",
       "by": "W2"
+    },
+    "11.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/app/pages/SubGoalPage.test.tsx: crossfades the centered header while showing a join notice"
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Changes values inside the existing layout; layout is assessed on the load paths."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No loading state: the update replaces values in place."
+    },
+    "11.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps the latest initial update and announces later realtime events immediately"
+    },
+    "11.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Shows no text of its own; text fit is assessed on the load paths."
+    },
+    "11.07": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No control is disabled on this path."
+    },
+    "11.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W1-03"],
+      "by": "W2",
+      "note": "No error boundary; a render crash is untested."
     },
     "12.01": {
       "tests": "not_relevant",

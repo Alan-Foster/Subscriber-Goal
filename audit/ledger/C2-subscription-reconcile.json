@@ -1,6 +1,22 @@
 {
   "path": "C2-subscription-reconcile",
   "cells": {
+    "1.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout"
+    },
+    "1.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone"
+    },
     "1.03": {
       "tests": "not_relevant",
       "problem": "none",
@@ -48,6 +64,71 @@
       "test": "src/server/data/subscriptionAttempt.test.ts: logs valid JSON with malformed fields, and keeps mismatch and expiry quiet",
       "evidence": "src/server/data/subscriptionAttempt.ts:89",
       "by": "W2"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No form on this path."
+    },
+    "2.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: polls every second through five seconds and stops when confirmed"
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Not a moderator menu action."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No navigation or redirect on this path."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -612,6 +693,77 @@
       "output": null,
       "note": "No API response parsed.",
       "by": "W2"
+    },
+    "11.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Changes values inside the existing layout; layout is assessed on the load paths."
+    },
+    "11.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button"
+    },
+    "11.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone"
+    },
+    "11.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "Shows no text of its own; text fit is assessed on the load paths."
+    },
+    "11.07": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+    },
+    "11.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W2",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+    },
+    "11.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W1-03"],
+      "by": "W2",
+      "note": "No error boundary; a render crash is untested."
     },
     "12.01": {
       "tests": "not_relevant",

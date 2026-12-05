@@ -68,6 +68,79 @@
       "evidence": "src/server/data/createGoalDraft.ts:134",
       "by": "W4"
     },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+    },
+    "2.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+    },
+    "2.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a stale setup callback without replacing the newer draft",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+    },
+    "2.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: reuses one attempt ID when the initial setup form is double-submitted",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "No navigation or redirect on this path."
+    },
     "3.01": {
       "tests": "not_relevant",
       "problem": "none",
