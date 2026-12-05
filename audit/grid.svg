@@ -3953,6 +3953,7 @@
 <polygon points="873,948 880,948 880,955" fill="#f08c00"/>
 <circle cx="873" cy="955" r="3" fill="#1b1f23"/>
 <rect x="880" y="948" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="887,948 894,948 894,955" fill="#f08c00"/>
 <circle cx="887" cy="955" r="3" fill="#1b1f23"/>
 <rect x="894" y="948" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="901" cy="955" r="3" fill="none" stroke="#1b1f23"/>
@@ -5405,7 +5406,8 @@
 <rect x="866" y="1284" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="873,1284 880,1284 880,1291" fill="#f08c00"/>
 <circle cx="873" cy="1291" r="3" fill="#1b1f23"/>
-<rect x="880" y="1284" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="880" y="1284" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="887,1284 894,1284 894,1291" fill="#f08c00"/>
 <circle cx="887" cy="1291" r="3" fill="#1b1f23"/>
 <rect x="894" y="1284" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="901" cy="1291" r="3" fill="#1b1f23"/>
@@ -5709,7 +5711,7 @@
 <polygon points="677,1326 684,1326 684,1333" fill="#d0312d"/>
 <circle cx="677" cy="1333" r="3" fill="#1b1f23"/>
 <rect x="684" y="1326" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="698" y="1326" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="698" y="1326" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="705,1326 712,1326 712,1333" fill="#d0312d"/>
 <circle cx="705" cy="1333" r="3" fill="#1b1f23"/>
 <rect x="712" y="1326" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
@@ -5739,7 +5741,8 @@
 <rect x="866" y="1326" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="873,1326 880,1326 880,1333" fill="#f08c00"/>
 <circle cx="873" cy="1333" r="3" fill="#1b1f23"/>
-<rect x="880" y="1326" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="880" y="1326" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="887,1326 894,1326 894,1333" fill="#f08c00"/>
 <circle cx="887" cy="1333" r="3" fill="#1b1f23"/>
 <rect x="894" y="1326" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="901,1326 908,1326 908,1333" fill="#f08c00"/>
@@ -5748,7 +5751,7 @@
 <polygon points="915,1326 922,1326 922,1333" fill="#f08c00"/>
 <circle cx="915" cy="1333" r="3" fill="none" stroke="#1b1f23"/>
 <rect x="922" y="1326" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="936" y="1326" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="936" y="1326" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="943,1326 950,1326 950,1333" fill="#f08c00"/>
 <circle cx="943" cy="1333" r="3" fill="#1b1f23"/>
 <rect x="950" y="1326" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>

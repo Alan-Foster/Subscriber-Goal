@@ -319,10 +319,10 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "covered",
+      "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W7-06", "R-S9-11"],
+      "records": ["R-W7-06", "R-S9-11", "R-S9-20"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
       "evidence": "src/server/crosspost/moderation.ts:52",
       "note": "A remove that arrives before the mapping is saved is marked done.",

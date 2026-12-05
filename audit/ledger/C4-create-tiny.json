@@ -263,7 +263,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S9-11", "R-W4-04"],
+      "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:654).",

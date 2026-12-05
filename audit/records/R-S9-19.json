@@ -1,0 +1,36 @@
+{
+  "id": "R-S9-19",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "One 'missing post' error retires a goal post for good, with no second source",
+  "current": "Four sites retire a goal post (tombstone, relationships cleaned, source cleanup queued) as soon as isMissingPostError returns true for one error. The per-post try in the minute updater wraps several Reddit calls, so a missing-resource error from any of them counts.",
+  "location": "src/server/triggers/scheduler.ts:584 (updateQueuedPosts); src/server/core/autoCreateNextGoal.ts:385; src/server/core/goalDiscovery.ts:365, :403; src/server/core/createSubscriberGoal.ts:656",
+  "areas": ["9.05"],
+  "paths": [
+    "C5-queued-post-update",
+    "C5-autogoal-successor",
+    "C6-highlight-reconciliation",
+    "C4-create-classic",
+    "C4-create-tiny",
+    "C4-create-cta"
+  ],
+  "evidence": "The confirmation rule (AGENTS.md) says a workflow ends something permanently only when every relevant source has confirmed it. These sites act on one error. Two other sites already ask for a second signal: sourcePostDeletion.ts:277 (the app asked for the delete) and communityHighlights.ts:717 (post.archived must agree). Today the narrow classifier (R-W6-01) makes a false 'missing' unlikely, but the planned fix for R-W6-01 widens it, which makes this rule matter more.",
+  "outcome": "Not observed.",
+  "assumptions": [
+    "A 404 or NOT_FOUND from a call other than the post lookup (for example a flair template or a user) can reach these catches."
+  ],
+  "required": "Before retiring, confirm with a second read: a fresh getPostById that also reports the post gone (deleted author, removedByCategory 'deleted'), or two misses across runs. A single miss defers and logs at info with a reason.",
+  "investigate": [
+    "Which Reddit calls inside the scheduler.ts per-post try can throw a 404 or NOT_FOUND for something other than the post?",
+    "Do the R-W6-01 fix and this one land together? Widening the classifier without a second source raises the false-retire risk."
+  ],
+  "docs": [
+    "https://developers.reddit.com/docs/versioned_docs/version-0.15/capabilities/server/reddit-api"
+  ],
+  "reuse": "classifyPostLookupError (src/server/core/postRetirement.ts:31); describePostRemovalEvidence (src/server/utils/postStatus.ts:75)",
+  "criticality": {
+    "score": 5,
+    "why": "A wrong retirement removes a live goal from tracking until a moderator recreates it; it's undone only by hand."
+  },
+  "related": ["R-W6-01", "R-S9-11", "R-S9-20", "#238"]
+}

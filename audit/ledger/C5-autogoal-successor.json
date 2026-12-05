@@ -323,7 +323,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-07", "R-S9-11", "R-W5-08"],
+      "records": ["R-W5-07", "R-S9-11", "R-W5-08", "R-S9-19"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
       "note": "Missing source data permanently cancels the successor, at info only.",
       "by": "S9"

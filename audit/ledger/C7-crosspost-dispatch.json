@@ -325,7 +325,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S9-11", "R-W7-01"],
+      "records": ["R-S9-11", "R-W7-01", "R-S9-20"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: expires retrying stale-source pending work after retry window",
       "evidence": "src/server/crosspost/pending.ts:788",
       "by": "S9"

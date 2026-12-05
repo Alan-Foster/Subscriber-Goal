@@ -330,7 +330,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S9-11"],
+      "records": ["R-S9-11", "R-S9-19"],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
       "evidence": "src/server/utils/communityHighlights.ts:227",
       "note": "Discovery retires a post on one missing-post response (goalDiscovery.ts:367, :404).",

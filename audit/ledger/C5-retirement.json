@@ -317,7 +317,7 @@
       "tests": "partial",
       "problem": "confirmed",
       "output": "logged",
-      "records": ["R-W6-01", "R-S9-11"],
+      "records": ["R-W6-01", "R-S9-11", "R-S9-20"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/core/postRetirement.ts:98",
       "note": "No test uses the production gRPC 13 'post not found' shape.",

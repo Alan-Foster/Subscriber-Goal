@@ -319,10 +319,10 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "covered",
+      "tests": "partial",
       "problem": "confirmed",
       "output": "logged",
-      "records": ["R-W6-01", "R-S9-11"],
+      "records": ["R-W6-01", "R-S9-11", "R-S9-19", "R-S9-20"],
       "test": "src/server/triggers/scheduler.test.ts: cleans up deleted posts without updating or requeueing",
       "evidence": "src/server/triggers/scheduler.ts:478",
       "note": "Devvit's gRPC 13 'post not found' is treated as retryable.",

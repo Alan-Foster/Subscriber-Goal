@@ -1,0 +1,26 @@
+{
+  "id": "R-S9-20",
+  "type": "test_gap",
+  "title": "No error classifier is tested against the production error shapes",
+  "current": "classifyPostLookupError has no test with the production gRPC 13 'post not found' message (S1 in audit/error-shapes.md). The three crosspost 'missing' regexes have no test with a Redis error such as 'transaction not found' (S3). isArchivedPostMutationError is tested only with invented messages.",
+  "location": "src/server/core/postRetirement.ts:31; src/server/crosspost/pending.ts:44; src/server/crosspost/moderation.ts:118; src/server/crosspost/ingestion.ts:228; src/server/utils/communityHighlights.ts:135",
+  "areas": ["9.05"],
+  "paths": [
+    "C5-queued-post-update",
+    "C5-retirement",
+    "C6-deletion-verification",
+    "C7-crosspost-dispatch",
+    "C7-moderation-mirror",
+    "C7-crosspost-ingestion"
+  ],
+  "evidence": "audit/error-shapes.md lists each classifier against shapes S1-S9. A classifier change that breaks S1 or S3 handling would pass the current suite.",
+  "required": "One fixture file of real shapes (S1-S4 at least), and a table-driven test per classifier asserting its decision for each: classifyPostLookupError(S1) = missing once R-W6-01 is fixed; every crosspost regex(S3) = not missing; isPrivateSubredditAccessError(S4) = true.",
+  "tests": [
+    "src/server/core/postRetirement.test.ts, src/server/crosspost/ingestion-guards.test.ts: table-driven cases over the shared fixtures, asserting the stored outcome (queue entry kept, mapping kept), not just the return value."
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "These decisions either loop forever or end work for good; both were reached in production by an untested shape."
+  },
+  "related": ["R-W6-01", "R-S9-11", "R-S9-19", "#238"]
+}

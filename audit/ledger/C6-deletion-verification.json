@@ -314,7 +314,7 @@
       "tests": "partial",
       "problem": "confirmed",
       "output": "logged",
-      "records": ["R-W6-01", "R-S9-11", "R-S9-01"],
+      "records": ["R-W6-01", "R-S9-11", "R-S9-01", "R-S9-20"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
       "note": "No test uses the production gRPC 13 'post not found' shape.",

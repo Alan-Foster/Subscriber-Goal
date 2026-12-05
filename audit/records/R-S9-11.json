@@ -16,9 +16,10 @@
     "C6-highlight-reconciliation",
     "C4-create-classic",
     "C4-create-tiny",
-    "C4-create-cta"
+    "C4-create-cta",
+    "C7-crosspost-ingestion"
   ],
-  "evidence": "Three crosspost sites use /not[\\s-]?found|does not exist|deleted|no longer exists/i on the error text. Messages like 'subreddit not found' during an outage, or an error about a deleted user, would match. Core uses status codes plus a pattern tied to the post id.",
+  "evidence": "Three crosspost sites use /not[\\s-]?found|does not exist|deleted|no longer exists/i on the error text. Messages like 'subreddit not found' during an outage, or an error about a deleted user, would match. Core uses status codes plus a pattern tied to the post id. The three crosspost regexes also run on errors from try blocks that call Redis (acquireRedisLock, scheduleRetry and persistCreatedCrosspost in pending.ts; removeCorrespondingPost in moderation.ts and ingestion.ts). The production Redis error 'transaction not found' (2026-11-23, AGENTS.md) contains 'not found', so a Redis hiccup there would end the crosspost, skip the mirror action, or drop the mirror mapping for good. See audit/error-shapes.md.",
   "outcome": "The core side is confirmed in production (R-W6-01). The crosspost side has not been observed.",
   "investigate": [
     "Collect the real error shapes (code, message, API) for missing posts, missing subreddits and transient failures (#238 error-shape inventory).",
@@ -28,5 +29,8 @@
     "score": 6,
     "why": "The same error can loop forever in one place and drop work permanently in another."
   },
-  "related": ["R-W6-01", "#238", "#248"]
+  "related": ["R-W6-01", "#238", "#248"],
+  "docs": [
+    "https://developers.reddit.com/docs/versioned_docs/version-0.15/api/public-api/classes/RedditClient (doesn't describe thrown error shapes)"
+  ]
 }
