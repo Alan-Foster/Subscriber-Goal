@@ -283,6 +283,78 @@
       "test": "src/server/core/onboardingReminder.test.ts: keeps completed-goal reconciliation retryable when the community mutation lease contends",
       "evidence": "src/server/core/onboardingWarning.ts:1016"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when a started modmail dispatch cannot be confirmed (R-W5-21)",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-11"],
+      "note": "Unparseable onboarding state reads as absent.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-W5-21", "R-W5-01", "R-W5-11"],
+      "test": "src/server/core/onboardingReminder.test.ts: exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:38",
+      "note": "An unknown delivery used to end goal creation for good. #294 changed that on main; the record's ledger refresh is pending.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-18", "R-W5-02", "R-W5-11"],
+      "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
+      "evidence": "src/server/core/onboardingWarning.ts:512",
+      "note": "The busy-lease skip logs since #292.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "A send is recorded as sent only after confirmation is saved.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "partial",
       "problem": "suspected",

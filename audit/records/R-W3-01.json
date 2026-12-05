@@ -12,6 +12,6 @@
     "why": "Display statistics only."
   },
   "related": ["#251"],
-  "areas": ["1.08", "4.07", "6.05", "13.03"],
+  "areas": ["1.08", "4.07", "6.05", "13.03", "9.03", "9.06"],
   "paths": ["C3-daily-baseline"]
 }

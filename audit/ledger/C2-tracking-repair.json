@@ -267,6 +267,73 @@
       "evidence": "src/server/data/subscriberTracking.ts:840",
       "by": "W2"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
+      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-16"],
+      "note": "A wrong-shape pending record reads as absent, with no log.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: removes a leftover username mapping even when no pending item remains",
+      "evidence": "src/server/data/subscriberTracking.ts:789",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S7-06", "R-S8-03"],
+      "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
+      "note": "Retries never stop and repeated failures carry no count.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: retains ID evidence when pending cleanup fails and retries safely",
+      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Repairs are counted, not reported as success to anyone; the cron summary's accuracy is C8-posts-updater-run's 9.08.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

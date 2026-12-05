@@ -186,6 +186,72 @@
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "by": "W2"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/data/subscriptionAttempt.ts:127",
+      "note": "Server catches log; client catches log to the browser console only.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The read finds acceptance evidence or doesn't; no catch mixes error kinds.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-16", "R-W2-01"],
+      "note": "A wrong-shape attempt record reads as no evidence, with no log.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "note": "Reconciliation is the fallback for a lost join response.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a non-JSON subscribe failure as success without retrying POST",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Read-only; nothing to clean up.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a non-JSON subscribe failure as success without retrying POST",
+      "note": "Shows joined only with durable acceptance evidence.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

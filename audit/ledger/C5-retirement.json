@@ -281,6 +281,75 @@
       "evidence": "src/server/core/postRetirement.ts:98",
       "note": "A retired canonical goal schedules a forced highlight repair."
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback value decides retirement.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-W6-01", "R-S9-11"],
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "No test uses the production gRPC 13 'post not found' shape.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "evidence": "src/server/core/postRetirement.ts:178",
+      "note": "A retry happens only if the update-queue entry survived the failed run.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-19"],
+      "evidence": "src/server/core/postRetirement.ts:98",
+      "note": "No test injects a phase failure.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-19", "R-W5-20"],
+      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "note": "A finished retirement prints only a caller console.info line.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

@@ -280,6 +280,74 @@
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
       "evidence": "src/server/data/subGoalData.ts:970"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-15", "R-W5-17"],
+      "note": "A corrupt completedTime parses to NaN and reads as not completed.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "note": "A transaction conflict is never retried.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
+      "evidence": "src/server/data/subGoalData.ts:970",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Completion isn't reported to anyone as success; the campaign start is checked under 13.07.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

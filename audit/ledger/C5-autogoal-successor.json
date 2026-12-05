@@ -60,7 +60,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S9-15", "R-W5-07"],
+      "records": ["R-S9-15", "R-W5-07", "R-W5-17"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: still cancels a source with no completedTime, and now logs why (R-W5-07)",
       "evidence": "src/server/core/autoCreateNextGoal.ts:289"
@@ -186,7 +186,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W5-09", "R-S9-15"],
+      "records": ["R-W5-09", "R-S9-15", "R-W5-17"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204"
@@ -284,6 +284,76 @@
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: adopts an untracked incomplete highlighted classic as the live successor",
       "evidence": "src/server/core/autoCreateNextGoal.ts:482"
+    },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-15", "R-S5-02", "R-W5-17"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
+      "note": "Corrupt goal fields parse to NaN or 0; the blacklist check fails open.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-07", "R-S9-11", "R-W5-08"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
+      "note": "Missing source data permanently cancels the successor, at info only.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:670",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-04"],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:627",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:627",
+      "by": "S9"
     },
     "10.01": {
       "tests": "covered",
@@ -457,7 +527,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W5-08"],
+      "records": ["R-W5-08", "R-W5-17"],
       "by": "W5",
       "evidence": "src/server/jobs/automaticGoalRetry.ts:120",
       "note": "Skipped branches are counted in the scheduler summary, without reasons."
@@ -481,7 +551,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-08", "R-W5-07", "R-S7-06"],
+      "records": ["R-W5-08", "R-W5-07", "R-S7-06", "R-W5-17"],
       "by": "W5",
       "evidence": "src/server/jobs/automaticGoalRetry.ts:120"
     },

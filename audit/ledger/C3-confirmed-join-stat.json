@@ -260,6 +260,67 @@
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "by": "W3"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "One catch; no error kinds to tell apart.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback value.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery logic.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-05"],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "note": "A partial counter failure leaves some fields counted.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The join's success doesn't depend on this stat, by design; nothing reports the stat's success.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

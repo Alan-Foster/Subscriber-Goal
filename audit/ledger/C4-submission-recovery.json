@@ -276,6 +276,78 @@
       "evidence": "src/server/core/createSubscriberGoal.ts:609",
       "by": "W4"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes a failed scan reservation lookup-free and does not reuse a reserved slot",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:185",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits for the next reserved slot when a recovered ID write does not commit",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:185",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W4-03", "R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation",
+      "note": "Six inconclusive scans end recovery; exhaustion shows only as the route's create_goal_failed message.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: uses the known-post path when a recovered ID write commits before throwing",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "no_test",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S9-06"],
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "covered",
       "problem": "suspected",

@@ -287,6 +287,77 @@
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
       "evidence": "src/server/triggers/appChanged.ts:250"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
+      "evidence": "src/server/triggers/appChanged.ts:166",
+      "note": "An eligibility lookup failure is kept apart from a Redis failure, which aborts setup.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "installerUsername falls back to 'unknown', in the log only.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-01", "R-W5-11"],
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-17", "R-W5-13", "R-W5-11"],
+      "test": "src/server/core/onboardingLifecycle.test.ts: re-arms prerequisite exhaustion with the same operation and a fresh window",
+      "note": "Re-arming runs only in this trigger; a busy community lease skips it until the next upgrade, and Devvit's retry of a failed trigger is unconfirmed.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "The reminder is marked ineligible before the goal; a busy goal lock throws between them and leaves them split.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-17", "R-W5-11"],
+      "note": "The trigger returns success when reconciliation was skipped for a busy lease; the skip's reason is dropped.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

@@ -283,6 +283,80 @@
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "The allow-silent catch at :736 hands off to a failure handler that logs.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "isPermanentOnboardingError has no test with a real production error shape.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02", "R-W5-02", "R-W5-11"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: falls back to English when the subreddit language is unsupported",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198",
+      "note": "The subreddit blacklist check fails open when the list can't be loaded.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "note": "When discovery finds no goal, onboarding creates one; an incomplete search looks the same as none.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
+      "note": "One subscriber-count read can end onboarding as ineligible, logged at info only.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-05", "R-W5-02", "R-W5-11"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W5-05", "R-W5-11"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
+      "note": "'processing' is saved before the checks run.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08"],
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates a created but unhighlighted goal without retrying",
+      "note": "The job runner discards the per-job result.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "partial",
       "problem": "suspected",

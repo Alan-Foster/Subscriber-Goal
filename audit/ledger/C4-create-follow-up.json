@@ -223,6 +223,77 @@
       "evidence": "src/server/routes/internalUi.createGoal.ts:582",
       "by": "W4"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No catch mixes error kinds.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "An unknown outcome after expiry is reported, not reconciled (:787).",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: retains the draft when subscriber-goal validation fails",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "no_test",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S9-06"],
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts (internalUi.createGoal.ts:758).",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

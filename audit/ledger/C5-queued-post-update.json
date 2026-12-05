@@ -281,6 +281,81 @@
       "test": "src/server/triggers/scheduler.test.ts: cleans up missing posts returned as deleted/not-found errors",
       "evidence": "src/server/triggers/scheduler.ts:561"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-12", "R-S9-15"],
+      "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Emergency goal data is shown as the goal; it's never saved, so it's rebuilt every minute.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "A failed text-fallback write propagates to the per-post catch; no test injects it.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-W6-01", "R-S9-11"],
+      "test": "src/server/triggers/scheduler.test.ts: cleans up deleted posts without updating or requeueing",
+      "evidence": "src/server/triggers/scheduler.ts:478",
+      "note": "Devvit's gRPC 13 'post not found' is treated as retryable.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-12", "R-S8-03"],
+      "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
+      "note": "Recovery repeats every minute; its error has no repeat count.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "A run killed at 30 s leaves work half done.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-18"],
+      "test": "src/server/triggers/scheduler.test.ts: repairs short post frame styles for active queued posts",
+      "note": "Skipped posts and per-run outcomes aren't counted.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "no_test",
       "problem": "suspected",
