@@ -1,3 +1,4 @@
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import {
   logDiagnostic,
   logDiagnosticOnce,
@@ -89,6 +90,7 @@ type GoalHealthOptions = {
   deadlineMs: number;
   subreddit?: CurrentSubreddit | null;
   now?: () => number;
+  fail?: CronFailureReporter;
 };
 
 export async function runGoalHealthCheck(
@@ -114,6 +116,7 @@ export async function runGoalHealthCheck(
       { workflow: "goal_health" },
       error,
     );
+    (options.fail ?? ignoreCronFailure)("goal_health");
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

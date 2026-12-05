@@ -125,8 +125,9 @@
         "server/triggers/scheduler.ts",
         "server/jobs/{backoff,queue,record,runner,scheduled}.ts",
         "server/core/communityGoalMutation.ts",
+        "server/core/communityGoalLeaseDiagnostics.ts",
         "server/data/{legacyAfterSubscribeActionMigration,postKindMigration}.ts",
-        "server/utils/{actorAuthorization,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget}.ts",
+        "server/utils/{actorAuthorization,cronRun,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget}.ts",
         "shared/{contentPolicy,diagnostics,postKind,routes}.ts",
         "shared/{types,i18n}/**"
       ]
