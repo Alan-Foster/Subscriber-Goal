@@ -490,7 +490,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-W5-13", "R-W5-11"],
+      "records": ["R-W5-13", "R-W5-11", "R-S9-17"],
       "by": "W5",
       "note": "Nothing re-runs install setup if the trigger fails and is not redelivered.",
       "evidence": "src/server/routes/internalSystem.ts:46"
