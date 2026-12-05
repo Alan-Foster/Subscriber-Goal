@@ -139,11 +139,12 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
-      "note": "Lock busy (:436) and lease busy (:464) return not_due silently."
+      "note": "Lock busy (:436) and lease busy (:464) return not_due silently.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "4.03": {
       "tests": "covered",
@@ -167,19 +168,21 @@
     "4.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-15"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified",
-      "note": "deferWarningPrerequisite (:943) writes no log."
+      "note": "deferWarningPrerequisite (:943) writes no log.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-15"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled"
+      "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.07": {
       "tests": "partial",
@@ -326,10 +329,11 @@
     "10.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-15"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified"
+      "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "10.07": {
       "tests": "covered",
@@ -431,17 +435,19 @@
     "13.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock"
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "13.02": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-15"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "13.03": {
       "tests": "partial",
@@ -468,9 +474,10 @@
     "13.06": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-18", "R-W5-15"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "13.07": {
       "tests": "covered",
@@ -493,9 +500,10 @@
     "13.09": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-18", "R-W5-15"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     }
   }
 }

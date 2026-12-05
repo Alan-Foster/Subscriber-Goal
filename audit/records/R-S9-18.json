@@ -12,5 +12,6 @@
     "score": 3,
     "why": "Self-recovering, but starvation would be invisible."
   },
-  "related": ["R-W5-03", "R-S7-01", "#238"]
+  "related": ["R-W5-03", "R-S7-01", "#238", "#292"],
+  "outcome": "Fixed by #292 (merged 2026-12-05): info onboarding_skipped {lock: community_lease}. Logging only; tests assert each line fires."
 }
