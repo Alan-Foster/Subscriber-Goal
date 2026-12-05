@@ -1,0 +1,17 @@
+{
+  "id": "R-W7-03",
+  "type": "log_gap",
+  "title": "Crosspost dispatch skips the deletion-marker branch silently and reports success when every create fails",
+  "current": "shouldProcessPendingRevision's deletion-marker branch (:308-331) removes or hands off a pending crosspost with no line. summary.status is set only from wiki reads (ingestion.ts:156-162), so crosspost_retry_degraded never fires when every create fails. crosspost_attempt_failed lines carry no attempt count or first-seen time; the attempt number is only on the separate info line (:772).",
+  "location": "src/server/crosspost/pending.ts:308; src/server/crosspost/ingestion.ts:156; src/server/crosspost/pending.ts:251",
+  "evidence": "main 6eb8341. Per-run lines exist: crosspost_retry_started (dispatch.ts:99) and crosspost_retry_succeeded or failed (dispatch.ts:345).",
+  "required": "info crosspost_attempt_skipped {reason: deletion_marker_pending}; add attemptCount and firstSeenMs to crosspost_attempt_failed; set status partial when crosspostsFailed > 0.",
+  "investigate": [],
+  "criticality": {
+    "score": 3,
+    "why": "Each failed create already logs an error; the gap is trend detection and one silent branch."
+  },
+  "related": ["#248"],
+  "areas": ["4.02", "6.08", "13.03", "13.06"],
+  "paths": ["C7-crosspost-dispatch"]
+}
