@@ -13,5 +13,5 @@
   },
   "related": ["#248"],
   "areas": ["4.02", "6.08", "13.03", "13.06"],
-  "paths": ["C7-crosspost-dispatch"]
+  "paths": ["C7-crosspost-dispatch", "C7-crosspost-ingestion"]
 }

@@ -15,6 +15,61 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/redditUtils.test.ts: emits an error crosspost log when wiki fetch fails",
+      "evidence": "src/server/utils/redditUtils.ts:124",
+      "by": "W7"
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "evidence": "src/server/crosspost/ingestion.ts:282",
+      "note": "No test makes the enqueue write fail.",
+      "by": "W7"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "by": "W7"
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
+      "evidence": "src/server/crosspost/dispatch.ts:190",
+      "note": "A throw from the deletion-marker list or hourly count aborts the run and is logged by dispatch.",
+      "by": "W7"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W7"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/data/crosspostData.ts:275",
+      "note": "A corrupt pending record is logged as persisted_json_invalid; no test writes one.",
+      "by": "W7"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +133,243 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron in the hub installation\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "by": "W7"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-03"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:86",
+      "by": "W7"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker",
+      "evidence": "src/server/crosspost/dispatch.ts:145",
+      "by": "W7"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:86",
+      "note": "Processed and terminal revisions are skipped silently by design; they were logged when marked.",
+      "by": "W7"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when running outside authority subreddit",
+      "evidence": "src/server/crosspost/dispatch.ts:123",
+      "by": "W7"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: skips when ingestion is disabled",
+      "evidence": "src/server/crosspost/dispatch.ts:108",
+      "by": "W7"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "evidence": "src/server/crosspost/ingestion.ts:272",
+      "note": "A re-seen revision keeps its stored firstSeenMs, attempt count and status.",
+      "by": "W7"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W7"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:86",
+      "by": "W7"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: treats seconds timestamps as valid and eligible for freshness checks",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:96",
+      "by": "W7"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: runs crosspost ingestion from the authority install",
+      "evidence": "src/server/crosspost/ingestion.ts:272",
+      "by": "W7"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W7"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W7"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W7"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
+      "evidence": "src/server/crosspost/ingestion.ts:218",
+      "by": "W7"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
+      "evidence": "src/server/crosspost/ingestion.ts:218",
+      "by": "W7"
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/ingestion.ts:282",
+      "note": "If the processed marker write fails after the pending upsert, the revision is re-read next run and merged by upsert.",
+      "by": "W7"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-03"],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "evidence": "src/server/crosspost/ingestion.ts:272",
+      "by": "W7"
+    },
+    "10.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-04", "R-W7-05"],
+      "test": "src/server/utils/redditUtils.test.ts: emits an error crosspost log when wiki fetch fails",
+      "note": "Only the newest 100 revisions per wiki page are read (redditUtils.ts:11).",
+      "by": "W7"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-04", "R-W7-05"],
+      "note": "No pagination past the first page and no line when the oldest fetched revision is unprocessed.",
+      "by": "W7"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW is checked at dispatch.",
+      "by": "W7"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility is checked at dispatch.",
+      "by": "W7"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights here.",
+      "by": "W7"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/redditUtils.test.ts: emits an error crosspost log when wiki fetch fails",
+      "evidence": "src/server/utils/redditUtils.ts:124",
+      "note": "A wiki permission error is a fetch failure.",
+      "by": "W7"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step in ingestion.",
+      "by": "W7"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/redditUtils.test.ts: emits an error crosspost log when wiki fetch fails",
+      "evidence": "src/server/utils/redditUtils.ts:124",
+      "note": "A rate-limited read is a fetch failure; the read has a timeout.",
+      "by": "W7"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W7"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "by": "W7"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +432,83 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "evidence": "src/server/crosspost/dispatch.ts:123",
+      "by": "W7"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/dispatch.ts:190",
+      "note": "A throw before the first ingestion line is logged by dispatch as crosspost_retry_failed.",
+      "by": "W7"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-03"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "by": "W7"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W7"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:69",
+      "note": "Unexpected revisions log once per TTL by design.",
+      "by": "W7"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-03"],
+      "note": "A partial wiki failure reports crosspost_retry_succeeded at info until three runs in a row degrade.",
+      "by": "W7"
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "evidence": "src/server/crosspost/ingestion.ts:272",
+      "by": "W7"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-04", "R-W7-05"],
+      "by": "W7"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "evidence": "src/server/crosspost/dispatch.ts:99",
+      "by": "W7"
     }
   }
 }
