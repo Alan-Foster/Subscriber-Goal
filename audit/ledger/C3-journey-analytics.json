@@ -564,6 +564,56 @@
       "note": "No API response parsed.",
       "by": "W3"
     },
+    "12.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Registers no manifest capability or handler.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No older stored format or older runtime job affects this path.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Calls no Devvit API directly.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Behaves the same in playtest and production: no flag or size limit changes it.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
+    },
     "13.01": {
       "tests": "not_relevant",
       "problem": "none",

@@ -821,6 +821,63 @@
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
     },
+    "12.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Registers no manifest capability or handler.",
+      "by": "S12"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The app reads no environment variables, and getAppSettings returns hard-coded defaults (src/server/settings.ts).",
+      "by": "S12"
+    },
+    "12.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Assessed from audit/reviews/s12-config.md.",
+      "by": "S12"
+    },
+    "12.04": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "by": "S12"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Server code is one bundle; a missing route is 12.01.",
+      "by": "S12"
+    },
+    "12.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled",
+      "evidence": "src/server/core/onboardingWarning.ts:1127",
+      "note": "Feature flags are code constants, identical in playtest and production.",
+      "by": "S12"
+    },
+    "12.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No per-installation settings exist (src/server/settings.ts).",
+      "by": "S12"
+    },
     "13.01": {
       "tests": "covered",
       "problem": "none",
