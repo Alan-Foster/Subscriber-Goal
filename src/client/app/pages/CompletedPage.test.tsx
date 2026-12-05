@@ -74,9 +74,7 @@ describe("CompletedPage", () => {
       year: "numeric",
     }).format(new Date(baseState.completedTime ?? 0));
 
-    expect(html).toContain(
-      "r/indianActressClass ने 10 सब्सक्राइबर पूरे कर लिए!",
-    );
+    expect(html).toContain("r/indianActressClass ने 10 सब्सक्राइबर पूरे कर लिए!");
     expect(html).toContain(expectedDateText);
     expect(html).toContain("लक्ष्य");
   });
