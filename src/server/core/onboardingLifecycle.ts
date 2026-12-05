@@ -45,6 +45,10 @@ import {
   type CommunityGoalMutationLease,
 } from "./communityGoalMutation";
 import { checkAppAccountHealth } from "./appAccountHealth";
+import {
+  goalStateAfterUnknownWarning,
+  logGoalScheduledAfterUnknownWarning,
+} from "./onboardingUnknownWarning";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 
 export type OnboardingLifecycleReconciliation =
@@ -229,11 +233,9 @@ async function reconcileOnboardingForLifecycleUnderLease(
     const existing = await reconcileLifecycleExistingGoal(work, highlighted);
     if (existing) return existing;
 
-    if (previousReminder?.result === "delivery_unknown")
-      return {
-        status: "unchanged",
-        reason: "warning_delivery_unknown_preserved",
-      };
+    if (previousReminder?.result === "delivery_unknown") {
+      return await restoreGoalAfterUnknownWarning(work);
+    }
     if (isWorkflowActive(previousGoal, previousReminder)) {
       const reason = "active_workflow_preserved";
       logReconciliationDecision(
@@ -624,6 +626,42 @@ async function reconcileProtectedUpgrade(
       });
     }
   }
+}
+
+// R-W5-21: before the 2026-12-05 decision, an unknown warning delivery ended
+// goal creation for good. Restore creation once, without a second warning.
+// Replay-safe: the restored goal is pending, so a later upgrade sees an
+// active workflow and leaves it alone.
+async function restoreGoalAfterUnknownWarning({
+  redis,
+  nowMs,
+  lifecycleSource,
+  allowOnboardingRearm,
+  previousGoal,
+  previousReminder,
+}: LifecycleWork): Promise<OnboardingLifecycleReconciliation> {
+  // The warning is never resent, so every other case keeps the state as is.
+  if (
+    previousGoal?.status !== "complete" ||
+    previousGoal.resultStatus !== "delivery_unknown" ||
+    !allowOnboardingRearm
+  ) {
+    const reason = "warning_delivery_unknown_preserved";
+    logReconciliationDecision(
+      lifecycleSource,
+      "unchanged",
+      reason,
+      previousGoal,
+      previousReminder,
+    );
+    return { status: "unchanged", reason };
+  }
+  const anchorMs =
+    previousReminder?.completedAt ?? previousGoal.completedAt ?? nowMs;
+  const restored = goalStateAfterUnknownWarning(previousGoal, anchorMs, nowMs);
+  await saveOnboardingState(redis, restored);
+  logGoalScheduledAfterUnknownWarning("lifecycle_rearm", restored);
+  return { status: "rearmed", operationId: restored.operationId };
 }
 
 function isWorkflowActive(

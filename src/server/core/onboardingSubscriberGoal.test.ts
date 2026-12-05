@@ -2200,7 +2200,7 @@ describe("onboarding subscriber goal", () => {
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 
-  it("never arms creation while modmail is failing", async () => {
+  it("keeps creation scheduled without resending when modmail fails mid-send (R-W5-21)", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     await initializeRawOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "upgrade",
@@ -2221,14 +2221,20 @@ describe("onboarding subscriber goal", () => {
         nowMs: nowMs + 60_000,
       }),
     ).resolves.toMatchObject({ status: "cancelled" });
-    await expect(
-      redis.hGetAll(onboardingSubscriberGoalStateKey),
-    ).resolves.toMatchObject({
-      status: "complete",
-      resultStatus: "delivery_unknown",
-      nextRunAt: "",
+    const goal = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(goal).toMatchObject({
+      status: "pending",
+      reminderSentAt: String(nowMs + 60_000),
+      resultStatus: "",
+      nextRunAt: String(
+        nowMs +
+          60_000 +
+          onboardingGoalBaseDelayMs +
+          Number(goal.creationStaggerMinutes) * 60_000,
+      ),
     });
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
   });
 
   it("skips a community that drops to 39 subscribers after its warning", async () => {
@@ -2357,7 +2363,7 @@ describe("onboarding subscriber goal", () => {
     },
   );
 
-  it("cancels ambiguous legacy processing work without resending", async () => {
+  it("keeps creation for ambiguous legacy processing work without resending (R-W5-21)", async () => {
     await redis.hSet("onboarding_subscriber_goal_v3_state", {
       version: "onboarding_subscriber_goal_v3",
       status: "processing",
@@ -2375,8 +2381,9 @@ describe("onboarding subscriber goal", () => {
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toMatchObject({
-      status: "complete",
-      resultStatus: "delivery_unknown",
+      status: "pending",
+      reminderSentAt: String(nowMs),
+      resultStatus: "",
       migratedFromVersion: "onboarding_subscriber_goal_v3",
     });
   });

@@ -101,6 +101,7 @@ import {
   emptyHighlightEnsuranceResult,
   ensureExistingSubscriberGoalHighlighted,
 } from "./highlightReconciliation";
+import { nextRunAfterWarning } from "./onboardingUnknownWarning";
 import {
   logOnboardingLockBusy,
   logOnboardingPaused,
@@ -336,15 +337,26 @@ function buildInitialOnboardingGoal(
             creationStaggerMinutes * 60 * 1000,
         }
       : {}),
+    // R-W5-21: an unknown warning delivery never resends the warning, but
+    // the goal is still created after the usual delay.
     ...(migration?.deliveryUnknown ||
     warning.status === "dispatching" ||
     warning.result === "delivery_unknown"
-      ? {
-          status: "complete" as const,
-          completedAt: nowMs,
-          resultStatus: "delivery_unknown" as const,
-        }
+      ? unknownWarningSchedule(warning, creationStaggerMinutes, nowMs)
       : {}),
+  };
+}
+
+function unknownWarningSchedule(
+  warning: Record<string, string>,
+  creationStaggerMinutes: number,
+  nowMs: number,
+) {
+  const anchorMs = parseStateNumber(warning.completedAt) ?? nowMs;
+  return {
+    status: "pending" as const,
+    reminderSentAt: anchorMs,
+    nextRunAt: nextRunAfterWarning(anchorMs, creationStaggerMinutes, nowMs),
   };
 }
 

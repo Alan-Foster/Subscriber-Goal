@@ -684,7 +684,7 @@ describe("#134 unified onboarding", () => {
     );
   });
 
-  it("never resends a committed warning whose response was lost, even after another upgrade", async () => {
+  it("never resends a committed warning whose response was lost, but still creates the goal (R-W5-21)", async () => {
     vi.setSystemTime(T0);
     await onAppChanged({ lifecycleSource: "install" });
     const warning = await readOnboardingWarningFields(world.redis as never);
@@ -698,9 +698,13 @@ describe("#134 unified onboarding", () => {
     expect(
       await readOnboardingWarningFields(world.redis as never),
     ).toMatchObject({ status: "complete", result: "delivery_unknown" });
-    expect(
-      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
-    ).toMatchObject({ status: "complete", resultStatus: "delivery_unknown" });
+    const scheduled = await world.redisImpl.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(scheduled).toMatchObject({
+      status: "pending",
+      reminderSentAt: String(warningAt),
+    });
     vi.setSystemTime(warningAt + minute);
     await expect(
       reconcileOnboardingForLifecycle(
@@ -712,10 +716,52 @@ describe("#134 unified onboarding", () => {
       status: "unchanged",
       reason: "warning_delivery_unknown_preserved",
     });
-    await runOnboarding(warningAt + day);
+    await runOnboarding(Number(scheduled.nextRunAt));
+    await runOnboarding(Number(scheduled.nextRunAt) + minute);
     expect(world.plan.calls("reddit", "createModNotification")).toHaveLength(1);
     expect(world.redditImpl.modmailNotifications).toHaveLength(1);
-    expect(goalPosts()).toHaveLength(0);
+    expect(goalPosts()).toHaveLength(1);
+  });
+
+  it("restores goal creation once for an install that ended as delivery_unknown, without a warning (R-W5-21)", async () => {
+    vi.setSystemTime(T0);
+    await onAppChanged({ lifecycleSource: "install" });
+    const warning = await readOnboardingWarningFields(world.redis as never);
+    const warningAt = Number(warning.nextRunAt);
+    world.plan.add({
+      target: "reddit",
+      method: "createModNotification",
+      mode: "commit-then-throw",
+    });
+    await runOnboarding(warningAt);
+    // Put the goal back in the state the old code left: ended for good.
+    await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+      status: "complete",
+      resultStatus: "delivery_unknown",
+      completedAt: String(warningAt),
+      nextRunAt: "",
+    });
+    vi.setSystemTime(warningAt + day * 3);
+    const upgrade = () =>
+      reconcileOnboardingForLifecycle(
+        world.reddit as never,
+        world.redis as never,
+        { lifecycleSource: "upgrade", appSettings },
+      );
+    await expect(upgrade()).resolves.toMatchObject({ status: "rearmed" });
+    const restored = await world.redisImpl.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(restored).toMatchObject({ status: "pending", resultStatus: "" });
+    // Replay-safe: a second upgrade leaves the restored goal alone.
+    await expect(upgrade()).resolves.toMatchObject({ status: "unchanged" });
+    expect(
+      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+    ).toEqual(restored);
+    await runOnboarding(Number(restored.nextRunAt));
+    await runOnboarding(Number(restored.nextRunAt) + minute);
+    expect(goalPosts()).toHaveLength(1);
+    expect(world.plan.calls("reddit", "createModNotification")).toHaveLength(1);
   });
 
   it("resumes a warning at the recorded retry deadline after a pre-dispatch failure", async () => {
@@ -772,8 +818,15 @@ describe("#134 unified onboarding", () => {
       await onAppChanged({ lifecycleSource: "upgrade" });
       await runOnboarding(warningAt - 1);
       expect(world.redditImpl.modmailNotifications).toHaveLength(0);
+      // A dispatching warning settles as unknown, so the next due run is the
+      // goal's (R-W5-21), not a second warning.
       expect(await world.redisImpl.zScore(dueJobsKey, "onboarding")).toBe(
-        status === "pending" ? warningAt : undefined,
+        status === "pending"
+          ? warningAt
+          : Number(
+              (await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey))
+                .nextRunAt,
+            ),
       );
       expect(
         await readOnboardingWarningFields(world.redis as never),
@@ -788,9 +841,10 @@ describe("#134 unified onboarding", () => {
         await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
       ).toMatchObject({
         operationId: "original-onboarding-operation",
+        status: "pending",
         ...(status === "dispatching"
-          ? { status: "complete", resultStatus: "delivery_unknown" }
-          : { status: "pending", reminderSentAt: String(warningAt) }),
+          ? { resultStatus: "" }
+          : { reminderSentAt: String(warningAt) }),
       });
       expect(world.redditImpl.modmailNotifications).toHaveLength(
         status === "pending" ? 1 : 0,
