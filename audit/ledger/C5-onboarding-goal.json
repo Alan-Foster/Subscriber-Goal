@@ -159,7 +159,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02"],
+      "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:857",

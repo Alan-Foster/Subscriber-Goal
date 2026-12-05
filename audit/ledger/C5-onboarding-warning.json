@@ -248,7 +248,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-W5-02", "R-W5-11"],
+      "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: cancels a stale dispatching state without resending",
       "evidence": "src/server/core/onboardingWarning.ts:512"
@@ -257,7 +257,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W5-15", "R-W5-01", "R-W5-11"],
+      "records": ["R-W5-15", "R-W5-01", "R-W5-11", "R-W5-21"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission",
       "note": "Prerequisite exhaustion (:955) is a permanent end with no log."
