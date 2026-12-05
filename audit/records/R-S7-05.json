@@ -5,7 +5,7 @@
   "title": "Statistics counters are incremented in parallel, so a partial failure counts some fields and not others",
   "current": "increment() runs hIncrBy for every field in parallel, then sets the expiry. If one increment fails, the others still count, and the expiry may not be refreshed.",
   "location": "src/server/data/statisticsAnalytics.ts:144 (increment)",
-  "areas": ["5.08", "7.07"],
+  "areas": ["5.08", "7.07", "1.04", "6.07"],
   "paths": ["C3-statistics-event", "C3-confirmed-join-stat"],
   "evidence": "`await Promise.all(fields.map((field) => redis.hIncrBy(key, field, 1)))` then `await redis.expire(...)`. Related totals (for example a load and its per-kind count) can drift apart, and nothing reconciles them.",
   "outcome": "Not observed.",

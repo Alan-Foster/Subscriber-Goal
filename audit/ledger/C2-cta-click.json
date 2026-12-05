@@ -51,7 +51,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: rejects click recording for post-activity CTAs",
       "note": "Unsupported presets return 400 (:24) with no line.",
       "by": "W2"

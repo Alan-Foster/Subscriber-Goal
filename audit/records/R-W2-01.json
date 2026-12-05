@@ -23,7 +23,10 @@
     "13.08",
     "6.01",
     "6.08",
-    "13.09"
+    "13.09",
+    "1.07",
+    "4.01",
+    "4.04"
   ],
   "paths": [
     "C2-join-goal",
@@ -36,6 +39,9 @@
     "C1-init-goal-view",
     "C1-init-tiny-view",
     "C1-init-cta-view",
-    "C1-refresh"
+    "C1-refresh",
+    "C3-statistics-event",
+    "C3-statistics-report",
+    "C3-journey-analytics"
   ]
 }

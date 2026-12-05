@@ -53,7 +53,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-01"],
       "test": "src/server/data/subscriptionAttempt.test.ts: requires the receipt to match both user and post",
       "evidence": "src/server/data/subscriptionAttempt.ts:89",
       "by": "W2"
