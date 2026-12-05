@@ -15,7 +15,8 @@
     "4.10",
     "6.05",
     "13.03",
-    "13.06"
+    "13.06",
+    "9.03"
   ],
   "paths": ["C8-posts-updater-run"],
   "evidence": "The gate functions log only when they throw. A closed gate silently pauses posting and moderation work for the whole installation.",

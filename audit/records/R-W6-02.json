@@ -14,6 +14,6 @@
     "why": "Under a warn/error filter a goal left unhighlighted shows only its low-level Reddit failure, not the outcome."
   },
   "related": ["#246"],
-  "areas": ["13.05"],
+  "areas": ["13.05", "9.08"],
   "paths": ["C6-highlight-reconciliation"]
 }

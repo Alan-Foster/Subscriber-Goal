@@ -17,6 +17,6 @@
     "why": "Missed crossposts and missed remove or delete mirrors, invisible in logs, but only during a backlog."
   },
   "related": ["#248"],
-  "areas": ["10.01", "10.02", "13.08"],
+  "areas": ["10.01", "10.02", "13.08", "9.03"],
   "paths": ["C7-crosspost-ingestion", "C7-moderation-mirror"]
 }

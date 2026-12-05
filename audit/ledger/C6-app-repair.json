@@ -280,6 +280,75 @@
       "evidence": "src/server/core/appRepair.ts:263",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Each phase has its own catch and log.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
+      "evidence": "src/server/core/appRepair.ts:127",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Repair has no terminal state.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S7-06", "R-S8-03", "R-S9-08"],
+      "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
+      "note": "Retries back off to 60 min with no cap or exhausted state, and carry no repeat count.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-07", "R-S9-08"],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:238",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08"],
+      "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
+      "note": "The job runner discards the per-job result.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "covered",
       "problem": "suspected",

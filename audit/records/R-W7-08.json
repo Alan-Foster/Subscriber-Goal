@@ -17,6 +17,6 @@
     "why": "Lost notifications only, and only after delivery is enabled."
   },
   "related": ["#248"],
-  "areas": ["1.06", "6.05", "6.07", "10.08", "13.08"],
+  "areas": ["1.06", "6.05", "6.07", "10.08", "13.08", "9.06", "9.07"],
   "paths": ["C7-milestone-schedule"]
 }

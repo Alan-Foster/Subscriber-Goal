@@ -276,6 +276,77 @@
       "evidence": "src/server/jobs/runner.ts:115",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "note": "The allow-silent catch at :241 now logs each retry (R-S9-01).",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-16"],
+      "note": "A wrong-shape deletion record reads as absent, with no log.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-W6-01", "R-S9-11", "R-S9-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "note": "No test uses the production gRPC 13 'post not found' shape.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-08"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02", "R-S9-08"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08", "R-S7-02"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "note": "The job runner discards the per-job result.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

@@ -282,6 +282,74 @@
       "evidence": "src/server/jobs/runner.ts:115",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback value decides the outcome.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-09", "R-W7-11"],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "note": "terminalRecovery (:981) prints nothing.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "note": "The warn has no attempt count.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "note": "Recovered counts are returned but not logged.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

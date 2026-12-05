@@ -16,6 +16,6 @@
     "why": "Lost notifications only, and only after delivery is enabled."
   },
   "related": ["R-S9-16", "#248"],
-  "areas": ["4.04", "6.06"],
+  "areas": ["4.04", "6.06", "9.05"],
   "paths": ["C7-milestone-batch", "C7-milestone-recovery"]
 }

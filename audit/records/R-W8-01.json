@@ -4,7 +4,7 @@
   "title": "A posts-updater run that never happens, or stops partway, leaves no trace",
   "current": "Each run prints 'postsUpdaterJob ran at …' when it starts. Nothing notices a minute with no run, or a run that stopped before its last action, so a stalled cron looks identical to a quiet one.",
   "location": "src/server/triggers/scheduler.ts:592 (onPostsUpdaterJob); devvit.json (posts-updater-job cron)",
-  "areas": ["1.05", "13.01", "13.07", "13.09", "6.07"],
+  "areas": ["1.05", "13.01", "13.07", "13.09", "6.07", "9.07"],
   "paths": ["C8-posts-updater-run"],
   "evidence": "There is no run-completion marker and no check of when the last run finished. The #255 summary line marks a completed run, but nothing reads it. A missing line is only visible to someone reading devvit logs, and the 5,000-event limit (R-W8-04) shortens that window.",
   "required": "Record the last completed run time (one small Redis value per run, or reuse the cron summary) and have goal health warn when it's older than a few minutes.",

@@ -336,7 +336,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S7-04"],
+      "records": ["R-S7-04", "R-S7-02"],
       "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
       "evidence": "src/server/data/subGoalData.ts:970",
       "by": "S9"

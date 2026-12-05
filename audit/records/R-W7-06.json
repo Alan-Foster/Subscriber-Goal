@@ -17,6 +17,6 @@
     "why": "A removed goal stays promoted on the hub; needs a Redis failure right after create."
   },
   "related": ["R-W7-01", "#248"],
-  "areas": ["4.02", "6.06", "6.08", "13.08"],
+  "areas": ["4.02", "6.06", "6.08", "13.08", "9.05"],
   "paths": ["C7-moderation-mirror"]
 }

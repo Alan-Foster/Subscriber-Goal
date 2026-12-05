@@ -284,6 +284,78 @@
       "note": "The handoff to the deletion marker is not logged (:308-331).",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/crosspost/pending.ts:573",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
+      "evidence": "src/server/crosspost/pending.ts:573",
+      "note": "'Target missing' is decided by a broad text match against any error.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/pending.ts:772",
+      "note": "Invalid retry settings fall back to defaults; the retry line prints the resulting next attempt.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
+      "evidence": "src/server/crosspost/pending.ts:676",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W7-01"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: expires retrying stale-source pending work after retry window",
+      "evidence": "src/server/crosspost/pending.ts:788",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
+      "evidence": "src/server/crosspost/pending.ts:497",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
+      "evidence": "src/server/crosspost/pending.ts:676",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-03"],
+      "note": "Dispatch reports success when every create fails.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "partial",
       "problem": "suspected",

@@ -335,7 +335,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-05", "R-W5-02", "R-W5-11"],
+      "records": ["R-W5-05", "R-W5-02", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
       "by": "S9"
     },
@@ -343,7 +343,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "silent",
-      "records": ["R-W5-05", "R-W5-11"],
+      "records": ["R-W5-05", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
       "note": "'processing' is saved before the checks run.",
       "by": "S9"

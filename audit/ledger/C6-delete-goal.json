@@ -223,6 +223,79 @@
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:359",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports a Redis write error at lease acquisition without persisting an intent or deleting",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-03", "R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
+      "note": "Language lookup failures fall back to English silently.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:416",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:463",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:463",
+      "note": "Uncertain deletion and pending cleanup each change the toast.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

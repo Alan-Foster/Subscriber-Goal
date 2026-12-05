@@ -14,6 +14,17 @@
     "why": "Whether permission work is blocked, and why, can't be read from the logs when the lookup keeps failing or recovers."
   },
   "related": ["R-S8-03", "#246"],
-  "areas": ["1.08", "4.02", "6.05", "6.06", "6.08", "13.02", "13.03", "13.06"],
+  "areas": [
+    "1.08",
+    "4.02",
+    "6.05",
+    "6.06",
+    "6.08",
+    "13.02",
+    "13.03",
+    "13.06",
+    "9.05",
+    "9.06"
+  ],
   "paths": ["C6-app-account-health"]
 }

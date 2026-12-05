@@ -15,6 +15,52 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "evidence": "src/server/data/postKindMigration.ts:128"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: finishes queue cleanup for a record whose terminal write already committed",
+      "evidence": "src/server/data/postKindMigration.ts:193"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -77,115 +123,6 @@
       "output": null,
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
-    },
-    "11.01": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.02": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.03": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.04": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.05": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.06": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.08": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.09": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "1.03": {
-      "tests": "covered",
-      "problem": "none",
-      "output": "logged",
-      "records": [],
-      "by": "W8",
-      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
-      "evidence": "src/server/data/postKindMigration.ts:128"
-    },
-    "1.04": {
-      "tests": "covered",
-      "problem": "none",
-      "output": "logged",
-      "records": [],
-      "by": "W8",
-      "test": "src/server/data/postKindMigration.test.ts: finishes queue cleanup for a record whose terminal write already committed",
-      "evidence": "src/server/data/postKindMigration.ts:193"
-    },
-    "1.05": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "Not part of the post-kind migration's behavior."
-    },
-    "1.06": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "Not part of the post-kind migration's behavior."
-    },
-    "1.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "Not part of the post-kind migration's behavior."
-    },
-    "1.08": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "Not part of the post-kind migration's behavior."
     },
     "4.01": {
       "tests": "not_relevant",
@@ -319,6 +256,74 @@
       "by": "W8",
       "note": "Not part of the post-kind migration's behavior."
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/data/postKindMigration.ts:128",
+      "note": "The allow-silent catch at :189 preserves the original transaction error.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "evidence": "src/server/data/postKindMigration.ts:128",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback value.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "evidence": "src/server/data/postKindMigration.ts:128",
+      "note": "Uses isMissingPostError; no test uses a real production error shape. Retries are bounded by a 24-hour deadline.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/postKindMigration.test.ts: doubles the retry delay and requires a failed attempt at the 24-hour deadline",
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/data/postKindMigration.test.ts: finishes queue cleanup for a record whose terminal write already committed",
+      "evidence": "src/server/data/postKindMigration.ts:193",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Batch outcomes go to the cron summary; nothing else reports success.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -388,6 +393,69 @@
       "output": null,
       "by": "W8",
       "note": "Not part of the post-kind migration's behavior."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
     },
     "13.01": {
       "tests": "not_relevant",

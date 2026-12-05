@@ -289,6 +289,78 @@
       "evidence": "src/server/crosspost/ingestion.ts:272",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/crosspost/ingestion.ts:282",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/redditUtils.test.ts: emits an error crosspost log when wiki fetch fails",
+      "evidence": "src/server/utils/redditUtils.ts:124",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W7-04", "R-W7-05"],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "note": "A page of the newest 100 wiki revisions is read as the complete history.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
+      "evidence": "src/server/crosspost/ingestion.ts:218",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
+      "evidence": "src/server/crosspost/ingestion.ts:218",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/crosspost/ingestion.ts:282",
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "note": "If the processed marker write fails after the upsert, the revision is re-read and merged next run.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-03"],
+      "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
+      "evidence": "src/server/crosspost/ingestion.ts:272",
+      "note": "The ingestion summary counts each outcome.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "partial",
       "problem": "suspected",
