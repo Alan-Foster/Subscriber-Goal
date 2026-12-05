@@ -6,7 +6,7 @@
   "current": "Every posts-updater action (milestone recovery, both gates, community activity, permission-gated jobs, crosspost dispatch, migrations, onboarding, AutoGoal, queued updates, goal health) wraps its work in its own try/catch, logs scheduler_task_failed (or goal_health_check_failed), and returns normally. startCronRun (#255) only counts a failure when the action throws, so these failures show as 'ran' in cron_run_summary with no repeat count.",
   "location": "src/server/triggers/scheduler.ts:176 (recovery gate returns false); src/server/triggers/scheduler.ts:197 (health gate); src/server/triggers/scheduler.ts:229 (community activity); src/server/triggers/scheduler.ts:384 (queued updates); src/server/jobs/onboarding.ts:101; src/server/jobs/automaticGoalRetry.ts:74; src/server/jobs/milestoneNotificationRecovery.ts:59; src/server/core/goalHealth.ts:109",
   "areas": ["13.06", "7.08", "8.08", "9.08"],
-  "paths": ["C8-posts-updater-run"],
+  "paths": ["C8-posts-updater-run", "C3-daily-baseline"],
   "evidence": "Each action's catch logs and then returns (false, undefined, or the partial result) without rethrowing; none of them reports a failure to its caller. #255's test injects a throw from a mocked action, which the real actions never do.",
   "outcome": "Found by reading the code; #255 is not deployed.",
   "investigate": [

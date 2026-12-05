@@ -5,7 +5,7 @@
   "title": "Journey analytics after a join run fire-and-forget past the response",
   "current": "After a successful subscribe, the server starts the journey telemetry calls with `void (async () => {...})()` and returns. Failures are caught and logged, but if the runtime stops the request after the response is sent, the work never finishes and nothing is logged.",
   "location": "src/server/analytics/goalJourneyAnalytics.ts:39",
-  "areas": ["7.09", "7.01", "13.09"],
+  "areas": ["7.09", "7.01", "13.09", "1.06", "6.08"],
   "paths": ["C3-journey-analytics", "C2-join-goal"],
   "evidence": "The only server-side fire-and-forget in src/server. The catch covers a rejection, not work that never runs.",
   "outcome": "Not observed.",

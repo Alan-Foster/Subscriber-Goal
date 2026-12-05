@@ -48,7 +48,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-01"],
+      "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
       "note": "A malformed init response is rejected in the browser (fetchWithRetry.ts:208) only.",
       "by": "W1"
@@ -57,7 +57,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/client/app/viewSelection.test.ts: falls back for missing state or a disabled CTA",
       "evidence": "src/server/routes/public/init.ts:158",
       "by": "W1"
@@ -84,7 +84,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S5-02", "R-W2-02"],
+      "records": ["R-S5-02", "R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded",
       "evidence": "src/server/routes/public/state.ts:134",
       "by": "W1"

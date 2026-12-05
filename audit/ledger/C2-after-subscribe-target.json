@@ -46,7 +46,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-01"],
+      "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target",
       "note": "A malformed target is rejected in the browser only.",
       "by": "W2"
@@ -55,7 +55,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: allows anonymous CTA-only posts to resolve a dynamic target",
       "note": "Unsupported action types return 400 (:68, :76) with no line.",
       "by": "W2"
@@ -81,7 +81,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-S5-02", "R-W2-02"],
+      "records": ["R-S5-02", "R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
       "note": "The blacklist check fails open when the list can't be loaded.",
       "by": "W2"

@@ -15,6 +15,53 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit API call on this path.",
+      "by": "W3"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-05"],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W3"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit-originated data on this path.",
+      "by": "W3"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: tracks returning visitors, action families, unique sessions, and nullable rates",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "note": "Runs as a subscribe side effect; failure logs subscribe_side_effect_failed.",
+      "by": "W3"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W3"
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No serialization on this path.",
+      "by": "W3"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +125,211 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"server: accepted subscribe\"."
     },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No branching beyond the listed steps.",
+      "by": "W3"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "note": "Replayed acceptances skip the stat by design.",
+      "by": "W3"
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No guard clause decides the outcome.",
+      "by": "W3"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts follow-up CTA exposure for viewers who have not joined",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W3"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check.",
+      "by": "W3"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W3"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default value decides the outcome.",
+      "by": "W3"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W3"
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No compound condition decides the outcome.",
+      "by": "W3"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W3"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization state.",
+      "by": "W3"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W3"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W3"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W3"
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery state.",
+      "by": "W3"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W3"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-05"],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W3"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W3"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W3"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W3"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change this path.",
+      "by": "W3"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change this path.",
+      "by": "W3"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W3"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W3"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W3"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No rate-limited call.",
+      "by": "W3"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W3"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W3"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +392,71 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Nothing runs before the handler's first line.",
+      "by": "W3"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No work precedes the first log line.",
+      "by": "W3"
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No unlogged branch.",
+      "by": "W3"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W3"
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No log filtering applies.",
+      "by": "W3"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W3"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W3"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W3"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Runs only on demand; no activity line expected.",
+      "by": "W3"
     }
   }
 }

@@ -12,7 +12,17 @@
     "why": "Rejections are usually correct; logs can't show a client sending bad requests at scale."
   },
   "related": ["#247"],
-  "areas": ["4.02", "4.04", "4.05", "13.01", "13.03", "4.01", "4.03", "10.04"],
+  "areas": [
+    "4.02",
+    "4.04",
+    "4.05",
+    "13.01",
+    "13.03",
+    "4.01",
+    "4.03",
+    "10.04",
+    "1.08"
+  ],
   "paths": [
     "C2-join-goal",
     "C2-join-tiny",
@@ -22,6 +32,8 @@
     "C1-init-goal-view",
     "C1-init-tiny-view",
     "C1-init-cta-view",
-    "C1-refresh"
+    "C1-refresh",
+    "C3-statistics-event",
+    "C3-statistics-report"
   ]
 }

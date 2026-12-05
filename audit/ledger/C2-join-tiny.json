@@ -48,7 +48,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-01", "R-S9-16"],
+      "records": ["R-W2-01", "R-S9-16", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
       "note": "A malformed response is detected in the browser only.",
       "by": "W2"
@@ -57,7 +57,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W2"
@@ -84,7 +84,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
       "note": "An unavailable goal returns 400 (:114) with no reason logged.",
       "by": "W2"

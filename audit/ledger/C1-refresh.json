@@ -49,7 +49,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-01"],
+      "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
       "by": "W1"
     },
@@ -57,7 +57,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/server/routes/public/refresh.ts:102",
       "by": "W1"
