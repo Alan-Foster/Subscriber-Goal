@@ -152,7 +152,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-03"],
       "by": "W8",
       "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
       "evidence": "src/server/utils/redisOwnedLock.ts:41"
