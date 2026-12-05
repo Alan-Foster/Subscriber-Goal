@@ -1,0 +1,24 @@
+{
+  "id": "R-S8-02",
+  "type": "problem",
+  "confidence": "confirmed",
+  "title": "Cron actions catch their own errors, so the run summary and repeat counts from #255 rarely see a failure",
+  "current": "Every posts-updater action (milestone recovery, both gates, community activity, permission-gated jobs, crosspost dispatch, migrations, onboarding, AutoGoal, queued updates, goal health) wraps its work in its own try/catch, logs scheduler_task_failed (or goal_health_check_failed), and returns normally. startCronRun (#255) only counts a failure when the action throws, so these failures show as 'ran' in cron_run_summary with no repeat count.",
+  "location": "src/server/triggers/scheduler.ts:176 (recovery gate returns false); src/server/triggers/scheduler.ts:197 (health gate); src/server/triggers/scheduler.ts:229 (community activity); src/server/triggers/scheduler.ts:384 (queued updates); src/server/jobs/onboarding.ts:101; src/server/jobs/automaticGoalRetry.ts:74; src/server/jobs/milestoneNotificationRecovery.ts:59; src/server/core/goalHealth.ts:109",
+  "areas": ["13.06", "7.08", "8.08", "9.08"],
+  "paths": ["C8-posts-updater-run"],
+  "evidence": "Each action's catch logs and then returns (false, undefined, or the partial result) without rethrowing; none of them reports a failure to its caller. #255's test injects a throw from a mocked action, which the real actions never do.",
+  "outcome": "Found by reading the code; #255 is not deployed.",
+  "investigate": [
+    "Let each action report its own outcome: return a CronActionOutcome with status 'failed' (and a reason) from its catch, and make run.action count it like a throw. Keep the existing scheduler_task_failed lines so no event name changes.",
+    "Add a scheduler test that uses a real action's internal failure, not a mocked throw."
+  ],
+  "tests": [
+    "A real action whose inner call fails shows failed(xN) in cron_run_summary, and the count grows across runs."
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "Without it, the cron rule's repeat counts and failure summary would look healthy while actions fail every minute."
+  },
+  "related": ["#255", "#237", "#240"]
+}
