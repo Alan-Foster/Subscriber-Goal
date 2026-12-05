@@ -142,7 +142,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-02"],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
       "evidence": "src/server/data/subGoalData.ts:909",

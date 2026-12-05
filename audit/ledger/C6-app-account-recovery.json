@@ -15,6 +15,59 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not let an active worker verification overwrite a newer removal",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: ignores stale and overlapping scheduler jobs",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "note": "A payload without incidentToken returns 400 with no log.",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/appAccountRecovery.test.ts: resumes a retry from the stored deadline after one-off scheduling fails",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: ignores stale and overlapping scheduler jobs",
+      "note": "A malformed scheduler payload (:184) returns 400 silently.",
+      "by": "W6"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +131,233 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"runJob: app-account-recovery-job\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: records an already healthy moderator without accepting an invitation",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06", "R-S7-02"],
+      "test": "src/server/core/appAccountRecovery.test.ts: ignores stale and overlapping scheduler jobs",
+      "note": "stale, not_due and locked returns (:573-:594) print nothing.",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not accept reinvitations during the initial setup window",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records insufficient permissions without trying invitation acceptance",
+      "evidence": "src/server/core/appAccountRecovery.ts:807",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
+      "evidence": "src/server/core/appAccountRecovery.ts:864",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: accepts a private invitation and retries only propagation verification",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records install time, preserves it on upgrade, and deduplicates scheduling",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records install time, preserves it on upgrade, and deduplicates scheduling",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W6-06", "R-S7-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",
+      "note": "Scheduling a retry (:972) prints nothing.",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
+      "note": "acceptance_failed / verification_failed terminals (:986-:1001) print nothing themselves.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: resumes a retry from the stored deadline after one-off scheduling fails",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change recovery.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records a private subreddit with no valid invitation as terminally missing",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Highlights are repaired by C6-app-repair after recovery.",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records insufficient permissions without trying invitation acceptance",
+      "evidence": "src/server/core/appAccountRecovery.ts:807",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: accepts a valid invitation and verifies membership and permissions",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: records a structured rejection as missing without retrying",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +420,76 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06", "R-S7-02"],
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06", "R-S7-02"],
+      "note": "The route returns the result as JSON to the scheduler; nothing prints it.",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: keeps temporary lookup failures blocked until a later verified tick",
+      "evidence": "src/server/triggers/scheduler.ts:660",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/triggers/scheduler.ts:660",
+      "note": "#277 prints step=app_account_recovery_gate allowed= each minute.",
+      "by": "W6"
     }
   }
 }

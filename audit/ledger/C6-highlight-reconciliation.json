@@ -141,7 +141,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-02"],
       "test": "src/server/utils/communityHighlights.test.ts: makes no Reddit calls when the deadline has already expired",
       "evidence": "src/server/utils/communityHighlights.ts:227",
       "by": "W6"
