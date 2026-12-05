@@ -13,6 +13,11 @@ import {
   withCommunityGoalMutationLease,
   type CommunityGoalMutationLease,
 } from "./communityGoalMutation";
+import {
+  logOnboardingLockBusy,
+  logOnboardingPaused,
+  logOnboardingPrerequisiteDecision,
+} from "./onboardingDecisionLogs";
 export { onboardingReminderStateKey } from "./onboardingState";
 import {
   PostTemporarilyUnavailableError,
@@ -433,7 +438,10 @@ export async function processDueOnboardingReminder({
           onboardingSubscriberGoalLockTtlMs,
           { nowMs },
         );
-        if (!lockToken) return notDue();
+        if (!lockToken) {
+          logOnboardingLockBusy("onboarding_reminder", "onboarding_lock");
+          return notDue();
+        }
         try {
           if (!(await migrateOnboardingWarning(redis, nowMs))) return notDue();
           return await processOnboardingWarning({
@@ -461,7 +469,10 @@ export async function processDueOnboardingReminder({
       },
     );
   } catch (error) {
-    if (error instanceof CommunityGoalMutationInProgressError) return notDue();
+    if (error instanceof CommunityGoalMutationInProgressError) {
+      logOnboardingLockBusy("onboarding_reminder", "community_lease");
+      return notDue();
+    }
     throw error;
   }
 }
@@ -534,6 +545,8 @@ async function processOnboardingWarning(
   if (goal?.status !== "awaiting_warning")
     return { status: "not_due", ...base };
   if (state && !automationEnabled) {
+    if (state.pausedAt === undefined)
+      logOnboardingPaused("onboarding_reminder", "due_check");
     await saveOnboardingReminderState(redis, {
       ...state,
       pausedAt: state.pausedAt ?? nowMs,
@@ -646,9 +659,15 @@ async function runOnboardingWarning(
     }
   }
   if (!accountHealthVerified)
-    return await deferWarningPrerequisite(work, progress, attempt);
+    return await deferWarningPrerequisite(
+      work,
+      progress,
+      attempt,
+      "app_account_unverified",
+    );
 
   if (!automationEnabled) {
+    logOnboardingPaused("onboarding_reminder", "dispatch_check");
     await saveOnboardingReminderState(redis, {
       ...reloaded,
       status: "pending",
@@ -684,7 +703,12 @@ async function checkWarningEligibility(
       eligibility.reason !== "subscriber_count" &&
       isAutomaticGoalEligibilityUncertain(eligibility)
     )
-      return await deferWarningPrerequisite(work, progress, attempt);
+      return await deferWarningPrerequisite(
+        work,
+        progress,
+        attempt,
+        `eligibility_${eligibility.reason ?? "uncertain"}`,
+      );
     await markOnboardingReminderIneligible(
       redis,
       eligibility.subscriberCount,
@@ -944,11 +968,18 @@ async function deferWarningPrerequisite(
   { reddit, redis, nowMs }: WarningWork,
   progress: WarningProgress,
   { reloaded, activeGoalState, subreddit, operationId }: WarningAttempt,
+  reason: string,
 ): Promise<OnboardingReminderSummary> {
   const retry = await nextAutomaticGoalPrerequisiteRetry(
     redis,
     operationId,
     nowMs,
+  );
+  logOnboardingPrerequisiteDecision(
+    "onboarding_reminder",
+    reason,
+    operationId,
+    retry,
   );
   const warning: OnboardingReminderState = {
     ...reloaded,

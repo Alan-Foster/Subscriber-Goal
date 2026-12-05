@@ -809,6 +809,7 @@ describe("onboarding reminder", () => {
   });
 
   it("does not send duplicate modmail while another scheduler run holds the lock", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     await scheduleOnboardingReminder(redis as never, { nowMs });
     await redis.set(onboardingReminderLockKey, "other-run");
 
@@ -820,10 +821,17 @@ describe("onboarding reminder", () => {
       }),
     ).resolves.toMatchObject({ status: "not_due" });
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    // R-W5-15: the skipped run is logged with its reason.
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_skipped","workflow":"onboarding_reminder","phase":"lock","reason":"lock_busy","lock":"onboarding_lock"',
+      ),
+    );
   });
 
   it("defers without cancelling the goal when Manage Posts cannot be verified", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     await scheduleOnboardingReminder(redis as never, { nowMs });
     hoisted.checkAppAccountHealth.mockResolvedValue({
       status: "unknown",
@@ -852,6 +860,12 @@ describe("onboarding reminder", () => {
       status: "pending",
     });
     expect(warnSpy).not.toHaveBeenCalled();
+    // R-W5-15: the deferral prints its reason instead of nothing.
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_reminder_prerequisite_deferred","workflow":"onboarding_reminder","phase":"prerequisite","reason":"app_account_unverified"',
+      ),
+    );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,
     ).not.toHaveBeenCalled();
@@ -948,6 +962,7 @@ describe("onboarding reminder", () => {
   );
 
   it("exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { automaticGoalPrerequisiteMaxAgeMs } =
       await import("./automaticGoalRetry");
     hoisted.getOnboardingSubscriberGoalState.mockResolvedValue({
@@ -985,6 +1000,12 @@ describe("onboarding reminder", () => {
         resultStatus: "retry_exhausted",
       }),
       expect.objectContaining({ result: "retry_exhausted" }),
+    );
+    // R-W5-15: exhaustion ends onboarding, so it logs at error.
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_reminder_prerequisites_exhausted","workflow":"onboarding_reminder","phase":"prerequisite","reason":"app_account_unverified"',
+      ),
     );
     await run(start + automaticGoalPrerequisiteMaxAgeMs + 1);
     expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
