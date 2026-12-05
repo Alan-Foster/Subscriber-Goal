@@ -38,7 +38,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-03"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: pre-selects a supported subreddit language in the setup form",
       "evidence": "src/server/routes/internalUi.createGoal.ts:171",
       "by": "W4"

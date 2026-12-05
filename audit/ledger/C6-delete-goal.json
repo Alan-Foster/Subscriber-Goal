@@ -37,7 +37,7 @@
       "tests": "no_test",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S3-03"],
+      "records": ["R-S3-03", "R-S9-03"],
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
       "note": "A moderator deleting from Reddit's own UI is found only by polling.",
       "by": "W6"

@@ -5,7 +5,7 @@
   "title": "Deleted Reddit accounts' IDs and usernames are kept, and 0.15.6 has no account-delete trigger",
   "current": "The app stores subscriber user IDs and usernames (subscriber stats, status, username index, recent-subscriber display and order) with no expiry. It registers no account-deletion trigger, and the installed 0.15.6 devvit.json schema doesn't offer one. These records are removed only when a moderator or the user asks for erasure.",
   "location": "devvit.json (triggers); node_modules/@devvit/shared-types/schemas/config-file.v1.json:628 (no onAccountDelete); src/server/data/subscriberStatsKeys.ts:1",
-  "areas": ["3.05", "5.04", "12.01", "12.03"],
+  "areas": ["3.05", "5.04", "12.01", "12.03", "6.06"],
   "paths": ["C2-join-goal", "C2-erase-other-user", "C2-erase-my-data"],
   "evidence": "Devvit Rules, 'Enable and respect user deletions' (https://developers.reddit.com/docs/versioned_docs/version-0.15/devvit_rules): when an account is deleted, its t2_ ID must be removed from Redis along with author-identifying information, and the rules recommend deleting stored user data within 30 days (using expire). The 0.15 public-api types define an AccountDelete event, but the installed devvit.json schema lists no onAccountDelete trigger. Per AGENTS.md this is a docs/types mismatch to report, not to work around.",
   "outcome": "Not observed. This is a policy-compliance risk rather than a runtime failure.",

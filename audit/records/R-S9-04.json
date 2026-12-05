@@ -5,7 +5,7 @@
   "title": "Moderator erasure by user ID may leave the user's name in recent subscribers while reporting success",
   "current": "When the moderator erase form resolves a user ID (directly, or by looking up a username), the route calls untrackSubscriberById only and shows 'erase success'. The username-based recent-subscriber cleanup (eraseFromRecentSubscribers) runs only on the partial-erase branch. Self-erasure, by contrast, calls both.",
   "location": "src/server/routes/internalUi.eraseData.ts:164 (untrackSubscriberById branch); src/server/data/subGoalData.ts:1230 (eraseFromRecentSubscribers); src/server/data/subscriberStats.ts:153 (untrackSubscriberById)",
-  "areas": ["9.08", "6.07", "5.07"],
+  "areas": ["9.08", "6.07", "5.07", "1.06", "4.09", "13.03", "13.06"],
   "paths": ["C2-erase-other-user"],
   "evidence": "untrackSubscriberById calls eraseSubscriberOrdersById (order records by user ID) and clears subscriber stats. Recent-subscriber display fields are indexed by username in recentSubscriberPostsByUsernameKey and are removed by eraseFromRecentSubscribers, which this branch never calls. Whether eraseSubscriberOrdersById also clears those display fields is unverified.",
   "outcome": "Not observed.",
