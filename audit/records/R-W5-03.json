@@ -13,5 +13,6 @@
     "score": 4,
     "why": "Onboarding starvation would be invisible, though it self-recovers when the lock frees."
   },
-  "related": ["R-S7-01", "#245"]
+  "related": ["R-S7-01", "#245", "#292"],
+  "outcome": "Fixed by #292 (merged 2026-12-05): info onboarding_skipped {reason: lock_busy, lock}. Logging only; tests assert each line fires."
 }

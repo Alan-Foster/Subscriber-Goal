@@ -25,5 +25,6 @@
     "score": 6,
     "why": "Onboarding can end permanently (retry_exhausted) with no line in devvit logs."
   },
-  "related": ["R-W5-03", "#245"]
+  "related": ["R-W5-03", "#245", "#292"],
+  "outcome": "Fixed by #292 (merged 2026-12-05): info onboarding_paused, info onboarding_goal_prerequisite_deferred, error onboarding_goal_prerequisites_exhausted. Logging only; tests assert each line fires."
 }

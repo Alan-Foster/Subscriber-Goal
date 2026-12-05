@@ -142,10 +142,11 @@
     "4.02": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-03"],
+      "output": "logged",
+      "records": [],
       "by": "W5",
-      "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently."
+      "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "4.03": {
       "tests": "partial",
@@ -168,20 +169,22 @@
     "4.05": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-10"],
+      "output": "logged",
+      "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
-      "note": "app_account_unhealthy warns from appAccountHealth.ts:355, but the onboarding defer itself (:812) prints nothing."
+      "note": "app_account_unhealthy warns from appAccountHealth.ts:355, but the onboarding defer itself (:812) prints nothing.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.06": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "silent",
-      "records": ["R-W5-06", "R-W5-10"],
+      "output": "logged",
+      "records": ["R-W5-06"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: pauses armed creation and re-randomizes it when re-enabled",
-      "note": "Automation-disabled pause (:702, :786, :829) prints nothing."
+      "note": "Automation-disabled pause (:702, :786, :829) prints nothing.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.07": {
       "tests": "partial",
@@ -325,18 +328,20 @@
     "10.06": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-10"],
+      "output": "logged",
+      "records": [],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: retries an unknown permission result from the creation boundary"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: retries an unknown permission result from the creation boundary",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "10.07": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-10"],
+      "output": "logged",
+      "records": [],
       "by": "W5",
-      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy"
+      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "10.08": {
       "tests": "partial",
@@ -438,9 +443,10 @@
     "13.02": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-03", "R-W5-10"],
-      "by": "W5"
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "13.03": {
       "tests": "partial",
@@ -491,10 +497,11 @@
     "13.09": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
-      "records": ["R-W5-03"],
+      "output": "logged",
+      "records": [],
       "by": "W5",
-      "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration."
+      "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     }
   }
 }
