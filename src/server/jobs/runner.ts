@@ -107,8 +107,13 @@ export async function dispatchDueJobs(
     }
     const job = workers.get(member);
     if (!job) continue;
+    const jobStartedAt = Date.now();
     try {
       const result = await job.run(redis, { now, deadlineMs });
+      // Logging only: one line per due job that ran, with its duration.
+      console.info(
+        `[job-runner] job=${member} result=${result} ms=${Date.now() - jobStartedAt}`,
+      );
       if (result === "budget") {
         logBudget(due.length - index);
         break;

@@ -1,0 +1,493 @@
+{
+  "path": "C4-submission-recovery",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "by": "W4"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits for the next reserved slot when a recovered ID write does not commit",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:185",
+      "by": "W4"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W4-03"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
+      "note": "Several marker matches look the same as none (:254) and print nothing.",
+      "by": "W4"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W4"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: resumes exhausted automatic lookup after upgrade under the original operation and marker",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:148",
+      "by": "W4"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"creation retry / cron\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not scan before the persisted reconciliation due time",
+      "note": "A not-yet-due attempt throws outcome-unknown; the route logs it without nextAt.",
+      "by": "W4"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: never scans again after an interrupted reserved sixth scan",
+      "by": "W4"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
+      "note": "A legacy record with no marker is exhausted (:48) without its own line.",
+      "by": "W4"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Actor authority is checked before recovery (C4-create-classic).",
+      "by": "W4"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W4"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes a failed scan reservation lookup-free and does not reuse a reserved slot",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:185",
+      "by": "W4"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W4"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a missing marker match blocked until it becomes visible",
+      "by": "W4"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W4"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: blocks retries when a Reddit submission outcome is unknown",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Recovery adopts a post; it doesn't create one.",
+      "by": "W4"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W4"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W4"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W4-03", "R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation",
+      "note": "Exhaustion is logged only as the route's create_goal_failed message.",
+      "by": "W4"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: uses the known-post path when a recovered ID write commits before throwing",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/faultInjection.test.ts: adopts a post Reddit accepted when the submit response was lost",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-02"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: lets the reserved sixth scan recover an exact marker match",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "note": "Reads 100 new posts and calls getPostData on each, inside the request.",
+      "by": "W4"
+    },
+    "10.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W4-03"],
+      "note": "Only the newest 100 posts are scanned; an older match is reported as no match.",
+      "by": "W4"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change reconciliation.",
+      "by": "W4"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change reconciliation.",
+      "by": "W4"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Highlighting runs after adoption (C4-create-classic).",
+      "by": "W4"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W4"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W4"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-02"],
+      "test": "src/server/core/faultInjection.test.ts: defers a due reconciliation without spending a scan if earlier work uses the runner budget",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "note": "Automatic runs pass canStart; the manual request has no budget.",
+      "by": "W4"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W4"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:78",
+      "by": "W4"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "by": "W4"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps submission ambiguity typed when its bookkeeping write fails",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W4-03"],
+      "by": "W4"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W4"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-03"],
+      "by": "W4"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W4-03"],
+      "note": "A successful adoption prints no line of its own.",
+      "by": "W4"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers when saving the returned post ID fails",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/faultInjection.test.ts: reconciles a lost submission response on the next scheduled tick without reposting",
+      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "by": "W4"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W4-03", "R-W4-04"],
+      "note": "A manual unknown operation that is never resubmitted produces no further line.",
+      "by": "W4"
+    }
+  }
+}

@@ -1,0 +1,457 @@
+{
+  "path": "C8-post-kind-migration",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "evidence": "src/server/data/postKindMigration.ts:128"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: finishes queue cleanup for a record whose terminal write already committed",
+      "evidence": "src/server/data/postKindMigration.ts:193"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The only guard is \"migration not initialized\", the intended start condition (tested in postKindMigration.test.ts: does not complete or inspect a migration that was never initialized)."
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: doubles the retry delay and requires a failed attempt at the 24-hour deadline",
+      "evidence": "src/server/data/postKindMigration.ts:193"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "evidence": "src/server/data/postKindMigration.ts:128"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/data/postKindMigration.test.ts: finishes queue cleanup for a record whose terminal write already committed",
+      "evidence": "src/server/data/postKindMigration.ts:193"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S7-02"],
+      "by": "W8",
+      "note": "A busy migration lock returns an empty summary with no log."
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Not part of the post-kind migration's behavior."
+    }
+  }
+}

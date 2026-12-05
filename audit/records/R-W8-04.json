@@ -1,0 +1,16 @@
+{
+  "id": "R-W8-04",
+  "type": "log_gap",
+  "title": "Log volume from the per-minute job can push older logs out within a day",
+  "current": "devvit logs keeps at most 5,000 events or seven days. The per-minute posts-updater prints about 4 lines per run on an active installation, roughly 5,700 a day, before any errors.",
+  "location": "src/server/triggers/scheduler.ts:594; src/server/triggers/scheduler.ts:311 (crosspost summary)",
+  "areas": ["13.05"],
+  "paths": ["C8-posts-updater-run"],
+  "evidence": "Limit per the Devvit 0.15 FAQ ('Building and Testing'). The daily volume is an estimate from the r/SubGoal log excerpt (run line, crosspost start/success/summary). Older evidence, including the first occurrence of a recurring error, disappears quickly.",
+  "required": "Maintainer decision (raised on #255): fold the per-run lines into the cron summary, or keep them and accept a shorter log window.",
+  "criticality": {
+    "score": 5,
+    "why": "Evidence for every other record disappears in under a day on busy installations."
+  },
+  "related": ["#255", "#237", "#244"]
+}

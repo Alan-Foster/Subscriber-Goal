@@ -1,5 +1,5 @@
 import type { RedisClient } from "../types";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { OnboardingLifecycleSource } from "./goalDiscovery";
 
 export type LegacyMigration = {
@@ -33,7 +33,10 @@ export async function findPendingLegacyOnboardingWork(
     if (raw.status === "complete") hasTerminalLegacyGoal = true;
     if (raw.status !== "pending" && raw.status !== "processing") continue;
     const armedAt = parseStateNumber(raw.armedAt);
-    if (armedAt === undefined) continue;
+    if (armedAt === undefined) {
+      reportLegacyArmedAtInvalid(candidate.key);
+      continue;
+    }
     const reminder = await findLegacyReminderDisposition(redis);
     return {
       version: candidate.version,
@@ -64,7 +67,10 @@ export async function findPendingLegacyOnboardingWork(
     const raw = await redis.hGetAll(candidate[0]);
     if (raw.status !== "pending" && raw.status !== "processing") continue;
     const armedAt = parseStateNumber(raw.armedAt);
-    if (armedAt === undefined) continue;
+    if (armedAt === undefined) {
+      reportLegacyArmedAtInvalid(candidate[0]);
+      continue;
+    }
     return {
       version: candidate[1],
       armedAt,
@@ -74,6 +80,16 @@ export async function findPendingLegacyOnboardingWork(
     };
   }
   return undefined;
+}
+
+// Detection only: pending legacy work with an unreadable armedAt is still
+// skipped, as before. Logged once per key so the cron doesn't repeat it.
+function reportLegacyArmedAtInvalid(stateKey: string): void {
+  logDiagnosticOnce(stateKey, "warn", "onboarding_legacy_state_invalid", {
+    workflow: "onboarding_subscriber_goal",
+    phase: "legacy_armed_at",
+    stateKey,
+  });
 }
 
 export function parseLifecycleSource(
@@ -142,6 +158,17 @@ async function readLegacyV1Goal(
     ) {
       return "terminal";
     }
+    // Detection only: an unknown status or unreadable armedAt is still
+    // treated as no legacy state.
+    logDiagnosticOnce("legacy_v1", "warn", "onboarding_legacy_state_invalid", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "legacy_v1_shape",
+      legacyStatus:
+        typeof raw.status === "string"
+          ? raw.status.slice(0, 40)
+          : typeof raw.status,
+      armedAtValid: Number.isFinite(Number(raw.armedAt)),
+    });
   } catch (error) {
     logDiagnostic(
       "warn",

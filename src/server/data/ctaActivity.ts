@@ -10,6 +10,7 @@ import {
 import { getUtcDayStartMs } from "./subscriberDailyStats";
 import { withRedisLock } from "../utils/redisOwnedLock";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
+import { logDiagnostic } from "../../shared/diagnostics";
 
 const utcDayMs = 24 * 60 * 60 * 1000;
 const rollingWindowDays = 7;
@@ -47,6 +48,18 @@ export async function recordCommunityPostCreated(
   createdAt: unknown,
 ): Promise<void> {
   const createdAtMs = normalizeCreatedAtMs(createdAt);
+  if (!postId || createdAtMs === null || !Number.isFinite(createdAtMs)) {
+    // Detection only (R-S9-09): the trigger still answers 200 and the record
+    // is still skipped (or, for an invalid Date, still written) as before.
+    logDiagnostic("warn", "community_post_activity_not_recorded", {
+      workflow: "post_create",
+      phase: "activity_record",
+      postId: postId || undefined,
+      reason: !postId ? "post_id_empty" : "created_at_invalid",
+      createdAtType: createdAt instanceof Date ? "Date" : typeof createdAt,
+      record: "R-S9-09",
+    });
+  }
   if (!postId || createdAtMs === null) return;
   const dayStartMs = getUtcDayStartMs(createdAtMs);
   const key = postDayKey(dayStartMs);
@@ -102,11 +115,23 @@ export async function ensureCommunityPostActivityBackfill(
           pageSize: 100,
         })
         .all();
+      let invalidCreatedAt = 0;
       for (const post of posts) {
         const createdAtMs = normalizeCreatedAtMs(post.createdAt);
+        if (createdAtMs === null) invalidCreatedAt += 1;
         if (createdAtMs !== null && createdAtMs >= oldestDayStartMs) {
           await recordCommunityPostCreated(redis, post.id, createdAtMs);
         }
+      }
+      if (invalidCreatedAt > 0) {
+        // Detection only: these posts are still skipped, as before.
+        logDiagnostic("warn", "community_post_activity_backfill_skipped", {
+          workflow: "cta_activity",
+          phase: "backfill",
+          reason: "created_at_invalid",
+          skipped: invalidCreatedAt,
+          scanned: posts.length,
+        });
       }
       await redis.set(postBackfillCompleteKey, String(nowMs));
     },

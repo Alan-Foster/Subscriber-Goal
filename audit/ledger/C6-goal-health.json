@@ -1,0 +1,501 @@
+{
+  "path": "C6-goal-health",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Started by the posts-updater cron, not a Reddit event.",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: returns at the deadline even when the Reddit lookup is still pending",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "evidence": "src/server/core/goalHealth.ts:150",
+      "note": "A bad state shape warns once per process; a JSON error throws to :111.",
+      "by": "W6"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: treats a newer Tiny surface as intentional even if an older classic completed later",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03", "R-S9-16"],
+      "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
+      "note": "Budget, eligibility and canRead returns (:101, :132-:136) print nothing.",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: allows fresh onboarding, known creation records, and a held mutation lease",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
+      "note": "An ineligible community returns at :134 with no line.",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check; the check is read-only.",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: honors a recorded opt-out for the same classic goal",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: logs successor and repair state for a completed goal without a successor",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: deduplicates the same warning until 24 hours and logs a changed reason sooner",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: logs successor and repair state for a completed goal without a successor",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization.",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Read-only check; no goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: is quiet for a completed goal with a queued successor inside the 24-hour window",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: reports an overdue successor and the oldest observed pending age",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
+      "note": "A partial scan resumes next hour with no line saying the scan was cut short.",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Goal health never ends a workflow; it only warns.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W6-03", "R-W6-04"],
+      "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
+      "note": "The hourly claim is saved before the check; running out of budget afterwards defers the next try by an hour, silently.",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: skips a check when another updater wins the hourly claim",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change the check.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W6-04"],
+      "test": "src/server/core/goalHealth.test.ts: logs successor and repair state for a completed goal without a successor",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "goal_missing warns, but nothing schedules a repair from it.",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permissions needed.",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: logs successor and repair state for a completed goal without a successor",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "note": "The warning includes app-account health status.",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: returns at the deadline even when the Reddit lookup is still pending",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
+      "evidence": "src/server/core/goalHealth.ts:111",
+      "by": "W6"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03", "R-S9-16"],
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: deduplicates the same warning until 24 hours and logs a changed reason sooner",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-03"],
+      "note": "A healthy check prints nothing, so a check that never runs looks the same.",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The check is itself a postcondition check; it writes only its own throttle state.",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W6-04"],
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/goalHealth.test.ts: reports an overdue successor and the oldest observed pending age",
+      "evidence": "src/server/core/goalHealth.ts:234",
+      "by": "W6"
+    }
+  }
+}

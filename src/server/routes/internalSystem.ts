@@ -140,6 +140,16 @@ function registerPostCreateRoute(router: Router): void {
       const post = isRecord(body) ? (body.post ?? body) : body;
       try {
         if (!isRecord(post) || typeof post.id !== "string") {
+          logDiagnostic("warn", "internal_trigger_payload_invalid", {
+            route: internalRoutes.triggers.onPostCreate,
+            workflow: "post_create",
+            phase: "validation",
+            status: 400,
+            payloadKeys: isRecord(body)
+              ? Object.keys(body).slice(0, 10).join(",")
+              : typeof body,
+            record: "R-S9-09",
+          });
           res.status(400).json({
             status: "error",
             message: "Post ID is required.",

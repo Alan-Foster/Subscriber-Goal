@@ -1,0 +1,388 @@
+{
+  "path": "C2-realtime-updates",
+  "cells": {
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit API call on this path.",
+      "by": "W2"
+    },
+    "1.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Redis access on this path.",
+      "by": "W2"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit-originated data on this path.",
+      "by": "W2"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W2"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W2"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps the latest initial update and announces later realtime events immediately",
+      "note": "A malformed realtime message is rejected in the browser only.",
+      "by": "W2"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server realtime publish after a join\"."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No branching beyond the listed steps.",
+      "by": "W2"
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No early return decides the outcome.",
+      "by": "W2"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: does not duplicate Tiny tracking or realtime for an existing subscriber",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W2"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check.",
+      "by": "W2"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W2"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default value decides the outcome.",
+      "by": "W2"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W2"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "note": "The username is sent only when sharing is on.",
+      "by": "W2"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W2"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps one active realtime connection after a StrictMode remount",
+      "by": "W2"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W2"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W2"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W2"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
+      "by": "W2"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W2"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W2"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps one request and connection through a subscribe, realtime notice, and unmount",
+      "by": "W2"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W2"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W2"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change this path.",
+      "by": "W2"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change this path.",
+      "by": "W2"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W2"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W2"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W2"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No rate-limited call.",
+      "by": "W2"
+    },
+    "10.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps the latest initial update and announces later realtime events immediately",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W2"
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Nothing runs before the handler's first line.",
+      "by": "W2"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No work precedes the first log line.",
+      "by": "W2"
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No unlogged branch.",
+      "by": "W2"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
+      "note": "Connection errors log to the browser console only (useSubGoalRealtime.ts:83, :94).",
+      "by": "W2"
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No log filtering applies.",
+      "by": "W2"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W2"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W2"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W2"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "note": "A client that never connects leaves no server-side trace.",
+      "by": "W2"
+    }
+  }
+}

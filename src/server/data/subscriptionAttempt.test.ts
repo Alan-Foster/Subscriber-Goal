@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { RedisClient } from "../types";
 import {
+  getSubscriptionAcceptanceEvidence,
   hasSubscriptionAttemptReceipt,
   isValidSubscriptionAttemptId,
   serializeSubscriptionAcceptanceEvidence,
@@ -98,5 +99,51 @@ describe("subscription attempt receipts", () => {
     await expect(
       hasSubscriptionAttemptReceipt(redis, attemptId, "t3_post", "t2_user"),
     ).resolves.toBe(false);
+  });
+
+  it("logs valid JSON with malformed fields, and keeps mismatch and expiry quiet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const valid = serializeSubscriptionAcceptanceEvidence(
+      attemptId,
+      "t3_post",
+      "t2_user",
+      Date.now(),
+    ).value;
+    const expired = serializeSubscriptionAcceptanceEvidence(
+      attemptId,
+      "t3_post",
+      "t2_user",
+      Date.now() - 10 * subscriptionAttemptReceiptTtlMs,
+    ).value;
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce('{"postId":"t3_post","acceptedAt":"soon"}')
+      .mockResolvedValueOnce(valid)
+      .mockResolvedValueOnce(expired)
+      // Receipt with a wrong-typed field, then the acceptance fallback read.
+      .mockResolvedValueOnce('{"postId":7}')
+      .mockResolvedValueOnce(expired);
+    const redis = { get } as unknown as RedisClient;
+    try {
+      const read = (postId: string) =>
+        getSubscriptionAcceptanceEvidence(redis, attemptId, postId, "t2_user");
+      await expect(read("t3_post")).resolves.toBeUndefined();
+      await expect(read("t3_other")).resolves.toBeUndefined();
+      await expect(read("t3_post")).resolves.toBeUndefined();
+      await expect(
+        hasSubscriptionAttemptReceipt(redis, attemptId, "t3_post", "t2_user"),
+      ).resolves.toBe(false);
+
+      const lines = warn.mock.calls.map((call) => String(call[0]));
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toMatch(
+        /persisted_record_shape_invalid.*"phase":"acceptance_decode"/,
+      );
+      expect(lines[1]).toMatch(
+        /persisted_record_shape_invalid.*"phase":"receipt_decode"/,
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

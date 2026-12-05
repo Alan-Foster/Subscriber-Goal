@@ -42,12 +42,14 @@ type DiagnosticEvent = Record<string, unknown> & { event: string };
 function diagnosticEvents(spy: {
   mock: { calls: unknown[][] };
 }): DiagnosticEvent[] {
-  return spy.mock.calls.map(
-    (call) =>
-      JSON.parse(
-        String(call[0]).replace("[diagnostic] ", ""),
-      ) as DiagnosticEvent,
-  );
+  return spy.mock.calls
+    .filter((call) => String(call[0]).startsWith("[diagnostic] "))
+    .map(
+      (call) =>
+        JSON.parse(
+          String(call[0]).replace("[diagnostic] ", ""),
+        ) as DiagnosticEvent,
+    );
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -155,6 +157,31 @@ describe("startCronRun", () => {
     const [summary] = diagnosticEvents(info);
     expect(summary?.a_gated).toBe("skipped(permission_work_paused) 0ms");
     expect(summary?.a_gate).toMatch(/^skipped\(gate_closed\) \d+ms$/);
+  });
+
+  it("prints one step line per action as it finishes, including skips and failures", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { redis } = createRedis();
+    let now = 1_000;
+    const run = await startCronRun(redis, "posts_updater", () => now);
+    await run.action("first", async () => {
+      now += 40;
+    });
+    run.skip("second", "permission_work_paused");
+    await run.action("third", async () => {
+      now += 5;
+      throw new Error("boom");
+    });
+    const steps = info.mock.calls
+      .map((call) => String(call[0]))
+      .filter((line) => line.startsWith("[posts-updater] step="));
+    expect(steps).toEqual([
+      "[posts-updater] step=first ran 40ms",
+      "[posts-updater] step=second skipped(permission_work_paused) 0ms",
+      "[posts-updater] step=third failed(x1) 5ms",
+    ]);
   });
 
   it("still finishes the run when the failure state can't be read or written", async () => {

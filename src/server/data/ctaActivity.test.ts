@@ -406,4 +406,48 @@ describe("CTA activity storage", () => {
       }),
     ).resolves.toEqual({ kind: "posts", count: 1, period: "week" });
   });
+
+  it("logs a post-create record it skips, and still skips it (R-S9-09)", async () => {
+    const redis = new FakeRedis();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      await recordCommunityPostCreated(asRedis(redis), "", now);
+      await recordCommunityPostCreated(asRedis(redis), "t3_bad", "not a date");
+      await recordCommunityPostCreated(asRedis(redis), "t3_ok", now);
+
+      expect(redis.sorted.size).toBe(1);
+      const lines = warn.mock.calls.map((call) => String(call[0]));
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toContain('"reason":"post_id_empty"');
+      expect(lines[1]).toMatch(
+        /"postId":"t3_bad".*"reason":"created_at_invalid","createdAtType":"string"/,
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("counts backfill posts skipped for an unreadable creation time", async () => {
+    const redis = new FakeRedis();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const all = vi.fn().mockResolvedValue([
+      { id: "t3_recent", createdAt: new Date(now - day) },
+      { id: "t3_bad", createdAt: undefined },
+    ]);
+    try {
+      await ensureCommunityPostActivityBackfill(
+        { getNewPosts: vi.fn().mockReturnValue({ all }) } as never,
+        asRedis(redis),
+        "ExampleSub",
+        { nowMs: now },
+      );
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(
+          /community_post_activity_backfill_skipped.*"skipped":1,"scanned":2/,
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
