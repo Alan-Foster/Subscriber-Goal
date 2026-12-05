@@ -1,0 +1,28 @@
+{
+  "id": "R-S3-03",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "onPostDelete is available in 0.15.6 but not registered, so deletions are only found by polling",
+  "current": "Deleted goal posts are detected only when the updater or deletion verification happens to read them, and that read can miss the deletion (R-W6-01). The PostDelete trigger, which reports postId, deletedAt, source and reason, isn't registered.",
+  "location": "devvit.json (triggers); node_modules/@devvit/shared-types/schemas/config-file.v1.json:628 (onPostDelete accepted); src/server/core/sourcePostDeletion.ts:233",
+  "areas": ["3.05", "1.05", "6.08", "13.08"],
+  "paths": [
+    "C6-deletion-verification",
+    "C5-queued-post-update",
+    "C6-delete-goal"
+  ],
+  "evidence": "The trigger catalog (https://developers.reddit.com/docs/versioned_docs/version-0.15/capabilities/server/trigger-events) documents PostDelete and says cleanup should be idempotent when an app also handles mod actions. The Redis docs' data-storage note points to post delete triggers for removing deleted content. Whether the event fires for a post the app itself deleted isn't documented.",
+  "outcome": "The polling gap is confirmed in production (R-W6-01).",
+  "investigate": [
+    "Register onPostDelete in a playtest and delete an app post (by the app and by a moderator) to see whether and how the event arrives.",
+    "Use it as one confirmation source for retirement, combined with the existing polling (confirmation rule)."
+  ],
+  "docs": [
+    "https://developers.reddit.com/docs/versioned_docs/version-0.15/capabilities/server/trigger-events"
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "The most direct deletion signal is unused, while polling is known to miss deletions."
+  },
+  "related": ["R-W6-01", "R-S9-01", "#242", "#246"]
+}
