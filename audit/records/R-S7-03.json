@@ -11,7 +11,8 @@
     "C8-job-runner",
     "C8-community-mutation-lease",
     "C2-join-goal",
-    "C5-completion-detection"
+    "C5-completion-detection",
+    "C2-join-tiny"
   ],
   "evidence": "Confirmed in production and documented in #226 (r/ReuseOrRecycle, 2026-11-26: two unsticky events for t3_1xoxz4g, one handler failed with 'redis: transaction failed', HTTP 503). Tests simulate a conflict as exec → [], which doesn't match production. One addition not in #226: releaseOwnedRedisLock returns `!Array.isArray(result) || result.length > 0`, so a null result counts as a successful release.",
   "outcome": "Observed 2026-11-26 in r/ReuseOrRecycle (#226).",

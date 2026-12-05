@@ -33,7 +33,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "by": "W2"
@@ -67,7 +67,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
       "note": "400/401 returns (:54-114) record only status in the [timing] line, not the reason.",
       "by": "W2"
@@ -144,7 +144,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
       "evidence": "src/server/routes/public/subscribe.ts:199",
       "by": "W2"
@@ -176,7 +176,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S7-06"],
+      "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
       "evidence": "src/server/routes/public/subscribe.ts:199",
       "by": "W2"
@@ -201,7 +201,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-S9-02"],
+      "records": ["R-S9-02", "R-W2-01"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests",
       "note": "A corrupt recent-subscriber order record reads as missing with no log.",
       "by": "W2"
@@ -353,7 +353,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S7-06"],
+      "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
       "evidence": "src/server/data/subscriberTracking.ts:840",
       "note": "Tracking left pending is finished by the repair cron.",
@@ -363,7 +363,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S7-08"],
+      "records": ["R-S7-08", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W2"

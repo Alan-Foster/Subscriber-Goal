@@ -13,5 +13,5 @@
   },
   "related": ["#247"],
   "areas": ["4.02", "4.04", "4.05", "13.01", "13.03"],
-  "paths": ["C2-join-goal"]
+  "paths": ["C2-join-goal", "C2-join-tiny"]
 }

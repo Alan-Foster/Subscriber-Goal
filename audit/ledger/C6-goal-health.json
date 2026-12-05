@@ -141,7 +141,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W6-03"],
+      "records": ["R-W6-03", "R-S9-16"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "Budget, eligibility and canRead returns (:101, :132-:136) print nothing.",
       "by": "W6"

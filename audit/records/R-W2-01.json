@@ -14,6 +14,21 @@
     "why": "User-visible join, realtime and navigation failures are invisible to operators."
   },
   "related": ["#237", "#247"],
-  "areas": ["1.08", "13.04"],
-  "paths": ["C2-join-goal"]
+  "areas": [
+    "1.08",
+    "13.04",
+    "1.06",
+    "6.05",
+    "6.06",
+    "13.08",
+    "6.01",
+    "6.08",
+    "13.09"
+  ],
+  "paths": [
+    "C2-join-goal",
+    "C2-join-tiny",
+    "C2-subscription-reconcile",
+    "C2-realtime-updates"
+  ]
 }

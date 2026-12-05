@@ -83,7 +83,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-16"],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: blocks deletion after Manage Posts is revoked",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "An unauthorized actor (:185) gets a toast; the [timing] line prints it.",
