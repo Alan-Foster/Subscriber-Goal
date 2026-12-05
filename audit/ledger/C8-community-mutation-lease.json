@@ -1,0 +1,455 @@
+{
+  "path": "C8-community-mutation-lease",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"any goal mutation\"."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W8",
+      "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
+      "evidence": "src/server/utils/redisOwnedLock.ts:41"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S7-01", "R-S7-02"],
+      "by": "W8",
+      "test": "src/server/core/raceConditions.test.ts",
+      "note": "A busy lease rejects moderator actions; on main the rejection and its holder aren't logged (#256 adds this)."
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "confirmed",
+      "output": "silent",
+      "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
+      "by": "W8",
+      "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires."
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W8",
+      "test": "src/server/utils/redisOwnedLock.test.ts: returns false when EXEC returns no results and the successor keeps the lease",
+      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "note": "Release assumes EXEC returns []; production throws (#226). The release failure is logged by releaseRedisLock."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S7-02"],
+      "by": "W8"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The lease only serializes callers; this area belongs to the work done under it."
+    },
+    "13.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S7-02"],
+      "by": "W8",
+      "note": "Nothing records how long the lease is held, so starvation isn't visible on main (#256)."
+    }
+  }
+}

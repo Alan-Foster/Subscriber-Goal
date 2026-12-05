@@ -1,0 +1,340 @@
+{
+  "path": "C3-statistics-report",
+  "cells": {
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: allows an exact current-subreddit moderator",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: sums per-label CTA sessions across UTC hours",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
+      "note": "The page's load error stays in the browser.",
+      "by": "W3"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W3"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01", "R-W2-02"],
+      "test": "src/server/data/statisticsAnalytics.test.ts: reports saturated bitmap buckets as unavailable",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02", "R-W2-01"],
+      "test": "src/server/data/statisticsAnalytics.test.ts: represents unavailable comparisons and zero denominators explicitly",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects anonymous and ordinary users",
+      "note": "401, 400 and 403 returns (:96, :101, :113) log nothing.",
+      "by": "W3"
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No guard clause decides the outcome.",
+      "by": "W3"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W3"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "by": "W3"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W3"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default value decides the outcome.",
+      "by": "W3"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W3"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: allows Alan-Foster case-insensitively without a moderator lookup",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: represents unavailable comparisons and zero denominators explicitly",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization state.",
+      "by": "W3"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W3"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W3"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W3"
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery state.",
+      "by": "W3"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W3"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W3"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No state synchronization.",
+      "by": "W3"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Falls back to a one-row moderator listing.",
+      "by": "W3"
+    },
+    "10.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: counts every distinct load over three days at 10,000 events per day",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "note": "Reads 24 or 168 hourly buckets.",
+      "by": "W3"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change this path.",
+      "by": "W3"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change this path.",
+      "by": "W3"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W3"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: allows an exact current-subreddit moderator",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W3"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No rate-limited call.",
+      "by": "W3"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W3"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/statisticsAnalytics.test.ts: reports saturated bitmap buckets as unavailable",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects anonymous and ordinary users",
+      "by": "W3"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No work precedes the first log line.",
+      "by": "W3"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "by": "W3"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
+      "by": "W3"
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No log filtering applies.",
+      "by": "W3"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: renders populated metrics, CTA label breakdowns, and the matching JSON",
+      "evidence": "src/server/routes/public/statistics.ts:124",
+      "by": "W3"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W3"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W3"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Runs only on demand; no activity line expected.",
+      "by": "W3"
+    }
+  }
+}

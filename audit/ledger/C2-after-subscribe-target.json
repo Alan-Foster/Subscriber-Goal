@@ -1,0 +1,345 @@
+{
+  "path": "C2-after-subscribe-target",
+  "cells": {
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "by": "W2"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "by": "W2"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "by": "W2"
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cross-module handoff beyond the listed steps.",
+      "by": "W2"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W2"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01", "R-W2-02"],
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target",
+      "note": "A malformed target is rejected in the browser only.",
+      "by": "W2"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02", "R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: allows anonymous CTA-only posts to resolve a dynamic target",
+      "note": "Unsupported action types return 400 (:68, :76) with no line.",
+      "by": "W2"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
+      "by": "W2"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02", "R-S5-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
+      "note": "Invalid selectors return 400 (:42) with no line.",
+      "by": "W2"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S5-02", "R-W2-02", "R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
+      "note": "The blacklist check fails open when the list can't be loaded.",
+      "by": "W2"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: allows anonymous CTA-only posts to resolve a dynamic target",
+      "note": "403 returns (:63, :81) log nothing.",
+      "by": "W2"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W2"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: falls back to Create Post when Most Recent has no valid target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "by": "W2"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W2"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: falls back to Create Post when Most Recent has no valid target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "by": "W2"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W2"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization state.",
+      "by": "W2"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W2"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W2"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W2"
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery state.",
+      "by": "W2"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W2"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W2"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No state synchronization.",
+      "by": "W2"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "by": "W2"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W2"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: does not prefetch either dynamic target while loading a subscribed active card",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "note": "Top Post is hidden for NSFW communities.",
+      "by": "W2"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S5-02", "R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "note": "Access-denied listings are classified (:235).",
+      "by": "W2"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W2"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W2"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W2"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "by": "W2"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W2"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "by": "W2"
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
+      "by": "W2"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No work precedes the first log line.",
+      "by": "W2"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: allows anonymous CTA-only posts to resolve a dynamic target",
+      "by": "W2"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: shows a localized error and restores the button after a request failure",
+      "note": "Client failures log to the browser console (AfterSubscribeButton.tsx:160, :198).",
+      "by": "W2"
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No log filtering applies.",
+      "by": "W2"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "by": "W2"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W2"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W2"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Runs only on demand; no activity line expected.",
+      "by": "W2"
+    }
+  }
+}

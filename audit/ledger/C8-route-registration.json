@@ -1,0 +1,449 @@
+{
+  "path": "C8-route-registration",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"server startup\"."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "1.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W8-05"],
+      "by": "W8",
+      "test": "src/server/routes.config.test.ts: maps triggers to the same internal endpoints",
+      "note": "devvit.json endpoints are checked against the route constants, not against the registered handlers."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S3-01", "R-W8-05"],
+      "by": "W8",
+      "test": "src/server/routes.config.test.ts"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Route registration has no runtime behavior for this area."
+    }
+  }
+}

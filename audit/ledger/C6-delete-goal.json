@@ -1,0 +1,444 @@
+{
+  "path": "C6-delete-goal",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-03"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports a Redis write error at lease acquisition without persisting an intent or deleting",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03", "R-S9-03"],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "note": "A moderator deleting from Reddit's own UI is found only by polling.",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:401",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:401",
+      "note": "Crosspost cleanup goes through the hub wiki.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects malformed custom post metadata without consulting the app user",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:98",
+      "by": "W6"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects another app's post even when it uses a recognized post kind",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:247",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: blocks deletion after Manage Posts is revoked",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "An unauthorized actor (:185) gets a toast; the [timing] line prints it.",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects deletion for a post outside the trusted current subreddit",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:247",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes a verified app post when its Redis registration is missing",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:234",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: blocks deletion after Manage Posts is revoked",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-03"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
+      "note": "Language lookup failures fall back to English silently.",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes once when a background lease is released during the bounded wait",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reuses one intent when a fresh authorized submit retries a live source",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:199",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: makes no Reddit delete or wiki call when intent persistence is uncertain",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:322",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:416",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-01"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:463",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reuses one intent when a fresh authorized submit retries a live source",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:359",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change deletion.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects deletion for a post outside the trusted current subreddit",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:247",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
+      "note": "Retirement schedules highlight repair when the deleted goal was canonical.",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: blocks deletion after Manage Posts is revoked",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "App-account health isn't checked here; the delete uses the app account's own post permission.",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports mutation lease contention without persisting an intent or deleting",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:98",
+      "by": "W6"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-03", "R-S9-16"],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "The menu and form run on Reddit's UI; the server logs each step and toast.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:463",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-01"],
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:416",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "A one-shot moderator action, not recurring activity.",
+      "by": "W6"
+    }
+  }
+}

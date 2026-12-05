@@ -1,0 +1,16 @@
+{
+  "id": "R-S3-01",
+  "type": "test_gap",
+  "title": "No test checks that every manifest endpoint has a registered handler",
+  "current": "routes.config.test.ts checks that devvit.json endpoints equal the route constants in src/shared/routes.ts. Nothing checks that each constant is actually registered on the Express router, so a manifest entry whose handler registration was dropped would still pass.",
+  "location": "src/server/routes.config.test.ts:76; src/server/index.ts:1; src/shared/routes.ts:1",
+  "areas": ["3.09", "12.01", "13.01"],
+  "paths": ["C8-route-registration"],
+  "evidence": "The alignment tests compare devvitConfig values with internalRoutes values. No test walks the router (or a route harness) to confirm each trigger, scheduler, menu and form endpoint has a handler. An unregistered endpoint returns 404 from the platform's call, and no app code runs to log anything.",
+  "required": "A test that builds the server's router and asserts every devvit.json endpoint (triggers, scheduler tasks, menu items, forms) has a POST handler.",
+  "criticality": {
+    "score": 4,
+    "why": "A missing handler fails silently: no app code runs to log it."
+  },
+  "related": ["#242", "#252"]
+}

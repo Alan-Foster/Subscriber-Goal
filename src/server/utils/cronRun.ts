@@ -163,6 +163,16 @@ export async function startCronRun(
     });
   };
 
+  // One line per action as it finishes, so a run cut off at the 30-second
+  // limit still shows which actions completed and how long each took.
+  const logStep = (name: string): void => {
+    const entry = outcomes.get(name);
+    if (!entry) return;
+    console.info(
+      `[${job.replaceAll("_", "-")}] step=${name} ${describeOutcome(entry.outcome, entry.ms)}`,
+    );
+  };
+
   return {
     async action(name, run, outcomeOf) {
       const actionStart = nowMs();
@@ -180,6 +190,7 @@ export async function startCronRun(
             outcomeOf ? outcomeOf(result) : { status: "ran" },
           );
         }
+        logStep(name);
         return result;
       } catch (error) {
         // diagnostic-allow-silent: recordFailure logs cron_action_failed at error level with this error.
@@ -189,12 +200,14 @@ export async function startCronRun(
           error instanceof Error ? error.message : String(error),
           { error },
         );
+        logStep(name);
         return undefined;
       }
     },
 
     skip(name, reason) {
       outcomes.set(name, { outcome: { status: "skipped", reason }, ms: 0 });
+      logStep(name);
     },
 
     async finish() {

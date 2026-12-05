@@ -52,20 +52,42 @@ const sanitizeContext = (context: DiagnosticContext): DiagnosticContext =>
       }),
   ) as DiagnosticContext;
 
+// Keeps each log entry short: the first three stack frames, each reduced to
+// `function@file:line`, joined on one line. The message carries the rest.
+const maxStackFrames = 3;
+const compactStack = (stack: string): string =>
+  stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("at "))
+    .slice(0, maxStackFrames)
+    .map((line) => {
+      const match =
+        /^at (?:(.+?) \()?(?:.*[/\\])?([^/\\]+?):(\d+)(?::\d+)?\)?$/u.exec(
+          line,
+        );
+      if (!match) return line.slice(3);
+      const [, fn, file, lineNumber] = match;
+      return fn ? `${fn}@${file}:${lineNumber}` : `${file}:${lineNumber}`;
+    })
+    .join(" < ");
+
+// Multi-line messages (gRPC errors embed their own call stack) become one line.
+const oneLine = (value: unknown): string =>
+  sanitizeDiagnosticText(value).replace(/\s*\n\s*/g, " | ");
+
 const errorDetails = (error: unknown): Record<string, string> => {
   if (!(error instanceof Error)) {
-    return {
-      errorName: "NonError",
-      errorMessage: sanitizeDiagnosticText(error),
-    };
+    return { errorName: "NonError", errorMessage: oneLine(error) };
   }
   const details: Record<string, string> = {
     errorName: sanitizeDiagnosticText(error.name),
-    errorMessage: sanitizeDiagnosticText(error.message),
+    errorMessage: oneLine(error.message),
   };
-  if (error.stack) details.stack = sanitizeDiagnosticText(error.stack);
+  const stack = error.stack ? compactStack(error.stack) : "";
+  if (stack) details.stack = sanitizeDiagnosticText(stack);
   if (error.cause !== undefined) {
-    details.cause = sanitizeDiagnosticText(error.cause);
+    details.cause = oneLine(error.cause);
   }
   return details;
 };
@@ -97,4 +119,36 @@ export function logDiagnostic(
   } catch {
     // diagnostic-allow-silent: logging must never break application control flow.
   }
+}
+
+// Detection logs for conditions that, once true, would otherwise repeat on
+// every read (for example a corrupt stored record). A key logs once, then stays
+// quiet until 500 newer distinct keys have logged after it: at capacity only
+// the oldest key is forgotten, so memory is bounded and a key can only repeat
+// after that many other reports, never because the cache was wiped.
+const loggedOnceKeys = new Set<string>();
+const maxLoggedOnceKeys = 500;
+
+/** Logs like logDiagnostic, but once per `key` (see the eviction rule above). */
+export function logDiagnosticOnce(
+  key: string,
+  level: DiagnosticLevel,
+  event: string,
+  context: DiagnosticContext,
+  error?: unknown,
+): boolean {
+  const onceKey = `${event}:${key}`;
+  if (loggedOnceKeys.has(onceKey)) return false;
+  if (loggedOnceKeys.size >= maxLoggedOnceKeys) {
+    const oldest = loggedOnceKeys.values().next().value;
+    if (oldest !== undefined) loggedOnceKeys.delete(oldest);
+  }
+  loggedOnceKeys.add(onceKey);
+  logDiagnostic(level, event, context, error);
+  return true;
+}
+
+/** Test helper: forget which once-only diagnostics were already logged. */
+export function resetDiagnosticOnceKeys(): void {
+  loggedOnceKeys.clear();
 }

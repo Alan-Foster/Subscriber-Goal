@@ -165,6 +165,14 @@ function registerEraseDataFormRoute(router: Router): void {
         }
         if (resolvedUserId) {
           await untrackSubscriberById(redis, resolvedUserId, resolvedUsername);
+          // Detection only (R-S9-04): this branch never runs the username-based
+          // recent-subscriber cleanup.
+          logDiagnostic("info", "erase_user_recent_cleanup_not_run", {
+            workflow: "erase_user_data",
+            phase: "erasure",
+            usernameKnown: Boolean(resolvedUsername),
+            record: "R-S9-04",
+          });
         } else if (resolvedUsername) {
           const result = await untrackSubscriberByUsername(
             redis,
@@ -252,6 +260,16 @@ function registerEraseMyDataFormRoute(router: Router): void {
             currentUsername,
             currentUserId,
           );
+        } else {
+          // Detection only (R-S9-05): success is still reported without the
+          // recent-subscriber cleanup.
+          logDiagnostic("warn", "erase_self_recent_cleanup_skipped", {
+            operationId,
+            workflow: "erase_self",
+            phase,
+            reason: "username_unresolved",
+            record: "R-S9-05",
+          });
         }
 
         phase = "response_completion";

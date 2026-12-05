@@ -85,6 +85,30 @@ describe("structured diagnostics", () => {
     errorSpy.mockRestore();
   });
 
+  it("condenses a multi-line stack to three frames on one line", () => {
+    const errorSpy = vi
+      .spyOn(globalThis.console, "error")
+      .mockImplementation(() => {});
+    try {
+      const error = new Error("13 INTERNAL: post not found");
+      error.stack = [
+        "Error: 13 INTERNAL: post not found",
+        "    at callErrorFromStatus (/srv/index.cjs:22338:21)",
+        "    at Object.onReceiveStatus (/srv/index.cjs:23056:70)",
+        "    at /srv/index.cjs:34284:74",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+      ].join("\n");
+      logDiagnostic("error", "read_failed", {}, error);
+      const line = String(errorSpy.mock.calls[0]?.[0]);
+      expect(line).not.toMatch(/\n|\\n/);
+      expect(line).toContain(
+        '"stack":"callErrorFromStatus@index.cjs:22338 < Object.onReceiveStatus@index.cjs:23056 < index.cjs:34284"',
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("sanitizes a non-Error reason, and the stack and cause of an Error", () => {
     const errorSpy = vi
       .spyOn(globalThis.console, "error")
@@ -93,13 +117,13 @@ describe("structured diagnostics", () => {
       const error = new Error("failed to read /user/alice", {
         cause: "open /home/alice/project",
       });
-      error.stack = "at /home/bob/project/file.js";
+      error.stack = "Error: x\n    at /home/bob/project/file.js:4:2";
       logDiagnostic("error", "read_failed", {}, error);
       logDiagnostic("error", "read_failed", {}, "see /user/bob");
 
       expect(errorSpy).toHaveBeenNthCalledWith(
         1,
-        '[diagnostic] {"event":"read_failed","errorName":"Error","errorMessage":"failed to read /user/[redacted]","stack":"at /home/[redacted]/project/file.js","cause":"open /home/[redacted]/project"}',
+        '[diagnostic] {"event":"read_failed","errorName":"Error","errorMessage":"failed to read /user/[redacted]","stack":"file.js:4","cause":"open /home/[redacted]/project"}',
       );
       expect(errorSpy).toHaveBeenNthCalledWith(
         2,

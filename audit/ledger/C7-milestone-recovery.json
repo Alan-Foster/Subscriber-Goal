@@ -1,0 +1,499 @@
+{
+  "path": "C7-milestone-recovery",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "note": "getCurrentSubreddit failure is caught per item.",
+      "by": "W7"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/core/milestoneNotifications.ts:945",
+      "by": "W7"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit-originated data beyond the community name.",
+      "by": "W7"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "W7"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W7"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "note": "An invalid saved child ends as expired_or_invalid (:902) with no line.",
+      "by": "W7"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "by": "W7"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "note": "A non-pending entry is removed from the index (:899) silently.",
+      "by": "W7"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-09", "R-W7-11"],
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
+      "note": "A stale completion ends the continuation (:910) with no line.",
+      "by": "W7"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission gate.",
+      "by": "W7"
+    },
+    "4.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
+      "evidence": "src/server/triggers/scheduler.ts:650",
+      "note": "The disabled flag returns before the runner; the step line still prints.",
+      "by": "W7"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default values decide the outcome.",
+      "by": "W7"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W7"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
+      "by": "W7"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
+      "note": "subredditDisplayName ?? community name.",
+      "by": "W7"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W7"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W7"
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "note": "Schedules the saved next-page job.",
+      "by": "W7"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "note": "The warn has no attempt count; backoff is capped at the campaign deadline.",
+      "by": "W7"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-09", "R-W7-11"],
+      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
+      "note": "terminalRecovery (:981) prints nothing.",
+      "by": "W7"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "W7"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No listing.",
+      "by": "W7"
+    },
+    "10.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "note": "One bounded batch per run (:865); the rest waits for the next run.",
+      "by": "W7"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change recovery.",
+      "by": "W7"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change recovery.",
+      "by": "W7"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W7"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W7"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W7"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "note": "A runJob limit error backs off to the deadline.",
+      "by": "W7"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W7"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W7"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "evidence": "src/server/triggers/scheduler.ts:650",
+      "note": "The disabled-flag return precedes any recovery line; the posts-updater step line marks the run.",
+      "by": "W7"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W7-09"],
+      "by": "W7"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W7"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-09"],
+      "note": "The runner prints one result; the {due, scheduled, failed, expired} summary is discarded.",
+      "by": "W7"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W7"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:882",
+      "by": "W7"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "evidence": "src/server/triggers/scheduler.ts:650",
+      "by": "W7"
+    }
+  }
+}

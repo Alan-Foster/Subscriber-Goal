@@ -277,6 +277,25 @@ describe("onAppChanged", () => {
     expect(hoisted.reconcileSubscriberGoalHighlights).not.toHaveBeenCalled();
   });
 
+  it("logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.reconcileOnboardingForLifecycle.mockResolvedValueOnce({
+      status: "unchanged",
+      reason: "community_mutation_in_progress",
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    await onAppChanged({ lifecycleSource: "upgrade" });
+
+    expect(hoisted.reconcileOnboardingForLifecycle).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /onboarding_lifecycle_reconciliation_skipped.*"lifecycleSource":"upgrade".*"reason":"community_mutation_in_progress".*"record":"R-S9-17"/,
+      ),
+    );
+    warn.mockRestore();
+  });
+
   it("initializes release-scoped onboarding during upgrades", async () => {
     hoisted.context.subredditName = "SubGoal";
     const reminderNextRunAt = Date.parse("2026-09-17T14:00:00.000Z");

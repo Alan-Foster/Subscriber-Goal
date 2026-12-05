@@ -1,0 +1,476 @@
+{
+  "path": "C3-daily-baseline",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "note": "getCurrentSubreddit failure is caught for the step.",
+      "by": "W3"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "by": "W3"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: clamps losses and supports the subscribe response's optimistic count",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No cross-module handoff beyond the listed steps.",
+      "by": "W3"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W3"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W3-01"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
+      "note": "A malformed baseline is replaced (:162) with no line.",
+      "by": "W3"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No branching beyond the listed steps.",
+      "by": "W3"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No guard clause decides the outcome.",
+      "by": "W3"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W3"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check.",
+      "by": "W3"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W3"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W3-01"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
+      "note": "If no run lands near midnight, the first later count becomes the baseline and today's growth is understated.",
+      "by": "W3"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W3"
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No compound condition decides the outcome.",
+      "by": "W3"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W3"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: establishes a new baseline at exactly UTC midnight",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W3"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W3"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W3"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W3-01", "R-S8-03"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: uses one recovery baseline across concurrent malformed-state repairs",
+      "by": "W3"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W3"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W3"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W3"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W3"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change this path.",
+      "by": "W3"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change this path.",
+      "by": "W3"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W3"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W3"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W3"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No rate-limited call.",
+      "by": "W3"
+    },
+    "10.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: shows weekly growth below seven and switches to today at seven",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W3"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Nothing runs before the handler's first line.",
+      "by": "W3"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "evidence": "src/server/triggers/scheduler.ts:215",
+      "by": "W3"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W3-01", "R-S7-02"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
+      "by": "W3"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W3"
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No log filtering applies.",
+      "by": "W3"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S8-02", "R-S8-03", "R-S7-02"],
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "note": "A failing step logs every minute with no repeat count.",
+      "by": "W3"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: prunes daily fields older than the eight retained buckets",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "by": "W3"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No reconciliation step.",
+      "by": "W3"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
+      "evidence": "src/server/triggers/scheduler.ts:211",
+      "note": "One step line per posts-updater run.",
+      "by": "W3"
+    }
+  }
+}

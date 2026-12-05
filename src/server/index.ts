@@ -4,7 +4,10 @@ import { createServer, getServerPort } from "@devvit/web/server";
 import { registerInternalSystemRoutes } from "./routes/internalSystem";
 import { registerInternalUiRoutes } from "./routes/internalUi";
 import { registerPublicApiRoutes } from "./routes/publicApi";
-import { unhandledRequestErrorHandler } from "./utils/requestErrorBoundary";
+import {
+  unhandledRequestErrorHandler,
+  userActionTimingLogger,
+} from "./utils/requestErrorBoundary";
 import { logDiagnostic } from "../shared/diagnostics";
 
 const app = express();
@@ -13,6 +16,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.text());
 app.use(createTelemetryRouter());
+
+app.use(userActionTimingLogger);
 
 const router = express.Router();
 

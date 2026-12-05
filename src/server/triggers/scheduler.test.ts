@@ -366,6 +366,61 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     });
   });
 
+  it("prints one line per cron step, with its duration", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      await onPostsUpdaterJob();
+      // A step that fails prints its scheduler_task_failed error instead.
+      // Sorted into call order across both spies.
+      const steps = [...info.mock.calls, ...error.mock.calls]
+        .map((call, index) => ({
+          call,
+          order:
+            (index < info.mock.calls.length
+              ? info.mock.invocationCallOrder[index]
+              : error.mock.invocationCallOrder[
+                  index - info.mock.calls.length
+                ]) ?? 0,
+        }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ call }) => call)
+        .map((call) => String(call[0]))
+        .map((line) =>
+          line.startsWith("[posts-updater] step=")
+            ? /step=(\w+) /.exec(line)?.[1]
+            : /"workflow":"subscriber_tracking_repair"/.test(line)
+              ? "subscriber_tracking_repair"
+              : undefined,
+        )
+        .filter(Boolean);
+      expect(steps).toEqual([
+        "milestone_recovery",
+        "recovery_gate",
+        "daily_subscriber_stats",
+        "post_activity_backfill",
+        "community_activity",
+        "health_gate",
+        "permission_gated_jobs",
+        "crosspost_dispatch",
+        "post_kind_migration",
+        "after_subscribe_migration",
+        "subscriber_tracking_repair",
+        "maintenance_migrations",
+        "onboarding",
+        "automatic_goal_retry",
+        "queued_post_updates",
+        "goal_health",
+      ]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   it("runs the legacy after-subscribe migration during an NSFW scheduler tick", async () => {
     hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
       name: "CorporateGifts",
@@ -492,6 +547,46 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_gone"]);
+    hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_test",
+      name: "SubGoal",
+      numberOfSubscribers: 20,
+    });
+    hoisted.reddit.getPostById.mockResolvedValue({
+      authorName: "[deleted]",
+      removed: false,
+      spam: false,
+    });
+    hoisted.applyTextFallback.mockRejectedValueOnce(
+      new Error(
+        "13 INTERNAL: failed to fetch existing post t3_gone from runtime db: post not found",
+      ),
+    );
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    await expect(onPostsUpdaterJob()).resolves.toBeUndefined();
+
+    expect(hoisted.queueUpdate).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_gone",
+      expect.anything(),
+    );
+    const line = errorSpy.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) => entry.includes('"scheduler_post_update_failed"'));
+    expect(line).toContain('"postId":"t3_gone"');
+    expect(line).toContain('"removedByCategory":"none"');
+    expect(line).toContain('"authorDeleted":true');
+    expect(line).toContain('"record":"R-W6-01"');
+    expect(line).toContain("post not found");
+    errorSpy.mockRestore();
   });
 
   it.each([

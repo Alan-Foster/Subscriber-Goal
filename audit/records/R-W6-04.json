@@ -1,0 +1,21 @@
+{
+  "id": "R-W6-04",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "Goal health claims its hourly slot before checking, and its 'goal missing' warning triggers no repair",
+  "current": "claimHealthCheck saves checkedAt before the inspection, so a run that runs out of budget mid-check waits a full hour to retry. When a goal is missing, goal health logs goal_missing (deduplicated for 24 h) but does not schedule app repair or notify moderators.",
+  "location": "src/server/core/goalHealth.ts:159; src/server/core/goalHealth.ts:234",
+  "evidence": "main e5ff078. saveObservation only stores state and warns. A busy updater that leaves under 3 s (minimumBudgetMs) skips the check entirely.",
+  "outcome": "Not observed.",
+  "investigate": [
+    "Should goal_missing schedule scheduleAppRepair (with a reason) when the reason is successor_missing or no_goal_record?",
+    "Should the claim be written after a completed inspection instead?"
+  ],
+  "criticality": {
+    "score": 5,
+    "why": "A community can stay without a goal for hours to days with only a deduplicated warning."
+  },
+  "related": ["R-W6-03", "#246"],
+  "areas": ["6.07", "10.05", "13.08"],
+  "paths": ["C6-goal-health"]
+}

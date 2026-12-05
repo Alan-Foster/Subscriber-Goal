@@ -1,0 +1,466 @@
+{
+  "path": "C8-posts-updater-run",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The orchestrator makes no Reddit call of its own; each action's calls are assessed on that action's path."
+    },
+    "1.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "On main the orchestrator doesn't touch Redis; each action's Redis use is assessed on its own path."
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-01"],
+      "by": "W8",
+      "note": "A cron run that never arrives leaves no trace."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "note": "Gate results are passed to later actions; the test covers the paused case only."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No external API at this step."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No serialization at this step."
+    },
+    "4.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+    },
+    "4.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "onPostsUpdaterJob has no early return."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Eligibility checks live in the actions (crosspost authority, AutoGoal)."
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+    },
+    "4.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "note": "MILESTONE_NOTIFICATION_DELIVERY_ENABLED=false makes milestone recovery return at src/server/jobs/milestoneNotificationRecovery.ts:92 with no log."
+    },
+    "4.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W8-03", "R-W8-02"],
+      "by": "W8"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No switch statement at this step."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "note": "recoveryAllows && healthAllows; only the recovery-paused case is tested."
+    },
+    "4.10": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W8-03", "R-W8-02"],
+      "by": "W8"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "A recurring job, not an initialization step."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Goal creation is assessed on category 4 and 5 paths."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Completion is assessed on C5-completion-detection."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Successors are assessed on C5-autogoal-successor."
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "note": "A recovery incident keeps permission work paused; on main the paused state isn't logged per run."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The orchestrator makes no terminal classification."
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "confirmed",
+      "output": "silent",
+      "records": ["R-S7-07", "R-W8-01"],
+      "by": "W8",
+      "note": "A run killed at 30 s skips the remaining actions; on main nothing marks the run incomplete."
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Reddit/Redis agreement is assessed on each action's path."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No listing call at this step."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No pagination at this step."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No NSFW handling at this step."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Community type is handled by the actions."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Highlights are assessed on C6-highlight-reconciliation."
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/core/appAccountHealth.test.ts",
+      "evidence": "src/server/core/appAccountHealth.ts:355",
+      "note": "Permission loss is detected through the health gate and logged as app_account_unhealthy."
+    },
+    "10.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/core/appAccountHealth.test.ts",
+      "evidence": "src/server/core/appAccountHealth.ts:355"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Rate limits surface inside the actions' Reddit calls."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Subscriber counts are assessed on C3-daily-baseline and C5 paths."
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No Reddit response parsing at this step."
+    },
+    "13.01": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W8-01", "R-S8-01"],
+      "by": "W8"
+    },
+    "13.02": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "evidence": "src/server/triggers/scheduler.ts:594",
+      "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it."
+    },
+    "13.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Server-only path."
+    },
+    "13.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W8-04"],
+      "by": "W8"
+    },
+    "13.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02", "R-S8-02"],
+      "by": "W8",
+      "note": "On main, skips and gate decisions aren't logged; #255 adds the run summary (and R-S8-02's fix)."
+    },
+    "13.07": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-01"],
+      "by": "W8"
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "Reconciliation runs inside goal health (C6-goal-health)."
+    },
+    "13.09": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W8-01", "R-S8-01"],
+      "by": "W8"
+    }
+  }
+}

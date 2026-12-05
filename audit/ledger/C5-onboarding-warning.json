@@ -1,0 +1,501 @@
+{
+  "path": "C5-onboarding-warning",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels when a started modmail dispatch cannot be confirmed",
+      "evidence": "src/server/core/onboardingWarning.ts:1127"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "evidence": "src/server/core/onboardingWarning.ts:1127"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Started by the scheduler, not a Reddit event."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: stops pre-dispatch failures after three total attempts",
+      "evidence": "src/server/core/onboarding.ts:26"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API outside Reddit and Redis."
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
+      "note": "An unparseable reminder state returns not_due with no per-run log."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → onboarding job\"."
+    },
+    "4.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-18", "R-W5-15"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
+      "note": "Lock busy (:436) and lease busy (:464) return not_due silently."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
+      "evidence": "src/server/core/onboardingWarning.ts:1016"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible",
+      "evidence": "src/server/core/onboardingWarning.ts:668",
+      "note": "The ineligible terminal is info plus console.info only."
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified",
+      "note": "deferWarningPrerequisite (:943) writes no log."
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
+      "evidence": "src/server/core/onboardingWarning.ts:1071"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement decides an outcome on this path."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: waits one minute, then sends one modmail when no goal exists",
+      "evidence": "src/server/core/onboardingWarning.ts:1071"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
+      "evidence": "src/server/core/onboardingWarning.ts:1044"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "The warning arms goal creation; the goal is created on C5-onboarding-goal."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Goal completion is assessed on C5-completion-detection."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Successor creation is assessed on C5-autogoal-successor."
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels a stale dispatching state without resending",
+      "evidence": "src/server/core/onboardingWarning.ts:512"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15", "R-W5-01", "R-W5-11", "R-W5-21"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission",
+      "note": "Prerequisite exhaustion (:955) is a permanent end with no log."
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "evidence": "src/server/core/onboardingWarning.ts:1127"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps completed-goal reconciliation retryable when the community mutation lease contends",
+      "evidence": "src/server/core/onboardingWarning.ts:1016"
+    },
+    "10.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: allows an orphaned-goal warning when the only live highlight is its expected completed source",
+      "evidence": "src/server/core/onboardingWarning.ts:1016"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/core/onboardingWarning.ts:1016"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: sends a warning for an eligible public NSFW subreddit with no goal",
+      "evidence": "src/server/core/onboardingWarning.ts:668"
+    },
+    "10.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/core/onboardingWarning.ts:668"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: does not repin a completed goal discovered by a delayed upgrade reminder",
+      "evidence": "src/server/core/onboardingWarning.ts:1016"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: defers without cancelling the goal when Manage Posts cannot be verified"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps upgrade account recovery paused beyond 48 hours and resumes without an exhaustion notice",
+      "evidence": "src/server/core/onboardingWarning.ts:580"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: stops pre-dispatch failures after three total attempts",
+      "evidence": "src/server/core/onboardingWarning.ts:1159"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible",
+      "evidence": "src/server/core/onboardingWarning.ts:668"
+    },
+    "10.10": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-18", "R-W5-15"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15"],
+      "by": "W5"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-15", "R-W5-02", "R-W5-11"],
+      "by": "W5"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution on this path."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "The ineligible terminal is info only."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-18", "R-W5-15"],
+      "by": "W5"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "evidence": "src/server/core/onboardingWarning.ts:1127"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingReminder.test.ts: cancels a stale dispatching state without resending",
+      "evidence": "src/server/core/onboardingWarning.ts:512"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-18", "R-W5-15"],
+      "by": "W5"
+    }
+  }
+}

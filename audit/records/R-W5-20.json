@@ -1,0 +1,17 @@
+{
+  "id": "R-W5-20",
+  "type": "log_gap",
+  "title": "A finished retirement prints only a caller console.info line, and some callers print nothing",
+  "current": "retireSubscriberGoalPost logs only phase failures. A successful retirement, which permanently ends a goal, is reported by callers with console.info (scheduler.ts:478, :556; autoCreateNextGoal.ts:379, :393) or not at all.",
+  "location": "src/server/core/postRetirement.ts:81; src/server/triggers/scheduler.ts:478; src/server/triggers/scheduler.ts:556",
+  "areas": ["6.06", "13.05", "13.06"],
+  "paths": ["C5-retirement"],
+  "evidence": "main e8de3ce. 11 call sites; retireSubscriberGoalPost has no success log.",
+  "required": "One info subscriber_goal_retired {postId, reason, wasCanonical} inside retireSubscriberGoalPost, so every caller gets it.",
+  "investigate": ["Which of the 11 callers print nothing on success?"],
+  "criticality": {
+    "score": 3,
+    "why": "Why a goal stopped updating can only be inferred from a console line, if any."
+  },
+  "related": ["R-W5-19", "R-W5-18", "#245"]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "R-W2-03",
+  "type": "log_gap",
+  "title": "Action Button clicks that aren't counted leave no trace",
+  "current": "recordCtaClick returns without counting when the viewer identity is missing, the viewer already has a slot today, or anonymous slots are used up (ctaActivity.ts:153, :179, :182). The route still answers ok and prints nothing, so a count that stops rising can't be explained from logs.",
+  "location": "src/server/data/ctaActivity.ts:147",
+  "evidence": "main e7a3864. Dedupe and the anonymous cap are intended.",
+  "required": "Return the reason from recordCtaClick and log info cta_click_not_counted {reason} (sampled or once per post and day).",
+  "investigate": [],
+  "criticality": {
+    "score": 1,
+    "why": "Statistics only; the behaviour is intended."
+  },
+  "related": ["#247"],
+  "areas": ["4.02", "4.03", "10.08", "13.03"],
+  "paths": ["C2-cta-click"]
+}

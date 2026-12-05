@@ -1,0 +1,504 @@
+{
+  "path": "C5-queued-post-update",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W6-01", "R-S8-03", "R-S9-11"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "Each failure logs every minute with no repeat count."
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: updates and requeues active posts with no removedByCategory",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "by": "W5",
+      "evidence": "src/server/triggers/scheduler.ts:478",
+      "note": "Deletions are found only by this poll; onPostDelete isn't registered."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API."
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-15", "R-S9-12"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
+      "evidence": "src/server/triggers/scheduler.ts:597"
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-18"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal",
+      "note": "The recheck window (:429) and the CTA/Tiny skip (:430) return silently every minute."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
+      "evidence": "src/server/triggers/scheduler.ts:440"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No eligibility check."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No moderator permission gate in this step; the run gates permission work earlier."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No feature flag."
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-12", "R-S9-15"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement."
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: continues rendering a locked goal without unlocking it",
+      "evidence": "src/server/triggers/scheduler.ts:624"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
+      "evidence": "src/server/triggers/scheduler.ts:597",
+      "note": "subredditDisplayName ?? subreddit.name only affects text."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No initialization."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No goal creation."
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-15"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
+      "evidence": "src/server/data/subGoalData.ts:970"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Successor creation is assessed on C5-autogoal-successor."
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
+      "evidence": "src/server/triggers/scheduler.ts:455"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: cleans up deleted posts without updating or requeueing",
+      "evidence": "src/server/triggers/scheduler.ts:478",
+      "note": "Retirement rests on one getPostById read and its error classification."
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-07"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "6.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W6-01", "R-S3-03"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: cleans up missing posts returned as deleted/not-found errors",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "10.01": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-18", "R-S7-07"],
+      "by": "W5",
+      "note": "getQueuedUpdates reads every member (:52) and each is processed every minute with no bound."
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-18", "R-S7-07"],
+      "by": "W5",
+      "note": "No batching or cursor; a large queue runs past the 30 s budget."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "NSFW doesn't change rendering."
+    },
+    "10.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating",
+      "evidence": "src/server/triggers/scheduler.ts:406"
+    },
+    "10.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
+      "evidence": "src/server/triggers/scheduler.ts:597",
+      "note": "Unarchived posts schedule a forced highlight repair."
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "App account health gates the run earlier; assessed on C8-posts-updater-run."
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: updates and requeues active posts with no removedByCategory",
+      "evidence": "src/server/triggers/scheduler.ts:406"
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01", "R-S9-15"],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: cleans up missing posts returned as deleted/not-found errors",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/triggers/scheduler.ts:406"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-18"],
+      "by": "W5",
+      "note": "The recheck and CTA/Tiny skips return before any log."
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W5-18"],
+      "by": "W5"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-18"],
+      "by": "W5",
+      "note": "Retirement is console.info only (:478, :556)."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S8-03", "R-S9-12", "R-W5-18"],
+      "by": "W5",
+      "note": "'Updating N posts' counts skipped and failed posts alike; no per-run outcome tally."
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: repairs short post frame styles for active queued posts",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03", "R-W6-01"],
+      "by": "W5",
+      "evidence": "src/server/triggers/scheduler.ts:561"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-18"],
+      "by": "W5",
+      "note": "A post skipped every minute (recheck or CTA/Tiny) never shows as stuck."
+    }
+  }
+}

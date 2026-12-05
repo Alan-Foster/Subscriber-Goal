@@ -1,0 +1,29 @@
+{
+  "id": "R-W5-10",
+  "type": "log_gap",
+  "title": "Onboarding pause, prerequisite defer and prerequisite exhaustion print nothing",
+  "current": "When automation is off, onboarding returns paused with no log. When the app account is not verified healthy, or eligibility is uncertain, deferOnboardingCreationPrerequisite reschedules (up to 48 h) or ends onboarding as retry_exhausted, and none of these steps writes a diagnostic. On exhaustion only the modmail notice goes out, which logs only if it fails.",
+  "location": "src/server/core/onboardingSubscriberGoal.ts:702; src/server/core/onboardingSubscriberGoal.ts:812; src/server/core/onboardingSubscriberGoal.ts:873; src/server/core/onboardingSubscriberGoal.ts:1219",
+  "areas": [
+    "4.01",
+    "4.05",
+    "4.06",
+    "6.06",
+    "10.06",
+    "10.07",
+    "13.02",
+    "13.03",
+    "13.06"
+  ],
+  "paths": ["C5-onboarding-goal"],
+  "evidence": "main e8de3ce: paused returns at :702, :786 and :829 without logDiagnostic. The health defer at :812 relies on appAccountHealth.ts:355 app_account_unhealthy (warn), which does not say onboarding was deferred, and an 'unknown' health result logs only from the health check itself. deferOnboardingCreationPrerequisite (:1219) saves pending/nextRunAt or complete/retry_exhausted and calls no logDiagnostic. Compare handleOnboardingCreationFailure, which logs onboarding_prerequisite_retry_scheduled for the same retry helper.",
+  "required": "info onboarding_paused {reason:'automation_disabled'}; info onboarding_prerequisite_deferred {reason, attempts, nextRunAt}; warn onboarding_prerequisite_exhausted {operationId, reason}. Reuse the onboarding_prerequisite_retry_scheduled event names where they fit.",
+  "investigate": [
+    "Is the onboarding_prerequisite_retry_scheduled log in handleOnboardingCreationFailure reachable for the same reasons, so the two defer paths can share one log?"
+  ],
+  "criticality": {
+    "score": 6,
+    "why": "Onboarding can end permanently (retry_exhausted) with no line in devvit logs."
+  },
+  "related": ["R-W5-03", "#245"]
+}

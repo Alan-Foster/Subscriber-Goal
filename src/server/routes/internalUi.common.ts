@@ -16,8 +16,19 @@ export async function resolveCurrentSubredditLanguage(): Promise<SubGoalLanguage
     return resolveSubGoalLanguage(
       (await reddit.getCurrentSubreddit()).language,
     );
-  } catch {
-    // diagnostic-allow-silent: the default language is safe when subreddit metadata is unavailable.
+  } catch (error) {
+    // The default language is a safe fallback; the log makes the underlying
+    // Reddit failure visible (R-S9-03).
+    logDiagnostic(
+      "warn",
+      "moderator_language_lookup_failed",
+      {
+        workflow: "moderator_ui",
+        phase: "language_resolution",
+        record: "R-S9-03",
+      },
+      error,
+    );
     return defaultSubGoalLanguage;
   }
 }

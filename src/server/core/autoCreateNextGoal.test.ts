@@ -344,6 +344,35 @@ describe("processDueAutoCreateNextGoals", () => {
     expect(hoisted.redisValues.get(legacyLock)).toBe("old-worker");
   });
 
+  it("still cancels a source with no completedTime, and now logs why (R-W5-07)", async () => {
+    hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 100,
+      completedTime: 0,
+      language: "en",
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    await expect(
+      processDueAutoCreateNextGoals({
+        reddit: hoisted.reddit as never,
+        redis: hoisted.redis as never,
+        appSettings: baseSettings,
+      }),
+    ).resolves.toMatchObject({ due: 1, created: 0, skipped: 1 });
+    expect(hoisted.cancelAutoCreateNextGoal).toHaveBeenCalledWith(
+      hoisted.redis,
+      "t3_source",
+    );
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /auto_create_goal_cancelled.*"reason":"completed_time_missing".*"record":"R-W5-07"/,
+      ),
+    );
+    warn.mockRestore();
+  });
+
   it("suppresses a due successor while orphaned-goal onboarding owns it", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
     hoisted.redisHashes.set(

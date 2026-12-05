@@ -1,0 +1,19 @@
+{
+  "id": "R-W6-02",
+  "type": "log_gap",
+  "title": "A degraded or failed highlight reconciliation is logged at info",
+  "current": "logHighlightEnsurance prints onboarding_goal_highlight_ensurance_completed at info for every outcome, including reconciliationOutcome degraded or failed. Individual Reddit failures warn from communityHighlights, but the overall 'goal left unhighlighted' result does not reach warn.",
+  "location": "src/server/core/highlightReconciliation.ts:771",
+  "evidence": "main e5ff078. reconciliationOutcome, cleanupOutcome and rollbackOutcome are fields of the info line.",
+  "required": "Log at warn when reconciliationOutcome is degraded or failed, or when status is existing_not_highlighted after a write was attempted.",
+  "investigate": [
+    "Is the info line kept for the success case, with warn added only for degraded outcomes?"
+  ],
+  "criticality": {
+    "score": 3,
+    "why": "Under a warn/error filter a goal left unhighlighted shows only its low-level Reddit failure, not the outcome."
+  },
+  "related": ["#246"],
+  "areas": ["13.05"],
+  "paths": ["C6-highlight-reconciliation"]
+}

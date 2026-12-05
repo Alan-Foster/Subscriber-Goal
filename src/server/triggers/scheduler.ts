@@ -26,6 +26,7 @@ import { onboardingSubscriberGoalStateKey } from "../core/onboardingSubscriberGo
 import { dispatchOnboardingJob } from "../jobs/onboarding";
 import { applyGoalPostFrameStyle } from "../core/post";
 import {
+  describePostRemovalEvidence,
   getPostAvailability,
   getPostUpdateRecheckKey,
   isMissingPostError,
@@ -216,9 +217,13 @@ async function observeCommunityActivity(
 ): Promise<CurrentSubreddit | null> {
   let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>> | null =
     null;
+  let stepStartedAt = Date.now();
   try {
     subreddit = await reddit.getCurrentSubreddit();
     await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
+    console.info(
+      `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -229,8 +234,12 @@ async function observeCommunityActivity(
     fail("subscriber_daily_stats");
   }
   if (subreddit) {
+    stepStartedAt = Date.now();
     try {
       await ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name);
+      console.info(
+        `[posts-updater] step=post_activity_backfill ms=${Date.now() - stepStartedAt}`,
+      );
     } catch (error) {
       logDiagnostic(
         "error",
@@ -345,8 +354,12 @@ async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
+  let stepStartedAt = Date.now();
   try {
-    await processPostKindMigrationBatch(reddit, redis);
+    const summary = await processPostKindMigrationBatch(reddit, redis);
+    console.info(
+      `[posts-updater] step=post_kind_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -356,12 +369,23 @@ async function runMaintenanceMigrations(
     );
     fail("post_kind_migration");
   }
+  stepStartedAt = Date.now();
   try {
     if (subreddit) {
-      await processLegacyAfterSubscribeActionMigrationBatch(redis, {
-        name: subreddit.name,
-        type: subreddit.type,
-      });
+      const summary = await processLegacyAfterSubscribeActionMigrationBatch(
+        redis,
+        {
+          name: subreddit.name,
+          type: subreddit.type,
+        },
+      );
+      console.info(
+        `[posts-updater] step=after_subscribe_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+      );
+    } else {
+      console.info(
+        `[posts-updater] step=after_subscribe_migration skipped=subreddit_unavailable`,
+      );
     }
   } catch (error) {
     logDiagnostic(
@@ -372,8 +396,12 @@ async function runMaintenanceMigrations(
     );
     fail("after_subscribe_action_migration");
   }
+  stepStartedAt = Date.now();
   try {
-    await processSubscriberTrackingRepairs(redis);
+    const summary = await processSubscriberTrackingRepairs(redis);
+    console.info(
+      `[posts-updater] step=subscriber_tracking_repair ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -487,10 +515,14 @@ async function updateQueuedPost(
   appSettings: ServerAppSettings,
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
+  // Detection only (R-W6-01): remembers the post as read, so a later failure
+  // can report what Reddit said about its removal state.
+  let observedPost: QueuedPost | undefined;
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings);
     if (!queued) return;
     const { post, subGoalData } = queued;
+    observedPost = post;
     let effectiveGoal = subGoalData.goal;
     let effectiveSubscribers = subreddit.numberOfSubscribers;
     if (!isUsableSubscriberGoal(effectiveGoal)) {
@@ -555,12 +587,23 @@ async function updateQueuedPost(
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
-      { workflow: "post_update", postId },
+      {
+        workflow: "post_update",
+        postId,
+        ...(observedPost
+          ? {
+              ...describePostRemovalEvidence(observedPost),
+              record: "R-W6-01",
+            }
+          : {}),
+      },
       e,
     );
     fail(`post:${postId}`);
   }
 }
+
+type QueuedPost = Awaited<ReturnType<typeof reddit.getPostById>>;
 
 async function recordQueuedPostOperationalState(
   postId: string,
@@ -617,9 +660,9 @@ async function recordQueuedPostOperationalState(
 }
 
 export async function onPostsUpdaterJob(): Promise<void> {
-  const jobDeadlineMs = Date.now() + jobRunnerBudgetMs;
+  const runStartedAt = Date.now();
+  const jobDeadlineMs = runStartedAt + jobRunnerBudgetMs;
   console.log(`postsUpdaterJob ran at ${new Date().toISOString()}`);
-
   const appSettings = getAppSettings();
   // Cron rule: every action is wrapped so a failure is counted (whether it is
   // thrown or caught and reported through `fail`), later actions still run,

@@ -1,0 +1,501 @@
+{
+  "path": "C6-scheduled-post-displacement",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: retries an interrupted legacy scan without losing the unpin",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:55",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:302",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: resumes a paged legacy migration and retains both original deadlines",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:47",
+      "by": "W6"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07", "R-S7-02", "R-S9-07", "R-S9-10"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read",
+      "note": "repinGoal's skip returns (:79, :95, :102) and an expired check (:241) print nothing.",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: consumes a due check once across overlapping runner ticks",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07"],
+      "note": "Retired, completed or already-reached goals are skipped at :95 with no line.",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission gate; a failed highlight write is caught and logged.",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default values decide the outcome.",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:55",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "note": "A check dropped after its retry window (:241) prints nothing.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:302",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
+      "note": "Reads the moderation log for submit_scheduled_post.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps the next due check queued when a check spends the budget",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:202",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change the check.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change the check.",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-10"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "note": "A moderation-log permission failure is logged as a read failure.",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account recovery step here.",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07"],
+      "note": "A goal already reached (subscribers >= goal) is skipped silently at :95.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: resumes a paged legacy migration and retains both original deadlines",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:47",
+      "by": "W6"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02"],
+      "note": "A busy lease is swallowed at :301 and retried next tick.",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07"],
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07", "R-S7-02", "R-S9-07"],
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "note": "Re-reads highlights after the pin and logs the listed position.",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-07"],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
+    }
+  }
+}

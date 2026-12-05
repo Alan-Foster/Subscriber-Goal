@@ -286,6 +286,15 @@ async function loadCompletedSourceGoal(
   if (!sourceGoalData.goal || !sourceGoalData.completedTime) {
     summary.skipped += 1;
     await cancelAutoCreateNextGoal(redis, sourcePostId);
+    logDiagnostic("warn", "auto_create_goal_cancelled", {
+      workflow: "auto_create_next_goal",
+      phase: "source_goal",
+      postId: sourcePostId,
+      reason: !sourceGoalData.goal
+        ? "source_goal_missing"
+        : "completed_time_missing",
+      record: "R-W5-07",
+    });
     return;
   }
   return sourceGoalData;
