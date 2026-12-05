@@ -284,6 +284,77 @@
       "evidence": "src/server/core/milestoneNotifications.ts:644",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalSystem.ts:308",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
+      "evidence": "src/server/routes/internalSystem.ts:308",
+      "note": "An ambiguous enqueue is kept apart from a failure.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: renders provisional copy within Reddit limits",
+      "evidence": "src/server/routes/internalSystem.ts:308",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W7-09", "R-W7-11"],
+      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
+      "note": "One goal-data read that doesn't match ends the campaign; unresolved and campaign_cap pages end with no line.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
+      "evidence": "src/server/core/milestoneNotifications.ts:788",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
+      "evidence": "src/server/routes/internalSystem.ts:308",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-09"],
+      "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
+      "note": "A partial failureCount is returned but not logged.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "covered",
       "problem": "none",

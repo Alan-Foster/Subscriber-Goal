@@ -277,6 +277,75 @@
       "evidence": "src/server/core/scheduledPostDisplacement.ts:286",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:270",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback value decides the outcome.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-07"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due",
+      "note": "A check dropped after its retry window (:241) prints nothing.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: retries an interrupted legacy scan without losing the unpin",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:211",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02", "R-S9-07"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:302",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "note": "Re-reads highlights after the pin and logs the listed position.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "covered",
       "problem": "none",

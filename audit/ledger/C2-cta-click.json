@@ -185,6 +185,69 @@
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "by": "W2"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No catch mixes error kinds.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "A missing identity is a deliberate skip (4.02/13.03), not a fallback value.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery logic.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/data/ctaActivity.test.ts: does not double-count after an increment commits but its response is lost",
+      "evidence": "src/server/routes/public/ctaClick.ts:40",
+      "note": "A claimed slot whose increment fails is not counted again, by design.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W2-03", "R-W2-01"],
+      "test": "src/server/data/ctaActivity.test.ts: skips missing identity and never increments when claiming fails",
+      "note": "Navigation goes ahead whether or not the click was counted; an uncounted click leaves no trace.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

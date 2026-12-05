@@ -200,6 +200,67 @@
       "note": "Read-then-write is harmless: both writers store the subreddit's own name.",
       "by": "W1"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/triggers/appChanged.ts:106",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "One caller catch; there are no error kinds to tell apart.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subredditDisplayNameData.test.ts: returns null when no saved value exists",
+      "evidence": "src/server/triggers/appChanged.ts:106",
+      "note": "null means no saved value; callers fall back to the subreddit name.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery logic.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "A single write; nothing to clean up.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No success report.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

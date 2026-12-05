@@ -17,6 +17,6 @@
     "why": "A removed or deleted goal keeps a live hub crosspost, but only after a full day of failed Redis finalization."
   },
   "related": ["R-S9-11", "#248"],
-  "areas": ["6.06", "13.08"],
+  "areas": ["6.06", "13.08", "9.05"],
   "paths": ["C7-crosspost-dispatch"]
 }

@@ -16,6 +16,6 @@
     "why": "A community can stay without a goal for hours to days with only a deduplicated warning."
   },
   "related": ["R-W6-03", "#246"],
-  "areas": ["6.07", "10.05", "13.08"],
+  "areas": ["6.07", "10.05", "13.08", "9.07"],
   "paths": ["C6-goal-health"]
 }

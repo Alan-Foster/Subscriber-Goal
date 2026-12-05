@@ -4,7 +4,7 @@
   "title": "Per-item failures inside a cron action never get a repeat count",
   "current": "Actions that loop over items (queued post updates, crosspost pending, migrations, tracking repairs) catch and log each item's failure every run. The same item failing every minute produces an identical error line each time, with no count or first-seen time.",
   "location": "src/server/triggers/scheduler.ts:529 (scheduler_post_update_failed per post); src/server/data/subscriberTracking.ts:213; src/server/data/legacyAfterSubscribeActionMigration.ts:151",
-  "areas": ["13.06", "7.08", "1.03", "1.04", "10.08", "6.05"],
+  "areas": ["13.06", "7.08", "1.03", "1.04", "10.08", "6.05", "9.06"],
   "paths": [
     "C5-queued-post-update",
     "C2-tracking-repair",

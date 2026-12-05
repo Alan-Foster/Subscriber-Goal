@@ -288,6 +288,81 @@
       "evidence": "src/server/core/highlightReconciliation.ts:771",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/utils/communityHighlights.test.ts: reports a write that threw after Reddit applied it from one listing read",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "note": "A write that threw is re-checked, but 'post is gone' uses a narrow classifier with no real-shape test.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: restores the canonical goal after its highlight expires",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "note": "Restoring a freed slot is the fallback when verification fails; its failure is logged.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-S9-19"],
+      "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "note": "Discovery retires a post on one missing-post response (goalDiscovery.ts:367, :404).",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
+      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-07", "R-S7-02"],
+      "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
+      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W6-02", "R-S7-02"],
+      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it",
+      "note": "A degraded or failed reconciliation is logged at info.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "partial",
       "problem": "suspected",

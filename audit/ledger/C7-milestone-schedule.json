@@ -272,6 +272,71 @@
       "note": "No state synchronization.",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "One catch; no error kinds to tell apart.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "evidence": "src/server/core/milestoneNotifications.ts:372",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision at scheduling.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "Nothing re-schedules a campaign whose runJob call failed.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-08"],
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
+      "evidence": "src/server/data/subGoalData.ts:941",
+      "note": "Completion saved and campaign not scheduled is a lasting partial state.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Scheduling reports to no one; the missing success line is under 13.03 (R-W7-10).",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

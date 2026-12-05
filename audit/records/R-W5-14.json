@@ -4,7 +4,7 @@
   "title": "Four upgrade reconciliation skips print no reason",
   "current": "reconcileOnboardingForLifecycle returns 'unchanged' at four places without logReconciliationDecision: legacy warning migration still running, warning delivery unknown, a legacy ambiguous submission that can't be re-armed, and submission reconciliation pending. The setup line then shows reconciliation=unchanged with no reason.",
   "location": "src/server/core/onboardingLifecycle.ts:156; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingLifecycle.ts:286; src/server/core/onboardingLifecycle.ts:299",
-  "areas": ["4.01", "4.02", "6.05", "13.02", "13.03"],
+  "areas": ["4.01", "4.02", "6.05", "13.02", "13.03", "9.06"],
   "paths": ["C5-upgrade"],
   "evidence": "main e8de3ce. The other unchanged returns (:174, :241, :252) call logReconciliationDecision with a reason; these four don't. appChanged.ts:250 logs reconciliationStatus but not the reason.",
   "required": "Call logReconciliationDecision (info) with the reason at each of the four returns, or add the reason to onboarding_lifecycle_setup_complete.",

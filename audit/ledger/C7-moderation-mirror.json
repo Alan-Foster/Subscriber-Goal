@@ -284,6 +284,78 @@
       "evidence": "src/server/crosspost/moderation.ts:52",
       "by": "W7"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/crosspost/moderation.ts:143",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:143",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16", "R-W7-04", "R-W7-05"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "note": "A wrong-shape mapping reads as missing and the action is marked done.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W7-06", "R-S9-11", "R-S9-20"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:52",
+      "note": "A remove that arrives before the mapping is saved is marked done.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "partial",
+      "records": ["R-S7-06", "R-W7-07"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
+      "note": "A transient failure retries every run with no cap or repeat count.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "evidence": "src/server/crosspost/moderation.ts:104",
+      "note": "If the processed marker write fails, the next run repeats the idempotent action.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W7-07"],
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
+      "note": "A missing-mapping action ends as done, at info.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

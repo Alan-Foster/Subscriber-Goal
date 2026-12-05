@@ -12,6 +12,6 @@
     "why": "Each failed create already logs an error; the gap is trend detection and one silent branch."
   },
   "related": ["#248"],
-  "areas": ["4.02", "6.08", "13.03", "13.06"],
+  "areas": ["4.02", "6.08", "13.03", "13.06", "9.08"],
   "paths": ["C7-crosspost-dispatch", "C7-crosspost-ingestion"]
 }

@@ -15,6 +15,50 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "1.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/utils/requestErrorBoundary.test.ts: returns JSON 503 for uncaught public API failures",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:15"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -77,113 +121,6 @@
       "output": null,
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"any route that throws\"."
-    },
-    "11.01": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.02": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.03": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.04": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.05": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.06": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.08": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.09": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "1.03": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
-    },
-    "1.04": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
-    },
-    "1.05": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
-    },
-    "1.06": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
-    },
-    "1.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
-    },
-    "1.08": {
-      "tests": "covered",
-      "problem": "none",
-      "output": "logged",
-      "records": [],
-      "by": "W8",
-      "test": "src/server/utils/requestErrorBoundary.test.ts: returns JSON 503 for uncaught public API failures",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:15"
     },
     "4.01": {
       "tests": "covered",
@@ -313,6 +250,69 @@
       "by": "W8",
       "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/requestErrorBoundary.test.ts: logs and returns a valid internal UI toast",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:20",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The last-resort boundary; every uncaught error is meant to be handled the same way.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/requestErrorBoundary.test.ts: logs and returns a valid internal UI toast",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:48",
+      "note": "The language-lookup fallback logs.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/requestErrorBoundary.test.ts: delegates after logging when headers were already sent",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:20",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No recovery logic.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Only formats and logs; nothing to clean up.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Reports failure only.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -382,6 +382,69 @@
       "output": null,
       "by": "W8",
       "note": "The error boundary only formats and logs an uncaught error; this area belongs to the route that threw."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
     },
     "13.01": {
       "tests": "not_relevant",

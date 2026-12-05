@@ -193,6 +193,73 @@
       "evidence": "src/server/routes/public/refresh.ts:102",
       "by": "W1"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/public/refresh.ts:102",
+      "note": "Server catches log; client catches log to the browser console only.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
+      "evidence": "src/server/routes/public/refresh.ts:102",
+      "note": "Private-subreddit permission errors are told apart from other failures.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-13", "R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "note": "Old counts stay on screen with no stale indicator.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "note": "Refresh is the fallback for realtime; its failures log in the browser only.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Refresh never treats a failure as permanent; it backs off and keeps trying.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "A failed refresh holds nothing to clean up; the old state stays (see 9.03).",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Loads a view; no action reports success to anyone.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

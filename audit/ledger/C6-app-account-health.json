@@ -276,6 +276,77 @@
       "note": "Restoring healthy state schedules repair but prints no line.",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/appAccountHealth.ts:174",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountHealth.test.ts: records lookup failures as unknown without changing incident state or notifying",
+      "evidence": "src/server/core/appAccountHealth.ts:174",
+      "note": "A failed lookup is 'unknown', never 'unhealthy'.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
+      "evidence": "src/server/triggers/scheduler.ts:192",
+      "note": "No pending retry opens the gate, by design.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-05"],
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
+      "note": "Reaching 'exhausted' prints nothing.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W6-05", "R-S8-03"],
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountHealth.test.ts: does not duplicate alerts during overlapping health checks",
+      "evidence": "src/server/core/appAccountHealth.ts:355",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountHealth.test.ts: rejects a new incident arriving between the comparison and transaction commit",
+      "evidence": "src/server/core/appAccountHealth.ts:355",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

@@ -13,7 +13,8 @@
     "13.02",
     "13.03",
     "13.05",
-    "6.06"
+    "6.06",
+    "9.05"
   ],
   "paths": ["C5-autogoal-successor"],
   "evidence": "main e8de3ce: lease busy (:171), stale run time (:180) and an old source lock (:188) return 'continue' with summary.skipped += 1 and no reason; an existing successor cancels the queue entry at :276-:282 with no log. The scheduler summary (automaticGoalRetry.ts:120) is console.info, printed only when due > 0. A terminal or missing source post cancels the successor permanently with console.info only (:379, :393).",

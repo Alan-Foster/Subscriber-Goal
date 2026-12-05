@@ -12,6 +12,6 @@
     "why": "Without it, R-W7-04 can't be proven or ruled out from logs."
   },
   "related": ["R-W7-04", "#248"],
-  "areas": ["10.01", "10.02", "13.08"],
+  "areas": ["10.01", "10.02", "13.08", "9.03"],
   "paths": ["C7-crosspost-ingestion", "C7-moderation-mirror"]
 }

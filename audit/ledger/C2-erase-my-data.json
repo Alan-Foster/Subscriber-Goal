@@ -19,7 +19,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": ["R-S9-05"],
+      "records": ["R-S9-05", "R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form",
       "evidence": "src/server/routes/internalUi.eraseData.ts:246",
       "by": "W2"
@@ -204,6 +204,76 @@
       "evidence": "src/server/routes/internalUi.eraseData.ts:203",
       "by": "W2"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-05"],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "Any username lookup failure is treated as 'skip the cleanup'.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-03"],
+      "note": "The form language falls back to English when the lookup fails, with no log.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No retry-or-permanent decision; a failure throws and the user resubmits.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "note": "An incomplete sweep throws and resumes on the next submit.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-05"],
+      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "note": "The test checks the log, not what stays stored.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -358,7 +428,7 @@
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
-      "records": ["R-S9-05"],
+      "records": ["R-S9-05", "R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "by": "W2"

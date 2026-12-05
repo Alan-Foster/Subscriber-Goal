@@ -223,6 +223,82 @@
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
       "by": "W4"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "note": "An ambiguous submit is kept apart from a failure, but 'post is gone' is decided by a narrow classifier with no test on a real production error shape.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: normalizes a stale %s draft when creating a goal with nsfw=%s",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
+      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "note": "The fallback is recovery of the submitted post; an unclear one is never reconciled after its draft expires.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:654).",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "note": "Highlight, crosspost and flair problems each change the toast.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

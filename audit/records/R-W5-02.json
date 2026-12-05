@@ -5,7 +5,7 @@
   "title": "Unparseable onboarding state silently stops onboarding",
   "current": "When the stored onboarding state fails parsing, the run returns 'not due' (first read) or 'complete' (reload inside runOnboardingCreation). Since #276 the read warns stored_state_conflict once per process, but the run outcome itself still logs nothing.",
   "location": "src/server/core/onboardingSubscriberGoal.ts:680; src/server/core/onboardingSubscriberGoal.ts:760; src/server/core/onboardingSubscriberGoal.ts:386",
-  "areas": ["5.01", "6.05", "13.03", "1.04", "1.08"],
+  "areas": ["5.01", "6.05", "13.03", "1.04", "1.08", "9.03", "9.06"],
   "paths": ["C5-onboarding-goal", "C5-upgrade", "C5-onboarding-warning"],
   "evidence": "parseOnboardingState returns undefined for any missing or invalid field. main e8de3ce: :680 returns not_due, :760 returns complete. getOnboardingSubscriberGoalState (:386) now calls logDiagnosticOnce, so the cron repeats at most one warn per warm process, with no repeat count.",
   "outcome": "Not observed.",

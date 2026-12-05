@@ -15,6 +15,51 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The orchestrator makes no Reddit call of its own; each action's calls are assessed on that action's path."
+    },
+    "1.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "On main the orchestrator doesn't touch Redis; each action's Redis use is assessed on its own path."
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-01"],
+      "by": "W8",
+      "note": "A cron run that never arrives leaves no trace."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W8-02"],
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
+      "note": "Gate results are passed to later actions; the test covers the paused case only."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No external API at this step."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "No serialization at this step."
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -77,114 +122,6 @@
       "output": null,
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job (*/1 * * * *)\"."
-    },
-    "11.01": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.02": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.03": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.04": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.05": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.06": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.08": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "11.09": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "F2",
-      "note": "Server-only path: nothing is rendered in the interface."
-    },
-    "1.03": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "The orchestrator makes no Reddit call of its own; each action's calls are assessed on that action's path."
-    },
-    "1.04": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "On main the orchestrator doesn't touch Redis; each action's Redis use is assessed on its own path."
-    },
-    "1.05": {
-      "tests": "no_test",
-      "problem": "none",
-      "output": "silent",
-      "records": ["R-W8-01"],
-      "by": "W8",
-      "note": "A cron run that never arrives leaves no trace."
-    },
-    "1.06": {
-      "tests": "partial",
-      "problem": "none",
-      "output": "silent",
-      "records": ["R-W8-02"],
-      "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "note": "Gate results are passed to later actions; the test covers the paused case only."
-    },
-    "1.07": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "No external API at this step."
-    },
-    "1.08": {
-      "tests": "not_relevant",
-      "problem": "none",
-      "output": null,
-      "by": "W8",
-      "note": "No serialization at this step."
     },
     "4.01": {
       "tests": "partial",
@@ -321,6 +258,72 @@
       "by": "W8",
       "note": "Reddit/Redis agreement is assessed on each action's path."
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/cronRun.test.ts: keeps running later actions after one throws, and logs the failure",
+      "evidence": "src/server/utils/cronRun.ts:103",
+      "note": "Since #255 every action runs inside cronRun, which catches and logs.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Every action failure is handled the same way by design: logged, counted, and the run continues.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-W8-03", "R-W8-02"],
+      "note": "The health gate treats 'no result this minute' as healthy.",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No fallback operation.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The orchestrator makes no terminal classification.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/utils/cronRun.test.ts: logs recovery and clears the failure record once the action succeeds",
+      "evidence": "src/server/utils/cronRun.ts:103",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "no_test",
+      "problem": "confirmed",
+      "output": "silent",
+      "records": ["R-S7-07", "R-W8-01"],
+      "note": "A run killed at 30 s skips the remaining actions and prints no summary.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S8-02"],
+      "test": "src/server/utils/cronRun.test.ts: counts a failure the action caught and reported, at warn with its reason",
+      "evidence": "src/server/utils/cronRun.ts:226",
+      "note": "Most actions catch their own errors, so the run summary counts them as ok.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -395,6 +398,69 @@
       "output": null,
       "by": "W8",
       "note": "No Reddit response parsing at this step."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
     },
     "13.01": {
       "tests": "no_test",

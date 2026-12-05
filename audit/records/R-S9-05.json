@@ -5,7 +5,7 @@
   "title": "Self-erasure reports success after skipping recent-subscriber cleanup when the username lookup fails",
   "current": "If reddit.getCurrentUsername() fails during 'Remove My Own Data', the route logs a warning, skips eraseFromRecentSubscribers, and still shows the 'self success' toast.",
   "location": "src/server/routes/internalUi.eraseData.ts:236 (erase-my-data handler)",
-  "areas": ["9.08", "6.07", "1.03", "1.06", "4.09", "13.03", "13.06"],
+  "areas": ["9.08", "6.07", "1.03", "1.06", "4.09", "13.03", "13.06", "9.02"],
   "paths": ["C2-erase-my-data"],
   "evidence": "The username is only used for the recent-subscriber cleanup. When it's missing, that step is skipped by an if, and nothing changes the response.",
   "outcome": "Not observed.",

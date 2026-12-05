@@ -12,6 +12,6 @@
     "why": "A dropped remove is the moderator-visible outcome and it's below warn today."
   },
   "related": ["R-S7-06", "R-W7-06", "#248"],
-  "areas": ["13.05", "13.06"],
+  "areas": ["13.05", "13.06", "9.06", "9.08"],
   "paths": ["C7-moderation-mirror"]
 }

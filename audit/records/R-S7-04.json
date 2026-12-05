@@ -5,7 +5,7 @@
   "title": "AutoGoal queue and state updates are parallel, non-atomic writes",
   "current": "Scheduling, marking exhausted, marking reconciliation-exhausted and cancelling an AutoGoal source each update the due queue and one or more state hashes with Promise.all. If one write fails, the others may already have landed: Promise.all rejects on the first failure and the rest keep running.",
   "location": "src/server/data/subGoalData.ts:692 (markAutoCreateNextGoalExhausted); src/server/data/subGoalData.ts:679 (markAutoCreateNextGoalReconciliationExhausted); src/server/data/subGoalData.ts:562 (scheduleAutoCreateNextGoal); src/server/data/subGoalData.ts:727 (cancelAutoCreateNextGoal)",
-  "areas": ["7.07", "6.07", "5.02", "6.04", "1.04"],
+  "areas": ["7.07", "6.07", "5.02", "6.04", "1.04", "9.07"],
   "paths": ["C5-autogoal-successor", "C5-completion-detection"],
   "evidence": "markAutoCreateNextGoalExhausted runs zRem(queue) and hSet(exhausted) in parallel. If the hSet fails after the zRem lands, the source has left the due queue but isn't marked exhausted. No successor is created, the exhausted notification and rearm logic never see it, and only the thrown error (logged by the caller) remains.",
   "outcome": "Not observed.",

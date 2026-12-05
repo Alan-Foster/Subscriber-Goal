@@ -12,6 +12,6 @@
     "why": "Statistics only; the behaviour is intended."
   },
   "related": ["#247"],
-  "areas": ["4.02", "4.03", "10.08", "13.03"],
+  "areas": ["4.02", "4.03", "10.08", "13.03", "9.08"],
   "paths": ["C2-cta-click"]
 }

@@ -198,6 +198,76 @@
       "evidence": "src/server/routes/public/init.ts:158",
       "by": "W1"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Server catches log; client catches log to the browser console only.",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: initializes tiny posts from persistent anonymous subscriber status",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Tiny skips the optional lookups.",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S5-02", "R-W2-01"],
+      "test": "src/client/app/viewSelection.test.ts: falls back for missing state or a disabled CTA",
+      "evidence": "src/server/routes/public/init.ts:158",
+      "note": "Missing state falls back to a safe view; the server logs the failed load. The subreddit blacklist check fails open when the list can't be loaded (R-S5-02).",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "note": "The fallback is a bounded client retry; its exhaustion logs in the browser only.",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-14", "R-W2-01"],
+      "note": "An unexpected throw leaves the loading state on.",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Loads a view; no action reports success to anyone.",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

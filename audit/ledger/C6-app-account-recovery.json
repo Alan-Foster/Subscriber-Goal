@@ -278,6 +278,78 @@
       "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident",
       "by": "W6"
     },
+    "9.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "S9"
+    },
+    "9.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "S9"
+    },
+    "9.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
+      "evidence": "src/server/core/appAccountRecovery.ts:864",
+      "by": "S9"
+    },
+    "9.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appAccountRecovery.test.ts: resumes a retry from the stored deadline after one-off scheduling fails",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "S9"
+    },
+    "9.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W6-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
+      "note": "acceptance_failed and verification_failed terminals print nothing themselves.",
+      "by": "S9"
+    },
+    "9.06": {
+      "tests": "covered",
+      "problem": "confirmed",
+      "output": "silent",
+      "records": ["R-W6-06", "R-S7-06"],
+      "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",
+      "note": "Scheduling a retry (:972) prints nothing.",
+      "by": "S9"
+    },
+    "9.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not let an active worker verification overwrite a newer removal",
+      "evidence": "src/server/routes/internalSystem.ts:201",
+      "by": "S9"
+    },
+    "9.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
+      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "by": "S9"
+    },
     "10.01": {
       "tests": "not_relevant",
       "problem": "none",

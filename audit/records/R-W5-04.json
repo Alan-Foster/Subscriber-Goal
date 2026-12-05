@@ -5,7 +5,7 @@
   "title": "Duplicate-goal check can report 'no goal' from an incomplete search",
   "current": "Goal discovery fails closed on errors, but can still return no candidates without an error when the existing goal is beyond the 100-post author search, not yet indexed by Reddit search, or unclassifiable. Onboarding then creates a duplicate goal.",
   "location": "src/server/core/goalDiscovery.ts:34; src/server/core/goalDiscovery.ts:420",
-  "areas": ["10.01", "10.02", "4.03", "6.08"],
+  "areas": ["10.01", "10.02", "4.03", "6.08", "9.04"],
   "paths": [
     "C5-onboarding-goal",
     "C6-highlight-reconciliation",
