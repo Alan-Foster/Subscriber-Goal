@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "One goal-data read that doesn't match ends a milestone campaign",
   "current": "The batch route returns 409 when getSubGoalData's completedTime or goal doesn't match the job (:286-296), and recovery's getCampaign ends the continuation as expired_or_ineligible on the same check (milestoneNotificationRecovery.ts:97). A stale or default read ends the campaign permanently.",
-  "location": "src/server/routes/internalSystem.ts:285; src/server/jobs/milestoneNotificationRecovery.ts:97",
+  "location": "src/server/routes/internalSystem.ts:286; src/server/jobs/milestoneNotificationRecovery.ts:97",
   "evidence": "main 6eb8341. Dormant while delivery is disabled. Confirmation rule: one source's mismatch is treated as final.",
   "outcome": "Not observed (delivery disabled).",
   "required": "Treat a mismatch as final only when the goal record is present and parses; defer and log otherwise.",
@@ -16,6 +16,6 @@
     "why": "Lost notifications only, and only after delivery is enabled."
   },
   "related": ["R-S9-16", "#248"],
-  "areas": ["4.04"],
-  "paths": ["C7-milestone-batch"]
+  "areas": ["4.04", "6.06"],
+  "paths": ["C7-milestone-batch", "C7-milestone-recovery"]
 }

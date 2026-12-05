@@ -210,7 +210,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
       "evidence": "src/server/core/milestoneNotifications.ts:644",
       "by": "W7"
@@ -252,7 +252,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
       "evidence": "src/server/core/milestoneNotifications.ts:788",
       "by": "W7"
@@ -261,7 +261,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W7-09"],
+      "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
       "note": "Unresolved and campaign_cap pages end with no line.",
       "by": "W7"

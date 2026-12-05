@@ -28,7 +28,9 @@
     "13.03",
     "13.05",
     "13.06",
-    "13.09"
+    "13.09",
+    "4.10",
+    "6.05"
   ],
-  "paths": ["C7-milestone-batch"]
+  "paths": ["C7-milestone-batch", "C7-milestone-recovery"]
 }
