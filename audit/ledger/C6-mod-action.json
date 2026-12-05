@@ -37,7 +37,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-10"],
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
       "evidence": "src/server/routes/internalSystem.ts:102",
       "by": "W6"
