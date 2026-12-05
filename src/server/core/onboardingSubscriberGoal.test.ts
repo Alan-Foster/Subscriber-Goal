@@ -104,6 +104,7 @@ import {
   scheduleOnboardingSubscriberGoalAfterWarning,
   selectOnboardingGoalStaggerMinutes,
 } from "./onboardingSubscriberGoal";
+import { onboardingSubscriberGoalLockKey } from "./onboardingState";
 import {
   onboardingReminderStateKey,
   processDueOnboardingReminder,
@@ -1469,6 +1470,7 @@ describe("onboarding subscriber goal", () => {
 
   it("defers unknown permission and resumes on a healthy due check", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -1502,6 +1504,12 @@ describe("onboarding subscriber goal", () => {
     });
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
     expect(warnSpy).not.toHaveBeenCalled();
+    // R-W5-10: the deferral prints its reason instead of nothing.
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_goal_prerequisite_deferred","workflow":"onboarding_subscriber_goal","phase":"prerequisite","reason":"app_account_unknown"',
+      ),
+    );
     const pending = await redis.hGetAll(onboardingSubscriberGoalStateKey);
     hoisted.checkAppAccountHealth.mockResolvedValue({
       status: "healthy",
@@ -1818,6 +1826,7 @@ describe("onboarding subscriber goal", () => {
 
   it("pauses armed creation and re-randomizes it when re-enabled", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -1834,6 +1843,19 @@ describe("onboarding subscriber goal", () => {
       }),
     ).resolves.toMatchObject({ status: "paused" });
     expect(reddit.getCurrentSubreddit).not.toHaveBeenCalled();
+    // R-W5-10: the pause is logged once when it starts, not on every tick.
+    await processDueOnboardingSubscriberGoal({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      nowMs: dueAt,
+      automationEnabled: false,
+    });
+    expect(
+      infoSpy.mock.calls.filter(([line]) =>
+        String(line).includes('"event":"onboarding_paused"'),
+      ),
+    ).toHaveLength(1);
 
     await expect(
       processDueOnboardingSubscriberGoal({
@@ -1851,6 +1873,34 @@ describe("onboarding subscriber goal", () => {
       nextRunAt: String(dueAt + 1 + 60_000),
       pausedAt: "",
     });
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+  });
+
+  it("logs a skipped run while another run holds the onboarding lock (R-W5-03)", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    await initializeOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    const before = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    await redis.set(onboardingSubscriberGoalLockKey, "other-run");
+
+    await expect(
+      processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: nowMs + onboardingGoalBaseDelayMs,
+      }),
+    ).resolves.toMatchObject({ status: "not_due" });
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_skipped","workflow":"onboarding_subscriber_goal","phase":"lock","reason":"lock_busy","lock":"onboarding_lock"',
+      ),
+    );
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toEqual(before);
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
   });
 

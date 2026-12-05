@@ -1,0 +1,78 @@
+import { logDiagnostic } from "../../shared/diagnostics";
+
+// Command-line output for onboarding decisions that used to print nothing
+// (audit records R-W5-03, R-W5-10, R-W5-15, R-S9-18). Logging only: nothing
+// here changes what onboarding does.
+
+export type OnboardingLogWorkflow =
+  "onboarding_subscriber_goal" | "onboarding_reminder";
+
+/** Event names per workflow. The goal exhaustion name already existed for the thrown-error path. */
+const prerequisiteEvents: Record<
+  OnboardingLogWorkflow,
+  { deferred: string; exhausted: string }
+> = {
+  onboarding_subscriber_goal: {
+    deferred: "onboarding_goal_prerequisite_deferred",
+    exhausted: "onboarding_goal_prerequisites_exhausted",
+  },
+  onboarding_reminder: {
+    deferred: "onboarding_reminder_prerequisite_deferred",
+    exhausted: "onboarding_reminder_prerequisites_exhausted",
+  },
+};
+
+/**
+ * A prerequisite (app-account health, an uncertain subreddit type) was not
+ * confirmed. Deferred within the 48 h window: info with the reason (a
+ * deliberate wait). Window spent and onboarding ended as retry_exhausted: error.
+ */
+export function logOnboardingPrerequisiteDecision(
+  workflow: OnboardingLogWorkflow,
+  reason: string,
+  operationId: string,
+  retry: { attempts: number; retryAt: number | null },
+): void {
+  const exhausted = retry.retryAt === null;
+  const events = prerequisiteEvents[workflow];
+  logDiagnostic(
+    exhausted ? "error" : "info",
+    exhausted ? events.exhausted : events.deferred,
+    {
+      workflow,
+      phase: "prerequisite",
+      reason,
+      operationId,
+      attempts: retry.attempts,
+      nextRunAt: retry.retryAt ?? "none",
+      ...(retry.retryAt === null
+        ? {}
+        : { nextRunAtIso: new Date(retry.retryAt).toISOString() }),
+    },
+  );
+}
+
+/** Automation is turned off, so the workflow was paused. */
+export function logOnboardingPaused(
+  workflow: OnboardingLogWorkflow,
+  phase: string,
+): void {
+  logDiagnostic("info", "onboarding_paused", {
+    workflow,
+    phase,
+    reason: "automation_disabled",
+  });
+}
+
+/** The run was skipped because another run holds a lock; state is unchanged. */
+export function logOnboardingLockBusy(
+  workflow: OnboardingLogWorkflow,
+  lock: "onboarding_lock" | "community_lease",
+): void {
+  logDiagnostic("info", "onboarding_skipped", {
+    workflow,
+    phase: "lock",
+    reason: "lock_busy",
+    lock,
+  });
+}

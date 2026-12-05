@@ -101,6 +101,11 @@ import {
   emptyHighlightEnsuranceResult,
   ensureExistingSubscriberGoalHighlighted,
 } from "./highlightReconciliation";
+import {
+  logOnboardingLockBusy,
+  logOnboardingPaused,
+  logOnboardingPrerequisiteDecision,
+} from "./onboardingDecisionLogs";
 
 export {
   onboardingGoalBaseDelayMs,
@@ -602,7 +607,13 @@ export async function processDueOnboardingSubscriberGoal({
           onboardingSubscriberGoalLockTtlMs,
           { nowMs },
         );
-        if (!lockToken) return { status: "not_due", ...emptySummary() };
+        if (!lockToken) {
+          logOnboardingLockBusy(
+            "onboarding_subscriber_goal",
+            "onboarding_lock",
+          );
+          return { status: "not_due", ...emptySummary() };
+        }
         try {
           return await processDueOnboardingSubscriberGoalUnderLease({
             reddit,
@@ -624,6 +635,7 @@ export async function processDueOnboardingSubscriberGoal({
     );
   } catch (error) {
     if (error instanceof CommunityGoalMutationInProgressError) {
+      logOnboardingLockBusy("onboarding_subscriber_goal", "community_lease");
       return { status: "not_due", ...emptySummary() };
     }
     throw error;
@@ -695,6 +707,8 @@ async function processDueOnboardingSubscriberGoalUnderLease({
     };
   }
   if (!automationEnabled) {
+    if (state.pausedAt === undefined)
+      logOnboardingPaused("onboarding_subscriber_goal", "due_check");
     await saveOnboardingState(redis, {
       ...state,
       pausedAt: state.pausedAt ?? nowMs,
@@ -778,6 +792,7 @@ async function runOnboardingCreation(
   });
 
   if (!automationEnabled) {
+    logOnboardingPaused("onboarding_subscriber_goal", "creation_check");
     await saveOnboardingState(redis, {
       ...reloaded,
       status: "pending",
@@ -810,6 +825,7 @@ async function runOnboardingCreation(
       work,
       progress,
       "Subscriber Goal lacks verified Manage Posts permission.",
+      `app_account_${health.status}`,
     );
     return { status: exhausted ? "complete" : "failed", ...progress.inspected };
   }
@@ -821,6 +837,7 @@ async function runOnboardingCreation(
   );
   if (existing) return existing;
   if (!automationEnabled) {
+    logOnboardingPaused("onboarding_subscriber_goal", "creation_check");
     await saveOnboardingState(redis, {
       ...reloaded,
       status: "pending",
@@ -878,6 +895,8 @@ async function checkOnboardingCreationEligibility(
       const exhausted = await deferOnboardingCreationPrerequisite(
         work,
         progress,
+        undefined,
+        `eligibility_${eligibility.reason ?? "uncertain"}`,
       );
       return {
         status: exhausted ? "complete" : "failed",
@@ -1220,12 +1239,22 @@ async function deferOnboardingCreationPrerequisite(
   { reddit, redis, nowMs }: OnboardingCreationWork,
   progress: OnboardingCreationProgress,
   errorMessage?: string,
+  reason?: string,
 ): Promise<boolean> {
   const retry = await nextAutomaticGoalPrerequisiteRetry(
     redis,
     progress.activeState.operationId,
     nowMs,
   );
+  if (reason) {
+    const { operationId } = progress.activeState;
+    logOnboardingPrerequisiteDecision(
+      "onboarding_subscriber_goal",
+      reason,
+      operationId,
+      retry,
+    );
+  }
   await saveOnboardingState(redis, {
     ...progress.activeState,
     status: retry.retryAt === null ? "complete" : "pending",
