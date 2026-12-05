@@ -5,7 +5,7 @@
   "title": "Killed runs never count as attempts, and per-item retries have no cap",
   "current": "A background job killed mid-run (30 s limit or a hung call) restarts from the same attempt count, so it never backs off or reports failing repeatedly. Legacy after-subscribe migration, subscriber-tracking repair and hub action mirroring retry an always-failing record forever. AutoGoal can be exhausted by one hiccup after a 48 h wait.",
   "location": "src/server/jobs/runner.ts:141 (runDueJob claim doesn't touch attempts); src/server/core/appAccountRecovery.ts:603 (recoverAppAccount); src/server/data/legacyAfterSubscribeActionMigration.ts:151; src/server/data/subscriberTracking.ts:213; src/server/crosspost/moderation.ts:115; src/server/core/automaticGoalRetry.ts:9",
-  "areas": ["7.08", "7.06", "8.08", "6.05", "1.03", "10.08", "13.06"],
+  "areas": ["7.08", "7.06", "8.08", "6.05", "1.03", "10.08", "13.06", "13.08"],
   "paths": [
     "C8-job-runner",
     "C6-app-account-recovery",
@@ -13,7 +13,9 @@
     "C2-tracking-repair",
     "C7-moderation-mirror",
     "C5-autogoal-successor",
-    "C6-app-repair"
+    "C6-app-repair",
+    "C2-join-goal",
+    "C2-join-tiny"
   ],
   "evidence": "Verified in code and documented in #206 (findings F-15-2, F-12-3, F-15-4, F-06-3, F-14-4, F-09-1), including the correction that runner jobs are per-install dispatchers, so a terminal exhausted state on them would stop the whole queue.",
   "outcome": "Verified in code at 6c66aa0 (#206); no production occurrence recorded.",

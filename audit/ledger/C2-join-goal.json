@@ -1,4 +1,372 @@
 {
   "path": "C2-join-goal",
-  "cells": {}
+  "cells": {
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "by": "W2"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-03", "R-S9-16"],
+      "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "note": "A tracking transaction conflict is not retried and returns 503 after Reddit accepted.",
+      "by": "W2"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W2"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W2"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S9-16", "R-S5-03"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
+      "note": "A malformed response is detected in the browser only.",
+      "by": "W2"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W2"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02", "R-S9-16"],
+      "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
+      "note": "400/401 returns (:54-114) record only status in the [timing] line, not the reason.",
+      "by": "W2"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "4.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "note": "An unavailable goal returns 400 (:114) with no reason logged.",
+      "by": "W2"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
+      "note": "Logged-out and missing-username returns (:77, :86) log only status.",
+      "by": "W2"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W2"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: does not share a Tiny subscriber username when safety metadata is missing",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W2"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W2"
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W2"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W2"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06", "R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No terminal state.",
+      "by": "W2"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "by": "W2"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-02", "R-W2-01"],
+      "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests",
+      "note": "A corrupt recent-subscriber order record reads as missing with no log.",
+      "by": "W2"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W2"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W2"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "10.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "evidence": "src/server/routes/public/subscribe.ts:239",
+      "by": "W2"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W2"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W2"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W2"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "by": "W2"
+    },
+    "10.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "note": "The displayed count is numberOfSubscribers + 1.",
+      "by": "W2"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "by": "W2"
+    },
+    "13.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02"],
+      "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
+      "note": "A missing postId (:54) returns 400 before the first phase line.",
+      "by": "W2"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
+      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "by": "W2"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-02", "R-S9-02", "R-S9-16"],
+      "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
+      "by": "W2"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button",
+      "note": "Client timeouts and reconciliation outcomes log to the browser console only.",
+      "by": "W2"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: classifies the bounded mutation timeout without an error-level log",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "by": "W2"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
+      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "by": "W2"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06", "R-W2-01"],
+      "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
+      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "note": "Tracking left pending is finished by the repair cron.",
+      "by": "W2"
+    },
+    "13.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-08", "R-W2-01"],
+      "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W2"
+    }
+  }
 }

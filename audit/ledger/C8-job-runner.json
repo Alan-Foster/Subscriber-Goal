@@ -310,7 +310,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-03"],
       "by": "W8",
       "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
       "evidence": "src/server/jobs/runner.ts:79"

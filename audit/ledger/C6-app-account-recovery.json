@@ -477,7 +477,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: keeps temporary lookup failures blocked until a later verified tick",
       "evidence": "src/server/triggers/scheduler.ts:660",
       "by": "W6"

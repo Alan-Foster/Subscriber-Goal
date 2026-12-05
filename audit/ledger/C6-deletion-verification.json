@@ -144,7 +144,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-S7-02"],
+      "records": ["R-S7-02", "R-S9-16"],
       "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
       "note": "A busy lease is swallowed silently at :384; a vanished or not-yet-due intent returns with no line (:235-:240).",
       "by": "W6"
