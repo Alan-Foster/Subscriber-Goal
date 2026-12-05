@@ -15,6 +15,296 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "by": "W4"
+    },
+    "1.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: retains the draft when subscriber-goal validation fails",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "Validation outcomes are logged by the [timing] line with the toast shown.",
+      "by": "W4"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S7-01", "R-W4-01"],
+      "test": "src/server/core/raceConditions.test.ts: Create succeeds within 60 s of a community lock left by a failed release",
+      "note": "A busy community lease becomes SubscriberGoalCreationInProgressError, logged as create_goal_failed with no lock name or holder.",
+      "by": "W4"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W4"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid CTA data and preserves the submitted values",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: rejects CTA-only posts without an actionable CTA",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
+      "note": "A busy draft lease shows a toast; only the [timing] info line records it.",
+      "by": "W4"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Action Button posts are never crossposted.",
+      "by": "W4"
+    },
+    "4.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: returns an actionable error before creating a post when the app lacks Manage Posts",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:224",
+      "by": "W4"
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: ignores unknown developer commands without blocking creation",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:816",
+      "by": "W4"
+    },
+    "4.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: normalizes a stale %s draft when creating a goal with nsfw=%s",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W4"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid CTA data and preserves the submitted values",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "4.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: creates CTA-only posts with the CTA color as the frame theme",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "6.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: creates CTA-only posts without a goal and registers their action",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "by": "W4"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W4"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Compact posts don't map older goals to a successor.",
+      "by": "W4"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
+      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "by": "W4"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:654).",
+      "by": "W4"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "by": "W4"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a ready replacement unhighlighted when a full list cannot free the managed slot",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "by": "W4"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Listings are read only during submission reconciliation (C4-submission-recovery).",
+      "by": "W4"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination in the create request.",
+      "by": "W4"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: defaults goal forms to Most Recent and omits Top Post when nsfw=%s",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Crosspost visibility doesn't apply to Action Button posts.",
+      "by": "W4"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns not_highlighted when highlight throws and verification never confirms success",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "by": "W4"
+    },
+    "10.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/routes/internalUi.color-theme.test.ts: blocks revoked manual creation for the %s variant while preserving its draft",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "by": "W4"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: fails before creation side effects when the app lacks Manage Posts permission",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:224",
+      "by": "W4"
+    },
+    "10.08": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-02"],
+      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held.",
+      "by": "W4"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Action Button posts have no subscriber goal.",
+      "by": "W4"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not replace a known post when Reddit returns no object without confirming deletion",
+      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "by": "W4"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -77,6 +367,81 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "note": "A missing user id restarts the form; only the [timing] line records it.",
+      "by": "W4"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:20",
+      "note": "A throw before the handler's try reaches the unhandled-error boundary.",
+      "by": "W4"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "by": "W4"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Forms are rendered by Reddit; the logic runs on the server.",
+      "by": "W4"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W4-01"],
+      "note": "Busy-lock and expired-form outcomes are visible only in the info [timing] line.",
+      "by": "W4"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "note": "Success prints one console.info line.",
+      "by": "W4"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/createSubscriberGoal.test.ts: verifies highlight state on the created post",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "by": "W4"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W4-04"],
+      "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",
+      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "by": "W4"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
+      "by": "W4"
     }
   }
 }

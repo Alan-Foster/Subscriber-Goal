@@ -9,7 +9,8 @@
   "paths": [
     "C8-community-mutation-lease",
     "C4-create-classic",
-    "C4-create-tiny"
+    "C4-create-tiny",
+    "C4-create-cta"
   ],
   "evidence": "One lock, subscriber_goal_community_mutation_v1_lock, is taken at 13 call sites, including work run by posts-updater-job every minute (completed-goal cleanup, highlight reconciliation, app repair, scheduled-post displacement, source-post deletion, onboarding). Manual creation passes no retry option. The lock's 60 s TTL (userFacingLockTtlMs) can outlive a job killed at the 30 s request limit. Characteristics: A, D.",
   "outcome": "Reported by the maintainer: form progression appears stuck while the cron job runs. Not yet confirmed in logs.",
