@@ -15,6 +15,55 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No Reddit API call; the trigger payload carries the post."
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "evidence": "src/server/routes/internalSystem.ts:162",
+      "note": "zAdd then expire; a failure between them leaves the day bucket without a TTL until the next post that day. Logged as internal_trigger_failed."
+    },
+    "1.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
+      "evidence": "src/server/routes/internalSystem.ts:143"
+    },
+    "1.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "A single route-to-data call."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API."
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
+      "evidence": "src/server/data/ctaActivity.ts:54"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +127,219 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"trigger: onPostCreate\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
+      "evidence": "src/server/data/ctaActivity.ts:54"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
+      "evidence": "src/server/data/ctaActivity.ts:54"
+    },
+    "4.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
+      "evidence": "src/server/routes/internalSystem.ts:143"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Every post is recorded; no eligibility check."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No permission check."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No feature flag."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No default values on this path."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement."
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
+      "evidence": "src/server/data/ctaActivity.ts:54"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
+      "evidence": "src/server/routes/internalSystem.ts:143",
+      "note": "body.post ?? body accepts both payload shapes."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No workflow state changes; this records activity only."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No goal creation."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No goal completion."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No successor creation."
+    },
+    "6.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No recovery state."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No terminal state."
+    },
+    "6.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:162",
+      "note": "zAdd succeeds and expire fails: the bucket keeps no TTL, logged as internal_trigger_failed.",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No synchronized state."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No post listing; the trigger supplies the post."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No pagination."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "All posts are recorded regardless of NSFW."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Not affected by community visibility."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No highlight changes."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No moderator permissions needed."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No app-account action."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No Reddit API call."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No subscriber counts."
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
+      "evidence": "src/server/routes/internalSystem.ts:143",
+      "note": "A changed payload shape is rejected with a warn line."
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +402,80 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:162",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-09"],
+      "by": "W5",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
+      "evidence": "src/server/routes/internalSystem.ts:143"
+    },
+    "13.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
+      "evidence": "src/server/data/ctaActivity.ts:54"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/data/ctaActivity.ts:54",
+      "note": "Skips log at warn."
+    },
+    "13.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "A successful record is not logged by design (high volume, per #237)."
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Activity counts are best-effort; no postcondition is needed."
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/data/ctaActivity.test.ts: backfills recent posts once and shares trigger deduplication",
+      "evidence": "src/server/routes/internalSystem.ts:162",
+      "note": "The posts-updater backfill covers missed triggers."
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Missed activity is covered by the backfill step."
     }
   }
 }

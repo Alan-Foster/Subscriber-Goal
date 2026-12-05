@@ -4,7 +4,7 @@
   "title": "onPostCreate rejects an unexpected payload with no log",
   "current": "If the post-create trigger body has no post id, the route returns 400 and logs nothing. The invalid mod-action branch, by contrast, logs internal_trigger_failed.",
   "location": "src/server/routes/internalSystem.ts:136 (registerPostCreateRoute)",
-  "areas": ["3.08", "1.05", "13.02"],
+  "areas": ["3.08", "1.05", "13.02", "1.08", "4.03", "4.10", "10.10"],
   "paths": ["C5-post-create-activity"],
   "evidence": "A change in the trigger payload shape would silently stop community post activity from being recorded. Onboarding reads that activity (see #245), so the effect would show up far from the cause.",
   "required": "A warn diagnostic on the 400 branch naming the payload keys that were present (no content).",
