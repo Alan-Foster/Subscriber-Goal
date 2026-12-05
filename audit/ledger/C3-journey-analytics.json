@@ -1,6 +1,22 @@
 {
   "path": "C3-journey-analytics",
   "cells": {
+    "1.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W3",
+      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes",
+      "note": "Events go to Devvit Journeys; a dropped event is not tested."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "Fire-and-forget request: the client doesn't use the response."
+    },
     "1.03": {
       "tests": "not_relevant",
       "problem": "none",
@@ -46,6 +62,69 @@
       "output": null,
       "note": "No serialization on this path.",
       "by": "W3"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No form on this path."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "Not a moderator menu action."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No user-triggered action that could be repeated."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No navigation or redirect on this path."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -563,6 +642,69 @@
       "output": null,
       "note": "No API response parsed.",
       "by": "W3"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W3",
+      "note": "No interface of its own: it runs in the background of a post already rendered."
     },
     "12.01": {
       "tests": "not_relevant",

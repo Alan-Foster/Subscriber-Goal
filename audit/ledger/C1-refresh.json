@@ -1,6 +1,23 @@
 {
   "path": "C1-refresh",
   "cells": {
+    "1.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W1",
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success"
+    },
+    "1.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W1",
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "note": "A malformed refresh payload is rejected by isRefreshResponse; no refresh test sends one."
+    },
     "1.03": {
       "tests": "covered",
       "problem": "none",
@@ -52,6 +69,69 @@
       "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
       "by": "W1"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No form on this path."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Not a moderator menu action."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No user-triggered action that could be repeated."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No navigation or redirect on this path."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -631,6 +711,75 @@
       "test": "src/server/routes/publicApi.test.ts: keeps refresh responses backward-compatible without an attempt ID",
       "evidence": "src/server/routes/public/refresh.ts:102",
       "by": "W1"
+    },
+    "11.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W1",
+      "test": "src/client/app/App.test.tsx: does not duplicate ambient confetti during completed-state refreshes"
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Changes values inside the existing layout; layout is assessed on the load paths."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No loading state: the update replaces values in place."
+    },
+    "11.04": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W2-01", "R-S9-13"],
+      "by": "W1",
+      "test": "src/client/hooks/useSubGoal.test.tsx: polls Tiny aggregate state every minute without connecting realtime"
+    },
+    "11.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W1",
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Shows no text of its own; text fit is assessed on the load paths."
+    },
+    "11.07": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "by": "W1",
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "No control is disabled on this path."
+    },
+    "11.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-W1-03"],
+      "by": "W1",
+      "note": "No error boundary; a render crash is untested."
     },
     "12.01": {
       "tests": "partial",

@@ -68,6 +68,81 @@
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"
     },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+    },
+    "2.03": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-01"],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid CTA data and preserves the submitted values",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects the %s preset when its required URL is missing",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+    },
+    "2.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: opens the CTA shortcut with CTA selected by default",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W4",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+    },
+    "2.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W4",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "note": "After creation the form navigates to the new post (internalUi.createGoal.ts:1063); no CTA test asserts the destination."
+    },
     "3.01": {
       "tests": "not_relevant",
       "problem": "none",

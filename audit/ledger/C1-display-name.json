@@ -60,6 +60,69 @@
       "note": "No serialization on this path.",
       "by": "W1"
     },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W1",
+      "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
+    },
     "3.01": {
       "tests": "no_test",
       "problem": "none",

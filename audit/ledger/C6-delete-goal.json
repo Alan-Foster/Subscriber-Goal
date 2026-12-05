@@ -70,6 +70,79 @@
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:98",
       "by": "W6"
     },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W6",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W6",
+      "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122"
+    },
+    "2.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W6",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: makes no Reddit delete or wiki call when intent persistence is uncertain",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122"
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W6",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W6",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W6",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: blocks deletion after Manage Posts is revoked",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122"
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W6",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W6",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: sends one Reddit delete across concurrent submits (uncertain=%s, second submit delay=%d)",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122"
+    },
+    "2.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W6",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
+      "note": "A successful delete navigates to the subreddit (internalUi.deleteGoal.ts:461); no test asserts it."
+    },
     "3.01": {
       "tests": "not_relevant",
       "problem": "none",

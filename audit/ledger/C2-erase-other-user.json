@@ -67,6 +67,77 @@
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W2"
     },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No user click on this path; the interface only loads or updates."
+    },
+    "2.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W2",
+      "test": "src/server/routes.config.test.ts: keeps moderator and self-erasure menu visibility distinct",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:170"
+    },
+    "2.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W2",
+      "test": "src/server/routes/internalUi.eraseData.test.ts: responds once with a failure when moderator erasure throws",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:170"
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "The Join button is not part of this path."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No secondary or follow-up action button on this path."
+    },
+    "2.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W2",
+      "test": "src/server/routes/internalUi.eraseData.test.ts: blocks moderator erasure after membership is revoked",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:170"
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No setting is changed on this path."
+    },
+    "2.08": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W2",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
+      "note": "Erasure is idempotent by design; no test submits it twice."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W2",
+      "note": "No navigation or redirect on this path."
+    },
     "3.01": {
       "tests": "not_relevant",
       "problem": "none",
