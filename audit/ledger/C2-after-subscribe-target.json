@@ -72,7 +72,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "partial",
-      "records": ["R-W2-02"],
+      "records": ["R-W2-02", "R-S5-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects a non-automatic dynamic target in a blacklisted subreddit before any listing lookup",
       "note": "Invalid selectors return 400 (:42) with no line.",
       "by": "W2"
@@ -220,7 +220,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S5-02", "R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
       "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
       "note": "Access-denied listings are classified (:235).",

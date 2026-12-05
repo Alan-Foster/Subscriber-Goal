@@ -5,13 +5,15 @@
   "title": "The subreddit blacklist check fails open when the list can't be loaded",
   "current": "isSubredditBlacklisted reads the central blacklist through the Devvit cache helper. If loading or parsing fails, it logs blacklist_check_degraded and returns false, so the subreddit is treated as allowed.",
   "location": "src/server/utils/subredditBlacklist.ts:29",
-  "areas": ["5.05", "9.03", "4.04"],
+  "areas": ["5.05", "9.03", "4.04", "4.03", "10.04"],
   "paths": [
     "C4-create-classic",
     "C5-onboarding-goal",
     "C5-autogoal-successor",
     "C1-init-goal-view",
-    "C2-after-subscribe-target"
+    "C2-after-subscribe-target",
+    "C1-init-tiny-view",
+    "C1-init-cta-view"
   ],
   "evidence": "A wiki outage, a malformed edit to the blacklist page, or a timeout makes every blacklisted subreddit pass the check for as long as the failure lasts. The failure is logged, but every check during it allows creation.",
   "outcome": "Not observed.",

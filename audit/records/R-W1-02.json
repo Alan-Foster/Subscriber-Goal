@@ -1,0 +1,19 @@
+{
+  "id": "R-W1-02",
+  "type": "log_gap",
+  "title": "No server line shows that open posts are refreshing",
+  "current": "GET /api/refresh logs only failures (:102). Refreshes are not covered by the [timing] line (requestErrorBoundary.ts:82), so logs can't show whether open posts are polling, how often, or how long refresh takes.",
+  "location": "src/server/routes/public/refresh.ts:23; src/server/utils/requestErrorBoundary.ts:82",
+  "evidence": "main e7a3864. Left out on purpose to save log volume.",
+  "required": "A sampled info refresh_served {ms, postKind} (for example 1 in 100), or a per-minute counter in Redis surfaced by the posts-updater summary.",
+  "investigate": [
+    "What log volume would a 1% sample add on the largest installs?"
+  ],
+  "criticality": {
+    "score": 1,
+    "why": "Volume trade-off; failures are already logged."
+  },
+  "related": ["R-S9-13", "#250"],
+  "areas": ["10.09", "13.09"],
+  "paths": ["C1-refresh"]
+}

@@ -151,7 +151,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-04", "R-W5-11"],
+      "records": ["R-W5-04", "R-W5-11", "R-S5-02"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: suppresses creation when a goal appears after the initial duplicate check"
     },
@@ -308,7 +308,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-01", "R-W5-11"],
+      "records": ["R-W5-01", "R-W5-11", "R-S5-02"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a restricted NSFW subreddit",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
