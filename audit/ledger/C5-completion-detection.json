@@ -441,7 +441,7 @@
       "tests": "partial",
       "problem": "suspected",
       "output": "partial",
-      "records": ["R-W5-16", "R-W5-17"],
+      "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
       "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw."
     },

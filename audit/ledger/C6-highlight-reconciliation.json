@@ -203,7 +203,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-11"],
       "test": "src/server/utils/communityHighlights.test.ts: refuses the write when capacity changes from five to six",
       "evidence": "src/server/utils/communityHighlights.ts:227",
       "by": "W6"
@@ -456,7 +456,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S7-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:771",
       "note": "Every return path goes through logHighlightEnsurance.",
       "by": "W6"

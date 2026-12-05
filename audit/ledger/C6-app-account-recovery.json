@@ -439,7 +439,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "silent",
-      "records": ["R-W6-06"],
+      "records": ["R-W6-06", "R-S7-02"],
       "by": "W6"
     },
     "13.04": {

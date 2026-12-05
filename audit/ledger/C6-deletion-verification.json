@@ -15,6 +15,59 @@
       "by": "F2",
       "note": "Server-only path: no client request or client update on this path."
     },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S3-03"],
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "note": "Crosspost cleanup dispatch goes through the hub wiki.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-16"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
+      "by": "W6"
+    },
     "2.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -78,6 +131,227 @@
       "by": "F2",
       "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
     },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps a live or ambiguously looked-up source from dispatching",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
+      "note": "A busy lease is swallowed silently at :384; a vanished or not-yet-due intent returns with no line (:235-:240).",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check; verification is read-only.",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default values decide the outcome.",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11"],
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps a live or ambiguously looked-up source from dispatching",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "The intent is created on C6-delete-goal.",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-S9-01", "R-W6-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "note": "terminal_failed after 20 attempts warns source_post_deletion_attempts_exhausted.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
+      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S3-03", "R-W6-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: dispatches one verification across overlapping runner ticks",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps the next intent at its due time when the current intent spends the budget",
+      "evidence": "src/server/core/sourcePostDeletion.ts:375",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change verification.",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change verification.",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlight changes here; retirement handles them.",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Read-only lookup; no moderator permission needed.",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account action.",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-11", "R-W6-01"],
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
     "11.01": {
       "tests": "not_relevant",
       "problem": "none",
@@ -140,6 +414,79 @@
       "output": null,
       "by": "F2",
       "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02", "R-S9-08"],
+      "note": "Lease busy is swallowed before any per-intent log.",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S7-02", "R-S9-16"],
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08", "R-S7-02", "R-S9-01"],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "note": "A confirmed deletion and dispatch print no success line; only the runner line.",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S3-03", "R-W6-01"],
+      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
     }
   }
 }

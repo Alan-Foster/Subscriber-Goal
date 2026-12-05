@@ -202,7 +202,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: retries an unknown subreddit type even when NSFW is confirmed",
       "evidence": "src/server/core/autoCreateNextGoal.ts:322"

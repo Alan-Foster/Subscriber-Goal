@@ -5,7 +5,7 @@
   "title": "Core and crosspost classify 'post is gone' errors in opposite ways",
   "current": "Core code treats only HTTP 404/410, NOT_FOUND/GONE codes and two exact messages as 'missing', so Devvit's gRPC 13 'post not found' is retried forever (R-W6-01). Crosspost code treats any message containing 'not found', 'does not exist', 'deleted' or 'no longer exists' as permanent, so an unrelated transient error with one of those words ends a crosspost action for good.",
   "location": "src/server/core/postRetirement.ts:31 (classifyPostLookupError); src/server/crosspost/pending.ts:44 (isMissingSourcePostError); src/server/crosspost/moderation.ts:118; src/server/crosspost/ingestion.ts:228",
-  "areas": ["9.05", "9.02", "10.10", "6.06", "1.03"],
+  "areas": ["9.05", "9.02", "10.10", "6.06", "1.03", "4.09"],
   "paths": [
     "C7-crosspost-dispatch",
     "C7-moderation-mirror",
