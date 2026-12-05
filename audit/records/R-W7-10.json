@@ -1,0 +1,17 @@
+{
+  "id": "R-W7-10",
+  "type": "log_gap",
+  "title": "Milestone scheduling prints nothing on success or on a non-link post id",
+  "current": "A scheduled campaign prints no line, and a completion on a non-link id (:929) skips scheduling silently. Only suppression (info) and runJob failure (warn) are logged.",
+  "location": "src/server/data/subGoalData.ts:929; src/server/core/milestoneNotifications.ts:380",
+  "evidence": "main 6eb8341.",
+  "required": "info milestone_notification_scheduled {postId, completedTime}; info milestone_notification_suppressed {reason: invalid_post_id}.",
+  "investigate": [],
+  "criticality": {
+    "score": 1,
+    "why": "Dormant path; matters once delivery is enabled."
+  },
+  "related": ["#248"],
+  "areas": ["4.04", "13.01", "13.03", "13.06", "13.09"],
+  "paths": ["C7-milestone-schedule"]
+}

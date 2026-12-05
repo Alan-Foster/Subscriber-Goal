@@ -1,0 +1,511 @@
+{
+  "path": "C6-app-repair",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03", "R-S7-06"],
+      "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Each failing phase warns every retry, with no repeat count.",
+      "by": "W6"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03"],
+      "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
+      "evidence": "src/server/core/appRepair.ts:127",
+      "by": "W6"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Started by the posts-updater scheduled jobs, not a Reddit event.",
+      "by": "W6"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: holds the community mutation lease only during highlight reconciliation",
+      "evidence": "src/server/core/appRepair.ts:263",
+      "by": "W6"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W6"
+    },
+    "1.08": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
+      "evidence": "src/server/core/appRepair.ts:127",
+      "by": "W6"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"cron: posts-updater-job → scheduled jobs\"."
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: completes after a successful discovery finds no eligible post",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-07", "R-S9-08"],
+      "test": "src/server/core/appRepair.test.ts: does nothing until lifecycle initialization creates the repair marker",
+      "note": "No repair marker means no run, which is intended; due entries with no worker are skipped silently (R-S9-07).",
+      "by": "W6"
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/core/appRepair.test.ts: rechecks due state after acquiring the app repair lock",
+      "evidence": "src/server/core/appRepair.ts:263",
+      "by": "W6"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "4.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W6"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
+      "evidence": "src/server/core/appRepair.ts:127",
+      "by": "W6"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W6"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
+      "evidence": "src/server/core/appRepair.ts:263",
+      "by": "W6"
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: retries discovery failures without completing empty migrations",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W6"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W6"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W6"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S7-06", "R-S8-03"],
+      "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "note": "Retries back off to 60 min with no cap or exhausted state.",
+      "by": "W6"
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Repair has no terminal state; completion schedules the recurring check.",
+      "by": "W6"
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:238",
+      "by": "W6"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/core/appRepair.test.ts: keeps a forced follow-up scheduled by highlight reconciliation",
+      "evidence": "src/server/core/appRepair.ts:263",
+      "by": "W6"
+    },
+    "10.01": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "10.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04"],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:238",
+      "note": "Flair backfill resumes from a checkpoint across runs.",
+      "by": "W6"
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change repair.",
+      "by": "W6"
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "10.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "10.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03", "R-S7-06"],
+      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
+      "evidence": "src/server/core/appRepair.ts:238",
+      "by": "W6"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W6"
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: retries discovery failures without completing empty migrations",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-S9-08"],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "note": "Runner lock contention prints nothing.",
+      "by": "W6"
+    },
+    "13.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: rechecks due state after acquiring the app repair lock",
+      "evidence": "src/server/core/appRepair.ts:238",
+      "by": "W6"
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-07"],
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No client-side execution.",
+      "by": "W6"
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "evidence": "src/server/core/appRepair.ts:127",
+      "by": "W6"
+    },
+    "13.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S8-03", "R-S9-08", "R-S7-06"],
+      "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
+      "evidence": "src/server/jobs/runner.ts:115",
+      "note": "#277 prints [job-runner] job=app_repair result=...",
+      "by": "W6"
+    },
+    "13.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06"],
+      "test": "src/server/core/appRepair.test.ts: runs reconciliation again when the recurring active-surface check is due",
+      "evidence": "src/server/core/appRepair.ts:273",
+      "by": "W6"
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-S9-07", "R-S9-08"],
+      "evidence": "src/server/jobs/runner.ts:115",
+      "by": "W6"
+    }
+  }
+}

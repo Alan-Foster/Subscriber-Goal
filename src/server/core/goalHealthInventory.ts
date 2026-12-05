@@ -8,6 +8,7 @@ import {
   subscriberGoalsKey,
 } from "../data/subGoalData";
 import { isLinkId, type LinkId, type RedisClient } from "../types";
+import { logDiagnosticOnce } from "../../shared/diagnostics";
 import { retiredSubscriberGoalKeyPrefix } from "./postRetirement";
 
 export type GoalHealthPost = {
@@ -75,6 +76,15 @@ export async function readGoalHealthPosts(
         retiredAt?: unknown;
         reason?: unknown;
       };
+      if (!positiveTime(record?.retiredAt)) {
+        // Detection only: the post is still reported as retired, with no time.
+        logDiagnosticOnce(id, "warn", "persisted_record_shape_invalid", {
+          workflow: "goal_health",
+          phase: "retirement_tombstone_decode",
+          postId: id,
+          record: "R-S9-16",
+        });
+      }
       return [
         {
           ...base,

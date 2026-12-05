@@ -129,6 +129,20 @@ async function setUpLifecycleOnboarding(
     allowOnboardingRearm: automaticOnboardingEnabled && eligibility.eligible,
   });
   const reconciliationStatus = reconciliation.status;
+  if (
+    reconciliation.status === "unchanged" &&
+    reconciliation.reason === "community_mutation_in_progress"
+  ) {
+    // Detection only: reconciliation is skipped until the next install or
+    // upgrade, exactly as before.
+    logDiagnostic("warn", "onboarding_lifecycle_reconciliation_skipped", {
+      workflow: "app_changed",
+      phase: "onboarding_reconciliation",
+      lifecycleSource,
+      reason: reconciliation.reason,
+      record: "R-S9-17",
+    });
+  }
   if (automaticOnboardingEnabled) {
     await initializeLifecycleOnboarding(lifecycleSource, eligibility);
   }

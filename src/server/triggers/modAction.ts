@@ -157,6 +157,16 @@ async function handleManagedPostModAction(
         event.targetPost.id,
         event.actionedAt,
       );
+    } else if (!moderator) {
+      // Detection only (R-S9-10): an unpin with no moderator name is still
+      // skipped, exactly as before.
+      logDiagnostic("info", "scheduled_post_displacement_check_skipped", {
+        workflow: "scheduled_post_displacement",
+        phase: "unpin",
+        postId: event.targetPost.id,
+        reason: "moderator_missing",
+        record: "R-S9-10",
+      });
     }
     return;
   }

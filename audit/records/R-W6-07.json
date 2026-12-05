@@ -1,0 +1,19 @@
+{
+  "id": "R-W6-07",
+  "type": "log_gap",
+  "title": "Scheduled-post displacement drops expired checks and skips a repin with no line",
+  "current": "A check older than its retry window is removed (:241) with no log, so a repin that never happened is silent. After a matching scheduled post is found, repinGoal returns without a line when the post is gone, archived, retired, completed, already reached its goal, or when highlights are full (:79, :95, :102).",
+  "location": "src/server/core/scheduledPostDisplacement.ts:241; src/server/core/scheduledPostDisplacement.ts:79; src/server/core/scheduledPostDisplacement.ts:95; src/server/core/scheduledPostDisplacement.ts:102",
+  "evidence": "main e5ff078. Logged today: queueing (:55), the check result (:286), a successful repin (:107), log read and check failures (:270, :302).",
+  "required": "info scheduled_post_displacement_repin_skipped {reason}; warn scheduled_post_displacement_expired {unpinnedAt, dueAt} when a check is dropped without having run.",
+  "investigate": [
+    "How often does the highlight-capacity skip (:102) leave a goal unpinned after a scheduled post?"
+  ],
+  "criticality": {
+    "score": 3,
+    "why": "Only the moderator-visible repin is affected, and goal health catches a missing highlight."
+  },
+  "related": ["R-S9-10", "#246"],
+  "areas": ["4.02", "4.04", "6.06", "10.09", "13.02", "13.03"],
+  "paths": ["C6-scheduled-post-displacement"]
+}

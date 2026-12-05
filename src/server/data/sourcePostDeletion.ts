@@ -1,4 +1,4 @@
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { LinkId, RedisClient, SubredditId } from "../types";
 
 export const sourcePostDeletionIntentsKey = "source_post_deletion_intents_v1";
@@ -58,6 +58,17 @@ function parseIntent(
       typeof value.attemptCount !== "number" ||
       typeof value.deleteAttemptCount !== "number"
     ) {
+      logDiagnosticOnce(
+        `intent:${typeof value.id === "string" ? value.id : raw.slice(0, 80)}`,
+        "warn",
+        "persisted_record_shape_invalid",
+        {
+          workflow: "source_post_deletion",
+          phase: "intent_decode",
+          postId: typeof value.postId === "string" ? value.postId : undefined,
+          record: "R-S9-16",
+        },
+      );
       return undefined;
     }
     return value as SourcePostDeletionIntent;

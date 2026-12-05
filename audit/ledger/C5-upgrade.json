@@ -1,0 +1,511 @@
+{
+  "path": "C5-upgrade",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208",
+      "note": "Highlight discovery during upgrade logs its outcome and failure counts."
+    },
+    "1.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
+      "evidence": "src/server/routes/internalSystem.ts:75"
+    },
+    "1.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: initializes release-scoped onboarding during upgrades",
+      "evidence": "src/server/routes/internalSystem.ts:75",
+      "note": "A 503 relies on Reddit redelivering the upgrade trigger."
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails",
+      "evidence": "src/server/triggers/appChanged.ts:106"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No external API outside Reddit and Redis."
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-02", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
+      "evidence": "src/server/core/onboardingLifecycle.ts:174",
+      "note": "Unparseable state is preserved and logged at info only; nothing repairs it."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"trigger: onAppUpgrade\"."
+    },
+    "4.01": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-14", "R-W5-11", "R-W5-12"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found"
+    },
+    "4.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-14"],
+      "by": "W5",
+      "test": "src/server/core/upgradeReplay.test.ts: keeps a pre-marker ambiguous submission blocked and never resubmits",
+      "note": "Four unchanged returns (:156, :235, :286, :299) skip logReconciliationDecision."
+    },
+    "4.03": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-S9-17", "R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "evidence": "src/server/triggers/appChanged.ts:138"
+    },
+    "4.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "evidence": "src/server/triggers/appChanged.ts:176"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Upgrade doesn't gate on moderator permissions; app account health runs in the recovery job."
+    },
+    "4.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: does not arm onboarding when rearming is disabled and no goal exists",
+      "evidence": "src/server/core/onboardingLifecycle.ts:250"
+    },
+    "4.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: repairs a completed legacy goal whose auto setting was never recorded",
+      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No switch statement decides an outcome on this path."
+    },
+    "4.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "!(count >= min) treats a missing count as ineligible."
+    },
+    "4.10": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+    },
+    "6.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-17"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: arms a fresh workflow when no highlighted goal exists",
+      "evidence": "src/server/core/onboardingLifecycle.ts:555"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "Upgrade re-arms creation; the goal is created on C5-onboarding-goal."
+    },
+    "6.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: records completion at upgrade time when the target is met without a timestamp",
+      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+    },
+    "6.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/upgradeReplay.test.ts: creates exactly one successor however often upgrade and recovery run",
+      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-14", "R-W5-02", "R-W5-11", "R-W5-13"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: re-arms prerequisite exhaustion with the same operation and a fresh window",
+      "note": "Submission recovery returns at :286 and :299 print no reason."
+    },
+    "6.06": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found"
+    },
+    "6.07": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:75",
+      "note": "Same reminder-then-goal ineligible split as install."
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/upgradeReplay.test.ts: sends one warning and creates one goal even when an upgrade races the warning",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+    },
+    "10.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+    },
+    "10.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-04", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208",
+      "note": "searchInspected is logged, but nothing says whether the search was complete."
+    },
+    "10.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: recovers legacy NSFW onboarding once across repeated upgrades",
+      "evidence": "src/server/triggers/appChanged.ts:176"
+    },
+    "10.04": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
+      "by": "W5",
+      "note": "subredditType 'unknown' at upgrade ends onboarding as ineligible."
+    },
+    "10.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: lets a protected Tiny highlight suppress an overdue classic replacement",
+      "evidence": "src/server/core/onboardingLifecycle.ts:460"
+    },
+    "10.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
+      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+    },
+    "10.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
+      "evidence": "src/server/core/onboardingLifecycle.ts:555"
+    },
+    "10.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:75"
+    },
+    "10.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
+      "evidence": "src/server/triggers/appChanged.ts:176"
+    },
+    "10.10": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "13.01": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:75"
+    },
+    "13.02": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-14"],
+      "by": "W5",
+      "note": "legacy_workflow_in_progress (:156) returns before any reconciliation log."
+    },
+    "13.03": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W5-14", "R-W5-02", "R-W5-11", "R-W5-12"],
+      "by": "W5"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W5",
+      "note": "No client-side execution on this path."
+    },
+    "13.05": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "partial",
+      "records": ["R-W5-01", "R-W5-11"],
+      "by": "W5",
+      "note": "Preserved-unparseable and ineligible outcomes are info-level only."
+    },
+    "13.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:250"
+    },
+    "13.07": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:250",
+      "note": "State is re-read after reconciliation and printed."
+    },
+    "13.08": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13", "R-S9-17", "R-W5-11"],
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:138",
+      "note": "A skipped or failed upgrade reconciliation waits for the next upgrade."
+    },
+    "13.09": {
+      "tests": "partial",
+      "problem": "suspected",
+      "output": "logged",
+      "records": ["R-W5-13"],
+      "by": "W5",
+      "evidence": "src/server/routes/internalSystem.ts:75"
+    }
+  }
+}

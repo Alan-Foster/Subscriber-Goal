@@ -1,0 +1,28 @@
+{
+  "id": "R-W8-02",
+  "type": "log_gap",
+  "title": "On main, the posts-updater's decisions (gates, skips, disabled features) aren't logged",
+  "current": "When the recovery or health gate closes, when AutoGoal is skipped because permission work is paused, or when milestone recovery returns because its flag is off, nothing is printed.",
+  "location": "src/server/triggers/scheduler.ts:158 (recovery gate); src/server/triggers/scheduler.ts:180 (health gate); src/server/jobs/milestoneNotificationRecovery.ts:92",
+  "areas": [
+    "1.06",
+    "4.01",
+    "4.03",
+    "4.05",
+    "4.06",
+    "4.07",
+    "4.09",
+    "4.10",
+    "6.05",
+    "13.03",
+    "13.06"
+  ],
+  "paths": ["C8-posts-updater-run"],
+  "evidence": "The gate functions log only when they throw. A closed gate silently pauses posting and moderation work for the whole installation.",
+  "required": "The #255 run summary covers this (skipped(gate_closed), skipped(permission_work_paused)); add the milestone flag as a skip reason too.",
+  "criticality": {
+    "score": 4,
+    "why": "A paused installation looks the same as a healthy one in the logs."
+  },
+  "related": ["#255", "R-S8-02", "#244"]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "R-S8-03",
+  "type": "log_gap",
+  "title": "Per-item failures inside a cron action never get a repeat count",
+  "current": "Actions that loop over items (queued post updates, crosspost pending, migrations, tracking repairs) catch and log each item's failure every run. The same item failing every minute produces an identical error line each time, with no count or first-seen time.",
+  "location": "src/server/triggers/scheduler.ts:529 (scheduler_post_update_failed per post); src/server/data/subscriberTracking.ts:213; src/server/data/legacyAfterSubscribeActionMigration.ts:151",
+  "areas": ["13.06", "7.08", "1.03", "1.04", "10.08", "6.05"],
+  "paths": [
+    "C5-queued-post-update",
+    "C2-tracking-repair",
+    "C8-after-subscribe-migration",
+    "C6-app-repair",
+    "C6-app-account-health",
+    "C3-daily-baseline"
+  ],
+  "evidence": "R-W6-01 shows it in production: t3_1xstm2j logged scheduler_post_update_failed every minute for at least a day, and each line looked like a new error. The #255 helper counts failures per action, not per item.",
+  "required": "Per-item repeat tracking (for example the same failure hash keyed by action and item id, capped and expiring), so recurring item errors show a count and first-seen time and can feed a per-item cap (#206).",
+  "criticality": {
+    "score": 5,
+    "why": "The real production loop (R-W6-01) would still look like fresh errors after #255."
+  },
+  "related": ["R-W6-01", "R-S7-06", "#255", "#240"]
+}

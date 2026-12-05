@@ -1,5 +1,6 @@
 import type { RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
+import { filterStoredStringList } from "../utils/runtimeValidation";
 import {
   eraseFromRecentSubscribers,
   findRecentSubscriberUserIdsByUsername,
@@ -77,7 +78,10 @@ const parseStringList = (raw: string | undefined): string[] => {
       });
       return [];
     }
-    return parsed.filter((value): value is string => typeof value === "string");
+    return filterStoredStringList(parsed, {
+      workflow: "subscriber_stats",
+      phase: "legacy_index_schema",
+    });
   } catch (error) {
     logDiagnostic(
       "warn",

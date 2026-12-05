@@ -1,0 +1,327 @@
+{
+  "path": "C2-subscription-reconcile",
+  "cells": {
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit API call on this path.",
+      "by": "W2"
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16"],
+      "test": "src/server/data/subscriptionAttempt.test.ts: uses durable acceptance evidence when the receipt is missing",
+      "evidence": "src/server/data/subscriptionAttempt.ts:127",
+      "by": "W2"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No Reddit-originated data on this path.",
+      "by": "W2"
+    },
+    "1.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout",
+      "note": "Reconciliation runs in the browser; its timeout logs to the console only (:318).",
+      "by": "W2"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No external API.",
+      "by": "W2"
+    },
+    "1.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S9-16", "R-W2-01"],
+      "test": "src/server/data/subscriptionAttempt.test.ts: logs valid JSON with malformed fields, and keeps mismatch and expiry quiet",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "by": "W2"
+    },
+    "4.01": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/data/subscriptionAttempt.test.ts: requires the receipt to match both user and post",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "by": "W2"
+    },
+    "4.02": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-16"],
+      "test": "src/server/data/subscriptionAttempt.test.ts: treats an expired or malformed receipt as unconfirmed",
+      "note": "An expired receipt reads as unconfirmed with no line, by design.",
+      "by": "W2"
+    },
+    "4.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No guard clause decides the outcome.",
+      "by": "W2"
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No eligibility check.",
+      "by": "W2"
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No permission check.",
+      "by": "W2"
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No feature flag.",
+      "by": "W2"
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No default value decides the outcome.",
+      "by": "W2"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No switch statement.",
+      "by": "W2"
+    },
+    "4.09": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:284",
+      "by": "W2"
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No optional chaining decides the outcome.",
+      "by": "W2"
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No initialization state.",
+      "by": "W2"
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal creation.",
+      "by": "W2"
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No goal completion.",
+      "by": "W2"
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No successor creation.",
+      "by": "W2"
+    },
+    "6.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a non-JSON subscribe failure as success without retrying POST",
+      "note": "The outcome is logged in the browser only.",
+      "by": "W2"
+    },
+    "6.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "by": "W2"
+    },
+    "6.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No multi-step state that can stop partway.",
+      "by": "W2"
+    },
+    "6.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-W2-01"],
+      "test": "src/server/data/subscriptionAttempt.test.ts: uses durable acceptance evidence when the receipt is missing",
+      "evidence": "src/server/data/subscriptionAttempt.ts:127",
+      "by": "W2"
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No post listing.",
+      "by": "W2"
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No pagination.",
+      "by": "W2"
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "NSFW doesn't change this path.",
+      "by": "W2"
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Visibility doesn't change this path.",
+      "by": "W2"
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No highlights.",
+      "by": "W2"
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No moderator permission.",
+      "by": "W2"
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No app-account step.",
+      "by": "W2"
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No rate-limited call.",
+      "by": "W2"
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No subscriber counts.",
+      "by": "W2"
+    },
+    "10.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No API response parsed.",
+      "by": "W2"
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Nothing runs before the handler's first line.",
+      "by": "W2"
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No work precedes the first log line.",
+      "by": "W2"
+    },
+    "13.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No unlogged branch.",
+      "by": "W2"
+    },
+    "13.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button",
+      "by": "W2"
+    },
+    "13.05": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/client/hooks/useSubGoal.test.tsx: classifies the bounded mutation timeout without an error-level log",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:318",
+      "by": "W2"
+    },
+    "13.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Failures are logged, not only success.",
+      "by": "W2"
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "No postcondition to check.",
+      "by": "W2"
+    },
+    "13.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: cancels scheduled reconciliation polls when unmounted",
+      "by": "W2"
+    },
+    "13.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "note": "Runs only on demand; no activity line expected.",
+      "by": "W2"
+    }
+  }
+}

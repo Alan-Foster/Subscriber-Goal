@@ -1,0 +1,22 @@
+{
+  "id": "R-W7-01",
+  "type": "problem",
+  "confidence": "suspected",
+  "title": "A hub crosspost whose mapping never saved is dropped when the retry window ends",
+  "current": "scheduleRetry removes any pending entry once its retry window (default 24 h from firstSeenMs) has passed, including entries in crosspost_reconciliation_pending that hold a createdCrosspostId. The hub crosspost then stays live with no source-to-hub mapping, so moderation mirroring and deletion replay can't find it.",
+  "location": "src/server/crosspost/pending.ts:714 scheduleRetry; src/server/crosspost/pending.ts:497 reconcilePendingCrosspost",
+  "evidence": "main 6eb8341. The drop prints a warn crosspost_attempt_skipped with reason <reason>_retry_window_expired and the crosspostId (:788). No test expires a reconciliation entry.",
+  "outcome": "Not observed.",
+  "required": "Keep reconciliation entries (createdCrosspostId set) past the window, or write the mapping before dropping, and log error crosspost_reconciliation_abandoned with crosspostId and attempt count.",
+  "investigate": [
+    "Does mapping rebuild (dispatch.ts runMappingRebuild) recover a hub crosspost from the hub listing after the entry is gone?",
+    "Test: reconciliation fails until firstSeenMs is older than the window; assert a mapping exists or an error line fires."
+  ],
+  "criticality": {
+    "score": 5,
+    "why": "A removed or deleted goal keeps a live hub crosspost, but only after a full day of failed Redis finalization."
+  },
+  "related": ["R-S9-11", "#248"],
+  "areas": ["6.06", "13.08"],
+  "paths": ["C7-crosspost-dispatch"]
+}

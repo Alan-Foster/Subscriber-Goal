@@ -1,0 +1,17 @@
+{
+  "id": "R-W8-05",
+  "type": "log_gap",
+  "title": "An endpoint with no registered handler fails without any app log",
+  "current": "If a devvit.json trigger, scheduler, menu or form endpoint has no Express handler, the platform's call gets a 404 and no app code runs. The only trace is the platform's own 'Failed to POST' line, which has no app context.",
+  "location": "src/server/index.ts:1; src/server/routes/internalUi.ts:6; devvit.json",
+  "areas": ["1.06", "13.01"],
+  "paths": ["C8-route-registration"],
+  "evidence": "Platform lines of the form 'Failed to POST to Node.js server endpoint … HTTP status 503' already appear in devvit logs (see #226). A missing handler would give a similar line with 404. The routes.config test doesn't catch this (R-S3-01).",
+  "assumptions": ["That the platform logs a 404 the same way it logs a 503."],
+  "required": "The handler-registration test from R-S3-01, plus a catch-all 404 handler for /internal/* that logs the unknown path.",
+  "criticality": {
+    "score": 3,
+    "why": "Rare, but the failure would be invisible to app diagnostics."
+  },
+  "related": ["R-S3-01", "#244"]
+}

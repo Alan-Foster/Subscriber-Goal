@@ -1,0 +1,464 @@
+{
+  "path": "C8-job-runner",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: no client request or client update on this path."
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "No user or moderator interaction: the entry point is \"scheduled job dispatch\"."
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "F2",
+      "note": "Server-only path: nothing is rendered in the interface."
+    },
+    "1.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "1.04": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
+      "evidence": "src/server/jobs/runner.ts:118"
+    },
+    "1.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "1.06": {
+      "tests": "partial",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
+      "evidence": "src/server/jobs/runner.ts:212",
+      "note": "Workers receive (record, startedAt, canStart); a worker missing from the list is R-S9-07."
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "1.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.02": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-07", "R-S9-08"],
+      "by": "W8",
+      "note": "`if (!job) continue;` skips due members with no worker."
+    },
+    "4.03": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: restores the due job when the claim uses the remaining budget",
+      "evidence": "src/server/jobs/runner.ts:312",
+      "note": "Budget guard logs job_runner_budget_deferred."
+    },
+    "4.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "4.10": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.05": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "silent",
+      "records": ["R-S7-06", "R-S9-08"],
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
+      "note": "A killed run never counts as an attempt (#206), so a stuck job never reaches exhaustion."
+    },
+    "6.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "6.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
+      "evidence": "src/server/jobs/runner.ts:79"
+    },
+    "6.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.03": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.06": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.09": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "10.10": {
+      "tests": "partial",
+      "problem": "confirmed",
+      "output": "logged",
+      "records": ["R-S7-03"],
+      "by": "W8",
+      "test": "src/server/jobs/queue.test.ts",
+      "evidence": "src/server/jobs/runner.ts:118",
+      "note": "updateJobRecord assumes a conflict returns []; production throws (#226). The throw is logged as job_runner_job_failed."
+    },
+    "13.01": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.02": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.03": {
+      "tests": "no_test",
+      "problem": "suspected",
+      "output": "silent",
+      "records": ["R-S9-07", "R-S9-08"],
+      "by": "W8"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.05": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.06": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-08", "R-S7-06"],
+      "by": "W8",
+      "note": "Per-job results are discarded by callers; busy worker locks return not_due silently."
+    },
+    "13.07": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.08": {
+      "tests": "not_relevant",
+      "problem": "none",
+      "output": null,
+      "by": "W8",
+      "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
+    },
+    "13.09": {
+      "tests": "no_test",
+      "problem": "none",
+      "output": "silent",
+      "records": ["R-S9-08", "R-S9-07"],
+      "by": "W8",
+      "note": "A job that is due but never runs isn't detected."
+    }
+  }
+}

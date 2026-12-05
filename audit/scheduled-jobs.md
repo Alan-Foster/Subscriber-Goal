@@ -1,0 +1,61 @@
+# Scheduled jobs: allowlist, inventory and wind-down design
+
+Sweep #240 (S8), "Scheduled-job inventory and legacy wind-down". Record
+`R-S8-01`.
+
+## Allowlist (what the current code expects)
+
+| Job name                     | Created by                                                                       | Manager       | Kind      | Endpoint                                         |
+| ---------------------------- | -------------------------------------------------------------------------------- | ------------- | --------- | ------------------------------------------------ |
+| `posts-updater-job`          | `devvit.json` `scheduler.tasks` (`cron: */1 * * * *`)                            | `DEVVIT_JSON` | recurring | `/internal/scheduler/posts-updater-job`          |
+| `app-account-recovery-job`   | `scheduler.runJob` in `src/server/core/appAccountRecovery.ts` (3 call sites)     | `USER`        | one-off   | `/internal/scheduler/app-account-recovery-job`   |
+| `milestone-notification-job` | `scheduler.runJob` in `src/server/core/milestoneNotifications.ts` (3 call sites) | `USER`        | one-off   | `/internal/scheduler/milestone-notification-job` |
+
+No `runJob` call passes `cron`, so the current code never creates a recurring
+runtime job. **Any recurring job other than `posts-updater-job` is unknown.**
+
+## Known legacy names
+
+| Name                                                                                                                      | Origin                                                                                                                                                   | Expected state                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `postsUpdaterJob`                                                                                                         | Devvit Blocks version: `startSingletonJob(context.scheduler, 'postsUpdaterJob', '* * * * *')` in `_original/src/triggers/appChanged.ts:19` at `4783d61^` | May still exist on installations upgraded from before 2026-01-26 (`R-S8-01`)          |
+| `invite-new-subs-poll-job` (`*/5 * * * *`), `invite-new-subs-report-job` (`0 */12 * * *`), `invite-new-subs-delivery-job` | `devvit.json`, 2026-10-22 to 2026-11-06 (`32c29d7` → `b6a12c4`)                                                                                          | Should have been replaced on upgrade (Devvit re-syncs `DEVVIT_JSON` jobs); unverified |
+
+## Inventory (needs a live installation)
+
+The Devvit 0.15.6 CLI has no command for this. `scheduler.listJobs()` only runs
+inside app code on the installation. **Not yet run.** Plan:
+
+1. Log one `scheduled_job_inventory` line on install, on upgrade and on each
+   app-account recovery or repair run, from `scheduler.listJobs()` with no
+   manager filter: count per manager, and for each job its `name`, `cron` or
+   `runAt`, and `id`.
+2. Read it with `devvit logs` on r/SubGoal and on one installation from before
+   2026-01-26.
+
+## Wind-down rule (design; to implement in Step 2)
+
+For each job `listJobs()` returns:
+
+| Case                                        | Action                                                   | Log                                                        |
+| ------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| Name on the allowlist, expected kind        | Keep                                                     | Counted in the inventory line                              |
+| More than one recurring `posts-updater-job` | Keep the `DEVVIT_JSON` one; cancel extra `USER` copies   | `warn` `scheduled_job_duplicate_cancelled`                 |
+| Known legacy name (`postsUpdaterJob`)       | `cancelJob(id)`                                          | `warn` `scheduled_job_legacy_cancelled` with name and cron |
+| Unknown name                                | **Don't cancel**; log only until the maintainer approves | `warn` `scheduled_job_unknown` with name, cron and manager |
+| `DEVVIT_JSON` job the manifest declares     | Never touch                                              | —                                                          |
+| `cancelJob` fails                           | Retry on the next run, at most 5 times, then stop        | `warn` with attempt count; `error` when exhausted          |
+
+**Requirements:**
+
+- **Safe to run twice:** cancelling an already-cancelled id is treated as done.
+- **Safe across concurrent upgrade runs:** use a short lock through `withRedisLock`.
+- **Budget:** one `listJobs` call plus at most a few cancels, well inside 30 s.
+
+## Test gaps
+
+- An inventory with a legacy job present: the job is cancelled and logged.
+- An inventory with a duplicate current job: the `USER` copy is cancelled.
+- A cancel that fails: retried and capped.
+- A second run after a successful cancel: no change, no error.
+- An unknown name: logged, not cancelled.

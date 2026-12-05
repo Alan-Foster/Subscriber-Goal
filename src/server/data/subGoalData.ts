@@ -5,7 +5,8 @@ import {
 } from "../core/automaticGoalRetry";
 import type { RedditClient, RedisClient } from "../types";
 import { isLinkId } from "../types";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
+import { filterStoredStringList } from "../utils/runtimeValidation";
 import type { ServerAppSettings } from "../settings";
 import type { SubGoalColorTheme } from "../../shared/subGoalColorTheme";
 import {
@@ -179,7 +180,10 @@ export const parsePostIdList = (raw: string | undefined): string[] => {
       });
       return [];
     }
-    return parsed.filter((value): value is string => typeof value === "string");
+    return filterStoredStringList(parsed, {
+      workflow: "sub_goal_data",
+      phase: "post_index_schema",
+    });
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -283,11 +287,23 @@ export async function getSubGoalData(
     resolvedLanguage,
     resolvedColorTheme,
   );
+  const completedTime = stored.completedTime
+    ? parseInt(stored.completedTime)
+    : 0;
+  if (stored.completedTime && !Number.isFinite(completedTime)) {
+    // Detection only: the parsed value is still returned unchanged.
+    logDiagnosticOnce(postId, "warn", "stored_state_conflict", {
+      workflow: "sub_goal_data",
+      phase: "completed_time_parse",
+      postId,
+      record: "R-S9-15",
+    });
+  }
   return {
     postKind,
     goal: parsedGoal,
     recentSubscriber: stored.recentSubscriber ?? null,
-    completedTime: stored.completedTime ? parseInt(stored.completedTime) : 0,
+    completedTime,
     subredditDisplayName:
       stored.subredditDisplayName && stored.subredditDisplayName.length > 0
         ? stored.subredditDisplayName

@@ -1,0 +1,17 @@
+{
+  "id": "R-W7-05",
+  "type": "log_gap",
+  "title": "No line shows that a hub wiki read may have missed older revisions",
+  "current": "getNewPosts and getNewPostActions stop at the first 100 revisions and print nothing when the oldest one fetched is still unprocessed, so a backlog that overflows the page is invisible.",
+  "location": "src/server/crosspost/wikiRevisions.ts:52; src/server/crosspost/wikiRevisions.ts:138",
+  "evidence": "main 6eb8341. Wiki read failures are logged (redditUtils.ts:124); a full but truncated page is not.",
+  "required": "warn crosspost_revision_gap {page, oldestFetchedRevisionId, fetched} with a repeat count when the oldest fetched revision is unprocessed.",
+  "investigate": [],
+  "criticality": {
+    "score": 3,
+    "why": "Without it, R-W7-04 can't be proven or ruled out from logs."
+  },
+  "related": ["R-W7-04", "#248"],
+  "areas": ["10.01", "10.02", "13.08"],
+  "paths": ["C7-crosspost-ingestion", "C7-moderation-mirror"]
+}
