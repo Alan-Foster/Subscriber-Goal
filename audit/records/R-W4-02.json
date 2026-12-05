@@ -17,6 +17,11 @@
     "why": "A slow run shows a generic error and blocks the next attempt for up to a minute; it feeds R-S7-01."
   },
   "related": ["R-S7-01", "R-W4-01", "#249"],
-  "areas": ["10.08"],
-  "paths": ["C4-create-classic", "C4-create-tiny", "C4-create-cta"]
+  "areas": ["10.08", "10.01"],
+  "paths": [
+    "C4-create-classic",
+    "C4-create-tiny",
+    "C4-create-cta",
+    "C4-submission-recovery"
+  ]
 }

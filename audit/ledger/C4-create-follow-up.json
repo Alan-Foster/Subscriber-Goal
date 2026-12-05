@@ -200,7 +200,7 @@
       "tests": "covered",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"
@@ -431,7 +431,7 @@
       "tests": "partial",
       "problem": "none",
       "output": "logged",
-      "records": [],
+      "records": ["R-W4-04"],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"
     }
