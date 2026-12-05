@@ -1,7 +1,7 @@
 {
   "id": "R-W5-06",
   "type": "problem",
-  "confidence": "question",
+  "confidence": "confirmed",
   "title": "The 'not SFW' onboarding ineligibility reason is never produced",
   "current": "An NSFW or unknown-safety subreddit passes onboarding eligibility; the subreddit_not_sfw reason exists only in types and parsing.",
   "location": "src/server/core/onboardingEligibility.ts:8; src/server/core/automaticGoalEligibility.ts:20",
@@ -15,5 +15,7 @@
     "score": 2,
     "why": "Mostly a clarity question unless NSFW onboarding is unwanted."
   },
-  "related": ["#90", "#245"]
+  "related": ["#90", "#245"],
+  "blockers": "Decided by the maintainer on 2026-12-05: onboarding creates goals in NSFW subreddits.",
+  "required": "Current eligibility is the intended behavior. Remove the unused subreddit_not_sfw reason, keeping parsing of any stored value so old state still reads."
 }
