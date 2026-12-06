@@ -1,80 +1,59 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
+import { withTimeout } from "./redditUtils";
 
 // Cron rule (AGENTS.md, "Silent failures"): every action a repeating job
 // performs has a command-line outcome and error handling, and a failure that
 // recurs across runs is visible as recurring. Each run ends with one summary
 // line that also proves the job ran.
 //
-// Failure history is diagnostics, so it never runs before the job's real
-// work: it's read the first time an action fails, or at the end of the run,
-// and saved in one WATCH/MULTI transaction so overlapping runs can't lose or
-// clear each other's records.
+// Failure history is diagnostics, so no Redis call happens while actions run.
+// A failure is logged at once; its repeat count is saved and shown in the
+// summary at the end of the run, within one time limit.
 
 export type CronActionOutcome =
   | { status: "acted"; detail?: string }
   | { status: "skipped"; reason: string }
   | { status: "idle" };
 
+type FailureHistory = { count: number; firstRecordedMs: number };
+
 type RecordedOutcome =
   | CronActionOutcome
   | { status: "ran" }
-  | { status: "failed"; repeatCount: number };
+  | { status: "failed"; history?: FailureHistory };
 
-type FailureRecord = {
-  count: number;
-  firstSeenMs: number;
-  lastError: string;
-  /** When the latest failure happened. Missing in records written before it existed. */
-  lastSeenMs?: number;
-};
-type RunFailure = { failedAtMs: number; lastError: string };
-
-/** One Redis hash per job: field = action name, value = FailureRecord JSON. */
-export const cronActionFailuresKey = (job: string): string =>
-  `cron_action_failures_v1:${job}`;
-/** Failure records expire after a week without any failure. */
-export const cronActionFailureTtlSeconds = 7 * 24 * 60 * 60;
 /**
- * Failure history isn't saved once a run has used this much of the 30-second
- * job limit, so diagnostics never push real work past it.
+ * One hash per job and action: `count` and `firstRecordedMs`. Every failure
+ * adds 1 and renews the expiry; a success leaves it alone. So the count
+ * covers a streak of failures with no full day between them.
  */
-export const cronFailureStateCutoffMs = 25_000;
-/** WATCH conflicts with an overlapping run are retried this many times. */
-export const cronFailureStateMaxAttempts = 2;
+export const cronActionFailureKey = (job: string, action: string): string =>
+  `cron_action_failures_v2:${job}:${action}`;
+export const cronActionFailureTtlSeconds = 24 * 60 * 60;
+/** All failure-history Redis calls must finish this long after the run starts. */
+export const cronHistoryDeadlineMs = 25_000;
+/** A WATCH conflict with an overlapping run is retried this many times. */
+export const cronHistoryMaxAttempts = 2;
+/** Successful steps at or above this duration get their own step line. */
+export const cronSlowStepMs = 1_000;
 
-const maxErrorTextLength = 200;
-
-function parseFailure(raw: string | undefined): FailureRecord | undefined {
-  if (!raw) return undefined;
-  try {
-    const value = JSON.parse(raw) as Partial<FailureRecord>;
-    if (
-      typeof value.count === "number" &&
-      typeof value.firstSeenMs === "number"
-    ) {
-      return {
-        count: value.count,
-        firstSeenMs: value.firstSeenMs,
-        lastError: String(value.lastError ?? ""),
-        ...(typeof value.lastSeenMs === "number"
-          ? { lastSeenMs: value.lastSeenMs }
-          : {}),
-      };
-    }
-  } catch {
-    // diagnostic-allow-silent: an unreadable record is replaced on the next failure and reported in the summary as a fresh failure.
-  }
-  return undefined;
-}
-
-function describeOutcome(outcome: RecordedOutcome, durationMs: number): string {
+function describeOutcome(
+  outcome: RecordedOutcome,
+  durationMs: number,
+  final: boolean,
+): string {
   const timing = `${durationMs}ms`;
   switch (outcome.status) {
     case "skipped":
       return `skipped(${outcome.reason}) ${timing}`;
-    case "failed":
-      return `failed(x${outcome.repeatCount}) ${timing}`;
+    case "failed": {
+      if (!final) return `failed ${timing}`;
+      const history = outcome.history;
+      return history
+        ? `failed(x${history.count} first recorded ${new Date(history.firstRecordedMs).toISOString()}) ${timing}`
+        : `failed(history unavailable) ${timing}`;
+    }
     case "acted":
       return outcome.detail
         ? `acted(${outcome.detail}) ${timing}`
@@ -97,8 +76,8 @@ export const ignoreCronFailure: CronFailureReporter = () => undefined;
 
 export type CronRun = {
   /**
-   * Runs one action. A thrown error is logged with its repeat count and
-   * swallowed so later actions still run; the result is then `undefined`.
+   * Runs one action. A thrown error is logged and swallowed so later actions
+   * still run; the result is then `undefined`.
    */
   action<T>(
     name: string,
@@ -107,27 +86,9 @@ export type CronRun = {
   ): Promise<T | undefined>;
   /** Records an action that was deliberately not run, with its reason. */
   skip(name: string, reason: string): void;
-  /** Persists failure counts and prints the run's summary line. */
+  /** Saves failure counts and prints the run's summary line. */
   finish(): Promise<void>;
 };
-
-async function readFailureState(
-  redis: RedisClient,
-  key: string,
-  job: string,
-): Promise<Record<string, string>> {
-  try {
-    return (await redis.hGetAll(key)) ?? {};
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "cron_failure_state_unavailable",
-      { workflow: job, phase: "load" },
-      error,
-    );
-    return {};
-  }
-}
 
 /**
  * Starts a cron run. It makes no Redis call, so the job's real work starts at
@@ -147,56 +108,41 @@ function createCronRun(
   nowMs: () => number,
 ): CronRun {
   const startedAt = nowMs();
-  const key = cronActionFailuresKey(job);
-  let previous: Promise<Record<string, string>> | undefined;
-  const loadPrevious = () => (previous ??= readFailureState(redis, key, job));
   const outcomes = new Map<string, { outcome: RecordedOutcome; ms: number }>();
-  const failures = new Map<string, RunFailure>();
-  /** Action name → when the successful attempt started. */
-  const succeeded = new Map<string, number>();
+  /** Failed action → when the failed attempt started. */
+  const failures = new Map<string, number>();
 
-  // A thrown error is logged here at error level with the error itself. A
-  // failure the action reported through `fail` was already logged by the
-  // action, so this adds only the repeat count at warn level.
-  const recordFailure = async (
+  // A thrown error is logged at error level with the error itself. A failure
+  // the action reported through `fail` was already logged by the action, so
+  // this adds a warn line with the reason.
+  const recordFailure = (
     name: string,
     actionStart: number,
     detail: string,
     thrown?: { error: unknown },
-  ): Promise<void> => {
-    const prior = parseFailure((await loadPrevious())[name]);
-    const count = (prior?.count ?? 0) + 1;
-    const firstSeenMs = prior?.firstSeenMs ?? actionStart;
-    failures.set(name, {
-      failedAtMs: actionStart,
-      lastError: detail.slice(0, maxErrorTextLength),
-    });
+  ): void => {
+    failures.set(name, actionStart);
     outcomes.set(name, {
-      outcome: { status: "failed", repeatCount: count },
+      outcome: { status: "failed" },
       ms: nowMs() - actionStart,
     });
     logDiagnostic(
       thrown ? "error" : "warn",
       "cron_action_failed",
-      {
-        workflow: job,
-        phase: name,
-        repeatCount: count,
-        firstSeenAt: new Date(firstSeenMs).toISOString(),
-        recurring: count > 1,
-        ...(thrown ? {} : { reason: detail }),
-      },
+      { workflow: job, phase: name, ...(thrown ? {} : { reason: detail }) },
       thrown?.error,
     );
   };
 
-  // One line per action as it finishes, so a run cut off at the 30-second
-  // limit still shows which actions completed and how long each took.
+  // Failed and slow steps print a line as they finish, so a run cut off at
+  // the 30-second limit still shows what went wrong or took the time. Every
+  // other outcome is in the summary.
   const logStep = (name: string): void => {
     const entry = outcomes.get(name);
     if (!entry) return;
+    if (entry.outcome.status !== "failed" && entry.ms < cronSlowStepMs) return;
     console.info(
-      `[${job.replaceAll("_", "-")}] step=${name} ${describeOutcome(entry.outcome, entry.ms)}`,
+      `[${job.replaceAll("_", "-")}] step=${name} ${describeOutcome(entry.outcome, entry.ms, false)}`,
     );
   };
 
@@ -209,24 +155,19 @@ function createCronRun(
           reported.push(reason);
         });
         if (reported.length > 0) {
-          await recordFailure(
-            name,
-            actionStart,
-            [...new Set(reported)].join(","),
-          );
+          recordFailure(name, actionStart, [...new Set(reported)].join(","));
         } else {
           const outcome = outcomeOf ? outcomeOf(result) : { status: "ran" };
           outcomes.set(name, {
             outcome: outcome as RecordedOutcome,
             ms: nowMs() - actionStart,
           });
-          succeeded.set(name, actionStart);
         }
         logStep(name);
         return result;
       } catch (error) {
         // diagnostic-allow-silent: recordFailure logs cron_action_failed at error level with this error.
-        await recordFailure(
+        recordFailure(
           name,
           actionStart,
           error instanceof Error ? error.message : String(error),
@@ -243,185 +184,133 @@ function createCronRun(
     },
 
     async finish() {
-      await persistFailureState({
-        redis,
-        key,
-        job,
-        failures,
-        succeeded,
-        loadPrevious,
-        elapsedMs: nowMs() - startedAt,
-      });
-      const context: Record<string, string | number | boolean> = {
-        workflow: job,
-        phase: "run_summary",
-        durationMs: nowMs() - startedAt,
-        failed: failures.size,
-        recurringFailures: [...outcomes.values()].filter(
-          ({ outcome }) =>
-            outcome.status === "failed" && outcome.repeatCount > 1,
-        ).length,
-      };
-      for (const [name, { outcome, ms }] of outcomes) {
-        context[`a_${name}`] = describeOutcome(outcome, ms);
+      let histories = new Map<string, FailureHistory>();
+      try {
+        histories = await saveFailureHistory(
+          redis,
+          job,
+          failures,
+          startedAt + cronHistoryDeadlineMs,
+          nowMs,
+        );
+      } finally {
+        for (const [name, history] of histories) {
+          outcomes.set(name, {
+            outcome: { status: "failed", history },
+            ms: outcomes.get(name)?.ms ?? 0,
+          });
+        }
+        logRunSummary(job, outcomes, failures.size, nowMs() - startedAt);
       }
-      logDiagnostic(
-        failures.size > 0 ? "warn" : "info",
-        "cron_run_summary",
-        context,
-      );
     },
   };
 }
 
-type FailureStatePlan = {
-  writes: Record<string, string>;
-  recovered: { name: string; prior: FailureRecord }[];
-};
-
-/** What this run changes, computed against the stored records it read. */
-function planFailureState(
-  stored: Record<string, string>,
-  failures: Map<string, RunFailure>,
-  succeeded: Map<string, number>,
-): FailureStatePlan {
-  const writes: Record<string, string> = {};
-  for (const [name, failure] of failures) {
-    const prior = parseFailure(stored[name]);
-    writes[name] = JSON.stringify({
-      count: (prior?.count ?? 0) + 1,
-      firstSeenMs: prior?.firstSeenMs ?? failure.failedAtMs,
-      lastError: failure.lastError,
-      lastSeenMs: failure.failedAtMs,
-    } satisfies FailureRecord);
+function logRunSummary(
+  job: string,
+  outcomes: Map<string, { outcome: RecordedOutcome; ms: number }>,
+  failed: number,
+  durationMs: number,
+): void {
+  const context: Record<string, string | number | boolean> = {
+    workflow: job,
+    phase: "run_summary",
+    durationMs,
+    failed,
+    recurringFailures: [...outcomes.values()].filter(
+      ({ outcome }) =>
+        outcome.status === "failed" && (outcome.history?.count ?? 0) > 1,
+    ).length,
+  };
+  for (const [name, { outcome, ms }] of outcomes) {
+    context[`a_${name}`] = describeOutcome(outcome, ms, true);
   }
-  const recovered: FailureStatePlan["recovered"] = [];
-  for (const [name, succeededAtMs] of succeeded) {
-    if (stored[name] === undefined) continue;
-    const prior = parseFailure(stored[name]) ?? {
-      count: 0,
-      firstSeenMs: 0,
-      lastError: "",
-    };
-    // An overlapping run failed this action after our success began: its
-    // record is newer than our outcome, so it stays.
-    if (prior.lastSeenMs !== undefined && prior.lastSeenMs > succeededAtMs)
-      continue;
-    recovered.push({ name, prior });
-  }
-  return { writes, recovered };
+  logDiagnostic(failed > 0 ? "warn" : "info", "cron_run_summary", context);
 }
 
-const planIsEmpty = (plan: FailureStatePlan): boolean =>
-  Object.keys(plan.writes).length === 0 && plan.recovered.length === 0;
-
 /**
- * Applies the plan in one transaction, re-read under WATCH. Returns the plan
- * that was committed, `undefined` after a WATCH conflict, or an empty plan
- * when there turned out to be nothing to change.
+ * Adds this run's failures to each action's streak, all in one transaction
+ * with the expiry, within the run's history deadline. Returns what was saved;
+ * an action missing from the result is shown as "history unavailable".
  */
-async function commitFailureState(
+async function saveFailureHistory(
   redis: RedisClient,
-  key: string,
-  failures: Map<string, RunFailure>,
-  succeeded: Map<string, number>,
-): Promise<FailureStatePlan | undefined> {
-  const tx = await redis.watch(key);
+  job: string,
+  failures: Map<string, number>,
+  deadlineMs: number,
+  nowMs: () => number,
+): Promise<Map<string, FailureHistory>> {
+  if (failures.size === 0) return new Map();
+  const context = { workflow: job, phase: "save_history" };
+  for (let attempt = 1; attempt <= cronHistoryMaxAttempts; attempt++) {
+    const remainingMs = deadlineMs - nowMs();
+    if (remainingMs <= 0) {
+      logDiagnostic("warn", "cron_failure_state_skipped", {
+        ...context,
+        reason: "run_deadline",
+        failed: failures.size,
+      });
+      return new Map();
+    }
+    try {
+      const saved = await withTimeout(
+        commitFailureHistory(redis, job, failures),
+        remainingMs,
+        "cron failure history timed out",
+      );
+      if (saved) return saved;
+    } catch (error) {
+      logDiagnostic("warn", "cron_failure_state_unavailable", context, error);
+      return new Map();
+    }
+  }
+  logDiagnostic("warn", "cron_failure_state_conflict", {
+    ...context,
+    reason: "watch_conflict_retries_exhausted",
+    attempts: cronHistoryMaxAttempts,
+  });
+  return new Map();
+}
+
+const commandsPerAction = 4;
+
+/** One MULTI: per action hIncrBy, hSetNX, hGet, expire. `undefined` on a WATCH conflict. */
+async function commitFailureHistory(
+  redis: RedisClient,
+  job: string,
+  failures: Map<string, number>,
+): Promise<Map<string, FailureHistory> | undefined> {
+  const names = [...failures.keys()];
+  const keys = names.map((name) => cronActionFailureKey(job, name));
+  const tx = await redis.watch(...keys);
   let inMulti = false;
   try {
-    const plan = planFailureState(
-      (await redis.hGetAll(key)) ?? {},
-      failures,
-      succeeded,
-    );
-    if (planIsEmpty(plan)) {
-      await tx.unwatch();
-      return plan;
-    }
     await tx.multi();
     inMulti = true;
-    if (Object.keys(plan.writes).length > 0) {
-      await tx.hSet(key, plan.writes);
+    for (const [index, name] of names.entries()) {
+      const key = keys[index] ?? cronActionFailureKey(job, name);
+      await tx.hIncrBy(key, "count", 1);
+      await tx.hSetNX(key, "firstRecordedMs", String(failures.get(name)));
+      await tx.hGet(key, "firstRecordedMs");
       await tx.expire(key, cronActionFailureTtlSeconds);
     }
-    if (plan.recovered.length > 0)
-      await tx.hDel(
-        key,
-        plan.recovered.map(({ name }) => name),
-      );
-    const result = await tx.exec();
-    return result && result.length > 0 ? plan : undefined;
+    const results = (await tx.exec()) as unknown[] | null | undefined;
+    if (!results || results.length < names.length * commandsPerAction)
+      return undefined;
+    const saved = new Map<string, FailureHistory>();
+    for (const [index, name] of names.entries()) {
+      const count = Number(results[index * commandsPerAction]);
+      const firstRecordedMs = Number(results[index * commandsPerAction + 2]);
+      if (Number.isFinite(count) && Number.isFinite(firstRecordedMs))
+        saved.set(name, { count, firstRecordedMs });
+    }
+    return saved;
   } catch (error) {
     try {
       await (inMulti ? tx.discard() : tx.unwatch());
     } catch {
-      // diagnostic-allow-silent: the original error is logged by persistFailureState; this only releases the WATCH.
+      // diagnostic-allow-silent: the original error is logged by saveFailureHistory; this only releases the WATCH.
     }
     throw error;
-  }
-}
-
-async function persistFailureState({
-  redis,
-  key,
-  job,
-  failures,
-  succeeded,
-  loadPrevious,
-  elapsedMs,
-}: {
-  redis: RedisClient;
-  key: string;
-  job: string;
-  failures: Map<string, RunFailure>;
-  succeeded: Map<string, number>;
-  loadPrevious: () => Promise<Record<string, string>>;
-  elapsedMs: number;
-}): Promise<void> {
-  if (elapsedMs >= cronFailureStateCutoffMs) {
-    logDiagnostic("warn", "cron_failure_state_skipped", {
-      workflow: job,
-      phase: "persist",
-      reason: "run_deadline",
-      elapsedMs,
-      failed: failures.size,
-    });
-    return;
-  }
-  // One plain read per run; the transaction runs only when something changes.
-  if (planIsEmpty(planFailureState(await loadPrevious(), failures, succeeded)))
-    return;
-  try {
-    for (let attempt = 1; attempt <= cronFailureStateMaxAttempts; attempt++) {
-      const committed = await commitFailureState(
-        redis,
-        key,
-        failures,
-        succeeded,
-      );
-      if (!committed) continue;
-      for (const { name, prior } of committed.recovered) {
-        logDiagnostic("info", "cron_action_recovered", {
-          workflow: job,
-          phase: name,
-          previousFailures: prior.count,
-          firstSeenAt: new Date(prior.firstSeenMs).toISOString(),
-        });
-      }
-      return;
-    }
-    logDiagnostic("warn", "cron_failure_state_conflict", {
-      workflow: job,
-      phase: "persist",
-      reason: "watch_conflict_retries_exhausted",
-      attempts: cronFailureStateMaxAttempts,
-    });
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "cron_failure_state_unavailable",
-      { workflow: job, phase: "persist" },
-      error,
-    );
   }
 }

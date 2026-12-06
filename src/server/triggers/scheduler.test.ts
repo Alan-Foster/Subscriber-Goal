@@ -366,59 +366,55 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     });
   });
 
-  it("prints one line per cron step, with its duration", async () => {
+  it("runs every cron step in order, as listed in the run summary", async () => {
     hoisted.context.subredditName = "CorporateGifts";
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const error = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    try {
-      await onPostsUpdaterJob();
-      // A step that fails prints its scheduler_task_failed error instead.
-      // Sorted into call order across both spies.
-      const steps = [...info.mock.calls, ...error.mock.calls]
-        .map((call, index) => ({
-          call,
-          order:
-            (index < info.mock.calls.length
-              ? info.mock.invocationCallOrder[index]
-              : error.mock.invocationCallOrder[
-                  index - info.mock.calls.length
-                ]) ?? 0,
-        }))
-        .sort((a, b) => a.order - b.order)
-        .map(({ call }) => call)
-        .map((call) => String(call[0]))
-        .map((line) =>
-          line.startsWith("[posts-updater] step=")
-            ? /step=(\w+) /.exec(line)?.[1]
-            : /"workflow":"subscriber_tracking_repair"/.test(line)
-              ? "subscriber_tracking_repair"
-              : undefined,
-        )
-        .filter(Boolean);
-      expect(steps).toEqual([
-        "milestone_recovery",
-        "recovery_gate",
-        "daily_subscriber_stats",
-        "post_activity_backfill",
-        "community_activity",
-        "health_gate",
-        "permission_gated_jobs",
-        "crosspost_dispatch",
-        "post_kind_migration",
-        "after_subscribe_migration",
-        "subscriber_tracking_repair",
-        "maintenance_migrations",
-        "onboarding",
-        "automatic_goal_retry",
-        "queued_post_updates",
-        "goal_health",
-      ]);
-    } finally {
-      info.mockRestore();
-      error.mockRestore();
-    }
+    // Step lines now print only for failed or slow steps, so the order is
+    // read from the summary, which lists every action in the order it ran.
+    const lines: string[] = [];
+    for (const level of ["info", "warn", "error"] as const)
+      vi.spyOn(console, level).mockImplementation((line: unknown) => {
+        lines.push(String(line));
+      });
+    await onPostsUpdaterJob();
+    const summaryLine = lines.find((l) => l.includes('"cron_run_summary"'));
+    const summary = JSON.parse(
+      String(summaryLine).replace("[diagnostic] ", ""),
+    ) as Record<string, unknown>;
+    const steps = Object.keys(summary)
+      .filter((key) => key.startsWith("a_"))
+      .map((key) => key.slice(2));
+    expect(steps).toEqual([
+      "milestone_recovery",
+      "recovery_gate",
+      "community_activity",
+      "health_gate",
+      "permission_gated_jobs",
+      "crosspost_dispatch",
+      "maintenance_migrations",
+      "onboarding",
+      "automatic_goal_retry",
+      "queued_post_updates",
+      "goal_health",
+    ]);
+    // Sub-steps inside community_activity and maintenance_migrations still
+    // print their own lines, in this order.
+    const subSteps = lines
+      .map((line) =>
+        line.startsWith("[posts-updater] step=")
+          ? /step=(\w+)/.exec(line)?.[1]
+          : /"workflow":"subscriber_tracking_repair"/.test(line)
+            ? "subscriber_tracking_repair"
+            : undefined,
+      )
+      .filter(Boolean);
+    expect(subSteps).toEqual([
+      "daily_subscriber_stats",
+      "post_activity_backfill",
+      "post_kind_migration",
+      "after_subscribe_migration",
+      "subscriber_tracking_repair",
+      "maintenance_migrations",
+    ]);
   });
 
   it("runs the legacy after-subscribe migration during an NSFW scheduler tick", async () => {
@@ -451,9 +447,8 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     );
     const failed = lines.find((l) => l.includes('"cron_action_failed"'));
     expect(failed).toContain('"phase":"automatic_goal_retry"');
-    expect(failed).toContain('"repeatCount":1');
     const summary = lines.find((l) => l.includes('"cron_run_summary"'));
-    expect(summary).toContain('"a_automatic_goal_retry":"failed(x1)');
+    expect(summary).toContain('"a_automatic_goal_retry":"failed(');
     expect(summary).toContain('"a_queued_post_updates":"ran');
   });
 
@@ -482,7 +477,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     // reported alongside the injected failure.
     expect(failed).toMatch(/"reason":"[^"]*post_kind_migration/);
     const summary = warnLines.find((l) => l.includes('"cron_run_summary"'));
-    expect(summary).toContain('"a_maintenance_migrations":"failed(x1)');
+    expect(summary).toContain('"a_maintenance_migrations":"failed(');
     expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
   });
 

@@ -1,11 +1,7 @@
 import type { RedisClient } from "../types";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { boundedLockTtlMs, userFacingLockTtlMs } from "../utils/lockTtl";
-import {
-  logLeaseBusy,
-  logLeaseTiming,
-  recordLeaseHolder,
-} from "./communityGoalLeaseDiagnostics";
+import { logLeaseBusy, logLeaseTiming } from "./communityGoalLeaseDiagnostics";
 
 export const communityGoalMutationLockKey =
   "subscriber_goal_community_mutation_v1_lock";
@@ -26,9 +22,9 @@ export class CommunityGoalMutationInProgressError extends Error {
   }
 }
 
-async function takeCommunityGoalMutationLease(
+export async function acquireCommunityGoalMutationLease(
   redis: RedisClient,
-  nowMs: number,
+  nowMs = Date.now(),
 ): Promise<CommunityGoalMutationLease | undefined> {
   const token = await acquireRedisLock(
     redis,
@@ -37,27 +33,6 @@ async function takeCommunityGoalMutationLease(
     { nowMs },
   );
   return token ? { key: communityGoalMutationLockKey, token } : undefined;
-}
-
-/**
- * Takes the lease and records its holder. Callers must release it in a
- * `finally` that starts right after this returns (see autoCreateNextGoal).
- * The holder write is capped and can't throw.
- */
-export async function acquireCommunityGoalMutationLease(
-  redis: RedisClient,
-  nowMs = Date.now(),
-  label = "unlabeled",
-): Promise<CommunityGoalMutationLease | undefined> {
-  const lease = await takeCommunityGoalMutationLease(redis, nowMs);
-  if (lease)
-    await recordLeaseHolder(
-      redis,
-      label,
-      nowMs,
-      communityGoalMutationLockTtlMs,
-    );
-  return lease;
 }
 
 export async function releaseCommunityGoalMutationLease(
@@ -81,28 +56,21 @@ export async function withCommunityGoalMutationLease<T>(
   if (existingLease) return operation(existingLease);
   const startedAt = Date.now();
   const deadline = startedAt + (retry?.maxWaitMs ?? 0);
-  let lease = await takeCommunityGoalMutationLease(redis, startedAt);
+  let lease = await acquireCommunityGoalMutationLease(redis, startedAt);
   while (!lease && retry) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     await new Promise<void>((resolve) =>
       setTimeout(resolve, Math.min(retry.intervalMs, remaining)),
     );
-    lease = await takeCommunityGoalMutationLease(redis, Date.now());
+    lease = await acquireCommunityGoalMutationLease(redis, Date.now());
   }
   const acquiredAt = Date.now();
   if (!lease) {
-    await logLeaseBusy(redis, label, acquiredAt - startedAt, acquiredAt);
+    logLeaseBusy(label, acquiredAt - startedAt);
     throw new CommunityGoalMutationInProgressError();
   }
   try {
-    // Diagnostic only, inside the try so the lease is always released.
-    await recordLeaseHolder(
-      redis,
-      label,
-      acquiredAt,
-      communityGoalMutationLockTtlMs,
-    );
     return await operation(lease);
   } finally {
     await releaseCommunityGoalMutationLease(redis, lease);
