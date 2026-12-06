@@ -5,6 +5,8 @@ const lock = vi.hoisted(() => ({
   owner: undefined as string | undefined,
 }));
 
+const released = vi.hoisted(() => ({ count: 0 }));
+
 vi.mock("../utils/redisOwnedLock", () => ({
   acquireRedisLock: vi.fn(async () => {
     if (lock.owner) return undefined;
@@ -12,6 +14,7 @@ vi.mock("../utils/redisOwnedLock", () => ({
     return "token";
   }),
   releaseRedisLock: vi.fn(async () => {
+    released.count += 1;
     lock.owner = undefined;
   }),
 }));
@@ -20,22 +23,17 @@ import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
 } from "./communityGoalMutation";
-import {
-  communityGoalMutationHolderKey,
-  leaseHoldLogThresholdMs,
-} from "./communityGoalLeaseDiagnostics";
+import { leaseHoldLogThresholdMs } from "./communityGoalLeaseDiagnostics";
 
+// The lock itself is mocked above, so any call on this client is a
+// diagnostic Redis call, which the lease must not make.
 function createRedis() {
-  const values = new Map<string, string>();
+  const unexpected = vi.fn(async () => {
+    throw new Error("unexpected diagnostic Redis call");
+  });
   return {
-    values,
-    redis: {
-      get: vi.fn(async (key: string) => values.get(key)),
-      set: vi.fn(async (key: string, value: string) => {
-        values.set(key, value);
-        return "OK";
-      }),
-    } as unknown as RedisClient,
+    unexpected,
+    redis: { get: unexpected, set: unexpected } as unknown as RedisClient,
   };
 }
 
@@ -50,6 +48,7 @@ const events = (spy: { mock: { calls: unknown[][] } }) =>
 
 beforeEach(() => {
   lock.owner = undefined;
+  released.count = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -57,37 +56,43 @@ afterEach(() => {
 });
 
 describe("community lease diagnostics", () => {
-  it("records the holder and names it when another caller finds the lease busy", async () => {
+  it("takes and releases the lease with no Redis call beyond the lock", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const { redis, unexpected } = createRedis();
+
+    await expect(
+      withCommunityGoalMutationLease(
+        redis,
+        async () => "done",
+        undefined,
+        undefined,
+        "caller",
+      ),
+    ).resolves.toBe("done");
+
+    expect(unexpected).not.toHaveBeenCalled();
+    expect(released.count).toBe(1);
+  });
+
+  it("names the waiter and its wait when the lease is busy, with no Redis call", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const { redis, values } = createRedis();
+    const { redis, unexpected } = createRedis();
+    lock.owner = "someone-else";
 
-    await withCommunityGoalMutationLease(
-      redis,
-      async () => {
-        expect(
-          JSON.parse(values.get(communityGoalMutationHolderKey) ?? "{}"),
-        ).toMatchObject({ label: "completed_update_cleanup" });
-        await expect(
-          withCommunityGoalMutationLease(
-            redis,
-            async () => "never",
-            undefined,
-            undefined,
-            "goal_creation",
-          ),
-        ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
-      },
-      undefined,
-      undefined,
-      "completed_update_cleanup",
-    );
+    await expect(
+      withCommunityGoalMutationLease(
+        redis,
+        async () => "never",
+        undefined,
+        undefined,
+        "goal_creation",
+      ),
+    ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
 
-    const busy = events(info).find((e) => e.event === "community_lease_busy");
-    expect(busy).toMatchObject({
-      label: "goal_creation",
-      holder: "completed_update_cleanup",
-      reason: "lock_busy",
-    });
+    expect(unexpected).not.toHaveBeenCalled();
+    expect(
+      events(info).find((e) => e.event === "community_lease_busy"),
+    ).toMatchObject({ label: "goal_creation", reason: "lock_busy" });
   });
 
   it("logs long holds at release, and stays quiet for short ones", async () => {
@@ -119,50 +124,5 @@ describe("community lease diagnostics", () => {
     expect(timing).toHaveLength(1);
     expect(timing[0]).toMatchObject({ label: "slow_caller" });
     expect(Number(timing[0]?.heldMs)).toBeGreaterThan(leaseHoldLogThresholdMs);
-  });
-
-  it("keeps leasing working when the holder record can't be written or read", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "info").mockImplementation(() => {});
-    const redis = {
-      get: vi.fn(async () => {
-        throw new Error("redis down");
-      }),
-      set: vi.fn(async () => {
-        throw new Error("redis down");
-      }),
-    } as unknown as RedisClient;
-
-    await expect(
-      withCommunityGoalMutationLease(
-        redis,
-        async () => {
-          await expect(
-            withCommunityGoalMutationLease(redis, async () => "x"),
-          ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
-          return "ok";
-        },
-        undefined,
-        undefined,
-        "holder",
-      ),
-    ).resolves.toBe("ok");
-    expect(events(warn).map((e) => e.event)).toEqual([
-      "community_lease_holder_unrecorded",
-      "community_lease_holder_unreadable",
-    ]);
-  });
-
-  it("reports an unknown holder when the record is missing or unreadable", async () => {
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const { redis, values } = createRedis();
-    lock.owner = "someone-else";
-    values.set(communityGoalMutationHolderKey, "not json");
-    await expect(
-      withCommunityGoalMutationLease(redis, async () => "x"),
-    ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
-    expect(
-      events(info).find((e) => e.event === "community_lease_busy"),
-    ).toMatchObject({ holder: "unknown", label: "unlabeled" });
   });
 });

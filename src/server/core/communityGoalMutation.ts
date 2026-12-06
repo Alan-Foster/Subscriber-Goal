@@ -1,11 +1,7 @@
 import type { RedisClient } from "../types";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { boundedLockTtlMs, userFacingLockTtlMs } from "../utils/lockTtl";
-import {
-  logLeaseBusy,
-  logLeaseTiming,
-  recordLeaseHolder,
-} from "./communityGoalLeaseDiagnostics";
+import { logLeaseBusy, logLeaseTiming } from "./communityGoalLeaseDiagnostics";
 
 export const communityGoalMutationLockKey =
   "subscriber_goal_community_mutation_v1_lock";
@@ -29,7 +25,6 @@ export class CommunityGoalMutationInProgressError extends Error {
 export async function acquireCommunityGoalMutationLease(
   redis: RedisClient,
   nowMs = Date.now(),
-  label = "unlabeled",
 ): Promise<CommunityGoalMutationLease | undefined> {
   const token = await acquireRedisLock(
     redis,
@@ -37,9 +32,7 @@ export async function acquireCommunityGoalMutationLease(
     communityGoalMutationLockTtlMs,
     { nowMs },
   );
-  if (!token) return undefined;
-  await recordLeaseHolder(redis, label, nowMs, communityGoalMutationLockTtlMs);
-  return { key: communityGoalMutationLockKey, token };
+  return token ? { key: communityGoalMutationLockKey, token } : undefined;
 }
 
 export async function releaseCommunityGoalMutationLease(
@@ -63,18 +56,18 @@ export async function withCommunityGoalMutationLease<T>(
   if (existingLease) return operation(existingLease);
   const startedAt = Date.now();
   const deadline = startedAt + (retry?.maxWaitMs ?? 0);
-  let lease = await acquireCommunityGoalMutationLease(redis, startedAt, label);
+  let lease = await acquireCommunityGoalMutationLease(redis, startedAt);
   while (!lease && retry) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     await new Promise<void>((resolve) =>
       setTimeout(resolve, Math.min(retry.intervalMs, remaining)),
     );
-    lease = await acquireCommunityGoalMutationLease(redis, Date.now(), label);
+    lease = await acquireCommunityGoalMutationLease(redis, Date.now());
   }
   const acquiredAt = Date.now();
   if (!lease) {
-    await logLeaseBusy(redis, label, acquiredAt - startedAt, acquiredAt);
+    logLeaseBusy(label, acquiredAt - startedAt);
     throw new CommunityGoalMutationInProgressError();
   }
   try {

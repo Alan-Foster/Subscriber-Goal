@@ -164,7 +164,7 @@ async function processDueSource(
 
     mutationLease =
       existingMutationLease ??
-      (await acquireCommunityGoalMutationLease(redis, nowMs, "autogoal"));
+      (await acquireCommunityGoalMutationLease(redis, nowMs));
     if (!mutationLease) {
       // Leave scheduler state untouched so the same due work is retried.
       summary.skipped += 1;

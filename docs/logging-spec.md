@@ -75,8 +75,9 @@ await run.finish();
 ```
 
 - `run.action(name, fn, outcomeOf?)` runs one action. If it throws, the error is
-  logged as `cron_action_failed` (error) with `repeatCount`, `firstSeenAt` and
-  `recurring`, and the run continues with the next action. `outcomeOf` can
+  logged as `cron_action_failed` (error) at once, with no Redis call, and
+  the run continues with the next action. The repeat count is in the
+  summary. `outcomeOf` can
   map the result to `acted` / `skipped` / `idle`. A failed gate counts as
   closed (confirmation rule).
 - **Actions that catch their own errors must report them.** `fn` receives
@@ -87,13 +88,31 @@ await run.finish();
   the error itself). Without this, a caught failure would show as `ran`.
   Functions that take `fail` default it to `ignoreCronFailure` so they still
   work outside a cron run.
-- Failure counts persist across runs in the Redis hash
-  `cron_action_failures_v1:<job>` (field per action, 7-day expiry). The first
-  success after failures logs `cron_action_recovered` and clears the field.
-- `run.finish()` prints one `cron_run_summary` line per run: duration, failure
-  counts, and `a_<action>` = `ran` / `acted(...)` / `skipped(reason)` /
-  `failed(xN)` with each action's duration. That line also proves the job ran.
-  It's `warn` when any action failed, `info` otherwise.
+- **Failure history** is saved only in `run.finish()`, never while actions run.
+  For each failed action, one MULTI on
+  `cron_action_failures_v2:<job>:<action>` runs `hIncrBy count`,
+  `hSetNX firstRecordedMs`, `hGet firstRecordedMs` and a one-day `expire`,
+  so the count, timestamp and expiry commit together or not at all.
+  - **Count:** failures in a streak with no full day between them. A success
+    leaves it alone; the key expires a day after the last recorded failure.
+  - **First recorded:** the failure time saved by the first run to save in
+    the streak. With overlapping runs that can be a later failure than the
+    earliest one.
+  - **Limits:** every save call must finish by run start + 25 seconds. A WATCH
+    conflict is retried once. A transaction still in flight when the limit
+    passes is discarded instead of sending EXEC. If time runs out, Redis fails or retries run
+    out, the action shows `failed(history unavailable)` and one of
+    `cron_failure_state_skipped`, `cron_failure_state_unavailable` or
+    `cron_failure_state_conflict` is logged.
+- `run.finish()` prints one `cron_run_summary` line per run, even if saving
+  failed: duration, failure counts, and `a_<action>` = `ran` / `acted(...)`
+  / `skipped(reason)` / `failed(xN first recorded <time>)` /
+  `failed(history unavailable)` with each action's duration, in the order
+  the actions ran. That line also proves the job ran. It's `warn` when any
+  action failed, `info` otherwise.
+- **Step lines** (`[posts-updater] step=<action> ...`) print only for failed
+  steps and steps that took 1 second or more, so a run cut off at 30 seconds
+  still shows what failed or took the time.
 
 ## Tests
 
