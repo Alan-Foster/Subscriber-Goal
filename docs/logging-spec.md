@@ -99,7 +99,8 @@ await run.finish();
     the streak. With overlapping runs that can be a later failure than the
     earliest one.
   - **Limits:** every save call must finish by run start + 25 seconds. A WATCH
-    conflict is retried once. If time runs out, Redis fails or retries run
+    conflict is retried once. A transaction still in flight when the limit
+    passes is discarded instead of sending EXEC. If time runs out, Redis fails or retries run
     out, the action shows `failed(history unavailable)` and one of
     `cron_failure_state_skipped`, `cron_failure_state_unavailable` or
     `cron_failure_state_conflict` is logged.

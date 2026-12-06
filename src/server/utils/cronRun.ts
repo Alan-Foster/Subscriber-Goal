@@ -242,6 +242,11 @@ async function saveFailureHistory(
 ): Promise<Map<string, FailureHistory>> {
   if (failures.size === 0) return new Map();
   const context = { workflow: job, phase: "save_history" };
+  // The timeout only stops this caller waiting. A transaction still in
+  // flight checks this before EXEC, so nothing is saved after the summary
+  // already said "history unavailable".
+  let abandoned = false;
+  const mayCommit = () => !abandoned && nowMs() < deadlineMs;
   for (let attempt = 1; attempt <= cronHistoryMaxAttempts; attempt++) {
     const remainingMs = deadlineMs - nowMs();
     if (remainingMs <= 0) {
@@ -254,12 +259,13 @@ async function saveFailureHistory(
     }
     try {
       const saved = await withTimeout(
-        commitFailureHistory(redis, job, failures),
+        commitFailureHistory(redis, job, failures, mayCommit),
         remainingMs,
         "cron failure history timed out",
       );
       if (saved) return saved;
     } catch (error) {
+      abandoned = true;
       logDiagnostic("warn", "cron_failure_state_unavailable", context, error);
       return new Map();
     }
@@ -274,11 +280,15 @@ async function saveFailureHistory(
 
 const commandsPerAction = 4;
 
-/** One MULTI: per action hIncrBy, hSetNX, hGet, expire. `undefined` on a WATCH conflict. */
+/**
+ * One MULTI: per action hIncrBy, hSetNX, hGet, expire. `undefined` on a
+ * WATCH conflict. Discards instead of sending EXEC once `mayCommit` is false.
+ */
 async function commitFailureHistory(
   redis: RedisClient,
   job: string,
   failures: Map<string, number>,
+  mayCommit: () => boolean,
 ): Promise<Map<string, FailureHistory> | undefined> {
   const names = [...failures.keys()];
   const keys = names.map((name) => cronActionFailureKey(job, name));
@@ -294,6 +304,8 @@ async function commitFailureHistory(
       await tx.hGet(key, "firstRecordedMs");
       await tx.expire(key, cronActionFailureTtlSeconds);
     }
+    if (!mayCommit())
+      throw new Error("cron failure history deadline passed before EXEC");
     const results = (await tx.exec()) as unknown[] | null | undefined;
     if (!results || results.length < names.length * commandsPerAction)
       return undefined;

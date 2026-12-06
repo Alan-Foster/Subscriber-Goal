@@ -18,6 +18,8 @@ function createRedis() {
   const control = {
     forcedConflicts: 0,
     hangWatch: false,
+    /** Resolve watch() only after this many real milliseconds. */
+    delayWatchMs: 0,
     failQueuing: undefined as string | undefined,
   };
   const hash = (key: string) => {
@@ -44,8 +46,10 @@ function createRedis() {
       return 1;
     },
   };
-  const watch = vi.fn((...keys: string[]) => {
+  const watch = vi.fn(async (...keys: string[]) => {
     if (control.hangWatch) return new Promise<never>(() => {});
+    if (control.delayWatchMs > 0)
+      await new Promise((resolve) => setTimeout(resolve, control.delayWatchMs));
     const watched = keys.map((key) => [key, versions.get(key) ?? 0] as const);
     const queued: (() => unknown)[] = [];
     const queue =
@@ -75,7 +79,7 @@ function createRedis() {
       }),
     };
     lastTx = tx;
-    return Promise.resolve(tx);
+    return tx;
   });
   let lastTx: { discard: ReturnType<typeof vi.fn> } | undefined;
   return {
@@ -286,6 +290,30 @@ describe("startCronRun", () => {
         (e) => e.event === "cron_failure_state_unavailable",
       ),
     ).toMatchObject({ errorMessage: "cron failure history timed out" });
+  });
+
+  it("never sends EXEC when WATCH resolves after the summary said history unavailable", async () => {
+    const { warn } = silence();
+    const { redis, hashes, control, lastTx } = createRedis();
+    let now = 0;
+    const run = await startCronRun(redis, "job", () => now);
+    await run.action("fails", boom);
+    // 20 ms of the history budget is left; WATCH answers after 60 ms.
+    now = cronHistoryDeadlineMs - 20;
+    control.delayWatchMs = 60;
+
+    await run.finish();
+    expect(summaryOf(warn)?.a_fails).toMatch(
+      /^failed\(history unavailable\) \d+ms$/,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    const tx = lastTx() as
+      | { discard: ReturnType<typeof vi.fn>; exec: ReturnType<typeof vi.fn> }
+      | undefined;
+    expect(tx?.exec).not.toHaveBeenCalled();
+    expect(tx?.discard).toHaveBeenCalledOnce();
+    expect(hashes.get(cronActionFailureKey("job", "fails"))?.size ?? 0).toBe(0);
   });
 
   it("skips saving once the run is past the history deadline", async () => {
