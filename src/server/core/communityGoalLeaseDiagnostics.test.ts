@@ -5,6 +5,8 @@ const lock = vi.hoisted(() => ({
   owner: undefined as string | undefined,
 }));
 
+const released = vi.hoisted(() => ({ count: 0 }));
+
 vi.mock("../utils/redisOwnedLock", () => ({
   acquireRedisLock: vi.fn(async () => {
     if (lock.owner) return undefined;
@@ -12,6 +14,7 @@ vi.mock("../utils/redisOwnedLock", () => ({
     return "token";
   }),
   releaseRedisLock: vi.fn(async () => {
+    released.count += 1;
     lock.owner = undefined;
   }),
 }));
@@ -22,6 +25,7 @@ import {
 } from "./communityGoalMutation";
 import {
   communityGoalMutationHolderKey,
+  leaseDiagnosticTimeoutMs,
   leaseHoldLogThresholdMs,
 } from "./communityGoalLeaseDiagnostics";
 
@@ -50,6 +54,7 @@ const events = (spy: { mock: { calls: unknown[][] } }) =>
 
 beforeEach(() => {
   lock.owner = undefined;
+  released.count = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -164,5 +169,56 @@ describe("community lease diagnostics", () => {
     expect(
       events(info).find((e) => e.event === "community_lease_busy"),
     ).toMatchObject({ holder: "unknown", label: "unlabeled" });
+  });
+  it("caps a hanging holder write, runs the work, and still releases the lease", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const redis = {
+      get: vi.fn(async () => undefined),
+      set: vi.fn(() => new Promise<never>(() => {})),
+    } as unknown as RedisClient;
+    const operation = vi.fn(async () => "done");
+
+    const result = withCommunityGoalMutationLease(
+      redis,
+      operation,
+      undefined,
+      undefined,
+      "slow_redis",
+    );
+    await vi.advanceTimersByTimeAsync(leaseDiagnosticTimeoutMs);
+
+    await expect(result).resolves.toBe("done");
+    expect(operation).toHaveBeenCalledOnce();
+    expect(released.count).toBe(1);
+    expect(events(warn).map((e) => e.event)).toEqual([
+      "community_lease_holder_unrecorded",
+    ]);
+  });
+
+  it("caps a hanging holder read on the busy path and still reports contention", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    lock.owner = "someone-else";
+    const redis = {
+      get: vi.fn(() => new Promise<never>(() => {})),
+      set: vi.fn(async () => "OK"),
+    } as unknown as RedisClient;
+
+    const result = withCommunityGoalMutationLease(redis, async () => "x");
+    const settled = expect(result).rejects.toBeInstanceOf(
+      CommunityGoalMutationInProgressError,
+    );
+    await vi.advanceTimersByTimeAsync(leaseDiagnosticTimeoutMs);
+    await settled;
+
+    expect(events(warn).map((e) => e.event)).toEqual([
+      "community_lease_holder_unreadable",
+    ]);
+    expect(
+      events(info).find((e) => e.event === "community_lease_busy"),
+    ).toMatchObject({ holder: "unknown" });
   });
 });

@@ -1,5 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
+import { withTimeout } from "../utils/redditUtils";
 
 // Timing and contention evidence for the community-wide mutation lease
 // (silent-error audit #237, record R-S7-01). Diagnostics never change lease
@@ -12,6 +13,11 @@ export const communityGoalMutationHolderKey =
 export const leaseWaitLogThresholdMs = 1_000;
 /** Holds at or above this are logged at release. */
 export const leaseHoldLogThresholdMs = 5_000;
+/**
+ * Cap on each diagnostic Redis call, so a slow Redis can't spend the
+ * protected work's 30-second budget or delay a "lock busy" answer.
+ */
+export const leaseDiagnosticTimeoutMs = 250;
 
 type Holder = { label: string; since: number };
 
@@ -35,10 +41,14 @@ export async function recordLeaseHolder(
   ttlMs: number,
 ): Promise<void> {
   try {
-    await redis.set(
-      communityGoalMutationHolderKey,
-      JSON.stringify({ label, since: nowMs } satisfies Holder),
-      { expiration: new Date(nowMs + ttlMs) },
+    await withTimeout(
+      redis.set(
+        communityGoalMutationHolderKey,
+        JSON.stringify({ label, since: nowMs } satisfies Holder),
+        { expiration: new Date(nowMs + ttlMs) },
+      ),
+      leaseDiagnosticTimeoutMs,
+      "lease holder write timed out",
     );
   } catch (error) {
     logDiagnostic(
@@ -58,7 +68,13 @@ export async function logLeaseBusy(
 ): Promise<void> {
   let holder: Holder | undefined;
   try {
-    holder = parseHolder(await redis.get(communityGoalMutationHolderKey));
+    holder = parseHolder(
+      await withTimeout(
+        redis.get(communityGoalMutationHolderKey),
+        leaseDiagnosticTimeoutMs,
+        "lease holder read timed out",
+      ),
+    );
   } catch (error) {
     logDiagnostic(
       "warn",

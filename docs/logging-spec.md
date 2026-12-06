@@ -90,6 +90,11 @@ await run.finish();
 - Failure counts persist across runs in the Redis hash
   `cron_action_failures_v1:<job>` (field per action, 7-day expiry). The first
   success after failures logs `cron_action_recovered` and clears the field.
+- Failure history never delays real work: it's read when an action first
+  fails or at `finish()`, and saved in one WATCH/MULTI transaction (one
+  retry on conflict, then `cron_failure_state_conflict`). A success doesn't
+  clear a failure an overlapping run recorded after it. Past 25 seconds into
+  the run, saving is skipped with `cron_failure_state_skipped`.
 - `run.finish()` prints one `cron_run_summary` line per run: duration, failure
   counts, and `a_<action>` = `ran` / `acted(...)` / `skipped(reason)` /
   `failed(xN)` with each action's duration. That line also proves the job ran.

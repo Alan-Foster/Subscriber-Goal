@@ -23,7 +23,7 @@ function normalizeTimestampMs(value: number): number {
   return value < 1_000_000_000_000 ? value * 1000 : value;
 }
 
-async function withTimeout<T>(
+export async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
   timeoutMessage: string,
