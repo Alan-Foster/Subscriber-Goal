@@ -23,7 +23,7 @@ runtime job. **Any recurring job other than `posts-updater-job` is unknown.**
 
 ## Inventory (needs a live installation)
 
-The Devvit 0.15.6 CLI has no command for this. `scheduler.listJobs()` only runs
+The Devvit 0.15.x CLI has no command for this. `scheduler.listJobs()` only runs
 inside app code on the installation. **Not yet run.** Plan:
 
 1. Log one `scheduled_job_inventory` line on install, on upgrade and on each

@@ -4,9 +4,9 @@ Subscriber Goal is a Reddit Developer Platform (Devvit Web) app. It shows subscr
 
 ## Platform version: read this first
 
-- This app is pinned to **Devvit 0.15.6**. Every `@devvit/*` package in `package.json` uses that exact version.
+- This app is pinned to **Devvit 0.15.x**. The exact patch version is in `package.json`, and every `@devvit/*` package uses that same exact version. Docs and audit files say "0.15.x" so a patch bump doesn't require editing them.
 - Do not upgrade, add, or remove `@devvit/*` packages, and do not run `npm audit fix --force`, unless the task explicitly asks for it.
-- The documentation tools describe the **latest** Devvit release, which may be newer than 0.15.6. If the docs describe an API, option, or behavior that the installed types in `node_modules/@devvit/*` do not have, stop and report the mismatch. Never "upgrade" the code to match the docs.
+- The documentation tools describe the **latest** Devvit release, which may be newer than the installed 0.15.x. If the docs describe an API, option, or behavior that the installed types in `node_modules/@devvit/*` do not have, stop and report the mismatch. Never "upgrade" the code to match the docs.
 
 ## Devvit documentation is required
 
@@ -119,7 +119,7 @@ Every PR description includes:
 
 When reviewing a PR in this repository, flag:
 
-- A Devvit or Reddit API used or changed without a docs link in the PR, or used in a way that contradicts the docs or the 0.15.6 types.
+- A Devvit or Reddit API used or changed without a docs link in the PR, or used in a way that contradicts the docs or the installed 0.15.x types.
 - A loop or job that could exceed the 30-second limit or is not bounded and batched.
 - A new Redis key without an expiration or cleanup path, or any change to an existing key's string.
 - A read-then-write on shared Redis state where concurrent or repeated runs could corrupt it.

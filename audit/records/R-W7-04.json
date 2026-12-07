@@ -10,7 +10,7 @@
   "required": "Page with the listing cursor until a processed revision is reached (bounded per run), or log warn crosspost_revision_gap {page, oldestFetchedRevisionId} when the oldest fetched revision is unprocessed.",
   "investigate": [
     "How many revisions per minute does the hub new-post page receive at peak?",
-    "Does the Devvit 0.15.6 wiki revisions listing expose an after cursor?"
+    "Does the Devvit 0.15.x wiki revisions listing expose an after cursor?"
   ],
   "criticality": {
     "score": 4,

@@ -11,7 +11,7 @@ at `673a4c1`. S10 and S11 come from the 2026-12-05 production log review
 The 0.15 Reddit API reference doesn't say what the Reddit client throws
 ([RedditClient](https://developers.reddit.com/docs/versioned_docs/version-0.15/api/public-api/classes/RedditClient),
 [Reddit API overview](https://developers.reddit.com/docs/versioned_docs/version-0.15/capabilities/server/reddit-api)).
-The installed `@devvit/*` 0.15.6 packages don't define any error class or
+The installed `@devvit/*` 0.15.x packages don't define any error class or
 gRPC status names either. Errors come from the runtime as plain `Error`s whose
 message starts with the gRPC status (`13 INTERNAL: …`). So the only reliable
 shapes are the ones seen in production logs. **Docs gap:** whether a numeric
