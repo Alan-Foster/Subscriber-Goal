@@ -140,7 +140,7 @@
       "tests": "not_relevant",
       "problem": "none",
       "output": null,
-      "note": "Devvit 0.15.6 has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
+      "note": "Devvit 0.15.x has no uninstall trigger, so no cleanup can run at uninstall; Redis is per installation (audit/reviews/s3-events.md).",
       "by": "S3"
     },
     "3.04": {
@@ -720,7 +720,7 @@
       "problem": "confirmed",
       "output": "partial",
       "records": ["R-W2-01", "R-S12-01"],
-      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.6.",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
     "12.05": {

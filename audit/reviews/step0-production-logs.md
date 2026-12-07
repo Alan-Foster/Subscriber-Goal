@@ -64,7 +64,7 @@ crosspost ingestion summaries every run (400 revisions fetched each time),
 ## Scheduled-job inventory
 
 **Not run.** `scheduler.listJobs()` only runs inside app code on an
-installation, and the Devvit 0.15.6 CLI has no listing command
+installation, and the Devvit 0.15.x CLI has no listing command
 (`audit/scheduled-jobs.md`). Getting the inventory needs the logging change
 planned there (a `scheduled_job_inventory` line on install, upgrade and
 repair), which is a code change and belongs with the fixes. `R-S8-01` stays
