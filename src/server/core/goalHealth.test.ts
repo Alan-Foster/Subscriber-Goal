@@ -29,14 +29,8 @@ import { communityGoalMutationLockKey } from "./communityGoalMutation";
 const hourMs = 3_600_000;
 const startedAt = Date.UTC(2026, 10, 24, 19);
 
-class GoalHealthRedis extends FakeRedisImpl {
-  async mGet(keys: string[]) {
-    return Promise.all(keys.map(async (key) => (await this.get(key)) ?? null));
-  }
-}
-
 describe("goal health check", () => {
-  let redis: GoalHealthRedis;
+  let redis: FakeRedisImpl;
   let warn: MockInstance<typeof console.warn>;
   const community = {
     id: "t5_community",
@@ -49,7 +43,7 @@ describe("goal health check", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(startedAt);
-    redis = new GoalHealthRedis();
+    redis = new FakeRedisImpl();
     warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     getCurrentSubreddit.mockReset().mockResolvedValue(community);
   });

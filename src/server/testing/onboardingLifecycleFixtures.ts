@@ -25,6 +25,12 @@ export class InMemoryRedis {
     return this.values.get(key);
   }
 
+  async mGet(keys: string[]): Promise<(string | null)[]> {
+    // Redis requires at least one key. Devvit's empty-list behavior is undocumented.
+    if (keys.length === 0) throw new Error("mGet requires at least one key");
+    return keys.map((key) => this.values.get(key) ?? null);
+  }
+
   async del(key: string): Promise<void> {
     this.values.delete(key);
     this.hashes.delete(key);
@@ -104,6 +110,9 @@ export class InMemoryRedis {
   }
 
   async hMGet(key: string, fields: string[]): Promise<(string | undefined)[]> {
+    // Redis requires at least one field. Devvit's empty-list behavior is undocumented.
+    if (fields.length === 0)
+      throw new Error("hMGet requires at least one field");
     return fields.map((field) => this.hashes.get(key)?.get(field));
   }
 }
