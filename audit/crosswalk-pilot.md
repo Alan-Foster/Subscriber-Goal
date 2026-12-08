@@ -93,8 +93,7 @@ each either already catches the throw or needs the shared helper.
 
 ## 3. R-W6-01: a deleted post is retried every minute, forever
 
-**Pattern:** uncertain result treated as final (here: the inverse, a final
-answer treated as uncertain). **Severity:** high.
+**Pattern:** post-gone classification. **Severity:** high.
 
 `classifyPostLookupError` compares `code` only as a string and matches only
 "was deleted". grpc-js sets `code` to the number 5 and the message says "has
