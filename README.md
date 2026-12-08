@@ -41,6 +41,7 @@ Celebrate the growth of your subreddit using Subscriber Goals!
 
 ## Changelog
 
+- 2.9.1 - Silent-error audit, clearer error logs and broader test coverage. Many changes and fixes which can be found in the [2.9.1 No Silent Errors Update](https://www.reddit.com/r/SubGoal/comments/1yfj5ph/subscriber_goal_291_no_silent_errors_update/). Devvit 0.15.7
 - 2.8.2 - Secondary buttons don't require joining to use. Improved new goal menu flow. Devvit 0.15.6
 - 2.8.1 - Double-button UI. Many changes and fixes which can be found in the [2.8.1 Stabilizing Update](https://www.reddit.com/r/SubGoal/comments/1y1n1qx/subscriber_goal_281_double_buttons_and/).
 - 2.7.3 - Fixed a bug where goals break if they are caught by AutoMod / removed then approved. Joins require valid states and fixed a crosspost queue error.
