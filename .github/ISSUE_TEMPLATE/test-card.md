@@ -27,6 +27,13 @@ Before filing, the card author traces the entry point end to end and checks:
 - "On replay" names which fields must match and which may change.
 - Every cited file, test and line exists at the baseline commit. A test
   file the agent must create is labeled "new".
+- Any existing test the card says to "follow" or "copy" has been opened and
+  matches the card's mock boundary: same harness, same entry point, and it
+  doesn't mock anything the card says runs for real. Name the test, not
+  just the file.
+- Prerequisites state what is true now ("#307's fix merged in #315 at
+  `a84f8bb`"), not a condition the agent must check ("after #307 is merged
+  and reviewed"). Re-read the card when a prerequisite lands.
 - A guard passes on the baseline. Before calling a case a guard, check it
   against the baseline code: a case that uses the new fault shape, or a
   result the old code can't handle (e.g. `null` where it reads `.length`),
