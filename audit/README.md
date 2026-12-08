@@ -16,6 +16,7 @@ workflow path, and makes every failure point print an error to `devvit logs`.
 | `records/<id>.md`, `records/index.md` | AI-ready exports that follow `issue-template.md`                                                      | `npm run audit:records`   |
 | `grid*.svg`, `summary.md`             | The coverage grids and counts                                                                         | `npm run audit:grid`      |
 | `issue-template.md`                   | The maintainer's template for turning a record into an issue                                          | #235                      |
+| `crosswalk-pilot.md`                  | Code location ↔ audit cells ↔ issue, for #225, #226 and R-W6-01, with one test card each              | pilot                     |
 
 ## Cell format
 
