@@ -52,7 +52,11 @@ replaced. `src/server/testing/faultHarness.ts:553` gives fake posts a
 - **Decision (taken with the pilot):** a positively identified app-owned legacy
   goal whose target or completion state can't be recovered is preserved,
   replacement is deferred, and the missing evidence is logged.
-- **Card:** one test with `@devvit/test`, a real post and empty Redis.
+- **Cards:** #307 (slice 1): a discovery test with `@devvit/test`, a real post and
+  empty Redis, and the fix at the `goalDiscovery.ts` sites. #310 (slice 2, after
+  #307): the onboarding lifecycle case, a failed `getPostData`, and the two
+  highlight sites. Removing `postData` from the fault-harness fakes is a later
+  card.
 
 ## 2. #226: transaction conflicts are only detected by `exec()` length
 
@@ -88,7 +92,7 @@ each either already catches the throw or needs the shared helper.
   conflict as `exec: async () => []`, the shape production never returns.
   `@devvit/test` never reports a WATCH conflict, so the card uses explicit
   fault injection.
-- **Card:** the first slice: one shared helper, used at the confirmed site and
+- **Card:** #308, the first slice: one shared helper, used at the confirmed site and
   `queue.ts`. The other sites follow once the helper is merged.
 
 ## 3. R-W6-01: a deleted post is retried every minute, forever
@@ -115,10 +119,14 @@ been deleted" (S10), and S1 is a gRPC 13 with "post not found". Both come out
 - **Confirmation rule:** the catch at `scheduler.ts:584` retires on one
   `isMissingPostError` answer. Fixing only the classifier would make that one
   answer retire the post. The card requires a second source first.
-- **Open decision:** which second source confirms deletion (a fresh
-  `getPostById` showing `[deleted]` or `removedByCategory`, an `onPostDelete`
-  record, or a second NOT_FOUND on a later run). The card is
-  `needs-decision` until this is chosen.
+- **Card:** #309 (slice 1) only caps the retry loop with a backoff and a
+  logged exhausted state. It doesn't retire posts or change the shared
+  classifier.
+- **Open decision:** which second signal confirms deletion. The same error on
+  a later run is the same source repeating, not a second source, and
+  `getPostById` (the other source) showed no deletion, so the sources
+  disagree. Candidates: an `onPostDelete` record, or a `getPostById` that
+  shows `[deleted]` or a `removedByCategory`. Retirement waits for this.
 
 ## What the pilot should tell us
 
@@ -126,3 +134,17 @@ been deleted" (S10), and S1 is a gRPC 13 with "post not found". Both come out
 - Whether `@devvit/test` plus named stubs is enough, or the fault harness
   needs SDK-accurate shapes first (#225 says the fake is part of the bug).
 - How long a crosswalk row takes, before doing the remaining records.
+
+## Review notes (2026-12-07)
+
+An independent review of the first cards led to these changes, now in the
+template:
+
+- Every assertion must be observable from the card's entry point. A
+  discovery test can't prove onboarding doesn't submit a replacement, so
+  #225 was split.
+- Each card names a positive control (proof the fixture reaches the branch
+  under test), regression versus guard cases, the mock boundary, and the
+  stored state before, after and on replay.
+- A ledger cell is `covered` only by a test at that cell's own caller and
+  failure mode. A shared helper's test is supporting evidence.

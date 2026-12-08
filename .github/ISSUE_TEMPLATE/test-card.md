@@ -6,9 +6,12 @@ labels: ["test-card"]
 ---
 
 <!--
-A test card is one failure contract. Fill every section. Add `agent-ready`
-only when nothing below says "unknown" or "decide". If a decision is still
-open, add `needs-decision` and say what it is under "Open decisions".
+A test card is one failure contract, small enough to review in one sitting.
+Fill every section. Add `agent-ready` only when nothing below says "unknown"
+or "decide". If a decision is open, add `needs-decision` and say what it is
+under "Open decisions". Every assertion must be observable from the entry
+point this card names: if it isn't, name a different entry point or split
+the card.
 -->
 
 ## Source
@@ -23,42 +26,60 @@ open, add `needs-decision` and say what it is under "Open decisions".
 <!-- The exported function, route, trigger or job the test calls, with file:line.
 Call the real entry point, not an inner helper, unless the card says why. -->
 
-## Fixture
+## Fixture and mock boundary
 
 - **Harness:** <!-- `createDevvitTest` (@devvit/test) or a hand-written fake, and why -->
-- **Real:** <!-- what runs for real (Redis, posts, scheduler...) -->
-- **Mocked:** <!-- only what the harness can't do; list each stubbed method and its return value -->
+- **Runs for real:** <!-- the code under test and everything it calls that the harness supports -->
+- **May be stubbed:** <!-- only what the harness can't do; each stubbed method and its return value. Nothing else. -->
 - **Starting state:** <!-- Redis keys and posts that exist before the call -->
+- **Positive control:** <!-- one assertion proving the fixture reaches the branch under test,
+  e.g. "the onboarding run reports it inspected the post". A "nothing happened"
+  assertion can pass because the path never ran. -->
 
 ## Injected fault
 
 <!-- The exact shape, copied from audit/error-shapes.md where one exists:
 the thrown value (class, message, numeric/string code) or the returned value
-(null, [], undefined). Say which call returns it and on which attempt. -->
+(null, [], undefined). Say which call returns it, on which attempt, and the
+order of events if two calls interleave. -->
 
-## Expected result
+## Regression and guard cases
 
-- **After the call:** <!-- stored state (Redis keys/fields, posts, scheduled jobs) and the diagnostic event logged -->
-- **After the same call runs again (replay):** <!-- state must be unchanged or converge; no duplicate side effects -->
-- **Must not happen:** <!-- e.g. a second post submitted, a goal retired, a lock left held -->
+- **Regression (fails on baseline):** <!-- the exact assertion, and the line or branch that makes it fail today -->
+- **Guards (pass before and after):** <!-- existing behavior the fix must keep, e.g. "an unrelated error stops on attempt 1" -->
 
-## Fails on baseline because
+If the regression test passes on baseline, stop: report it and close the card as "already holds".
 
-<!-- The specific line or branch that makes the test fail today. If the test
-passes on baseline, stop: report it and close the card as "already holds". -->
+## Stored state
 
-## Fix scope (if the test fails)
+- **Before:** <!-- durable records, index entries -->
+- **After the call:** <!-- the same records, plus the diagnostic event logged -->
+- **On replay (the same call again):** <!-- unchanged or converged; no duplicate side effects -->
+- **Forbidden side effect:** <!-- e.g. a second post submitted, a goal retired, a lock left held -->
+
+Assert on stored state and side effects. Call counts may show a path ran, but not that it worked.
+
+## Fix scope (if the regression fails)
 
 <!-- Files that may change, the helper to reuse, and what must stay the same
-(Redis key strings, intended policies in AGENTS.md). "Test only" if no fix. -->
+(Redis key strings, intended policies in AGENTS.md). Fixture changes only
+where this card's tests need them. "Test only" if no fix. -->
 
 ## Open decisions
 
 <!-- "None", or each decision the maintainer must make before work starts. -->
 
-## Done when
+## Review evidence (paste in the PR)
 
-- [ ] The new test fails on the baseline commit for the reason above.
-- [ ] The test passes with the fix, and the replay case passes.
+- [ ] The focused command, e.g. `npx vitest run <file>`.
+- [ ] Its output on the baseline commit, showing the regression assertion failing for the reason above.
+- [ ] Its output with the fix: regression, guards and replay pass.
 - [ ] `npm run verify` passes.
-- [ ] The audit cells listed above are updated in `audit/ledger/` (tests layer, and the `test` field names the new test).
+
+## Audit scope
+
+Update `audit/ledger/` only for the cells this test actually exercises: the
+same workflow path and the same failure mode, called through that path's
+entry point. A shared helper's unit test can support several cells, but a
+cell is `covered` only with a test at its own caller. Name the test in each
+cell's `test` field.
