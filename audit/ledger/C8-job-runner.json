@@ -435,13 +435,13 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
-      "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/jobs/queue.test.ts: retries a thrown WATCH conflict while preserving a concurrent job field update",
+      "evidence": "src/server/utils/watchedTransaction.ts:30",
+      "note": "Issue #308 regression coverage for the confirmed Redis transaction conflict shape.",
       "by": "S7"
     },
     "7.04": {

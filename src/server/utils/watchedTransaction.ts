@@ -1,0 +1,84 @@
+import type { RedisClient } from "../types";
+import { logDiagnostic } from "../../shared/diagnostics";
+
+type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
+
+export type WatchedTransactionUpdate<Result> = {
+  result: Result;
+  write?: (tx: Transaction) => Promise<void>;
+};
+
+type WatchedTransactionOptions<Result> = {
+  redis: RedisClient;
+  keys: string[];
+  attempts: number;
+  prepare: () =>
+    | WatchedTransactionUpdate<Result>
+    | Promise<WatchedTransactionUpdate<Result>>;
+  exhaustedError: () => Error;
+};
+
+function isTransactionConflict(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message === "2 UNKNOWN: redis: transaction failed"
+  );
+}
+
+function isSuccessfulExecution(result: unknown): boolean {
+  return Array.isArray(result) && result.length > 0;
+}
+
+export async function runWatchedTransaction<Result>({
+  redis,
+  keys,
+  attempts,
+  prepare,
+  exhaustedError,
+}: WatchedTransactionOptions<Result>): Promise<Result> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const tx = await redis.watch(...keys);
+    let inMulti = false;
+    try {
+      const { result, write } = await prepare();
+      if (!write) {
+        await tx.unwatch();
+        return result;
+      }
+      await tx.multi();
+      inMulti = true;
+      await write(tx);
+      let execution: unknown;
+      try {
+        execution = await tx.exec();
+      } catch (error) {
+        if (!isTransactionConflict(error)) throw error;
+        try {
+          await tx.discard();
+        } catch (cleanupError) {
+          logDiagnostic(
+            "warn",
+            "watched_transaction_cleanup_failed",
+            { workflow: "redis" },
+            cleanupError,
+          );
+        }
+        continue;
+      }
+      if (isSuccessfulExecution(execution)) return result;
+    } catch (error) {
+      try {
+        await (inMulti ? tx.discard() : tx.unwatch());
+      } catch (cleanupError) {
+        logDiagnostic(
+          "warn",
+          "watched_transaction_cleanup_failed",
+          { workflow: "redis" },
+          cleanupError,
+        );
+      }
+      throw error;
+    }
+  }
+  throw exhaustedError();
+}
