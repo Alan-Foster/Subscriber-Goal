@@ -81,14 +81,23 @@ whole procedure. The request is one sentence:
 6. **Fix** within "Fix scope" only. Reuse the helpers it names.
 7. **Run again** in your worktree. Run the focused command, then
    `npm run verify`. All cases must pass. Your worktree has no untracked
-   files from other work, so `verify` runs clean there.
+   files from other work, so `verify` runs clean there. If you change any
+   file after this, including the ledger in step 8 or a new source file,
+   run `npm run verify` again. The result you report must come from the
+   last commit.
 8. **Update the audit ledger** only as "Audit scope" allows, then run
-   `npm run audit:validate`.
+   `npm run verify` again (it includes `audit:validate`).
 9. **Open a pull request**, but don't merge it. Use the sections `AGENTS.md`
    requires (what changed and why with the issue link, docs consulted, data
    compatibility, verification). Paste the card's "Review evidence": the
    focused command, the baseline output, the post-fix output, and the
    `verify` result.
+
+   Then wait for the PR's CI: `gh pr checks <PR> --watch`. If it fails,
+   read the log (`gh run view <run id> --log-failed`), fix it within "Fix
+   scope", push, and wait again. After two failed fixes, stop and report the
+   failing check and its log lines. The CI result goes in the report.
+
 10. **Leave your worktree in place** with everything committed and pushed,
     so the maintainer can inspect it. Make sure the baseline worktree is
     gone.
@@ -119,7 +128,8 @@ worktree if it exists.
 
 End with these sections, in this order. Write "None" where empty.
 
-1. **Result:** done / partly done / stopped, and the PR link if any.
+1. **Result:** done / partly done / stopped, the PR link if any, and the
+   PR's CI result (pass, or the failing check).
 2. **Evidence:** for each case, whether it failed on the baseline (and why)
    and whether it passes now.
 3. **Questions for the maintainer:** each skipped or blocked item. Give the
