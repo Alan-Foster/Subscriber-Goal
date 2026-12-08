@@ -1,6 +1,7 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   ctaOnlyPostKind,
+  resolvePostKindFromPostData,
   subscriberGoalPostKind,
   subscribeOnlyPostKind,
 } from "../../shared/postKind";
@@ -12,13 +13,7 @@ import {
 } from "../types";
 import type { HighlightNotificationOutcome } from "../utils/highlightFailureNotifications";
 import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
-import {
-  getSubGoalData,
-  postGoalSuffix,
-  postHeightSuffix,
-  postKindSuffix,
-  subscriberGoalsKey,
-} from "../data/subGoalData";
+import { getSubGoalData } from "../data/subGoalData";
 import {
   getRegisteredSubscriberGoalPosts,
   registerSubscriberGoalPost,
@@ -26,6 +21,11 @@ import {
 import { getPostAvailability, isMissingPostError } from "../utils/postStatus";
 import type { HighlightResult } from "../utils/communityHighlights";
 import { getPersistedSubscriberGoalPostIds } from "../data/subscriberGoalCandidates";
+import {
+  readGoalPostData,
+  type GoalPostData,
+  type GoalPostDataSource,
+} from "./goalPostData";
 import {
   isSubscriberGoalPostRetired,
   retireSubscriberGoalPost,
@@ -64,14 +64,12 @@ export type OnboardingDetectionDiagnostics = {
   failed: number;
 };
 
-type CandidatePost = {
+type CandidatePost = GoalPostDataSource & {
   id?: string;
   authorName?: string;
   subredditId?: string;
   subredditName?: string;
   createdAt?: Date | string | number;
-  postData?: unknown;
-  customPostData?: unknown;
   removedByCategory?: string;
   archived?: boolean;
   locked?: boolean;
@@ -281,7 +279,7 @@ function createGoalInspector({
     seen.add(postId);
     if (await isSubscriberGoalPostRetired(redis, postId)) return;
     const availability = getPostAvailability(post);
-    const isCandidate = await isSubscriberGoalCandidate(
+    const candidate = await evaluateSubscriberGoalCandidate(
       redis,
       post,
       subreddit,
@@ -290,13 +288,13 @@ function createGoalInspector({
     if (availability.status === "temporarily_removed") {
       // Historical removals must not block unrelated work. Only an unfinished
       // classic goal prevents a replacement; none of these posts are pruned.
-      if (isCandidate) {
-        const metadata = await getGoalCandidateMetadata(redis, post);
+      if (candidate.status === "goal") {
+        const metadata = getGoalCandidateMetadata(post, candidate.data);
         if (metadata.classification === "classic") {
           const goalData = await getSubGoalData(
             redis,
             postId,
-            post.postData ?? post.customPostData,
+            candidate.data.postData,
           );
           if (!goalData.completedTime) {
             const createdAtMs = getCreatedAtMs(post.createdAt);
@@ -316,14 +314,14 @@ function createGoalInspector({
       }
       return;
     }
-    if (!isCandidate) {
-      if (pruneInvalid) {
+    if (candidate.status !== "goal") {
+      if (candidate.status === "not_goal" && pruneInvalid) {
         await pruneStaleCandidate(redis, postId);
         diagnostics.stalePruned += 1;
       }
       return;
     }
-    const metadata = await getGoalCandidateMetadata(redis, post);
+    const metadata = getGoalCandidateMetadata(post, candidate.data);
     const isHighlighted = highlightedPostIds.has(postId);
     diagnostics.validated += 1;
     await registerSubscriberGoalPost(
@@ -436,24 +434,19 @@ async function searchForGoalPosts(
   for (const post of searchedPosts) await inspect(post, "search", false);
 }
 
-async function getGoalCandidateMetadata(
-  redis: RedisClient,
+function getGoalCandidateMetadata(
   post: CandidatePost,
-): Promise<{
+  { postData, persistedKind, persistedHeight }: GoalPostData,
+): {
   postKind?: string;
   postHeight?: string;
   classification: OnboardingGoalClassification;
   classificationConfidence: GoalClassificationConfidence;
-}> {
-  const data = post.postData ?? post.customPostData;
+} {
   const inline =
-    data && typeof data === "object"
-      ? (data as { postKind?: unknown; postHeight?: unknown })
+    postData && typeof postData === "object"
+      ? (postData as { postKind?: unknown; postHeight?: unknown })
       : undefined;
-  const [persistedKind, persistedHeight] = await redis.hMGet(
-    subscriberGoalsKey,
-    [`${post.id}${postKindSuffix}`, `${post.id}${postHeightSuffix}`],
-  );
   const inlineKind =
     typeof inline?.postKind === "string" ? inline.postKind : undefined;
   const inlineHeight = inline?.postHeight ?? post.postHeight;
@@ -524,57 +517,33 @@ function classifyGoalCandidate(
   };
 }
 
-async function isSubscriberGoalCandidate(
+async function evaluateSubscriberGoalCandidate(
   redis: RedisClient,
   post: CandidatePost,
   subreddit: { id: string; name: string },
   appUsername: string,
-): Promise<boolean> {
+): Promise<
+  { status: "goal"; data: GoalPostData } | { status: "not_goal" | "unknown" }
+> {
   if (
     !post.id ||
     post.authorName?.toLowerCase() !== appUsername.toLowerCase() ||
     getPostAvailability(post).status === "terminal"
   ) {
-    return false;
+    return { status: "not_goal" };
   }
   if (
     post.subredditId !== subreddit.id &&
     post.subredditName?.toLowerCase() !== subreddit.name.toLowerCase()
   ) {
-    return false;
+    return { status: "not_goal" };
   }
-  const data = post.postData ?? post.customPostData;
-  const postKind =
-    data && typeof data === "object"
-      ? (data as { postKind?: unknown }).postKind
-      : undefined;
-  if (
-    postKind === subscriberGoalPostKind ||
-    postKind === subscribeOnlyPostKind ||
-    postKind === ctaOnlyPostKind
-  ) {
-    return true;
+  const data = await readGoalPostData(redis, post.id, post);
+  if (data.status === "unknown") return { status: "unknown" };
+  if (data.hasPersistedGoal || resolvePostKindFromPostData(data.postData)) {
+    return { status: "goal", data };
   }
-  return await hasCompatiblePersistedPostData(redis, post.id);
-}
-
-async function hasCompatiblePersistedPostData(
-  redis: RedisClient,
-  postId: string,
-): Promise<boolean> {
-  const [postKind, goal, height] = await redis.hMGet(subscriberGoalsKey, [
-    `${postId}${postKindSuffix}`,
-    `${postId}${postGoalSuffix}`,
-    `${postId}${postHeightSuffix}`,
-  ]);
-  return (
-    postKind === subscriberGoalPostKind ||
-    postKind === subscribeOnlyPostKind ||
-    postKind === ctaOnlyPostKind ||
-    (Number.isFinite(Number(goal)) && Number(goal) > 0) ||
-    height === "tiny" ||
-    height === "cta"
-  );
+  return { status: "not_goal" };
 }
 
 function incrementInspected(
