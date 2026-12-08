@@ -22,6 +22,7 @@
       "records": ["R-S9-11"],
       "test": "src/server/utils/communityHighlights.test.ts: reports a write that threw after Reddit applied it from one listing read",
       "evidence": "src/server/utils/communityHighlights.ts:227",
+      "note": "Partial supporting evidence for the developer-data read (#307): src/server/core/goalDiscovery.integration.test.ts exercises discovery directly, including an unavailable read.",
       "by": "W6"
     },
     "1.04": {
