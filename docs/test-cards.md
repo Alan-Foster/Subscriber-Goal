@@ -13,21 +13,34 @@ whole procedure. The request is one sentence:
 - The card is your specification. Use the card, `AGENTS.md`, and the code,
   types and docs the card points to. Don't read other issues, audit files or
   past PRs unless the card links them.
-- **Never ask a question while you work.** Nobody is watching, and a question
-  that isn't answered within a few minutes times out. Put every question in
-  your final report instead (see "When something is unclear").
+- **Ask for permissions first, then never ask again.** Step 0 is the only
+  time you may ask the maintainer for anything, because they're watching
+  when the session starts. After step 0 nobody is watching, and a question
+  that isn't answered within a few minutes times out. Put every later
+  question in your final report (see "When something is unclear").
 - Never run `npm run deploy`, `npm run launch`, `devvit upload` or
   `devvit publish`. Don't change Redis key strings or `@devvit/*` versions.
 - Don't merge your PR.
 
 ## Steps
 
+0. **Get every permission up front.** Run each check below. If one is
+   refused by the sandbox, request the permission it needs right away (for
+   example, approve running outside the sandbox or with write access), then
+   run it again. Do all of these before step 1:
+   - Write to git: `git switch -c agent/card-<N> main` (creates your branch).
+   - Reach GitHub: `gh auth status` and `gh issue view <N>`.
+   - Push: `git push --dry-run origin agent/card-<N>`.
+   - Install and run: `npm ci` if `node_modules` is missing, then
+     `npx vitest --version`.
+
+   If a permission is still refused after you've asked, stop and report which
+   check failed and the exact error.
+
 1. **Read the card** with `gh issue view <N>`. Read `AGENTS.md`. If the card
    has the `needs-decision` label or its "Open decisions" section isn't
    "None", stop and report.
-2. **Check you can write.** Create a branch from `main` named
-   `agent/card-<N>`. If git refuses (for example a permission error on
-   `.git/index.lock`), stop and report: the session needs write access.
+2. **Confirm you're on your branch** (`agent/card-<N>`, created in step 0).
 3. **Check the card against the code** before writing anything. Open each
    `file:line` the card cites and each type it names. Note anything that
    doesn't match: a line that moved is fine (use the new line); a different
