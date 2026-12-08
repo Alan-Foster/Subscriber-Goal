@@ -52,6 +52,11 @@ replaced. `src/server/testing/faultHarness.ts:553` gives fake posts a
 - **Decision (taken with the pilot):** a positively identified app-owned legacy
   goal whose target or completion state can't be recovered is preserved,
   replacement is deferred, and the missing evidence is logged.
+- **Found during the first handoff (2026-12-07):** the known-posts pass
+  (`inspectKnownGoalPosts`, `pruneInvalid = true`) retires any post that fails
+  the candidate check (`goalDiscovery.ts:319` → `pruneStaleCandidate`). So a
+  registered app goal with no Redis record is retired today, not just missed.
+  Suspected; #307 case R2 proves or disproves it.
 - **Cards:** #307 (slice 1): a discovery test with `@devvit/test`, a real post and
   empty Redis, and the fix at the `goalDiscovery.ts` sites. #310 (slice 2, after
   #307): the onboarding lifecycle case, a failed `getPostData`, and the two
