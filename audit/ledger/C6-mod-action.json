@@ -461,13 +461,13 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/core/raceConditions.test.ts: a moderator swapping highlights during a repair ends the same as without overlap",
-      "evidence": "src/server/triggers/modAction.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/scheduledPostDisplacementQueue.test.ts: retries thrown, null and empty WATCH conflicts without leaving hash/index state split",
+      "evidence": "src/server/utils/watchedTransaction.ts:30",
+      "note": "Issue #308 regression coverage for the confirmed Redis transaction conflict shape.",
       "by": "S7"
     },
     "7.04": {

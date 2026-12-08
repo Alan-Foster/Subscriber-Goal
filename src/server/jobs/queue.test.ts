@@ -122,4 +122,38 @@ describe("due job index", () => {
       expect(transactions).toHaveBeenCalledTimes(5);
     },
   );
+
+  it("retries a thrown conflict and preserves a concurrent field update", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    await impl.hSet(job.stateKey, job.codec.serialize(pending));
+    const watch = impl.watch.bind(impl);
+    let attempts = 0;
+    vi.spyOn(impl, "watch").mockImplementation(async (...keys) => {
+      const tx = await watch(...keys);
+      attempts += 1;
+      if (attempts !== 1) return tx;
+      return {
+        ...tx,
+        exec: async () => {
+          await impl.hSet(job.stateKey, { lastError: "x" });
+          throw new Error("2 UNKNOWN: redis: transaction failed");
+        },
+      };
+    });
+
+    const update = vi.fn(() => ({ nextRunAt: 5000 }));
+    await expect(updateJobRecord(redis, job, update)).resolves.toMatchObject({
+      lastError: "x",
+    });
+    expect(update).toHaveBeenCalledTimes(2);
+    expect((update.mock.calls as unknown[][])[1]?.[0]).toMatchObject({
+      lastError: "x",
+    });
+    expect(await impl.hGetAll(job.stateKey)).toMatchObject({
+      lastError: "x",
+      nextRunAt: "5000",
+    });
+    expect(await impl.zScore(dueJobsKey, job.id)).toBe(5000);
+  });
 });

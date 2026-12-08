@@ -1,45 +1,25 @@
 import { isLinkId, type LinkId, type RedisClient } from "../types";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export const scheduledPostDisplacementKey = "scheduled_post_displacement_v1";
 export const displacementPendingKey = "scheduled_post_displacement_pending_v1";
 export const displacementWaitMs = 15 * 60_000;
 export const displacementBatchSize = 25;
 
-type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
-type Update<Result> = {
-  result: Result;
-  write?: (tx: Transaction) => Promise<void>;
-};
-
 async function updateChecks<Result>(
   redis: RedisClient,
-  prepare: () => Update<Result> | Promise<Update<Result>>,
+  prepare: Parameters<typeof runWatchedTransaction<Result>>[0]["prepare"],
 ): Promise<Result> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const tx = await redis.watch(scheduledPostDisplacementKey);
-    let inMulti = false;
-    try {
-      const { result, write } = await prepare();
-      if (!write) {
-        await tx.unwatch();
-        return result;
-      }
-      await tx.multi();
-      inMulti = true;
-      await write(tx);
-      if ((await tx.exec()).length > 0) return result;
-    } catch (error) {
-      try {
-        await (inMulti ? tx.discard() : tx.unwatch());
-      } catch {
-        // diagnostic-allow-silent: retain the original transaction error.
-      }
-      throw error;
-    }
-  }
-  throw new Error(
-    "Scheduled displacement checks changed during every update attempt.",
-  );
+  return runWatchedTransaction({
+    redis,
+    keys: [scheduledPostDisplacementKey],
+    attempts: 5,
+    prepare,
+    exhaustedError: () =>
+      new Error(
+        "Scheduled displacement checks changed during every update attempt.",
+      ),
+  });
 }
 
 export async function enqueueDisplacementCheck(
