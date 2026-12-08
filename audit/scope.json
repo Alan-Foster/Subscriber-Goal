@@ -127,7 +127,7 @@
         "server/core/communityGoalMutation.ts",
         "server/core/communityGoalLeaseDiagnostics.ts",
         "server/data/{legacyAfterSubscribeActionMigration,postKindMigration}.ts",
-        "server/utils/{actorAuthorization,cronRun,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget}.ts",
+        "server/utils/{actorAuthorization,cronRun,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget,watchedTransaction}.ts",
         "shared/{contentPolicy,diagnostics,postKind,routes}.ts",
         "shared/{types,i18n}/**"
       ]
