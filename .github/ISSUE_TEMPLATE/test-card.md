@@ -12,6 +12,17 @@ or "decide". If a decision is open, add `needs-decision` and say what it is
 under "Open decisions". Every assertion must be observable from the entry
 point this card names: if it isn't, name a different entry point or split
 the card.
+
+Before filing, the card author traces the entry point end to end and checks:
+- Every stub returns the installed SDK type (cite the .d.ts line), not a
+  convenient shape.
+- Every write the entry point already makes is listed under "Stored state",
+  so "read-only" is never assumed.
+- The positive control is set after the branch under test runs, not a
+  counter computed before it.
+- If the fix adds an outcome (e.g. unknown), the card says what each branch
+  that sees it must do.
+- "On replay" names which fields must match and which may change.
 -->
 
 ## Source
