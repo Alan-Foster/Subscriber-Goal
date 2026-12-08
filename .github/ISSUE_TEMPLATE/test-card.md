@@ -7,6 +7,8 @@ labels: ["test-card"]
 
 <!--
 A test card is one failure contract, small enough to review in one sitting.
+An agent works it with docs/test-cards.md ("Follow docs/test-cards.md for
+issue #N."), so the card must stand on its own.
 Fill every section. Add `agent-ready` only when nothing below says "unknown"
 or "decide". If a decision is open, add `needs-decision` and say what it is
 under "Open decisions". Every assertion must be observable from the entry
