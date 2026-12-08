@@ -25,6 +25,16 @@ Before filing, the card author traces the entry point end to end and checks:
 - If the fix adds an outcome (e.g. unknown), the card says what each branch
   that sees it must do.
 - "On replay" names which fields must match and which may change.
+- Every cited file, test and line exists at the baseline commit. A test
+  file the agent must create is labeled "new".
+- A guard passes on the baseline. Before calling a case a guard, check it
+  against the baseline code: a case that uses the new fault shape, or a
+  result the old code can't handle (e.g. `null` where it reads `.length`),
+  is a regression, not a guard.
+- Every file in "Fix scope" belongs to one of the card's callers. Don't list
+  tests or fakes for code the card doesn't change.
+- A new source file needs a category in `audit/scope.json`. Say so in
+  "Fix scope".
 -->
 
 ## Source
