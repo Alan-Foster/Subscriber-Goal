@@ -21,6 +21,10 @@ whole procedure. The request is one sentence:
 - Never run `npm run deploy`, `npm run launch`, `devvit upload` or
   `devvit publish`. Don't change Redis key strings or `@devvit/*` versions.
 - Don't merge your PR.
+- **Never change the folder you were started in.** Don't switch its branch,
+  stash, commit or edit files there: the maintainer and other sessions use
+  it. Do all work in your own worktree (step 0), and run the baseline in a
+  second, temporary worktree (step 5).
 
 ## Steps
 
@@ -28,11 +32,22 @@ whole procedure. The request is one sentence:
    refused by the sandbox, request the permission it needs right away (for
    example, approve running outside the sandbox or with write access), then
    run it again. Do all of these before step 1:
-   - Write to git: `git switch -c agent/card-<N> main` (creates your branch).
+   - Fetch: `git fetch origin`.
+   - Create your worktree and branch from the latest `main`, next to the
+     starting folder:
+     `git worktree add ../card-<N> -b agent/card-<N> origin/main`. If the
+     branch or folder already exists, stop and report: a previous run left
+     it, and the maintainer decides whether to reuse or delete it.
    - Reach GitHub: `gh auth status` and `gh issue view <N>`.
-   - Push: `git push --dry-run origin agent/card-<N>`.
-   - Install and run: `npm ci` if `node_modules` is missing, then
-     `npx vitest --version`.
+   - Push, from the worktree: `git push --dry-run origin agent/card-<N>`.
+   - Install and run, in the worktree: `npm ci`, then
+     `npx vitest --version`. (Optional on Windows, to skip `npm ci`: link
+     the starting folder's modules with
+     `cmd /c mklink /J ..\card-<N>\node_modules <starting folder>\node_modules`.
+     Remove a link only with `cmd /c rmdir`, never `rm -rf`, which would
+     delete the real folder's contents.)
+
+   From here on, run every command in `../card-<N>`.
 
    If a permission is still refused after you've asked, stop and report which
    check failed and the exact error.
@@ -40,7 +55,8 @@ whole procedure. The request is one sentence:
 1. **Read the card** with `gh issue view <N>`. Read `AGENTS.md`. If the card
    has the `needs-decision` label or its "Open decisions" section isn't
    "None", stop and report.
-2. **Confirm you're on your branch** (`agent/card-<N>`, created in step 0).
+2. **Confirm where you are:** `git branch --show-current` in your worktree
+   prints `agent/card-<N>`, and the starting folder's branch is unchanged.
 3. **Check the card against the code** before writing anything. Open each
    `file:line` the card cites and each type it names. Note anything that
    doesn't match: a line that moved is fine (use the new line); a different
@@ -49,17 +65,23 @@ whole procedure. The request is one sentence:
 4. **Write the tests** in the card's cases or "Regression and guard cases".
    Stub only what "May be stubbed" lists. Include the positive control and
    the replay case.
-5. **Run them on the baseline.** Check out the card's baseline commit with
-   your test files on top (`git stash`, `git checkout <baseline>`,
-   `git stash pop`, or copy the files), and run the focused command. Every
-   regression case must fail for the reason the card gives, and every guard
-   must pass. Save the output. Then return to your branch.
+5. **Run them on the baseline** in a separate, temporary worktree. Never
+   check out the baseline in your own worktree or the starting folder.
+   - `git worktree add --detach ../card-<N>-baseline <baseline>`
+   - Copy only your new test files into it (no fix code), give it
+     `node_modules` the same way as in step 0, and run the focused command
+     there.
+   - Every regression case must fail for the reason the card gives, and
+     every guard must pass. Save the output.
+   - Remove it: remove a `node_modules` link with `cmd /c rmdir` first, then
+     `git worktree remove --force ../card-<N>-baseline`.
    - If a regression passes on the baseline, the behavior already holds:
      don't fix anything for it, and say so in the report.
    - If it fails for a different reason, that's a discrepancy.
 6. **Fix** within "Fix scope" only. Reuse the helpers it names.
-7. **Run again.** Run the focused command, then `npm run verify`. All cases
-   must pass.
+7. **Run again** in your worktree. Run the focused command, then
+   `npm run verify`. All cases must pass. Your worktree has no untracked
+   files from other work, so `verify` runs clean there.
 8. **Update the audit ledger** only as "Audit scope" allows, then run
    `npm run audit:validate`.
 9. **Open a pull request**, but don't merge it. Use the sections `AGENTS.md`
@@ -67,7 +89,10 @@ whole procedure. The request is one sentence:
    compatibility, verification). Paste the card's "Review evidence": the
    focused command, the baseline output, the post-fix output, and the
    `verify` result.
-10. **Write the final report** (below).
+10. **Leave your worktree in place** with everything committed and pushed,
+    so the maintainer can inspect it. Make sure the baseline worktree is
+    gone.
+11. **Write the final report** (below).
 
 ## When something is unclear
 
@@ -86,8 +111,9 @@ choice.
 - Never fill a gap with a guess, and never change the card's expected
   results to match what the code does.
 
-If you stopped before step 9, open no PR. Leave your branch with any test
-files written so far, committed, and say so.
+If you stopped before step 9, open no PR. Commit any test files written so
+far on your branch in your worktree, and say so. Remove the baseline
+worktree if it exists.
 
 ## Final report
 
@@ -101,3 +127,11 @@ End with these sections, in this order. Write "None" where empty.
 4. **Card problems:** every place the card was wrong, unclear or missing
    something, with `file:line`.
 5. **Decisions you made** that the card didn't cover.
+6. **Folders and branches:** every worktree and branch you created, and
+   which still exist. Confirm the starting folder's branch is unchanged.
+
+## Cleanup (maintainer, after the PR is merged or closed)
+
+From the starting folder: remove a `node_modules` link with
+`cmd /c rmdir ..\card-<N>\node_modules` if one was made, then
+`git worktree remove ../card-<N>` and `git branch -D agent/card-<N>`.
