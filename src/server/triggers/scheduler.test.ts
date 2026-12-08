@@ -215,6 +215,27 @@ vi.mock("../core/post", () => ({
 }));
 
 import { onPostsUpdaterJob } from "./scheduler";
+import { classifyPostLookupError } from "../core/postRetirement";
+
+describe("queued post edit error classification", () => {
+  const postId = "t3_retry";
+
+  it.each([
+    ["S10", 5, `5 NOT_FOUND: post ${postId} has been deleted`],
+    [
+      "S1",
+      13,
+      `13 INTERNAL: failed to fetch existing post ${postId} from runtime db: post not found`,
+    ],
+  ])("keeps %s retryable", (_shape, code, message) => {
+    const error = Object.assign(new Error(message), { code });
+
+    expect(classifyPostLookupError(error, postId)).toEqual({
+      status: "retryable",
+      reason: message,
+    });
+  });
+});
 
 describe("onPostsUpdaterJob crosspost scheduling", () => {
   beforeEach(() => {
