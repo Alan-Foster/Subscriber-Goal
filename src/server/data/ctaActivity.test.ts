@@ -42,6 +42,8 @@ class FakeRedis {
     return next;
   }
   async mGet(keys: string[]): Promise<(string | null)[]> {
+    // Redis requires at least one key. Devvit's empty-list behavior is undocumented.
+    if (keys.length === 0) throw new Error("mGet requires at least one key");
     return keys.map((key) => this.values.get(key) ?? null);
   }
   async zAdd(

@@ -206,6 +206,12 @@ export class FakeRedisImpl {
     return this.live(key)?.value;
   }
 
+  async mGet(keys: string[]): Promise<(string | null)[]> {
+    // Redis requires at least one key. Devvit's empty-list behavior is undocumented.
+    if (keys.length === 0) throw new Error("mGet requires at least one key");
+    return keys.map((key) => this.live(key)?.value ?? null);
+  }
+
   async set(
     key: string,
     value: string,
@@ -300,6 +306,9 @@ export class FakeRedisImpl {
   }
 
   async hMGet(key: string, fields: string[]): Promise<(string | null)[]> {
+    // Redis requires at least one field. Devvit's empty-list behavior is undocumented.
+    if (fields.length === 0)
+      throw new Error("hMGet requires at least one field");
     const hash = this.hashes.get(key);
     return fields.map((field) => hash?.get(field) ?? null);
   }
