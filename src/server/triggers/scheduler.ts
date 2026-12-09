@@ -58,6 +58,10 @@ import { processSubscriberTrackingRepairs } from "../data/subscriberTracking";
 import { queueConfirmedSourceDeletionCleanup } from "../core/sourcePostDeletion";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
 import {
+  clearPostEditFailure,
+  recordPostEditFailure,
+} from "./postUpdateFailures";
+import {
   ignoreCronFailure,
   startCronRun,
   type CronActionOutcome,
@@ -460,7 +464,15 @@ async function loadQueuedPost(
 ) {
   const recheckKey = getPostUpdateRecheckKey(postId);
   const recheckAt = Number(await redis.get(recheckKey));
-  if (recheckAt > Date.now()) return;
+  if (recheckAt > Date.now()) {
+    logDiagnostic("info", "scheduler_post_update_skipped", {
+      workflow: "post_update",
+      postId,
+      reason: "recheck_not_due",
+      recheckAt,
+    });
+    return;
+  }
   const subGoalData = await getSubGoalData(redis, postId);
   if (
     !isUsableSubscriberGoal(subGoalData.goal) &&
@@ -527,6 +539,7 @@ async function updateQueuedPost(
   // Detection only (R-W6-01): remembers the post as read, so a later failure
   // can report what Reddit said about its removal state.
   let observedPost: QueuedPost | undefined;
+  let editingPost = false;
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings);
     if (!queued) return;
@@ -565,6 +578,7 @@ async function updateQueuedPost(
       ))
     )
       return;
+    editingPost = true;
     await applyTextFallback(post, {
       goal: effectiveGoal,
       subscribers: effectiveSubscribers,
@@ -572,6 +586,8 @@ async function updateQueuedPost(
       completedTime,
       language: subGoalData.language,
     });
+    editingPost = false;
+    await clearPostEditFailure(redis, postId);
     await applyGoalPostFrameStyle(post, subGoalData.postHeight);
 
     if (subGoalData.completedTime) {
@@ -593,12 +609,16 @@ async function updateQueuedPost(
       );
       return;
     }
+    const streak = editingPost
+      ? await recordPostEditFailure(redis, postId)
+      : undefined;
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
       {
         workflow: "post_update",
         postId,
+        ...streak,
         ...(observedPost
           ? {
               ...describePostRemovalEvidence(observedPost),
