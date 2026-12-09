@@ -7,6 +7,13 @@ whole procedure. The request is one sentence:
 
 > Follow `docs/test-cards.md` for issue #N.
 
+After a run stops and the maintainer has fixed the card or answered its
+questions, the request is:
+
+> Resume `docs/test-cards.md` for issue #N.
+
+A resumed run follows the same steps, with the changes in "Resuming".
+
 ## Rules
 
 - Follow `AGENTS.md`. It overrides this page.
@@ -36,8 +43,10 @@ whole procedure. The request is one sentence:
    - Create your worktree and branch from the latest `main`, next to the
      starting folder:
      `git worktree add ../card-<N> -b agent/card-<N> origin/main`. If the
-     branch or folder already exists, stop and report: a previous run left
-     it, and the maintainer decides whether to reuse or delete it.
+     branch or folder already exists and the request didn't say "Resume",
+     stop and report: a previous run left it, and the maintainer decides
+     whether to resume it or delete it. When resuming, don't create
+     anything: see "Resuming".
    - Reach GitHub: `gh auth status` and `gh issue view <N>`.
    - Push, from the worktree: `git push --dry-run origin agent/card-<N>`.
    - Install and run, in the worktree: `npm ci`, then
@@ -53,8 +62,9 @@ whole procedure. The request is one sentence:
    check failed and the exact error.
 
 1. **Read the card** with `gh issue view <N>`. Read `AGENTS.md`. If the card
-   has the `needs-decision` label or its "Open decisions" section isn't
-   "None", stop and report.
+   has the `needs-decision` label, its "Open decisions" section isn't
+   "None", or its "Proven fixture" section has no test code, stop and
+   report.
 2. **Confirm where you are:** `git branch --show-current` in your worktree
    prints `agent/card-<N>`, and the starting folder's branch is unchanged.
 3. **Check the card against the code** before writing anything. Open each
@@ -63,8 +73,11 @@ whole procedure. The request is one sentence:
    shape, a missing function, or a write the card didn't list is a
    discrepancy (see "When something is unclear").
 4. **Write the tests** in the card's cases or "Regression and guard cases".
-   Stub only what "May be stubbed" lists. Include the positive control and
-   the replay case.
+   Start from the code in "Proven fixture": put it in the file it names and
+   run it before you change anything. If it doesn't pass, that's a
+   discrepancy that blocks every test (see "When something is unclear").
+   Then add the fault and the other cases to it. Stub only what "May be
+   stubbed" lists. Include the positive control and the replay case.
 5. **Run them on the baseline** in a separate, temporary worktree. Never
    check out the baseline in your own worktree or the starting folder.
    - `git worktree add --detach ../card-<N>-baseline <baseline>`
@@ -122,7 +135,33 @@ choice.
 
 If you stopped before step 9, open no PR. Commit any test files written so
 far on your branch in your worktree, and say so. Remove the baseline
-worktree if it exists.
+worktree if it exists. Leave your worktree and branch in place: the
+maintainer fixes the card and sends "Resume", which continues from them.
+
+## Resuming
+
+Use this only when the request says "Resume". The card may have changed
+since the last run, so treat it as new.
+
+- **Step 0:** find the existing worktree with `git worktree list` (the one on
+  `agent/card-<N>`; it may not be at `../card-<N>`). Don't create a new one.
+  If none exists, stop and report. In it, confirm `git status` is clean and
+  the branch is pushed or can be (`git push --dry-run`). Run the other step 0
+  checks as usual. Don't rebase or merge `main`: the card's baseline commit
+  still applies.
+- **Find what's done:** `git log origin/main..HEAD` for your commits, and
+  `gh pr list --head agent/card-<N>` for a PR.
+- **Steps 1–3:** do them in full against the current card. Compare it with
+  what the commits contain, and list every card change that affects them.
+- **Step 4:** keep committed tests that still match the card; change or
+  remove the ones that don't. Write the tests the last run skipped.
+- **Step 5:** re-run the baseline for every test that is new or changed
+  since the last run. Report earlier baseline results only for tests that
+  didn't change.
+- **Steps 6–11:** as usual. If a PR already exists, push to it instead of
+  opening another, and update its description.
+- **Report:** say it was resumed, and which earlier commits were kept,
+  changed or removed.
 
 ## Final report
 
@@ -142,6 +181,6 @@ End with these sections, in this order. Write "None" where empty.
 
 ## Cleanup (maintainer, after the PR is merged or closed)
 
-From the starting folder: remove a `node_modules` link with
+Don't clean up after a stop you plan to resume. From the starting folder: remove a `node_modules` link with
 `cmd /c rmdir ..\card-<N>\node_modules` if one was made, then
 `git worktree remove ../card-<N>` and `git branch -D agent/card-<N>`.
