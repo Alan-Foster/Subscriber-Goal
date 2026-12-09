@@ -515,7 +515,7 @@
       "output": "partial",
       "records": ["R-S8-03", "R-W6-01"],
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "#309 adds coverage for the capped S10/S1 edit retry and daily rechecks in scheduler.test.ts. Confirmed retirement remains open under R-W6-01.",
       "by": "S7"
     },
     "7.09": {

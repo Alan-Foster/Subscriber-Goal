@@ -1,7 +1,8 @@
-import { FakeRedisImpl } from "../testing/faultHarness";
+import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { goalHealthThrottleKey } from "../core/goalHealth";
+import { getPostUpdateRecheckKey } from "../utils/postStatus";
 
 const emptyCrosspostSummary = {
   status: "success" as const,
@@ -563,6 +564,219 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  function queuedEditFixture() {
+    let clock = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    const values = new Map<string, string>([
+      [goalHealthThrottleKey, JSON.stringify({ checkedAt: clock })],
+    ]);
+    const expirations = new Map<string, Date | undefined>();
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      values.get(key),
+    );
+    hoisted.redis.set.mockImplementation(
+      async (key: string, value: string, options?: { expiration?: Date }) => {
+        values.set(key, value);
+        expirations.set(key, options?.expiration);
+      },
+    );
+    hoisted.redis.del.mockImplementation(async (key: string) => {
+      values.delete(key);
+      expirations.delete(key);
+    });
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_test",
+      name: "SubGoal",
+      numberOfSubscribers: 20,
+    });
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_gone"]);
+    hoisted.reddit.getPostById.mockResolvedValue({
+      id: "t3_gone",
+      authorName: "[deleted]",
+      removed: false,
+      spam: false,
+    });
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    return {
+      values,
+      expirations,
+      now: () => clock,
+      advance: (ms: number) => {
+        clock += ms;
+      },
+      logs: (event = "scheduler_post_update_failed") =>
+        errorSpy.mock.calls
+          .map(([line]) => String(line))
+          .filter(
+            (line) =>
+              line.includes(`"${event}"`) &&
+              line.includes('"postId":"t3_gone"'),
+          ),
+    };
+  }
+
+  const queuedEditErrors = [
+    [
+      "S10",
+      Object.assign(new Error("5 NOT_FOUND: post t3_gone has been deleted"), {
+        code: 5,
+      }),
+    ],
+    [
+      "S1",
+      Object.assign(
+        new Error(
+          "13 INTERNAL: failed to fetch existing post t3_gone from runtime db: post not found",
+        ),
+        { code: 13 },
+      ),
+    ],
+  ] as const;
+
+  it.each(queuedEditErrors)(
+    "card #309 proven fixture logs a failed %s edit and keeps the post",
+    async (_shape, error) => {
+      const fixture = queuedEditFixture();
+      hoisted.applyTextFallback.mockRejectedValue(error);
+
+      await onPostsUpdaterJob();
+
+      expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+      expect(fixture.logs()).toHaveLength(1);
+      expect(hoisted.retireSubscriberGoalPost).not.toHaveBeenCalled();
+      expect(
+        hoisted.queueConfirmedSourceDeletionCleanup,
+      ).not.toHaveBeenCalled();
+      expect(hoisted.cancelUpdates).not.toHaveBeenCalled();
+      expect(hoisted.untrackPost).not.toHaveBeenCalled();
+    },
+  );
+
+  const queuedEditFailureKey = "post_update_failures_v1:t3_gone";
+  const queuedEditRecheckKey = getPostUpdateRecheckKey("t3_gone");
+  const minute = 60_000;
+  const day = 24 * 60 * minute;
+
+  it.each(queuedEditErrors)(
+    "backs off a recurring %s edit failure",
+    async (_shape, error) => {
+      const fixture = queuedEditFixture();
+      hoisted.applyTextFallback.mockRejectedValue(error);
+      const firstFailedMs = fixture.now();
+      await onPostsUpdaterJob();
+      expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+      expect(fixture.logs()).toHaveLength(1);
+
+      fixture.advance(minute);
+      await onPostsUpdaterJob();
+      expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+      expect(fixture.logs()).toHaveLength(1);
+      expect(fixture.logs()[0]).toContain('"count":1');
+      expect(fixture.logs()[0]).toContain(`"firstFailedMs":${firstFailedMs}`);
+      expect(fixture.values.get(queuedEditFailureKey)).toBe(
+        JSON.stringify({ count: 1, firstFailedMs }),
+      );
+      expect(fixture.expirations.get(queuedEditFailureKey)).toEqual(
+        new Date(firstFailedMs + 7 * day),
+      );
+      hoisted.applyTextFallback.mockResolvedValue(undefined);
+      fixture.advance(minute);
+      await onPostsUpdaterJob();
+      expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+    },
+  );
+
+  it("coalesces a late edit failure from an overlapping delivery", async () => {
+    const fixture = queuedEditFixture();
+    const error = queuedEditErrors[0][1];
+    const edit = new Gate();
+    hoisted.applyTextFallback.mockRejectedValue(error);
+    hoisted.applyTextFallback.mockImplementationOnce(async () => {
+      edit.arrive();
+      await edit.released;
+      throw error;
+    });
+    const overlappingRun = onPostsUpdaterJob();
+    await edit.reached;
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      edit.release();
+      await overlappingRun;
+    }
+
+    await onPostsUpdaterJob();
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(2);
+    expect(fixture.values.get(queuedEditFailureKey)).toBe(
+      JSON.stringify({ count: 1, firstFailedMs: fixture.now() }),
+    );
+  });
+
+  it("counts a failed edit only once on same-minute replay", async () => {
+    const fixture = queuedEditFixture();
+    hoisted.applyTextFallback.mockRejectedValue(queuedEditErrors[0][1]);
+    await onPostsUpdaterJob();
+    await onPostsUpdaterJob();
+    expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+    expect(fixture.logs()).toHaveLength(1);
+    expect(fixture.values.get(queuedEditFailureKey)).toBe(
+      JSON.stringify({ count: 1, firstFailedMs: fixture.now() }),
+    );
+  });
+
+  it("tries only once a day after exhausting the fast retries", async () => {
+    const fixture = queuedEditFixture();
+    hoisted.applyTextFallback.mockRejectedValue(queuedEditErrors[0][1]);
+    const firstFailedMs = fixture.now();
+    for (const delay of [0, 2, 5, 15, 60]) {
+      fixture.advance(delay * minute);
+      await onPostsUpdaterJob();
+    }
+    expect(fixture.logs("scheduler_post_update_exhausted")).toHaveLength(1);
+    expect(fixture.logs("scheduler_post_update_exhausted")[0]).toContain(
+      '"count":5',
+    );
+    expect(fixture.logs("scheduler_post_update_exhausted")[0]).toContain(
+      `"firstFailedMs":${firstFailedMs}`,
+    );
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + day),
+    );
+    fixture.advance(day - minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(5);
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(6);
+    expect(fixture.logs().at(-1)).toContain('"count":6');
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + day),
+    );
+  });
+
+  it("clears the failed edit streak on success and resumes normal updates", async () => {
+    const fixture = queuedEditFixture();
+    hoisted.applyTextFallback.mockRejectedValueOnce(queuedEditErrors[1][1]);
+    await onPostsUpdaterJob();
+    fixture.advance(2 * minute);
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(1);
+
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(2);
+    expect(fixture.logs()).toHaveLength(1);
+
+    hoisted.applyTextFallback.mockRejectedValueOnce(queuedEditErrors[1][1]);
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(fixture.logs()).toHaveLength(2);
   });
 
   it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {

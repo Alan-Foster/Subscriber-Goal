@@ -122,6 +122,7 @@
         "server/{index,types}.ts",
         "server/routes/{internalSystem,internalUi,publicApi}.ts",
         "server/routes/public/request.ts",
+        "server/triggers/postUpdateFailures.ts",
         "server/triggers/scheduler.ts",
         "server/jobs/{backoff,queue,record,runner,scheduled}.ts",
         "server/core/communityGoalMutation.ts",
