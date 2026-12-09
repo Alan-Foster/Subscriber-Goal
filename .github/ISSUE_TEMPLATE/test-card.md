@@ -10,7 +10,7 @@ A test card is one failure contract, small enough to review in one sitting.
 An agent works it with docs/test-cards.md ("Follow docs/test-cards.md for
 issue #N."), so the card must stand on its own.
 Fill every section. Add `agent-ready` only when nothing below says "unknown"
-or "decide". If a decision is open, add `needs-decision` and say what it is
+or "decide", and "Proven fixture" holds a test that passed on the baseline. If a decision is open, add `needs-decision` and say what it is
 under "Open decisions". Every assertion must be observable from the entry
 point this card names: if it isn't, name a different entry point or split
 the card.
@@ -31,6 +31,9 @@ Before filing, the card author traces the entry point end to end and checks:
   matches the card's mock boundary: same harness, same entry point, and it
   doesn't mock anything the card says runs for real. Name the test, not
   just the file.
+- The positive control has been written and run on the baseline commit, and
+  the passing test is pasted under "Proven fixture". Writing it is how the
+  author finds a mock boundary that doesn't work before the agent does.
 - Prerequisites state what is true now ("#307's fix merged in #315 at
   `a84f8bb`"), not a condition the agent must check ("after #307 is merged
   and reviewed"). Re-read the card when a prerequisite lands.
@@ -65,6 +68,24 @@ Call the real entry point, not an inner helper, unless the card says why. -->
 - **Positive control:** <!-- one assertion proving the fixture reaches the branch under test,
   e.g. "the onboarding run reports it inspected the post". A "nothing happened"
   assertion can pass because the path never ran. -->
+
+## Proven fixture
+
+<!-- The positive-control test, run by the card author on the baseline commit
+before the card is marked agent-ready. Paste:
+- the test code (setup, the entry-point call, the positive-control assertion),
+- the file it goes in, labeled "new" or naming the existing file,
+- the command, and the passing line of its output on the baseline.
+The agent starts from this code and adds the fault and the other cases. If
+the fixture can't be made to pass, the card isn't ready: change the entry
+point or the mock boundary, or split the card. -->
+
+```ts
+
+```
+
+- **File:** <!-- path, "new" or existing -->
+- **Command and baseline result:** <!-- e.g. `npx vitest run <file> -t "<name>"` → 1 passed on `<sha>` -->
 
 ## Injected fault
 
