@@ -40,8 +40,16 @@ export async function recordPostEditFailure(
     const raw = await redis.get(key);
     const previous = raw === undefined ? undefined : parseFailureStreak(raw);
     // A delivery already in flight can fail after another has recorded backoff.
-    if (previous && Number(await redis.get(recheckKey)) > nowMs)
-      return previous;
+    if (previous) {
+      const recheck = await redis.get(recheckKey);
+      if (recheck !== undefined) {
+        const recheckAt = Number(recheck);
+        if (!Number.isFinite(recheckAt)) {
+          throw new Error("Invalid post update recheck timestamp");
+        }
+        if (recheckAt > nowMs) return previous;
+      }
+    }
     streak = {
       count: (previous?.count ?? 0) + 1,
       firstFailedMs: previous?.firstFailedMs ?? nowMs,
