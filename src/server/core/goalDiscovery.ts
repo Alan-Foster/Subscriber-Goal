@@ -106,6 +106,7 @@ export type OnboardingGoalCandidate = {
 export type OnboardingHighlightEnsuranceResult =
   OnboardingDetectionDiagnostics & {
     status: "missing" | "existing" | "existing_not_highlighted" | "completed";
+    unknownPostIds?: readonly LinkId[];
     postId?: string;
     source?: OnboardingExistingSource;
     classification?: OnboardingGoalClassification;
@@ -171,6 +172,7 @@ export async function findValidSubscriberGoals(
   OnboardingDetectionDiagnostics & {
     candidates: OnboardingGoalCandidate[];
     removedActiveGoals: OnboardingGoalCandidate[];
+    unknownPostIds: LinkId[];
   }
 > {
   const diagnostics: OnboardingDetectionDiagnostics = {
@@ -207,6 +209,7 @@ export async function findValidSubscriberGoals(
 
   const candidates: OnboardingGoalCandidate[] = [];
   const removedActiveGoals: OnboardingGoalCandidate[] = [];
+  const unknownPostIds: LinkId[] = [];
   const seen = new Set<string>();
   const inspect = createGoalInspector({
     redis,
@@ -215,6 +218,7 @@ export async function findValidSubscriberGoals(
     highlightedPostIds,
     candidates,
     removedActiveGoals,
+    unknownPostIds,
     seen,
     diagnostics,
     nowMs,
@@ -231,7 +235,7 @@ export async function findValidSubscriberGoals(
   await inspectHighlightedGoalPosts(discovery, highlightedPosts);
   if (includeRecovery)
     await searchForGoalPosts(discovery, subreddit.name, appUser.username);
-  return { ...diagnostics, candidates, removedActiveGoals };
+  return { ...diagnostics, candidates, removedActiveGoals, unknownPostIds };
 }
 
 type DiscoveryPass = {
@@ -254,6 +258,7 @@ function createGoalInspector({
   highlightedPostIds,
   candidates,
   removedActiveGoals,
+  unknownPostIds,
   seen,
   diagnostics,
   nowMs,
@@ -264,6 +269,7 @@ function createGoalInspector({
   highlightedPostIds: ReadonlySet<string>;
   candidates: OnboardingGoalCandidate[];
   removedActiveGoals: OnboardingGoalCandidate[];
+  unknownPostIds: LinkId[];
   seen: Set<string>;
   diagnostics: OnboardingDetectionDiagnostics;
   nowMs: number;
@@ -285,6 +291,10 @@ function createGoalInspector({
       subreddit,
       username,
     );
+    if (candidate.status === "unknown") {
+      unknownPostIds.push(postId);
+      return;
+    }
     if (availability.status === "temporarily_removed") {
       // Historical removals must not block unrelated work. Only an unfinished
       // classic goal prevents a replacement; none of these posts are pruned.

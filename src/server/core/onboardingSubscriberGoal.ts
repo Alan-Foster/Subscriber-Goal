@@ -102,6 +102,7 @@ import {
   ensureExistingSubscriberGoalHighlighted,
 } from "./highlightReconciliation";
 import { nextRunAfterWarning } from "./onboardingUnknownWarning";
+import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
 import {
   logOnboardingLockBusy,
   logOnboardingPaused,
@@ -939,10 +940,11 @@ async function checkOnboardingCreationEligibility(
 }
 
 async function checkOnboardingCreationHighlights(
-  { reddit, redis, appSettings, nowMs, mutationLease }: OnboardingCreationWork,
+  work: OnboardingCreationWork,
   progress: OnboardingCreationProgress,
   finalCheck: boolean,
 ): Promise<OnboardingSubscriberGoalSummary | undefined> {
+  const { reddit, redis, appSettings, nowMs, mutationLease } = work;
   const reloaded = progress.activeState;
   const reconcilingSubmission =
     reloaded.resultStatus === "submission_reconciliation_pending";
@@ -968,6 +970,14 @@ async function checkOnboardingCreationHighlights(
     stalePruned: existing.stalePruned,
     failed: existing.failed,
   };
+  const exhausted = await deferOnUnknownGoalIdentity(
+    existing,
+    reloaded.operationId,
+    (reason) =>
+      deferOnboardingCreationPrerequisite(work, progress, undefined, reason),
+  );
+  if (exhausted !== undefined)
+    return { status: exhausted ? "complete" : "failed", ...progress.inspected };
   if (
     existing.status === "completed" &&
     existing.postId &&
