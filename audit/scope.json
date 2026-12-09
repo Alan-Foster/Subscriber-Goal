@@ -82,6 +82,7 @@
       "yieldsTo": [],
       "selectors": [
         "server/triggers/appChanged.ts",
+        "server/core/legacyGoalIdentity.ts",
         "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postRetirement}.ts",
         "server/data/{subGoalData,updaterData}.ts",
         "server/jobs/{automaticGoalRetry,onboarding}.ts",

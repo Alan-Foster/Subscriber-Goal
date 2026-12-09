@@ -23,7 +23,7 @@
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
-      "note": "Reddit failures in creation reach handleOnboardingCreationFailure, which logs warn/error."
+      "note": "Reddit failures in creation reach handleOnboardingCreationFailure. The #310 onboardingSubscriberGoal.integration.test.ts cases also verify a failed developer-data read warns and defers before submission."
     },
     "1.04": {
       "tests": "partial",
@@ -762,12 +762,13 @@
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
     },
     "10.10": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "A missing numberOfSubscribers field ends onboarding as ineligible."
+      "test": "src/server/core/onboardingSubscriberGoal.integration.test.ts: B defers when highlighted goal identity is unavailable and skips same-time replay",
+      "note": "The #310 legacy-goal cases cover unavailable developer data. The separate missing numberOfSubscribers case remains untested."
     },
     "11.01": {
       "tests": "not_relevant",
