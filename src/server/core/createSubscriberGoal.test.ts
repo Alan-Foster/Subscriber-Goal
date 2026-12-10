@@ -1,5 +1,5 @@
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { defaultAppSettings } from "../settings";
 import { highlightManagementStateKey } from "../data/highlightManagement";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
@@ -1693,6 +1693,113 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(
       hoisted.redisHashes.get(operationKey)?.get("reconciliationStatus"),
     ).toBe("exhausted");
+  });
+
+  it.each(["job deadline", "scan budget"] as const)(
+    "stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
+    async (limit) => {
+      const target = createPost();
+      const others = ["t3_other_a", "t3_other_b"].map((id) => ({
+        ...createPost(),
+        id,
+      }));
+      const operationId = `auto-next:t3_scan-${limit.replace(" ", "-")}`;
+      const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+      hoisted.redisHashes.set(
+        operationKey,
+        new Map([
+          ["status", "submission_unknown"],
+          ["subredditName", "ExampleSub"],
+          ["subredditId", "t5_example"],
+          ["submissionMarker", "marker-scan"],
+          ["reconciliationStatus", "pending"],
+          ["reconciliationAttempts", "1"],
+          ["reconciliationNextAt", "1000"],
+        ]),
+      );
+      hoisted.reddit.getNewPosts.mockReturnValue({
+        all: vi.fn(async () => [...others, target]),
+      });
+      let clock = Date.now();
+      const dateNow = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      onTestFinished(() => dateNow.mockRestore());
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      onTestFinished(() => info.mockRestore());
+      let reads = 0;
+      hoisted.reddit.getPostData.mockImplementation(async (postId: string) => {
+        reads += 1;
+        if (limit === "scan budget") clock += 6_000;
+        return postId === target.id
+          ? { submissionMarker: "marker-scan" }
+          : undefined;
+      });
+
+      await expect(
+        createGoal({
+          operationId,
+          reconciliationNowMs: 1_000,
+          ...(limit === "job deadline"
+            ? { canStartSubmissionReconciliation: () => reads < 1 }
+            : {}),
+        }),
+      ).rejects.toMatchObject({ reconciliationStatus: "pending" });
+
+      expect(reads).toBe(limit === "job deadline" ? 1 : 2);
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /goal_creation_submission_scan_deferred.*"remaining":(1|2).*"reason":"budget_exhausted"/,
+        ),
+      );
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+        "submission_unknown",
+      );
+      expect(
+        hoisted.redisHashes.get(operationKey)?.get("reconciliationAttempts"),
+      ).toBe("2");
+
+      // Retry after the deferral: an unhurried scan recovers the same post.
+      hoisted.reddit.getPostData.mockImplementation(async (postId: string) =>
+        postId === target.id ? { submissionMarker: "marker-scan" } : undefined,
+      );
+      await expect(
+        createGoal({ operationId, reconciliationNowMs: 9_999_999 }),
+      ).resolves.toMatchObject({ post: { id: target.id } });
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    },
+  );
+
+  it("bounds the display-name backfill and logs the posts it left (#349)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockResolvedValue(post);
+    const tracked = ["t3_old_a", "t3_old_b", "t3_old_c"];
+    hoisted.getTrackedPosts.mockResolvedValue(tracked);
+    let clock = Date.now();
+    const dateNow = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => dateNow.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    const looked: string[] = [];
+    hoisted.reddit.getPostById.mockImplementation(async (postId: string) => {
+      if (tracked.includes(postId)) {
+        looked.push(postId);
+        clock += 3_000;
+        return { ...post, id: postId };
+      }
+      return post;
+    });
+
+    await expect(
+      createGoal({ operationId: "manual:backfill" }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    expect(looked).toEqual(["t3_old_a", "t3_old_b"]);
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_backfill_deferred.*"attempted":2.*"deferred":1.*"reason":"budget_exhausted"/,
+      ),
+    );
+    expect(post.approve).toHaveBeenCalled();
   });
 
   it("lets the reserved sixth scan recover an exact marker match", async () => {

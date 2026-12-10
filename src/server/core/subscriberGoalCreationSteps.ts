@@ -443,6 +443,10 @@ async function registerCreatedGoal(
   return crosspostDispatchResult;
 }
 
+// Leaves most of the 30-second request for approval and highlighting, which
+// run after this best-effort backfill.
+export const displayNameBackfillBudgetMs = 5_000;
+
 async function updateOlderGoalPosts(
   { reddit, redis, options }: GoalCreationInput,
   subreddit: CreationSubreddit,
@@ -468,7 +472,20 @@ async function updateOlderGoalPosts(
     ? []
     : await getQueuedUpdates(redis);
   const activePostIds = [...new Set([...trackedPosts, ...queuedPosts])];
-  for (const activePostId of activePostIds) {
+  const backfillDeadlineMs = Date.now() + displayNameBackfillBudgetMs;
+  for (const [index, activePostId] of activePostIds.entries()) {
+    if (Date.now() >= backfillDeadlineMs) {
+      // The rest stay tracked and are backfilled by the next creation.
+      logDiagnostic("info", "goal_backfill_deferred", {
+        workflow: "create_subscriber_goal",
+        phase: "display_name_backfill",
+        postId: post.id,
+        attempted: index,
+        deferred: activePostIds.length - index,
+        reason: "budget_exhausted",
+      });
+      break;
+    }
     if (!isLinkId(activePostId)) {
       continue;
     }

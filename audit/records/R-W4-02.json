@@ -5,8 +5,8 @@
   "title": "Manual creation has no time budget while it holds the community lease",
   "current": "createSubscriberGoalInternal runs, in one request and under the community lease: subreddit, blacklist, permission and flair checks, the submit, registration, a backfill loop that calls getPostById for every tracked and queued post (subscriberGoalCreationSteps.ts:444, unbounded), and highlight verification for up to 8 s. Submission reconciliation adds up to 100 sequential getPostData calls (submissionReconciliation.ts:241). A request killed at 30 s leaves the community lease held for up to 60 s, so the next attempt is refused.",
   "location": "src/server/core/subscriberGoalCreationSteps.ts:444 updateOlderGoalPosts; src/server/core/subscriberGoalCreationSteps.ts:499; src/server/jobs/submissionReconciliation.ts:226",
-  "evidence": "main 5321b73. No deadline is passed into manual creation; the operation record lets a retry recover the post.",
-  "outcome": "Not observed.",
+  "evidence": "main 5321b73. No deadline is passed into manual creation; the operation record lets a retry recover the post. 05B (#349): the display-name backfill is bounded to 5 s and the submission marker scan to 10 s within the request. Approval and highlight verification still share no request deadline.",
+  "outcome": "Partly bounded in 05B (#349).",
   "required": "Pass a request deadline; cap the backfill (or move it to the posts-updater queue) and stop reconciliation scans before the budget.",
   "investigate": [
     "How many tracked and queued posts do large installs carry?",

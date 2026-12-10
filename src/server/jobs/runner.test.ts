@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
 import { getJobRetry } from "./backoff";
@@ -171,6 +171,8 @@ describe("due job dispatcher", () => {
       return { status: "complete" as const };
     });
     const jobs = [worker("job", handle)];
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
     await enqueue(redis, "job", Date.now());
     const first = dispatchDueJobs(redis, jobs);
     try {
@@ -181,7 +183,11 @@ describe("due job dispatcher", () => {
         }),
       ]);
       const competing = await dispatchDueJobs(redis, jobs);
-      expect(competing.get("job")).toBe("not_due");
+      // A held lock is contention, not "not due" (#349).
+      expect(competing.get("job")).toBe("busy");
+      expect(info).toHaveBeenCalledWith(
+        expect.stringContaining('"event":"job_runner_job_skipped"'),
+      );
     } finally {
       gate.release();
       await first;
@@ -219,5 +225,107 @@ describe("due job dispatcher", () => {
       nextRunAt: "",
     });
     expect(await impl.zScore(dueJobsKey, "failed")).toBeUndefined();
+  });
+
+  it("counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    let now = Date.now();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const handle = vi.fn(async () => ({ status: "complete" as const }));
+    const jobs = [worker("job", handle)];
+    // A run claimed the job and was killed before recording an outcome; its
+    // lock has expired, so only the processing record is left.
+    await updateJobRecord(redis, storage("job"), () => ({
+      ...pending,
+      status: "processing",
+      startedAt: now - 60_000,
+      activeRunId: "killed-run",
+      nextRunAt: now - 60_000,
+      attempts: 1,
+    }));
+    await impl.zAdd(dueJobsKey, { member: "other_dispatcher", score: now });
+
+    const result = await dispatchDueJobs(redis, jobs, { now: () => now });
+
+    expect(result.get("job")).toBe("exhausted");
+    expect(handle).not.toHaveBeenCalled();
+    expect(await impl.hGetAll(storage("job").stateKey)).toMatchObject({
+      status: "exhausted",
+      attempts: "2",
+      lastError: "interrupted_claim",
+      activeRunId: "",
+    });
+    expect(await impl.zScore(dueJobsKey, "job")).toBeUndefined();
+    expect(await impl.zScore(dueJobsKey, "other_dispatcher")).toBe(now);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"job_runner_attempts_exhausted"'),
+    );
+
+    // Replay: an exhausted job is not claimed again.
+    now += retryPolicy.maxMs;
+    expect((await dispatchDueJobs(redis, jobs, { now: () => now })).size).toBe(
+      0,
+    );
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it("runs a killed claim again under the cap and keeps the counted attempt (#349)", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    let now = Date.now();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const handle = vi.fn(async () => {
+      throw new Error("still failing");
+    });
+    const jobs = [worker("job", handle)];
+    await updateJobRecord(redis, storage("job"), () => ({
+      ...pending,
+      status: "processing",
+      startedAt: now - 60_000,
+      activeRunId: "killed-run",
+      nextRunAt: now - 60_000,
+    }));
+
+    const result = await dispatchDueJobs(redis, jobs, { now: () => now });
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"job_runner_claim_interrupted"'),
+    );
+    expect(handle).toHaveBeenCalledOnce();
+    // The killed claim was attempt 1 and this failure attempt 2 (the cap).
+    expect(result.get("job")).toBe("exhausted");
+    expect(await impl.hGet(storage("job").stateKey, "attempts")).toBe("2");
+    now += retryPolicy.maxMs;
+    await dispatchDueJobs(redis, jobs, { now: () => now });
+    expect(handle).toHaveBeenCalledOnce();
+  });
+
+  it("is not starved by due IDs it does not own and leaves them queued (#349)", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const now = Date.now();
+    for (let index = 0; index < 30; index += 1) {
+      await impl.zAdd(dueJobsKey, {
+        member: `foreign_${index}`,
+        score: now - 1_000 + index,
+      });
+    }
+    const handle = vi.fn(async () => ({ status: "complete" as const }));
+    await enqueue(redis, "job", now);
+
+    const result = await dispatchDueJobs(
+      redis,
+      [worker("a"), worker("job", handle)],
+      {
+        now: () => now,
+      },
+    );
+
+    expect(result.get("job")).toBe("complete");
+    expect(handle).toHaveBeenCalledOnce();
+    expect(await impl.zRange(dueJobsKey, 0, -1)).toHaveLength(30);
   });
 });

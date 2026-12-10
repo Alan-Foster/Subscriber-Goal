@@ -483,13 +483,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: keeps automatic pre-submit Redis failures outside the creation attempt budget",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): scan budget logged as goal_creation_submission_scan_deferred.",
       "by": "S7"
     },
     "7.07": {
@@ -656,12 +656,12 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-02"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: lets the reserved sixth scan recover an exact marker match",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:78",
-      "note": "Reads 100 new posts and calls getPostData on each, inside the request.",
+      "note": "Reads 100 new posts and calls getPostData on each, inside the request. 05B (#349): the marker scan stops at the job's canStart or a 10 s scan budget and returns no match; the operation stays pending and the next attempt rescans the newest posts (no cursor: the listing shifts between runs).",
       "by": "W4"
     },
     "10.02": {
@@ -709,12 +709,12 @@
     },
     "10.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-02"],
-      "test": "src/server/core/faultInjection.test.ts: defers a due reconciliation without spending a scan if earlier work uses the runner budget",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:78",
-      "note": "Automatic runs pass canStart; the manual request has no budget.",
+      "note": "Automatic runs pass canStart; the manual request has no budget. 05B (#349): the manual request is now bounded by the 10 s scan budget; automatic runs also use canStart.",
       "by": "W4"
     },
     "10.09": {

@@ -11,11 +11,12 @@
     "C6-deletion-verification",
     "C5-onboarding-goal"
   ],
-  "evidence": "A job retrying every minute (status retry) is visible only once it's exhausted. With the cron run summary from #255, the parent action shows as 'ran' with no detail.",
+  "evidence": "A job retrying every minute (status retry) is visible only once it's exhausted. With the cron run summary from #255, the parent action shows as 'ran' with no detail. 05B (#349): a held job lock now returns busy (not not_due) and logs job_runner_job_skipped with reason lock_busy.",
   "required": "Feed the per-job results into the cron run summary (for example permission_gated_jobs=acted(app_repair:complete,source_deletion:retry)), and log busy worker locks with a reason.",
   "criticality": {
     "score": 4,
     "why": "Repeating job retries stay invisible until they run out."
   },
-  "related": ["R-S9-01", "#237", "#238"]
+  "related": ["R-S9-01", "#237", "#238"],
+  "outcome": "Lock contention logged in 05B (#349); callers still discard per-job results."
 }

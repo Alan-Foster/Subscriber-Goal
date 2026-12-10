@@ -9,6 +9,8 @@ import type { RedditClient } from "../types";
 import { getJobRetry } from "./backoff";
 
 const submissionReconciliationListingLimit = 100;
+// Bounds the per-post marker reads within one 30-second request.
+export const submissionMarkerScanBudgetMs = 10_000;
 type PersistOperation = (fields: Record<string, string>) => Promise<void>;
 
 // Invoked by the parent workflow while it holds the creation operation lock.
@@ -73,6 +75,7 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       marker,
       expectedSubredditName,
       expectedSubredditId,
+      canStart,
     });
   } catch (error) {
     logDiagnostic(
@@ -228,12 +231,15 @@ async function findSubmissionMarkerMatch({
   marker,
   expectedSubredditName,
   expectedSubredditId,
+  canStart,
 }: {
   reddit: RedditClient;
   marker: string;
   expectedSubredditName: string;
   expectedSubredditId: string;
+  canStart: (() => boolean) | undefined;
 }): Promise<GoalPost | undefined> {
+  const scanDeadlineMs = Date.now() + submissionMarkerScanBudgetMs;
   const posts = await reddit
     .getNewPosts({
       subredditName: expectedSubredditName,
@@ -242,7 +248,20 @@ async function findSubmissionMarkerMatch({
     })
     .all();
   const matches: typeof posts = [];
-  for (const post of posts) {
+  for (const [index, post] of posts.entries()) {
+    if (Date.now() >= scanDeadlineMs || (canStart && !canStart())) {
+      // An unfinished scan proves nothing: the operation stays pending and the
+      // next attempt scans the newest posts again.
+      logDiagnostic("info", "goal_creation_submission_scan_deferred", {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        subredditName: expectedSubredditName,
+        scanned: index,
+        remaining: posts.length - index,
+        reason: "budget_exhausted",
+      });
+      return undefined;
+    }
     if (
       post.subredditId !== expectedSubredditId ||
       post.subredditName.toLowerCase() !== expectedSubredditName.toLowerCase()

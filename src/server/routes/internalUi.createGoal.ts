@@ -282,6 +282,7 @@ async function submitCreateGoalSetup(
     );
   } catch (error) {
     if (error instanceof CreateGoalDraftLeaseInProgressError) {
+      logCreateGoalBusy("details_form", "draft_lease_busy");
       res.json({
         showToast: translate(language, "errors.create.inProgress"),
       });
@@ -416,6 +417,7 @@ async function submitCreateGoalStepTwo(
     );
   } catch (error) {
     if (error instanceof CreateGoalDraftLeaseInProgressError) {
+      logCreateGoalBusy("follow_up_form", "draft_lease_busy");
       res.json({
         showToast: translate(requestLanguage, "errors.create.inProgress"),
       });
@@ -497,21 +499,26 @@ async function submitCreateGoalFollowUp(
     );
   } catch (error) {
     if (error instanceof CreateGoalDraftLeaseInProgressError) {
+      logCreateGoalBusy("post_creation", "draft_lease_busy");
       res.json({
         showToast: translate(requestLanguage, "errors.create.inProgress"),
       });
       return;
     }
-    logDiagnostic(
-      "error",
-      "create_goal_failed",
-      {
-        workflow: "create_goal",
-        phase: "post_creation",
-        postId: context.postId,
-      },
-      error,
-    );
+    if (error instanceof SubscriberGoalCreationInProgressError) {
+      logCreateGoalBusy("post_creation", "lock_busy");
+    } else {
+      logDiagnostic(
+        "error",
+        "create_goal_failed",
+        {
+          workflow: "create_goal",
+          phase: "post_creation",
+          postId: context.postId,
+        },
+        error,
+      );
+    }
     res.json({
       showToast:
         error instanceof ProhibitedSubredditError ||
@@ -523,6 +530,20 @@ async function submitCreateGoalFollowUp(
           : translate(requestLanguage, "moderator.form.creationFailed"),
     });
   }
+}
+
+// Another submission of the same form (or another goal change) holds the lock;
+// the moderator is told to try again, so this is contention, not a failure.
+function logCreateGoalBusy(
+  phase: "details_form" | "follow_up_form" | "post_creation",
+  reason: "draft_lease_busy" | "lock_busy",
+): void {
+  logDiagnostic("info", "create_goal_busy", {
+    workflow: "create_goal",
+    phase,
+    postId: context.postId,
+    reason,
+  });
 }
 
 function resolvePresetActionInput(

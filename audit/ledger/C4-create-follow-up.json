@@ -848,11 +848,13 @@
       "by": "W4"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
-      "by": "W4"
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "note": "05B (#349): a busy draft lease or creation lock logs create_goal_busy (info, with reason) instead of an unlogged toast or an error."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -862,11 +864,13 @@
       "by": "W4"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
-      "by": "W4"
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "note": "05B (#349): contention is logged at info, so create_goal_failed errors are real failures."
     },
     "13.06": {
       "tests": "not_relevant",

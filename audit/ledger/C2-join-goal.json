@@ -522,13 +522,13 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03", "R-S7-06"],
-      "test": "src/server/routes/publicApi.test.ts: returns exact-attempt confirmation bound to the current user and post",
+      "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): pending tracking is retried by the repair cron under a 27-attempt cap (R-S7-06).",
       "by": "S7"
     },
     "7.09": {
@@ -597,13 +597,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
+      "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): see C2-tracking-repair 8.08.",
       "by": "S8"
     },
     "9.01": {
