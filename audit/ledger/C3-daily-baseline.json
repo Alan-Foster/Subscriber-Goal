@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S8-03"],
       "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "getCurrentSubreddit failure is caught for the step.",
       "by": "W3"
     },
@@ -31,7 +31,7 @@
       "output": "logged",
       "records": ["R-S8-03"],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "by": "W3"
     },
     "1.05": {
@@ -40,7 +40,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: clamps losses and supports the subscribe response's optimistic count",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "1.06": {
@@ -177,7 +177,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -194,7 +194,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -211,7 +211,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "4.03": {
@@ -278,7 +278,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -298,7 +298,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -308,7 +308,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -332,7 +332,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -342,7 +342,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -352,7 +352,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -362,7 +362,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -372,7 +372,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: establishes a new baseline at exactly UTC midnight",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "6.02": {
@@ -424,7 +424,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "7.01": {
@@ -432,7 +432,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -443,7 +443,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -453,7 +453,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: uses one recovery baseline across concurrent malformed-state repairs",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -471,7 +471,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -481,7 +481,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: defers runner work when earlier scheduler work spends the budget",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -507,7 +507,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -517,7 +517,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -527,7 +527,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -544,7 +544,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -554,7 +554,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: prunes daily fields older than the eight retained buckets",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -571,7 +571,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -581,7 +581,7 @@
       "output": "logged",
       "records": ["R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -591,7 +591,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "by": "S9"
     },
     "9.02": {
@@ -645,7 +645,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S8-02", "R-S7-02"],
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "The inner failure is logged, but the cron run summary counts the action as ok.",
       "by": "S9"
     },
@@ -711,7 +711,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: shows weekly growth below seven and switches to today at seven",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "10.10": {
@@ -790,7 +790,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -807,7 +807,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: infers legacy completed-day growth from the following baseline",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -816,7 +816,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -854,7 +854,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
-      "evidence": "src/server/triggers/scheduler.ts:215",
+      "evidence": "src/server/triggers/scheduler.ts:48",
       "by": "W3"
     },
     "13.03": {
@@ -894,7 +894,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: prunes daily fields older than the eight retained buckets",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "by": "W3"
     },
     "13.08": {
@@ -910,7 +910,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
-      "evidence": "src/server/triggers/scheduler.ts:211",
+      "evidence": "src/server/triggers/scheduler.ts:44",
       "note": "One step line per posts-updater run.",
       "by": "W3"
     }

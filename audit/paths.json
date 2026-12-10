@@ -808,11 +808,11 @@
     "entry": "cron: posts-updater-job",
     "steps": [
       {
-        "at": "src/server/triggers/scheduler.ts:updateQueuedPosts",
+        "at": "src/server/triggers/postsUpdaterQueuedPosts.ts:updateQueuedPosts",
         "handoff": "scheduled_action"
       },
       {
-        "at": "src/server/triggers/scheduler.ts:loadQueuedPost",
+        "at": "src/server/triggers/postsUpdaterQueuedPosts.ts:loadQueuedPost",
         "handoff": "reddit_api"
       },
       {

@@ -127,6 +127,7 @@
         "server/routes/public/request.ts",
         "server/triggers/postUpdateFailures.ts",
         "server/triggers/scheduler.ts",
+        "server/triggers/postsUpdaterQueuedPosts.ts",
         "server/jobs/{backoff,queue,record,runner,scheduled}.ts",
         "server/core/communityGoalMutation.ts",
         "server/core/communityGoalLeaseDiagnostics.ts",

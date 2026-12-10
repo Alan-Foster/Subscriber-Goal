@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "The minute updater skips posts silently and has no per-run outcome count",
   "current": "Every queued post is processed every minute. A post in its removed-recheck window, or a CTA/Tiny post without a usable goal, returns with no line, every minute. The run prints 'Updating N posts' before the loop, but nothing after it says how many were updated, skipped, retired or failed. Retirement is console.info only.",
-  "location": "src/server/triggers/scheduler.ts:414; src/server/triggers/scheduler.ts:429; src/server/triggers/scheduler.ts:430; src/server/triggers/scheduler.ts:478; src/server/triggers/scheduler.ts:556",
+  "location": "src/server/triggers/scheduler.ts:245; src/server/triggers/scheduler.ts:260; src/server/triggers/scheduler.ts:261; src/server/triggers/postsUpdaterQueuedPosts.ts:210; src/server/triggers/postsUpdaterQueuedPosts.ts:288",
   "areas": [
     "4.02",
     "10.01",

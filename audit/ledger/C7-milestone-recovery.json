@@ -177,7 +177,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -243,7 +243,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "The disabled flag returns before the runner; the step line still prints.",
       "by": "W7"
     },
@@ -520,7 +520,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -530,7 +530,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -585,7 +585,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -801,7 +801,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -857,7 +857,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-09"],
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "note": "The disabled-flag return precedes any recovery line; the posts-updater step line marks the run.",
       "by": "W7"
     },
@@ -924,7 +924,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/triggers/scheduler.ts:650",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
       "by": "W7"
     }
   }

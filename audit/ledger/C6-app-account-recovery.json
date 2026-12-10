@@ -182,7 +182,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs",
-      "evidence": "src/server/triggers/scheduler.ts:660",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -531,7 +531,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs",
-      "evidence": "src/server/triggers/scheduler.ts:660",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -585,7 +585,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
-      "evidence": "src/server/triggers/scheduler.ts:660",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): see 7.08 (05B). 05C (#350): see 7.08.",
       "by": "S8"
     },
@@ -915,7 +915,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: keeps temporary lookup failures blocked until a later verified tick",
-      "evidence": "src/server/triggers/scheduler.ts:660",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "by": "W6"
     },
     "13.09": {
@@ -923,7 +923,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:660",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "note": "#277 prints step=app_account_recovery_gate allowed= each minute.",
       "by": "W6"
     }

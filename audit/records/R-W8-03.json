@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "The health gate treats 'no result this minute' as healthy",
   "current": "appAccountHealthAllowsPermissionWork returns health?.healthy ?? true. resolveAppAccountHealthGate returns undefined when no health retry is due, but also when its worker lock is busy or the run hits its budget.",
-  "location": "src/server/triggers/scheduler.ts:189; src/server/jobs/appAccountHealth.ts:46",
+  "location": "src/server/triggers/postsUpdaterQueuedPosts.ts:171; src/server/jobs/appAccountHealth.ts:46",
   "areas": ["4.07", "4.10", "9.03"],
   "paths": ["C8-posts-updater-run"],
   "evidence": "Defaulting to healthy is intended when no incident is open. But during an open incident, a busy health-job lock or budget deferral also yields undefined, so permission work resumes without a confirmed healthy check (confirmation rule).",
