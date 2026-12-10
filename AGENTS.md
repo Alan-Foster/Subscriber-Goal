@@ -52,7 +52,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 
 ### Lookups, not scans
 
-- **Find one user or post with a keyed lookup:** `hGet`, `hMGet`, `zScore`, or an index hash. The 0.15 docs say `hMGet` "may be disabled for your app (allowlisted feature)". It works for this app: in production code since 2025, and no allowlist error in r/SubGoal logs on 2026-12-10 (`audit/reviews/second-pass-386.md`). Never scan or read a whole collection (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) to find one item. Its cost grows with the community, and large subreddits store 50,000+ subscribers. A full read of the subscriber list during erasure was a critical bug (#357).
+- **Find one user or post with a keyed lookup:** `hGet`, `hMGet`, `zScore`, or an index hash. The 0.15 docs say `hMGet` "may be disabled for your app (allowlisted feature)". Production code already calls it, and no allowlist error appeared in r/SubGoal logs on 2026-12-10, but no successful call has been confirmed (`audit/reviews/second-pass-386.md`). Prefer `hGet` in new code until a successful production path or a Devvit answer confirms availability. Never scan or read a whole collection (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) to find one item. Its cost grows with the community, and large subreddits store 50,000+ subscribers. A full read of the subscriber list during erasure was a critical bug (#357).
 - **If no index exists, add one,** with a migration that keeps old data readable, instead of scanning.
 - **Whole-collection reads belong only in maintenance jobs** that are bounded and save a cursor to resume.
 
