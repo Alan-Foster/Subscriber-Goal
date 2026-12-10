@@ -26,7 +26,7 @@ For each suspected contract, run the caller probe on the baseline. Capture passe
 
 ## Decision sheet
 
-Use the defaults unless overridden. **Blocking** applies only to the named live or irreversible slice. Other parts continue using the indicated safe behavior.
+**Maintainer answers recorded 2026-12-09.** D1–D8 resolved as retain (old versions still installed). D9–D25 below show the approved answer; "Approved" means the recommended default was accepted unchanged. D26 is new and still open. **Blocking** applies only to the named live or irreversible slice. Other parts continue using the indicated safe behavior.
 
 <!-- prettier-ignore -->
 | ID | Question | Recommended default or resolved decision | If overridden | Parts affected or blocked |
@@ -39,23 +39,24 @@ Use the defaults unless overridden. **Blocking** applies only to the named live 
 | D6 | Retire legacy NSFW and unknown-warning dispositions? | **Resolved: retain** with replay-safe reconciliation. | Future migration must preserve intended NSFW eligibility and prevent resend. | 03A–B, 07A. |
 | D7 | Retire old submission, subscriber identity and erasure formats? | **Resolved: retain**, including old drafts, markers and stats. | Future removal requires proof there is no data to recover or erase. | 09A, 10A. |
 | D8 | Remove hub mirroring, milestones, Journeys, CTA activity or warnings? | **Resolved: retain** current features and stored formats. | Future feature retirement needs its own data wind-down plan. | 03, 05–09, 11–14. |
-| D9 | Which jobs may the upgraded app cancel? | **Manager comes from the listing filter.** In 0.15.7, `ScheduledJob`/`ScheduledCronJob` have no `manager` field, but `listJobs(managers?: ScheduledActionManager[])` filters by manager (`@devvit/scheduler/SchedulerClient.d.ts`). Call `listJobs` once each with `[DEVVIT_JSON]`, `[USER]` and `[MANAGER_UNSPECIFIED]`; a job's manager is the call that returned it. Also call it unfiltered: an ID returned only there has an unknown manager and is logged and kept. Cancel only a job that is on the code allowlist **and** came from the `USER` or `MANAGER_UNSPECIFIED` call. Never cancel a `DEVVIT_JSON` job (Devvit keeps those in sync with config). A `USER` job sharing a current `devvit.json` task name is cancelled only if that exact duplicate is allowlisted. `cancelJob` returns `void` and its behavior on an absent ID is undocumented: a cancellation counts only when a fresh listing shows the ID gone; a throw is uncertain, logged, and rechecked next run. Any failed listing cancels nothing. | Any added allowlist entry needs provenance and targeted tests. Whether production files Blocks-era jobs under `MANAGER_UNSPECIFIED` or `USER` is live evidence for 01B (D10). | 01A. |
-| D10 | Which installations provide live inventory and rollout evidence? | **Blocking for live evidence.** Maintainer supplies an upgraded older installation, the hub and a third representative install. Agents supply the stubbed route tests and evidence checklist. | Alternative installations must establish manager/kind and post-upgrade behavior. | 01B live inventory, 06A live cadence and 16A production closure. 01A and all local implementation proceed. |
-| D11 | Is the result a WATCH conflict or ambiguous commit? | Retry S2 only where a fresh WATCH is safe. Defer and reconcile unknown commits. Preserve other owners' locks. | Alternate retry policy requires positive commit and ownership evidence. | 02A–B, 05C. |
-| D12 | What passes the completeness and freshness checks? | Verified positive evidence only. An uncertain, stale, contradictory or failed answer defers and logs. Apply a known cached blacklist fact only while valid. | Alternate sources and clocks need their own positive controls. | 03A–B, 06A, 07A, 11A, 12A, 13A. |
-| D13 | What independently confirms R-W6-01 deletion? | **Blocking for new terminal behavior.** S1/S10 are candidates. Defer with bounded backoff and log exhaustion. A repeat from the same source supplies no independent confirmation. | Verify an SDK-supported PostDelete signal or independent fresh deletion metadata, and require agreement. Decide how long to retain unresolved work. | 04A–B ship candidate detection, deferral and verified-deletion replay. New terminal paths and their 15A/16A closure wait. |
-| D14 | How does a missed lifecycle delivery recover? | Reuse existing durable job/operation state. Treat contention as defer and assume no non-2xx redelivery. Report and keep unknown due IDs. | A new marker needs ownership/TTL proof; redelivery assumptions need evidence. | 05A–C, 07A–B. |
-| D15 | What logging volume and client context are acceptable? | Preserve event names, redact identities, allow bounded context, and summarize no-op volume. Keep missing-tick detection observational. | Sampling/retention and heartbeat changes need measured evidence. | 06A–C, 08A–B, 13A. |
-| D16 | Can fallback data set a goal or reset an AutoGoal window? | Defer and log until authoritative durable state is available. Reset only on verified stored progress. | A different authoritative source or progress event needs proof. | 07A–B. |
-| D17 | What follows uncertain moderator identity, a missing goal or restored health? | Keep canonical and moderator policy. Defer uncertain writes and retain repair work. Report bounded transition context within existing field limits. | New re-pin, notice or permission policy requires separate approval and evidence. | 08A–B. |
-| D18 | What retention and incomplete erasure policy applies? | Preserve storage formats and retention. Show incomplete when any store is unverified. | New retention or removal requires migration and erasure evidence. | 09A–C. |
-| D19 | What can a conflicting marker or expired draft authorize? | Adopt one uniquely verified post. Keep unresolved operations due under existing bounds. Report conflicting matches and missing users. | Different lifetime/search policy requires replay and exhaustion evidence. | 10A. |
-| D20 | How do Wiki gaps and unresolved mirror state recover? | Preserve cursor and pending work. Page within budget if supported and report gaps. | Alternate paging/retention requires SDK and replay proof. | 11A. |
-| D21 | Can an unacknowledged milestone be resent? | Defer uncertain acceptance and log it. Recover schedule intent separately from delivery. | Resend needs independent acceptance/deduplication evidence. | 12A. |
-| D22 | How should stale views and successful timing appear? | Use localized error/stale UI and the last validated state. Follow current bounded timing conventions. | Alternate UX or sampling needs all view fixtures. | 13A. |
-| D23 | Does Journey telemetry need durable storage? | Await bounded reporting and log failures within the existing request budget. | Durable telemetry needs cleanup and duplicate prevention. | 14A. |
-| D24 | Change trigger wiring or dependency automation? | Keep installed trigger inventory and exact pinned Devvit versions. A new deletion trigger waits on D13. | Future platform changes require documented types and authorization. | 15A. |
-| D25 | Who accepts harness and closure exceptions? | **Blocking for final sign-off.** Owners document limits. Maintainer accepts only supported exceptions for mandatory coverage or production completeness. | Obtain proof or keep the affected claim open. | 16A sign-off only. |
+| D9 | Which jobs may the upgraded app cancel? | **Manager comes from the listing filter.** In 0.15.7, `ScheduledJob`/`ScheduledCronJob` have no `manager` field, but `listJobs(managers?: ScheduledActionManager[])` filters by manager (`@devvit/scheduler/SchedulerClient.d.ts`). Call `listJobs` once each with `[DEVVIT_JSON]`, `[USER]` and `[MANAGER_UNSPECIFIED]`; a job's manager is the call that returned it. Also call it unfiltered: an ID returned only there has an unknown manager and is logged and kept. Cancel only a job that is on the code allowlist **and** came from the `USER` or `MANAGER_UNSPECIFIED` call. Never cancel a `DEVVIT_JSON` job (Devvit keeps those in sync with config). A `USER` job sharing a current `devvit.json` task name is cancelled only if that exact duplicate is allowlisted. `cancelJob` returns `void` and its behavior on an absent ID is undocumented: a cancellation counts only when a fresh listing shows the ID gone; a throw is uncertain, logged, and rechecked next run. Any failed listing cancels nothing. **Approved (maintainer: A, then C).** The maintainer doesn't know the old job names, so the allowlist comes from git history: a name is obsolete only if an earlier commit registered it as a scheduler job and current code doesn't (start from the Blocks writer `4783d61^` and the 2.4.x invite jobs `32c29d7`, removed in `b6a12c4`; cite the commit for each name). Every other job is logged and kept. | Any added allowlist entry needs provenance and targeted tests. Whether production files Blocks-era jobs under `MANAGER_UNSPECIFIED` or `USER` is live evidence for 01B (D10). | 01A. |
+| D10 | Which installations provide live inventory and rollout evidence? | **Answered: no older installation is available.** All the maintainer's subreddits run 2.8.2. Live evidence comes from r/SubGoal (the hub) and one other 2.8.2 subreddit of the maintainer's, and shows current-version jobs only. Upgrade-from-old-version behavior is proven only by the Upgrade fixtures; each 01B/06A/16A claim that would need an old installation is recorded as a harness limitation for D25. | If an old installation upgrades later and its logs become available, add it as evidence. | 01B live inventory, 06A live cadence and 16A production closure. 01A and all local implementation proceed. |
+| D11 | Is the result a WATCH conflict or ambiguous commit? | **Approved.** Retry S2 only where a fresh WATCH is safe. Defer and reconcile unknown commits. Preserve other owners' locks. | Alternate retry policy requires positive commit and ownership evidence. | 02A–B, 05C. |
+| D12 | What passes the completeness and freshness checks? | **Approved.** Verified positive evidence only. An uncertain, stale, contradictory or failed answer defers and logs. Apply a known cached blacklist fact only while valid. | Alternate sources and clocks need their own positive controls. | 03A–B, 06A, 07A, 11A, 12A, 13A. |
+| D13 | What independently confirms R-W6-01 deletion? | **Answered: S1/S10 edit failures mean "unavailable", never "deleted".** The maintainer's evidence: the post was most likely filtered into the mod queue, and a filtered post can be approved months later (AGENTS.md: removed or spam-filtered goals are reversible). So a goal whose edits fail with S1/S10 while `getPostById` shows no author deletion is **paused**: keep goal data, registry, highlight state and queue entry; stop editing inside the #323 backoff, then recheck once a day with no end date; log each check with count and first-seen; resume normal updates automatically on the first successful edit. Retirement stays only on the existing terminal path (the post's own data shows author deletion, `removedByCategory: deleted`). No new deletion trigger. | Retiring on S1/S10 would break goals that are approved later; any future terminal rule needs a signal that distinguishes author deletion from filtering. | 04A–B ship candidate detection, deferral and verified-deletion replay. New terminal paths and their 15A/16A closure wait. |
+| D14 | How does a missed lifecycle delivery recover? | **Approved.** Reuse existing durable job/operation state. Treat contention as defer and assume no non-2xx redelivery. Report and keep unknown due IDs. | A new marker needs ownership/TTL proof; redelivery assumptions need evidence. | 05A–C, 07A–B. |
+| D15 | What logging volume and client context are acceptable? | **Approved.** Preserve event names, redact identities, allow bounded context, and summarize no-op volume. Keep missing-tick detection observational. | Sampling/retention and heartbeat changes need measured evidence. | 06A–C, 08A–B, 13A. |
+| D16 | Can fallback data set a goal or reset an AutoGoal window? | **Approved.** Defer and log until authoritative durable state is available. Reset only on verified stored progress. | A different authoritative source or progress event needs proof. | 07A–B. |
+| D17 | What follows uncertain moderator identity, a missing goal or restored health? | **Approved.** Keep canonical and moderator policy. Defer uncertain writes and retain repair work. Report bounded transition context within existing field limits. | New re-pin, notice or permission policy requires separate approval and evidence. | 08A–B. |
+| D18 | What retention and incomplete erasure policy applies? | **Approved.** Preserve storage formats and retention. Show incomplete when any store is unverified. | New retention or removal requires migration and erasure evidence. | 09A–C. |
+| D19 | What can a conflicting marker or expired draft authorize? | **Approved.** Adopt one uniquely verified post. Keep unresolved operations due under existing bounds. Report conflicting matches and missing users. | Different lifetime/search policy requires replay and exhaustion evidence. | 10A. |
+| D20 | How do Wiki gaps and unresolved mirror state recover? | **Approved.** Preserve cursor and pending work. Page within budget if supported and report gaps. | Alternate paging/retention requires SDK and replay proof. | 11A. |
+| D21 | Can an unacknowledged milestone be resent? | **Approved.** Defer uncertain acceptance and log it. Recover schedule intent separately from delivery. | Resend needs independent acceptance/deduplication evidence. | 12A. |
+| D22 | How should stale views and successful timing appear? | **Answered (changed from the default):** show the last validated state with **no** visible stale or error warning, and log the failure (`logDiagnostic` warn with the post and the failed source). No new UI text. | Alternate UX or sampling needs all view fixtures. | 13A. |
+| D23 | Does Journey telemetry need durable storage? | **Approved.** Await bounded reporting and log failures within the existing request budget. | Durable telemetry needs cleanup and duplicate prevention. | 14A. |
+| D24 | Change trigger wiring or dependency automation? | **Approved.** Keep installed trigger inventory and exact pinned Devvit versions. A new deletion trigger waits on D13. | Future platform changes require documented types and authorization. | 15A. |
+| D25 | Who accepts harness and closure exceptions? | **Approved.** **Blocking for final sign-off.** Owners document limits. Maintainer accepts only supported exceptions for mandatory coverage or production completeness. | Obtain proof or keep the affected claim open. | 16A sign-off only. |
+| D26 | While a goal is paused under D13 (for example filtered in the mod queue), may AutoGoal or repair create a replacement goal? | **Open.** Recommended default: no automatic replacement; the paused goal stays the incumbent, and each daily check logs that the subreddit has no visible goal. | Allowing replacement means a later approval leaves two goals; the plan would need a rule for which one keeps the highlight. | 04A–B, 07A. |
 
 Installed cohorts are 2.0.1 (12), 2.1.x (52), 2.2.1 (17), 2.3.x (20), 2.5.x (425), 2.8.1 (6) and 2.8.2 (3,965), spanning Devvit 0.14.3 through 0.15.6. Each can upgrade directly. Keep all migrations, legacy readers, fallbacks and compatibility checks. No removal option inside this plan changes that resolved decision. Scheduler inventory and cancellation apply only after the installation has upgraded. See the [job inventory](scheduled-jobs.md).
 
@@ -385,7 +386,7 @@ D4, D6, D8, D12. Sweep 03 proceeds on the defaults unless overridden.
 
 ### 04. Post identity, deletion and retirement (XL)
 
-Classify post-specific failures at their own API boundary and require independent deletion confirmation before retirement.
+Classify post-specific failures at their own API boundary. Per D13, S1/S10 edit failures pause the goal (daily recheck, automatic resume) and never retire it; retirement stays on the existing author-deletion path.
 
 Builds on uncertain-outcome contract. Gate classifier widening and retire changes together to avoid false removal.
 
@@ -452,7 +453,7 @@ Builds on uncertain-outcome contract. Gate classifier widening and retire change
 
 #### Regression and guard cases
 
-Seed active-looking post, queue, goal registry, mirror and intent. See edit attempted. Single miss and reversible moderation preserve state. Approved independent confirmation permits cleanup; partial retire replays after queue removal.
+Seed active-looking post, queue, goal registry, mirror and intent. See edit attempted. Single miss, repeated S1/S10 and reversible moderation preserve state and pause updates (D13); a later successful edit resumes them. Only the existing author-deletion signal permits cleanup; partial retire replays after queue removal.
 
 #### Stored state
 
@@ -472,7 +473,7 @@ Classifier plus terminal callers, then durable retirement and deletion replay. R
 
 #### Decision IDs
 
-D1, D12, D13. Sweep 04 proceeds on the defaults unless overridden. 04A–B proceed with candidate detection, bounded defer and verified-deletion replay; new terminal handling waits for D13.
+D1, D12, D13. Sweep 04 proceeds on the defaults unless overridden. 04A–B implement the D13 pause: S1/S10 edit failures pause the goal with a daily recheck and automatic resume; retirement stays on the existing author-deletion path. D26 (replacement while paused) is open; until answered, no replacement is created.
 
 #### Audit scope
 
@@ -1419,7 +1420,7 @@ D8, D12, D21. Sweep 12 proceeds on the defaults unless overridden.
 
 ### 13. Post views and refresh (M)
 
-Make startup errors and stale views visible while preserving usable state.
+Keep usable state and log failures. Per D22 a failed refresh keeps showing the last validated state with no visible warning; a startup failure with no state to show still gets the localized error.
 
 After diagnostic transport, so browser state does not add its own reporter.
 
@@ -1468,14 +1469,14 @@ After diagnostic transport, so browser state does not add its own reporter.
 
 #### Regression and guard cases
 
-Seed prior good state; observe request/render, fallback optional fields or leave loading with visible error. Stale clears only after valid refresh; replay writes no bad data.
+Seed prior good state; observe request/render, fallback optional fields, or a localized error only when there is no validated state. A failed refresh keeps the last validated state with no warning and logs; replay writes no bad data.
 
 #### Stored state
 
 <!-- prettier-ignore -->
 | Part | Before | After injected fault | After replay | Forbidden side effect |
 | --- | --- | --- | --- | --- |
-| 13A | subscriber_goals and subreddit_display_name; client last validated state and refresh timer. | Durable goal/preset unchanged; optional fallback or localized error; mark valid old state stale. | Validated response clears stale, authoritative name written once; actionless e2e fixture still reads after upgrade. | Fabricate joined state/count or overwrite historical action. |
+| 13A | subscriber_goals and subreddit_display_name; client last validated state and refresh timer. | Durable goal/preset unchanged; optional fallback or localized error; keep showing valid old state and log the failure (D22). | Validated response clears stale, authoritative name written once; actionless e2e fixture still reads after upgrade. | Fabricate joined state/count or overwrite historical action. |
 
 #### Fix scope (if the regression fails)
 
@@ -1645,7 +1646,7 @@ Route registration tests, internal trigger and language branches, Dependabot pol
 
 #### Decision IDs
 
-D13, D24. Sweep 15 proceeds on the defaults unless overridden. Route and dependency checks proceed; new deletion trigger and its evidence wait for D13.
+D13, D24. Sweep 15 proceeds on the defaults unless overridden. Route and dependency checks proceed; per D13 no deletion trigger is added.
 
 #### Audit scope
 
