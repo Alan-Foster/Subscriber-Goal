@@ -673,13 +673,14 @@
       "by": "S9"
     },
     "10.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: allows an orphaned-goal warning when the only live highlight is its expected completed source",
-      "evidence": "src/server/core/onboardingWarning.ts:1016"
+      "test": "src/server/core/onboardingReminder.test.ts: defers the warning when an existing goal's identity is unknown (#225)",
+      "evidence": "src/server/core/onboardingWarning.ts:1016",
+      "note": "03B (#339): unknown goal identity defers the warning through the existing prerequisite retry."
     },
     "10.02": {
       "tests": "no_test",

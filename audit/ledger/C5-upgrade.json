@@ -633,8 +633,8 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-01", "R-W5-11"],
-      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
-      "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only.",
+      "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when Reddit returns no usable subscriber count (R-W5-12)",
+      "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only. 03B (#339): an unusable count no longer marks onboarding ineligible. An unknown subreddit type at upgrade is not changed here.",
       "by": "S9"
     },
     "9.06": {

@@ -687,13 +687,14 @@
       "by": "S9"
     },
     "10.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-02"],
       "evidence": "src/server/crosspost/pending.ts:119",
-      "note": "The hub duplicate scan reads the newest posts; a failed read counts as no duplicate.",
-      "by": "W7"
+      "note": "The hub duplicate scan reads the newest posts; a failed read counts as no duplicate. 03B (#339): a failed scan is unknown; the pending item is rescheduled (existing retry window) and a complete scan with a match is adopted.",
+      "by": "W7",
+      "test": "src/server/crosspost/pending.duplicateScan.test.ts: keeps the item pending and submits nothing when the scan fails"
     },
     "10.02": {
       "tests": "covered",
