@@ -1272,7 +1272,7 @@ After shared classifiers, retry limits and unknown duplicate scan handling.
 <!-- prettier-ignore -->
 | File:function at HEAD | Entry point | Today | Expected | Probe first? |
 | --- | --- | --- | --- | --- |
-| A · `src/server/crosspost/pending.ts:scheduleRetry` R-W7-01 | cron: posts-updater-job | `await removePendingCrosspost(` (L718). | Retain durable pending hub work and cap failures across resolved/uncertain responses. | Yes |
+| A · `src/server/crosspost/pendingRetry.ts:scheduleRetry` R-W7-01 | cron: posts-updater-job | `await removePendingCrosspost(` (L718). | Retain durable pending hub work and cap failures across resolved/uncertain responses. | Yes |
 | A · `src/server/crosspost/pending.ts:reconcilePendingCrosspost` R-W7-01, R-W7-06 | cron: posts-updater-job / mod action / deletion cleanup | `if (await hasCrosspostDeletionMarker(redis, pending.postId)) {` (L443). | Match verified source/target evidence and retain unresolved mapping work. | Yes |
 | A · `src/server/crosspost/pending.ts:shouldProcessPendingRevision` R-W7-03 | cron: posts-updater-job / cron in the hub installation | `return false;` (L322). | Defer a partial or invalid revision without marking it processed. | Baseline evidence check |
 | A · `src/server/crosspost/ingestion.ts:updateFromWikis` R-W7-03 | cron in the hub installation | `const newPostBatch = await getNewPosts(appSettings);` (L103). | Advance only over fully verified pages; report a gap with original cursor preserved. | Baseline evidence check |
