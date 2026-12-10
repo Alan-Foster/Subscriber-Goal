@@ -329,9 +329,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
-      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): automated onboarding creation defers while the blacklist is unreadable.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): automated onboarding creation defers while the blacklist is unreadable. #344: onboarding uses the last known list, or allows; it no longer defers on an unreadable blacklist.",
       "by": "S5"
     },
     "5.06": {

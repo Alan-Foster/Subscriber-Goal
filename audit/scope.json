@@ -96,7 +96,7 @@
       "yieldsTo": [],
       "selectors": [
         "server/triggers/modAction*.ts",
-        "server/core/{appAccount*,appRepair,canonicalHighlightContradiction,goalDiscovery,goalHealth*,goalPostData,highlightReconciliation,managedGoalHighlight*,scheduledPostDisplacement,schedulerJobCleanup,sourcePostDeletion}.ts",
+        "server/core/{appAccount*,appRepair,canonicalHighlightContradiction,goalDiscovery,goalHealth*,goalPostData,highlightReconciliation,managedGoalHighlight*,scheduledPostDisplacement,schedulerJobCleanup,sourcePostDeletion,unknownGoalIdentityStreak}.ts",
         "server/data/{appAccountHealthRetry,highlight*,liveSubscriberGoalHighlights,postOperationalState,scheduledPostDisplacementQueue,sourcePostDeletion,subscriberGoalCandidates,subscriberGoalPostRegistry}.ts",
         "server/jobs/appAccount*.ts",
         "server/routes/internalUi.deleteGoal.ts",

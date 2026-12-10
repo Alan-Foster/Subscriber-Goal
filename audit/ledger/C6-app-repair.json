@@ -662,9 +662,10 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04"],
-      "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
+      "test": "src/server/core/appRepair.test.ts: waits for the recurring check with a repeat count when a goal's identity is unknown (#225, #344)",
       "evidence": "src/server/core/appRepair.ts:273",
-      "by": "W6"
+      "by": "W6",
+      "note": " #344: unknown goal identity waits for the 6-hour recurring check and logs app_repair_highlight_skipped with repeatCount and firstSeenMs."
     },
     "10.02": {
       "tests": "partial",
