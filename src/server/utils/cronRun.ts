@@ -1,6 +1,7 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
 import { withTimeout } from "./redditUtils";
+import { execWatchedTransaction } from "./watchedTransaction";
 
 // Cron rule (AGENTS.md, "Silent failures"): every action a repeating job
 // performs has a command-line outcome and error handling, and a failure that
@@ -306,7 +307,8 @@ async function commitFailureHistory(
     }
     if (!mayCommit())
       throw new Error("cron failure history deadline passed before EXEC");
-    const results = (await tx.exec()) as unknown[] | null | undefined;
+    const results = (await execWatchedTransaction(tx)) as
+      unknown[] | null | undefined;
     if (!results || results.length < names.length * commandsPerAction)
       return undefined;
     const saved = new Map<string, FailureHistory>();

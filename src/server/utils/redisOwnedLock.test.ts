@@ -140,7 +140,8 @@ describe("releaseOwnedRedisLock", () => {
       exec: vi.fn(async () => {
         values.set("lease", "owner-b");
         version += 1;
-        if (version !== watchedVersion) throw new Error("watch_conflict");
+        if (version !== watchedVersion)
+          throw new Error("2 UNKNOWN: redis: transaction failed");
         values.delete("lease");
         return [1];
       }),
@@ -155,10 +156,14 @@ describe("releaseOwnedRedisLock", () => {
       }),
     } as unknown as RedisClient;
 
+    // A conflict is never retried: the stored token is the only evidence of
+    // ownership, and it now belongs to the successor.
     await expect(
       releaseOwnedRedisLock(redis, "lease", "owner-a"),
-    ).rejects.toThrow("watch_conflict");
+    ).rejects.toThrow("2 UNKNOWN: redis: transaction failed");
     expect(values.get("lease")).toBe("owner-b");
+    expect(transaction.exec).toHaveBeenCalledOnce();
+    expect(redis.watch).toHaveBeenCalledOnce();
     expect(transaction.discard).toHaveBeenCalledOnce();
     expect(transaction.unwatch).not.toHaveBeenCalled();
   });
