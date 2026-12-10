@@ -58,7 +58,7 @@
         "client/app/pages/{Statistics*.tsx,statisticsMetricGroups.ts}",
         "server/analytics/**",
         "server/routes/public/statistics.ts",
-        "server/data/{ctaActivity,statisticsAnalytics,statisticsMath,subscriberDailyStats,subscriberStats,subscriberStatsKeys}.ts",
+        "server/data/{ctaActivity,statisticsAnalytics,statisticsKeys,statisticsMath,statisticsReport,subscriberDailyStats,subscriberStats,subscriberStatsKeys}.ts",
         "server/utils/statisticsAuthorization.ts",
         "shared/goalJourneyAnalytics.ts"
       ]
