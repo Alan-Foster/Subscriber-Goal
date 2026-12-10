@@ -22,15 +22,40 @@ export class ProhibitedSubredditError extends Error {
   }
 }
 
+/** The blacklist could not be read, so the subreddit is neither allowed nor blocked. */
+export class SubredditBlacklistUnavailableError extends Error {
+  constructor() {
+    super("Subreddit blacklist is unavailable.");
+    this.name = "SubredditBlacklistUnavailableError";
+  }
+}
+
+export type SubredditBlacklistStatus = "blacklisted" | "allowed" | "unknown";
+
 export function normalizeSubredditName(value: string): string {
   return value.trim().replace(/^r\//i, "").toLowerCase();
 }
 
+/**
+ * Interactive views fail open: an unreadable blacklist reads as not blocked.
+ * Automated creation uses getSubredditBlacklistStatus and defers on unknown.
+ */
 export async function isSubredditBlacklisted(
   reddit: RedditClient,
   subredditName: string,
   options: BlacklistOptions = {},
 ): Promise<boolean> {
+  return (
+    (await getSubredditBlacklistStatus(reddit, subredditName, options)) ===
+    "blacklisted"
+  );
+}
+
+export async function getSubredditBlacklistStatus(
+  reddit: RedditClient,
+  subredditName: string,
+  options: BlacklistOptions = {},
+): Promise<SubredditBlacklistStatus> {
   const cacheHelper = options.cacheHelper ?? cache;
   try {
     const names = await cacheHelper(
@@ -44,7 +69,9 @@ export async function isSubredditBlacklisted(
         ttl: blacklistCacheTtlSeconds,
       },
     );
-    return names.includes(normalizeSubredditName(subredditName));
+    return names.includes(normalizeSubredditName(subredditName))
+      ? "blacklisted"
+      : "allowed";
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -52,7 +79,7 @@ export async function isSubredditBlacklisted(
       { workflow: "subreddit_blacklist", phase: "cache_read" },
       error,
     );
-    return false;
+    return "unknown";
   }
 }
 
@@ -83,7 +110,9 @@ async function fetchBlacklistNames(
       { workflow: "subreddit_blacklist", phase: "wiki_read" },
       error,
     );
-    return [];
+    // Throw instead of returning [], so an unreadable list is never cached
+    // as a valid empty one.
+    throw error;
   }
 }
 

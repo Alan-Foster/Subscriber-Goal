@@ -143,6 +143,12 @@ vi.mock("../core/appAccountHealth", () => ({
 vi.mock("../utils/subredditBlacklist", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../utils/subredditBlacklist")>()),
   isSubredditBlacklisted: hoisted.isSubredditBlacklisted,
+  getSubredditBlacklistStatus: async (...args: unknown[]) =>
+    (await (hoisted.isSubredditBlacklisted as (...a: unknown[]) => unknown)(
+      ...args,
+    ))
+      ? "blacklisted"
+      : "allowed",
 }));
 
 import { registerInternalUiRoutes } from "./internalUi";

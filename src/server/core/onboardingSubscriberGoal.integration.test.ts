@@ -43,6 +43,11 @@ async function stubHarnessGaps(highlightedPostIds: LinkId[]) {
     username: "testuser",
     getModPermissionsForSubreddit: async () => ["all"],
   } as unknown as NonNullable<Awaited<ReturnType<typeof reddit.getAppUser>>>);
+  // No Wiki plugin in the harness: serve the hub's blacklist as a valid empty
+  // list. An unreadable blacklist makes automated creation wait (03A).
+  vi.spyOn(reddit, "getWikiPage").mockResolvedValue({
+    content: "[]",
+  } as unknown as Awaited<ReturnType<typeof reddit.getWikiPage>>);
   // No Listings plugin in the harness: search finds nothing.
   vi.spyOn(reddit, "searchPosts").mockReturnValue({
     all: async () => [],
