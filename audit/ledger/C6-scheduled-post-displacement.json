@@ -34,13 +34,14 @@
       "by": "W6"
     },
     "1.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: uses the unpin time even when the scheduler runs late",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason on a %s miss, without retiring (D13, #347)",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:55",
-      "by": "W6"
+      "by": "W6",
+      "note": "04B (#347): a candidate miss skips the consumed re-pin with a logged reason; repair re-highlights later."
     },
     "1.06": {
       "tests": "covered",

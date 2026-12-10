@@ -343,13 +343,14 @@ describe("post kind compatibility migration", () => {
     },
   );
 
-  it("makes missing and deleted posts terminal without a mutation", async () => {
+  it("ends missing and deleted posts only on confirmed author deletion, without a mutation (D13, #347)", async () => {
     const redis = new TestRedis();
     const deleted = { removedByCategory: "deleted", mergePostData: vi.fn() };
     const reddit = {
       getPostById: vi
         .fn()
         .mockRejectedValueOnce(new Error("no post t3_missing"))
+        .mockResolvedValueOnce(deleted)
         .mockResolvedValueOnce(deleted),
     };
     await initializePostKindMigration(asRedis(redis), [
@@ -360,7 +361,7 @@ describe("post kind compatibility migration", () => {
       processPostKindMigrationBatch(reddit as never, asRedis(redis)),
     ).resolves.toMatchObject({ scanned: 2, failed: 2 });
     expect(await redis.hGetAll(postKindMigrationTerminalKey)).toEqual({
-      t3_missing: "post_missing",
+      t3_missing: "post_deleted",
       t3_deleted: "post_deleted",
     });
     expect(deleted.mergePostData).not.toHaveBeenCalled();
@@ -369,10 +370,52 @@ describe("post kind compatibility migration", () => {
     );
   });
 
+  it.each([
+    ["S6", { status: 404 }],
+    [
+      "S10",
+      Object.assign(
+        new Error("5 NOT_FOUND: post t3_filtered has been deleted"),
+        {
+          code: 5,
+        },
+      ),
+    ],
+  ])(
+    "keeps the historical item due on an unconfirmed %s miss (D1, D13, #347)",
+    async (_shape, error) => {
+      const redis = new TestRedis();
+      const reddit = { getPostById: vi.fn().mockRejectedValue(error) };
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      await initializePostKindMigration(asRedis(redis), ["t3_filtered"]);
+
+      await expect(
+        processPostKindMigrationBatch(reddit as never, asRedis(redis)),
+      ).resolves.toMatchObject({ scanned: 1, failed: 1 });
+
+      expect(
+        await redis.hGet(postKindMigrationTerminalKey, "t3_filtered"),
+      ).toBeUndefined();
+      expect(
+        await redis.hGet("post_kind_migration_v1_attempts", "t3_filtered"),
+      ).toBe("1");
+      expect(await redis.hGet(postKindMigrationStateKey, "status")).not.toBe(
+        "complete",
+      );
+    },
+  );
+
   it("finishes queue cleanup for a record whose terminal write already committed", async () => {
     const redis = new TestRedis();
     const postId = "t3_missing";
-    const reddit = { getPostById: vi.fn().mockRejectedValue({ status: 404 }) };
+    // #347: the 404 ends the item only once the fresh read confirms it.
+    const reddit = {
+      getPostById: vi
+        .fn()
+        .mockRejectedValueOnce({ status: 404 })
+        .mockResolvedValueOnce({ removedByCategory: "deleted" }),
+    };
     await initializePostKindMigration(asRedis(redis), [postId]);
     vi.spyOn(redis, "zRem").mockRejectedValueOnce(
       new Error("Redis unavailable"),
@@ -382,10 +425,10 @@ describe("post kind compatibility migration", () => {
 
     await expect(migrate()).rejects.toThrow("Redis unavailable");
     expect(await redis.hGet(postKindMigrationTerminalKey, postId)).toBe(
-      "post_missing",
+      "post_deleted",
     );
     await expect(migrate()).resolves.toMatchObject({ scanned: 1, failed: 0 });
-    expect(reddit.getPostById).toHaveBeenCalledOnce();
+    expect(reddit.getPostById).toHaveBeenCalledTimes(2);
     expect(await redis.hGet(postKindMigrationStateKey, "status")).toBe(
       "complete",
     );

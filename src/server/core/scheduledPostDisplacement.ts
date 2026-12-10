@@ -23,7 +23,9 @@ import {
   communityHighlightLimit,
   getCommunityHighlights,
 } from "../utils/communityHighlights";
-import { getPostAvailability, isMissingPostError } from "../utils/postStatus";
+import { getPostAvailability } from "../utils/postStatus";
+import { isPostAbsenceCandidate } from "./postDeletionConfirmation";
+import { classifyPostLookupError } from "./postRetirement";
 import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
@@ -67,7 +69,21 @@ async function repinGoal(
   postId: LinkId,
 ): Promise<void> {
   const post = await reddit.getPostById(postId).catch((error: unknown) => {
-    if (!isMissingPostError(error, postId)) throw error;
+    if (!isPostAbsenceCandidate(error, postId)) throw error;
+    // D13 (#347): a miss is not proof the goal is gone. The check is already
+    // consumed, so skip this re-pin with a reason; repair re-highlights the
+    // canonical goal once it is readable again.
+    logDiagnostic(
+      "info",
+      "scheduled_post_displacement_repin_skipped",
+      {
+        workflow,
+        postId,
+        reason: "post_unavailable",
+        lookupOutcome: classifyPostLookupError(error, postId).status,
+      },
+      error,
+    );
   });
   if (
     !post ||

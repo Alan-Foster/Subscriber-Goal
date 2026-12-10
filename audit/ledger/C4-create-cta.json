@@ -596,13 +596,13 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:505",
-      "note": "An ambiguous submit is kept apart from a failure, but 'post is gone' is decided by a narrow classifier with no test on a real production error shape.",
+      "note": "An ambiguous submit is kept apart from a failure, but 'post is gone' is decided by a narrow classifier with no test on a real production error shape. 04A/04B (#346, #347): the recovery catch retires only after a fresh read shows author deletion; otherwise the operation and post ID are kept.",
       "by": "S9"
     },
     "9.03": {

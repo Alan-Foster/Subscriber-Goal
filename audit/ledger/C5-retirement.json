@@ -611,13 +611,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "test": "src/server/triggers/scheduler.test.ts: pauses instead of retiring when a 404 lookup is not confirmed (R-S9-19, #346)",
       "evidence": "src/server/triggers/scheduler.ts:561",
-      "by": "S9"
+      "by": "S9",
+      "note": "04A/04B: the updater catch pauses on a candidate miss and retires only on confirmed author deletion."
     },
     "9.03": {
       "tests": "not_relevant",
@@ -739,13 +740,14 @@
       "note": "No subscriber counts."
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
-      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/triggers/scheduler.ts:561"
+      "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "04A/04B: S10's numeric code and S1/S10 text now classify as unavailable."
     },
     "11.01": {
       "tests": "not_relevant",

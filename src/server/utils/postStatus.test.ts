@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPostAvailability, isMissingPostError } from "./postStatus";
+import { isArchivedPostMutationError } from "./communityHighlights";
 
 describe("post availability", () => {
   it.each(["deleted", "author"])(
@@ -67,5 +68,34 @@ describe("post availability", () => {
         "t3_post",
       ),
     ).toBe(false);
+  });
+});
+
+// #347 guards: absence of metadata is never deletion, and only matching
+// archive text counts as archived.
+describe("unverified absence guards (D13, #347)", () => {
+  it.each([
+    { authorName: "[deleted]" },
+    { authorName: "[deleted]", removed: false, spam: false },
+    {},
+  ])("does not treat %j as deleted", (post) => {
+    expect(getPostAvailability(post).status).not.toBe("terminal");
+  });
+
+  it.each([
+    "Post is archived and cannot be edited",
+    "thing t3_x was archived",
+    "archived posts cannot be modified",
+  ])("recognizes archive text %j", (message) => {
+    expect(isArchivedPostMutationError(new Error(message))).toBe(true);
+  });
+
+  it.each([
+    "13 INTERNAL: upstream unavailable",
+    "transaction not found",
+    "5 NOT_FOUND: post t3_x has been deleted",
+    "update rejected",
+  ])("does not treat %j as archive evidence", (message) => {
+    expect(isArchivedPostMutationError(new Error(message))).toBe(false);
   });
 });

@@ -1498,6 +1498,44 @@ describe("publicApi routes", () => {
     },
   );
 
+  it.each([
+    ["S6", Object.assign(new Error("Not Found"), { status: 404 })],
+    [
+      "S10",
+      Object.assign(new Error("5 NOT_FOUND: post t3_post has been deleted"), {
+        code: 5,
+      }),
+    ],
+  ])(
+    "refuses Join as not available right now on a %s miss, storing nothing (D13, #347)",
+    async (_shape, error) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.reddit.getPostById.mockRejectedValueOnce(error);
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const json = vi.fn();
+      const status = vi.fn(() => ({ json }));
+
+      await createRouteHarness().get(apiRoutes.subscribe)!(
+        { body: { attemptId } } as Request,
+        { status } as unknown as Response,
+      );
+
+      expect(status).toHaveBeenCalledExactlyOnceWith(400);
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({ messageKey: "errors.join.goalUnavailable" }),
+      );
+      expect(hoisted.reddit.subscribeToCurrentSubreddit).not.toHaveBeenCalled();
+      expect(hoisted.persistAcceptedSubscriberTracking).not.toHaveBeenCalled();
+      expect(hoisted.storeSubscriptionAttemptReceipt).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(/subscribe_post_unavailable.*"postId":"t3_post"/),
+      );
+      info.mockRestore();
+    },
+  );
+
   it.each(["lookup failure", "approved post"])(
     "continues Join after %s",
     async (scenario) => {
@@ -2921,6 +2959,68 @@ describe("publicApi routes", () => {
       fallbackAction: "create-post",
     });
   });
+
+  it.each([
+    ["S6", Object.assign(new Error("missing"), { status: 404 })],
+    [
+      "S10",
+      Object.assign(
+        new Error("5 NOT_FOUND: post t3_filtered has been deleted"),
+        {
+          code: 5,
+        },
+      ),
+    ],
+  ])(
+    "skips an indexed %s miss with a log and still opens the next post (D13, #347)",
+    async (_shape, error) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.isTrackedSubscriber.mockResolvedValue(true);
+      hoisted.getSubGoalData.mockResolvedValue({
+        afterSubscribeAction: { type: "newest-post" },
+      });
+      hoisted.reddit.getNewPosts.mockReturnValue({
+        all: vi.fn().mockResolvedValue([]),
+      });
+      hoisted.getRecentCommunityPostIds.mockResolvedValue([
+        "t3_filtered",
+        "t3_valid",
+      ]);
+      hoisted.reddit.getPostById.mockImplementation(async (id) => {
+        if (id === "t3_filtered") throw error;
+        return {
+          id,
+          subredditName: "ExampleSub",
+          permalink: "/r/ExampleSub/comments/valid/",
+        };
+      });
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const json = vi.fn();
+      const status = vi.fn(() => ({ json }));
+
+      await createRouteHarness().get(apiRoutes.afterSubscribeTarget)!(
+        {} as Request,
+        { json, status } as unknown as Response,
+      );
+
+      expect(status).not.toHaveBeenCalled();
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          target: expect.objectContaining({
+            permalink: "/r/ExampleSub/comments/valid/",
+          }),
+        }),
+      );
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /dynamic_post_lookup_skipped.*"postId":"t3_filtered".*"reason":"post_unavailable"/,
+        ),
+      );
+      info.mockRestore();
+    },
+  );
 
   it("retains the retry response when an indexed post lookup is inconclusive", async () => {
     hoisted.context.userId = "t2_user";

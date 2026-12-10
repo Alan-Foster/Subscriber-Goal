@@ -4,6 +4,10 @@ import { internalRoutes } from "../../shared/routes";
 import { captureUiRoutes } from "./internalUi.testHelpers";
 import { registerDeleteGoalRoutes } from "./internalUi.deleteGoal";
 import { communityGoalMutationLockKey } from "../core/communityGoalMutation";
+import {
+  sourcePostDeletionDueKey,
+  sourcePostDeletionIntentsKey,
+} from "../data/sourcePostDeletion";
 
 const communityUrl = "https://www.reddit.com/r/ExampleSub/";
 
@@ -266,6 +270,43 @@ describe("internalUi deleteGoal routes", () => {
         showToast: expect.stringContaining("Reference: delete-goal-"),
       });
       errorSpy.mockRestore();
+    },
+  );
+
+  it.each([
+    ["a lost response", new Error("13 INTERNAL: upstream unavailable")],
+    [
+      "S10",
+      Object.assign(new Error("5 NOT_FOUND: post t3_post has been deleted"), {
+        code: 5,
+      }),
+    ],
+  ])(
+    "keeps the staged intent due for verification after %s on delete (guard, #347)",
+    async (_label, error) => {
+      hoisted.deletePost.mockRejectedValueOnce(error);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const json = vi.fn();
+
+      await createRouteHarness().get(internalRoutes.forms.deleteGoal)?.(
+        { body: { confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      const intents = [
+        ...(hoisted.redisHashes.get(sourcePostDeletionIntentsKey)?.values() ??
+          []),
+      ].map((raw) => JSON.parse(raw) as { postId: string; status: string });
+      expect(intents).toEqual([
+        expect.objectContaining({ postId: "t3_post", status: "verify_source" }),
+      ]);
+      expect(hoisted.redisSortedSets.get(sourcePostDeletionDueKey)?.size).toBe(
+        1,
+      );
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+      expect(hoisted.cancelUpdates).not.toHaveBeenCalled();
     },
   );
 
