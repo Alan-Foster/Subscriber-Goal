@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "On main, the posts-updater's decisions (gates, skips, disabled features) aren't logged",
   "current": "When the recovery or health gate closes, when AutoGoal is skipped because permission work is paused, or when milestone recovery returns because its flag is off, nothing is printed.",
-  "location": "src/server/triggers/scheduler.ts:158 (recovery gate); src/server/triggers/scheduler.ts:180 (health gate); src/server/jobs/milestoneNotificationRecovery.ts:92",
+  "location": "src/server/triggers/postsUpdaterQueuedPosts.ts:140 (recovery gate); src/server/triggers/postsUpdaterQueuedPosts.ts:162 (health gate); src/server/jobs/milestoneNotificationRecovery.ts:92",
   "areas": [
     "1.06",
     "4.01",

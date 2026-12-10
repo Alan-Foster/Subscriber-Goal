@@ -404,7 +404,7 @@
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
       "evidence": "src/server/data/goalCompletionStatus.ts:201",
-      "note": "A failed schedule is repaired by the posts updater (scheduler.ts:102)."
+      "note": "A failed schedule is repaired by the posts updater (postsUpdaterQueuedPosts.ts:84)."
     },
     "6.05": {
       "tests": "covered",
@@ -925,7 +925,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
-      "evidence": "src/server/triggers/scheduler.ts:102"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:84"
     },
     "13.09": {
       "tests": "partial",

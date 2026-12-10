@@ -44,7 +44,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/triggers/scheduler.ts:384",
+      "evidence": "src/server/triggers/scheduler.ts:215",
       "by": "W2"
     },
     "1.07": {
@@ -174,7 +174,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -191,7 +191,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Not-yet-due entries are skipped and counted in the run summary.",
       "by": "W2"
     },
@@ -516,7 +516,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -526,7 +526,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -577,7 +577,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): each failed repair logs repeatCount and firstSeenAt; exhaustion is logged once and never retried (R-S7-06, R-S8-03).",
       "by": "S8"
     },
@@ -661,7 +661,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "25 entries per run with a saved cursor.",
       "by": "W2"
     },
@@ -790,7 +790,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -846,7 +846,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "by": "W2"
     },
     "13.02": {
@@ -855,7 +855,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/triggers/scheduler.ts:384",
+      "evidence": "src/server/triggers/scheduler.ts:215",
       "by": "W2"
     },
     "13.03": {
@@ -910,7 +910,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/triggers/scheduler.ts:380",
+      "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "One summary line per posts-updater run.",
       "by": "W2"
     }

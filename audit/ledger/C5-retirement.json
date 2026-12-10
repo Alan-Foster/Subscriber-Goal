@@ -22,7 +22,7 @@
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/triggers/scheduler.ts:561"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
     },
     "1.04": {
       "tests": "covered",
@@ -40,7 +40,7 @@
       "output": "logged",
       "records": ["R-S3-03"],
       "by": "W5",
-      "evidence": "src/server/triggers/scheduler.ts:561",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "Deletions are found only by polling. 04C (#353): no PostDelete trigger is registered; deletion reaches the app by polling (the updater read and discovery). That is latency, not a silent miss. A PostDelete trigger would be an enhancement, not added here.",
       "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)"
     },
@@ -168,7 +168,7 @@
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)",
-      "evidence": "src/server/triggers/scheduler.ts:561",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion.",
       "by": "S3"
     },
@@ -229,7 +229,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/triggers/scheduler.ts:561"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -273,7 +273,7 @@
       "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/triggers/scheduler.ts:561"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
     },
     "4.10": {
       "tests": "covered",
@@ -629,7 +629,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/triggers/scheduler.test.ts: pauses instead of retiring when a 404 lookup is not confirmed (R-S9-19, #346)",
-      "evidence": "src/server/triggers/scheduler.ts:561",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "by": "S9",
       "note": "04A/04B: the updater catch pauses on a candidate miss and retires only on confirmed author deletion."
     },
@@ -761,7 +761,7 @@
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
-      "evidence": "src/server/triggers/scheduler.ts:561",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "04A/04B: S10's numeric code and S1/S10 text now classify as unavailable."
     },
     "11.01": {

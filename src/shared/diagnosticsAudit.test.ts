@@ -217,7 +217,7 @@ describe("production error diagnostics", () => {
       "src/server/data/statisticsAnalytics.ts": 1,
       "src/server/data/recentSubscribers.ts": 1,
       "src/server/data/subscriberTracking.ts": 1,
-      "src/server/triggers/scheduler.ts": 1,
+      "src/server/triggers/postsUpdaterQueuedPosts.ts": 1,
     };
     const fallbackPattern =
       /await redis\.[A-Za-z]+\([^;\n]*\)\)?\s*\?\?\s*(?:0|\[\]|null|""|'')|Number\(\s*await redis\.(?:get|hGet)\b/u;

@@ -31,7 +31,7 @@
       "output": "logged",
       "records": ["R-S8-03"],
       "test": "src/server/core/appAccountHealth.test.ts: backs off and retries after a Redis failure during a scheduled health check",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "by": "W6"
     },
     "1.05": {
@@ -47,7 +47,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "by": "W6"
     },
     "1.07": {
@@ -176,7 +176,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -193,7 +193,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -253,7 +253,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "health?.healthy ?? true: no pending retry means the gate is open (fail-open by design; known-unhealthy goes through recovery).",
       "by": "W6"
     },
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": ["R-S5-03"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -298,7 +298,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: stores a normalized installer username",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -308,7 +308,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: stores a normalized installer username",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -317,7 +317,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -334,7 +334,7 @@
       "output": "logged",
       "records": ["R-S5-03"],
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -351,7 +351,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: continues %s checks with bounded counters and at most hourly backoff",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -361,7 +361,7 @@
       "output": "logged",
       "records": ["R-S5-03"],
       "test": "src/server/core/appAccountHealth.test.ts: stores a normalized installer username",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -370,7 +370,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -442,7 +442,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -453,7 +453,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: does not duplicate alerts during overlapping health checks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -463,7 +463,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: does not duplicate alerts during overlapping health checks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -472,7 +472,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -482,7 +482,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: does not duplicate alerts during overlapping health checks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -492,7 +492,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -501,7 +501,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -527,7 +527,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -537,7 +537,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -554,7 +554,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: continues %s checks with bounded counters and at most hourly backoff",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -563,7 +563,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -580,7 +580,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: backs off and retries after a Redis failure during a scheduled health check",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -590,7 +590,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: continues %s checks with bounded counters and at most hourly backoff",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -619,7 +619,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "No pending retry opens the gate, by design.",
       "by": "S9"
     },
@@ -815,7 +815,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountHealth.test.ts: rechecks exhausted $failure health and restores $restoredPermission without an event",
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -838,7 +838,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -868,7 +868,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "by": "W6"
     },
     "13.02": {
@@ -931,7 +931,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:192",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "by": "W6"
     }
   }

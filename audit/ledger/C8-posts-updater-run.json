@@ -818,7 +818,7 @@
       "output": "logged",
       "records": [],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:594",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:326",
       "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it."
     },
     "13.03": {
