@@ -22,6 +22,12 @@ const appRepairCodec = createJobCodec({
   flairBackfillAfterPostId: textField,
   flairBackfillHadFailures: flagField,
   flairBackfillComplete: flagField,
+  // An install/upgrade reconciliation deferred by another run's lock (#209).
+  // Optional: records written before #350 have none and parse as not pending.
+  lifecycleOnboardingSource: textField,
+  lifecycleOnboardingRearm: flagField,
+  lifecycleOnboardingReason: textField,
+  lifecycleOnboardingDeferredAt: timeField,
 });
 
 export const appRepairJob = {
@@ -33,6 +39,12 @@ export const appRepairJob = {
 
 export type AppRepairRecord = ReturnType<typeof appRepairCodec.parse>;
 
+export type DeferredLifecycleOnboarding = {
+  source: "install" | "upgrade";
+  allowOnboardingRearm: boolean;
+  reason: string;
+};
+
 export async function scheduleHighlightRepair(
   redis: RedisClient,
   {
@@ -41,12 +53,14 @@ export async function scheduleHighlightRepair(
     force = false,
     reason = "lifecycle",
     targetPostId,
+    lifecycleOnboarding,
   }: {
     nowMs?: number;
     delayMs?: number;
     force?: boolean;
     reason?: string;
     targetPostId?: string;
+    lifecycleOnboarding?: DeferredLifecycleOnboarding;
   } = {},
 ): Promise<void> {
   const requestedRunAt = nowMs + Math.max(0, delayMs);
@@ -74,6 +88,64 @@ export async function scheduleHighlightRepair(
       reason,
       targetPostId:
         targetPostId ?? (restartingCompleted ? "" : current.targetPostId) ?? "",
+      ...(lifecycleOnboarding
+        ? deferredLifecycleFields(current, lifecycleOnboarding, nowMs)
+        : {}),
+    };
+  });
+}
+
+/** The newest deferral wins; the first deferral time is kept for the cap. */
+function deferredLifecycleFields(
+  current: AppRepairRecord,
+  deferred: DeferredLifecycleOnboarding,
+  nowMs: number,
+) {
+  const pending = Boolean(current.lifecycleOnboardingSource);
+  return {
+    lifecycleOnboardingSource: deferred.source,
+    lifecycleOnboardingRearm: deferred.allowOnboardingRearm,
+    lifecycleOnboardingReason: deferred.reason,
+    lifecycleOnboardingDeferredAt:
+      pending && current.lifecycleOnboardingDeferredAt != null
+        ? current.lifecycleOnboardingDeferredAt
+        : nowMs,
+  };
+}
+
+export function getDeferredLifecycleOnboarding(
+  record: AppRepairRecord,
+): (DeferredLifecycleOnboarding & { deferredAt: number }) | undefined {
+  const source = record.lifecycleOnboardingSource;
+  if (source !== "install" && source !== "upgrade") return;
+  return {
+    source,
+    allowOnboardingRearm: record.lifecycleOnboardingRearm === true,
+    reason: record.lifecycleOnboardingReason ?? "",
+    deferredAt: record.lifecycleOnboardingDeferredAt ?? 0,
+  };
+}
+
+/**
+ * Clears a deferral once handled. A trigger that deferred again during this
+ * run moved `scheduledAt`, so its deferral is kept for the next run.
+ */
+export async function clearDeferredLifecycleOnboarding(
+  redis: RedisClient,
+  claimed: AppRepairRecord,
+): Promise<void> {
+  await updateJobRecord(redis, appRepairJob, (current) => {
+    if (
+      !current.lifecycleOnboardingSource ||
+      current.lifecycleOnboardingDeferredAt !==
+        claimed.lifecycleOnboardingDeferredAt ||
+      current.scheduledAt !== claimed.scheduledAt
+    )
+      return;
+    return {
+      lifecycleOnboardingSource: "",
+      lifecycleOnboardingReason: "",
+      lifecycleOnboardingDeferredAt: null,
     };
   });
 }

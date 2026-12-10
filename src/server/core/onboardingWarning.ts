@@ -357,9 +357,9 @@ export async function markOnboardingReminderIneligible(
   nowMs = Date.now(),
   reason?: OnboardingIneligibilityReason,
   workflowLockHeld = false,
-): Promise<void> {
+): Promise<boolean> {
   if (!workflowLockHeld) {
-    await withRedisLock(
+    const locked = await withRedisLock(
       redis,
       onboardingSubscriberGoalLockKey,
       onboardingSubscriberGoalLockTtlMs,
@@ -375,12 +375,13 @@ export async function markOnboardingReminderIneligible(
       },
       { nowMs },
     );
-    return;
+    // false: another run holds the workflow lock; the caller logs the skip.
+    return locked.acquired;
   }
   const state = parseOnboardingReminderState(
     await readOnboardingWarningFields(redis),
   );
-  if (!state || state.status === "complete") return;
+  if (!state || state.status === "complete") return true;
   await reconcileCompletedReminder(
     redis,
     {
@@ -394,6 +395,7 @@ export async function markOnboardingReminderIneligible(
     nowMs,
     true,
   );
+  return true;
 }
 
 export async function getOnboardingReminderState(

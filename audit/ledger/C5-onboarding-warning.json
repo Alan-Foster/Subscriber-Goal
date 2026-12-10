@@ -465,13 +465,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-18"],
-      "test": "src/server/core/onboardingReminder.test.ts: keeps completed-goal reconciliation retryable when the community mutation lease contends",
+      "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock; src/server/core/onboardingReminder.test.ts: logs a skipped run while the community lease is busy and keeps the warning due (R-S9-18)",
       "evidence": "src/server/core/onboardingWarning.ts:1127",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): both locks log onboarding_skipped and keep the warning state and due time; the community-lease case now has its own test.",
       "by": "S7"
     },
     "7.05": {

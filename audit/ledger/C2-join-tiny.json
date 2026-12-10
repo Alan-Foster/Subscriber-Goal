@@ -497,13 +497,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): 05B added the 27-attempt repair cap with a repeat count and one exhausted log.",
       "by": "S7"
     },
     "7.07": {

@@ -457,13 +457,13 @@
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S7-01"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
+      "test": "src/server/core/createSubscriberGoal.test.ts: defers an automatic creation on a busy lease without waiting (#348)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): a busy lease defers an automatic creation without waiting (05A); manual creation reports create_goal_busy (05B).",
       "by": "S7"
     },
     "7.03": {
@@ -725,7 +725,7 @@
       "output": "logged",
       "records": ["R-W4-02"],
       "evidence": "src/server/routes/internalUi.createGoal.ts:505",
-      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's. 05B (#349): the display-name backfill is bounded to 5 s and the marker scan to 10 s; approval and highlight verification still have no shared request deadline (R-W4-02, open).",
+      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's. 05B (#349): the display-name backfill is bounded to 5 s and the marker scan to 10 s; approval and highlight verification still have no shared request deadline (R-W4-02, open). Limitation (05C, #350): a rate-limited or slow Reddit call is a thrown error to the fakes, which the creation failure tests cover; latency cannot be modelled, and approval plus highlight verification still share no request deadline (R-W4-02, open).",
       "by": "W4"
     },
     "10.09": {

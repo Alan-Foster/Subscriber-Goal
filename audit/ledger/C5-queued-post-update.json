@@ -428,13 +428,14 @@
       "note": "Retirement rests on one getPostById read and its error classification. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion."
     },
     "6.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S7-07"],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
-      "evidence": "src/server/triggers/scheduler.ts:561"
+      "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
+      "evidence": "src/server/triggers/scheduler.ts:561",
+      "note": "05C (#350): the run stops at its deadline and logs the deferred count; the remaining posts stay queued (05A)."
     },
     "6.08": {
       "tests": "covered",
@@ -496,13 +497,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/triggers/scheduler.test.ts: defers runner work when earlier scheduler work spends the budget",
+      "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
       "evidence": "src/server/triggers/scheduler.ts:561",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): queued updates stop at the run deadline (05A).",
       "by": "S7"
     },
     "7.07": {
@@ -658,13 +659,13 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
+      "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
       "evidence": "src/server/triggers/scheduler.ts:561",
-      "note": "A run killed at 30 s leaves work half done.",
+      "note": "A run killed at 30 s leaves work half done. 05C (#350): the run stops before the 30 s limit and leaves the rest queued (05A); a process killed outright cannot be simulated.",
       "by": "S9"
     },
     "9.08": {

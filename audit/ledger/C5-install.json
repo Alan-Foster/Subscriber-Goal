@@ -25,24 +25,24 @@
       "evidence": "src/server/triggers/appChanged.ts:166"
     },
     "1.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/triggers/appChanged.test.ts: throws when the durable repair marker cannot be written",
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "Redis failures in the first phase abort the whole setup; the route logs internal_trigger_failed at error."
+      "note": "Redis failures in the first phase abort the whole setup; the route logs internal_trigger_failed at error. 05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks."
     },
     "1.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13"],
       "by": "W5",
-      "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails",
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209)",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "The 503 response assumes Reddit redelivers the trigger; the docs only say it can be delivered more than once."
+      "note": "The 503 response assumes Reddit redelivers the trigger; the docs only say it can be delivered more than once. Limitation (05C, #350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure before the app-repair marker is written (installer record, lifecycle recovery, the marker itself) still leaves app repair unscheduled until the next lifecycle event; onboarding still recovers through the due worker. Kept as an open question on R-W5-13. The platform redelivery behaviour cannot be exercised locally."
     },
     "1.06": {
       "tests": "covered",
@@ -144,13 +144,13 @@
       "by": "S3"
     },
     "3.02": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-17"],
-      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209)",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 05C (#350): a busy community lease, workflow lock or legacy workflow now returns a classified defer; the trigger logs it at info and hands it to app repair through optional fields on the existing app-repair record, which retries it at the 5-minute base delay and ends it with an error log after 48 hours (R-S9-17).",
       "by": "S3"
     },
     "3.03": {
@@ -227,13 +227,14 @@
       "note": "The no-context skip prints a console.info line with its reason."
     },
     "4.03": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-17", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
-      "evidence": "src/server/triggers/appChanged.ts:138"
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/onboardingLifecycle.test.ts: returns a busy defer instead of throwing, keeping the other run's lock and the state (B1)",
+      "evidence": "src/server/triggers/appChanged.ts:138",
+      "note": "05C (#350): a busy community lease, workflow lock or legacy workflow now returns a classified defer; the trigger logs it at info and hands it to app repair through optional fields on the existing app-repair record, which retries it at the 5-minute base delay and ends it with an error log after 48 hours (R-S9-17)."
     },
     "4.04": {
       "tests": "partial",
@@ -423,13 +424,14 @@
       "note": "Successor creation is assessed on C5-autogoal-successor."
     },
     "6.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingLifecycle.test.ts: re-arms prerequisite exhaustion with the same operation and a fresh window",
-      "evidence": "src/server/routes/internalSystem.ts:46"
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: keeps the deferral when the reconciliation fails partway, and finishes it on the retry",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry."
     },
     "6.06": {
       "tests": "partial",
@@ -441,13 +443,14 @@
       "note": "markOnboardingSubscriberGoalIneligible prints only console.info (onboardingSubscriberGoal.ts:552)."
     },
     "6.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13", "R-W5-11"],
       "by": "W5",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "The reminder is marked ineligible (:203) before the goal (:209); a busy goal lock throws between them and leaves them split."
+      "note": "The reminder is marked ineligible (:203) before the goal (:209); a busy goal lock throws between them and leaves them split. 05C (#350): a busy workflow lock on either ineligible mark is skipped with an info log (onboarding_lifecycle_ineligible_skipped) instead of throwing between the two marks; setup finishes.",
+      "test": "src/server/triggers/appChanged.test.ts: skips both ineligible marks on a busy workflow lock with a log, and still finishes setup (#209 B2); src/server/core/onboardingLifecycle.test.ts: reports busy ineligible marks instead of throwing a generic error, keeping the other lock (B2)"
     },
     "6.08": {
       "tests": "partial",
@@ -488,13 +491,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-17"],
-      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/onboardingLifecycle.test.ts: returns a busy defer instead of throwing, keeping the other run's lock and the state (B1); src/server/core/onboardingLifecycle.test.ts: keeps a deferred install due in app repair while the lock is busy, then arms onboarding once",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): a busy community lease, workflow lock or legacy workflow now returns a classified defer; the trigger logs it at info and hands it to app repair through optional fields on the existing app-repair record, which retries it at the 5-minute base delay and ends it with an error log after 48 hours (R-S9-17).",
       "by": "S7"
     },
     "7.05": {
@@ -652,21 +655,24 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13", "R-W5-11"],
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "The reminder is marked ineligible before the goal; a busy goal lock throws between them and leaves them split.",
-      "by": "S9"
+      "note": "The reminder is marked ineligible before the goal; a busy goal lock throws between them and leaves them split. 05C (#350): the split reminder/goal ineligible marks no longer throw on a busy lock; the due workers mark the goal on their next run.",
+      "by": "S9",
+      "test": "src/server/triggers/appChanged.test.ts: skips both ineligible marks on a busy workflow lock with a log, and still finishes setup (#209 B2); src/server/core/onboardingLifecycle.test.ts: reports busy ineligible marks instead of throwing a generic error, keeping the other lock (B2)"
     },
     "9.08": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-17", "R-W5-11"],
-      "note": "The trigger returns success when reconciliation was skipped for a busy lease; the skip's reason is dropped.",
-      "by": "S9"
+      "note": "The trigger returns success when reconciliation was skipped for a busy lease; the skip's reason is dropped. 05C (#350): the skip is logged with its reason and the recovery owner (app_repair); the deferral is durable state that app repair resumes.",
+      "by": "S9",
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
+      "evidence": "src/server/triggers/appChanged.ts:151"
     },
     "10.01": {
       "tests": "not_relevant",
@@ -721,13 +727,14 @@
       "note": "App account health is checked by the recovery job scheduled here (C6-app-account-recovery)."
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13"],
       "by": "W5",
-      "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
-      "evidence": "src/server/triggers/appChanged.ts:166"
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log",
+      "evidence": "src/server/triggers/appChanged.ts:166",
+      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); the deferred reconciliation is capped at 48 hours."
     },
     "10.09": {
       "tests": "partial",
@@ -863,13 +870,14 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13"],
       "by": "W5",
       "evidence": "src/server/routes/internalSystem.ts:46",
-      "note": "Failures before onAppChanged's own logs are caught by the route."
+      "note": "Failures before onAppChanged's own logs are caught by the route. Limitation (05C, #350): a failure before the app-repair marker is written (installer record, lifecycle recovery, the marker itself) still leaves app repair unscheduled until the next lifecycle event; onboarding still recovers through the due worker. Kept as an open question on R-W5-13; failures there are logged once as internal_trigger_failed.",
+      "test": "src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13)"
     },
     "13.02": {
       "tests": "partial",
@@ -922,21 +930,24 @@
       "note": "State is re-read after setup and printed."
     },
     "13.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13", "R-W5-11", "R-S9-17"],
       "by": "W5",
-      "note": "Nothing re-runs install setup if the trigger fails and is not redelivered.",
-      "evidence": "src/server/routes/internalSystem.ts:46"
+      "note": "Nothing re-runs install setup if the trigger fails and is not redelivered. 05C (#350): a skipped reconciliation is resumed by app repair instead of waiting for the next upgrade; exhaustion is logged once.",
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "test": "src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209); src/server/core/onboardingLifecycle.test.ts: keeps a deferred install due in app repair while the lock is busy, then arms onboarding once; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-13"],
       "by": "W5",
-      "evidence": "src/server/routes/internalSystem.ts:46"
+      "evidence": "src/server/routes/internalSystem.ts:46",
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209)",
+      "note": "Limitation (05C, #350): a failure before the app-repair marker is written (installer record, lifecycle recovery, the marker itself) still leaves app repair unscheduled until the next lifecycle event; onboarding still recovers through the due worker. Kept as an open question on R-W5-13."
     }
   }
 }

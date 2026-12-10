@@ -11,6 +11,7 @@ const hoisted = vi.hoisted(() => ({
   getTrackedPosts: vi.fn(),
   queueUpdates: vi.fn(),
   ensureExistingSubscriberGoalHighlighted: vi.fn(),
+  resumeDeferredLifecycleOnboarding: vi.fn(),
 }));
 
 vi.mock("./appAccountHealth", () => ({
@@ -37,6 +38,9 @@ vi.mock("../data/subscriberGoalCandidates", () => ({
 vi.mock("../data/updaterData", () => ({
   getTrackedPosts: hoisted.getTrackedPosts,
   queueUpdates: hoisted.queueUpdates,
+}));
+vi.mock("./appRepairLifecycleOnboarding", () => ({
+  resumeDeferredLifecycleOnboarding: hoisted.resumeDeferredLifecycleOnboarding,
 }));
 vi.mock("./highlightReconciliation", () => ({
   ensureExistingSubscriberGoalHighlighted:
@@ -306,6 +310,76 @@ describe("scheduled app repair", () => {
     expect(
       hoisted.ensureExistingSubscriberGoalHighlighted,
     ).toHaveBeenCalledOnce();
+  });
+
+  describe("a deferred install/upgrade reconciliation (#209, #350)", () => {
+    const deferLikeTheTrigger = () =>
+      scheduleAppRepair(redis as never, 100, 0, {
+        force: true,
+        reason: "lifecycle_upgrade",
+        lifecycleOnboarding: {
+          source: "upgrade",
+          allowOnboardingRearm: true,
+          reason: "community_mutation_in_progress",
+        },
+      });
+    const run = (nowMs: number) =>
+      processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs,
+      });
+
+    it("skips the phase when nothing was deferred", async () => {
+      await scheduleAppRepair(redis as never, 100, 0);
+      await expect(run(100)).resolves.toBe("complete");
+      expect(hoisted.resumeDeferredLifecycleOnboarding).not.toHaveBeenCalled();
+    });
+
+    it("runs it with the claimed record and completes once it reconciles", async () => {
+      await deferLikeTheTrigger();
+      hoisted.resumeDeferredLifecycleOnboarding.mockResolvedValue("reconciled");
+
+      await expect(run(100)).resolves.toBe("complete");
+      expect(hoisted.resumeDeferredLifecycleOnboarding).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nowMs: 100,
+          record: expect.objectContaining({
+            lifecycleOnboardingSource: "upgrade",
+            lifecycleOnboardingReason: "community_mutation_in_progress",
+          }),
+        }),
+      );
+    });
+
+    it("defers at the base delay without counting a failure while the lock stays busy", async () => {
+      await deferLikeTheTrigger();
+      hoisted.resumeDeferredLifecycleOnboarding.mockResolvedValue("deferred");
+
+      await expect(run(100)).resolves.toBe("retry");
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+        nextRunAt: String(100 + 300_000),
+        lastError: "",
+        lifecycleOnboardingSource: "upgrade",
+      });
+    });
+
+    it("retries a failed reconciliation with backoff and keeps the deferral", async () => {
+      await deferLikeTheTrigger();
+      hoisted.resumeDeferredLifecycleOnboarding.mockRejectedValueOnce(
+        new Error("workflow write failed"),
+      );
+
+      await expect(run(100)).resolves.toBe("retry");
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "1",
+        lastError: "lifecycle_onboarding: workflow write failed",
+        lifecycleOnboardingSource: "upgrade",
+      });
+    });
   });
 
   it("defers three busy highlight phases at the base delay without counting failures", async () => {

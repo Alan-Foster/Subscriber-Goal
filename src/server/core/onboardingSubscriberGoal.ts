@@ -20,6 +20,7 @@ import {
 import {
   hasOnboardingGoalFields,
   migrateOnboardingWarning,
+  OnboardingWorkflowLockBusyError,
   onboardingWarningFields,
   onboardingSubscriberGoalStateKey,
   onboardingSubscriberGoalVersion,
@@ -1521,7 +1522,7 @@ async function mutateGoalTerminalOrSchedule(
         { nowMs },
       );
   if (!workflowLockHeld && !lockToken) {
-    throw new Error("Onboarding goal state is currently locked");
+    throw new OnboardingWorkflowLockBusyError();
   }
   try {
     const state = await getOnboardingSubscriberGoalState(redis);

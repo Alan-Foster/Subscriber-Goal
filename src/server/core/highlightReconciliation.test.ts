@@ -7,6 +7,10 @@ import {
 } from "../data/highlightManagement";
 import { highlightContradictionKey } from "../data/highlightContradiction";
 import { appRepairStateKey } from "../data/highlightRepair";
+import {
+  CommunityGoalMutationInProgressError,
+  communityGoalMutationLockKey,
+} from "./communityGoalMutation";
 import { postOperationalStateKeyPrefix } from "../data/postOperationalState";
 import {
   InMemoryRedis,
@@ -293,6 +297,37 @@ describe("existing goal highlight ensurance", () => {
       }
     },
   );
+
+  it("logs a busy community lease, touches no highlight and keeps the other holder's lease", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const goal = makePost({
+      id: "t3_goal",
+      createdAt: "2026-09-15T00:00:00Z",
+      postKind: "subscriber-goal-v1",
+      postHeight: "regular",
+    });
+    const reddit = makeReddit([goal]);
+    const redis = new InMemoryRedis();
+    await redis.set(communityGoalMutationLockKey, "manual-creation");
+
+    await expect(
+      ensureExistingSubscriberGoalHighlighted({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs,
+      }),
+    ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
+    expect(goal.highlight).not.toHaveBeenCalled();
+    expect(await redis.get(communityGoalMutationLockKey)).toBe(
+      "manual-creation",
+    );
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /community_lease_busy.*"label":"highlight_reconciliation"/,
+      ),
+    );
+    infoSpy.mockRestore();
+  });
 
   it("restores an unhighlighted protected Tiny post", async () => {
     const older = makePost({

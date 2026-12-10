@@ -105,6 +105,7 @@ import {
   selectOnboardingGoalStaggerMinutes,
 } from "./onboardingSubscriberGoal";
 import { onboardingSubscriberGoalLockKey } from "./onboardingState";
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import {
   onboardingReminderStateKey,
   processDueOnboardingReminder,
@@ -1901,6 +1902,40 @@ describe("onboarding subscriber goal", () => {
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toEqual(before);
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+  });
+
+  it("logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    await initializeOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    const before = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    await redis.set(communityGoalMutationLockKey, "manual-creation");
+    const run = () =>
+      processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: nowMs + onboardingGoalBaseDelayMs,
+      });
+
+    await expect(run()).resolves.toMatchObject({ status: "not_due" });
+    await expect(run()).resolves.toMatchObject({ status: "not_due" });
+    expect(
+      infoSpy.mock.calls.filter(([line]) =>
+        String(line).includes(
+          '"event":"onboarding_skipped","workflow":"onboarding_subscriber_goal","phase":"lock","reason":"lock_busy","lock":"community_lease"',
+        ),
+      ),
+    ).toHaveLength(2);
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toEqual(before);
+    await expect(redis.get(communityGoalMutationLockKey)).resolves.toBe(
+      "manual-creation",
+    );
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
   });
 

@@ -13,5 +13,5 @@
     "why": "Self-recovering, but starvation would be invisible."
   },
   "related": ["R-W5-03", "R-S7-01", "#238", "#292"],
-  "outcome": "Fixed by #292 (merged 2026-12-05): info onboarding_skipped {lock: community_lease}. Logging only; tests assert each line fires."
+  "outcome": "Fixed by #292 (merged 2026-12-05): info onboarding_skipped {lock: community_lease}. Logging only; tests assert each line fires. 05C (#350): the community-lease case now has its own test at the real entry, which also checks the warning state and due time are kept."
 }

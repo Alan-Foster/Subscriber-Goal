@@ -76,6 +76,7 @@ import { onAppChanged } from "../triggers/appChanged";
 import { runAutoGoalSuccessorQueue } from "../jobs/automaticGoalRetry";
 import { dueJobsKey } from "../jobs/queue";
 import { processDueAppRepair } from "./appRepair";
+import { appRepairStateKey } from "../data/highlightRepair";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
 import { createSubscriberGoal } from "./createSubscriberGoal";
 import {
@@ -763,6 +764,95 @@ describe("#134 unified onboarding", () => {
     await runOnboarding(Number(restored.nextRunAt) + minute);
     expect(goalPosts()).toHaveLength(1);
     expect(world.plan.calls("reddit", "createModNotification")).toHaveLength(1);
+  });
+
+  it("hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209)", async () => {
+    vi.setSystemTime(T0);
+    await onAppChanged({ lifecycleSource: "install" });
+    const warningAt = Number(
+      (await readOnboardingWarningFields(world.redis as never)).nextRunAt,
+    );
+    world.plan.add({
+      target: "reddit",
+      method: "createModNotification",
+      mode: "commit-then-throw",
+    });
+    await runOnboarding(warningAt);
+    await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+      status: "complete",
+      resultStatus: "delivery_unknown",
+      completedAt: String(warningAt),
+      nextRunAt: "",
+    });
+    const upgradeAt = warningAt + day * 3;
+    await world.redisImpl.set(onboardingSubscriberGoalLockKey, "other-run");
+
+    await expect(upgrade(upgradeAt)).resolves.toBeUndefined();
+    expect(
+      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+    ).toMatchObject({ status: "complete", resultStatus: "delivery_unknown" });
+    expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+      lifecycleOnboardingSource: "upgrade",
+      lifecycleOnboardingReason: "onboarding_lock_busy",
+    });
+
+    // The lock is still held: app repair keeps the work due.
+    await schedulerWork(upgradeAt + 2 * minute);
+    expect(
+      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+    ).toMatchObject({ status: "complete" });
+    expect(await world.redisImpl.get(onboardingSubscriberGoalLockKey)).toBe(
+      "other-run",
+    );
+
+    await world.redisImpl.del(onboardingSubscriberGoalLockKey);
+    await schedulerWork(upgradeAt + 8 * minute);
+    const restored = await world.redisImpl.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(restored).toMatchObject({ status: "pending", resultStatus: "" });
+    expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+      lifecycleOnboardingSource: "",
+    });
+
+    await schedulerWork(upgradeAt + 20 * minute);
+    await runOnboarding(Number(restored.nextRunAt));
+    await runOnboarding(Number(restored.nextRunAt) + minute);
+    expect(goalPosts()).toHaveLength(1);
+    expect(world.plan.calls("reddit", "createModNotification")).toHaveLength(1);
+  });
+
+  it("recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13)", async () => {
+    vi.setSystemTime(T0);
+    world.plan.add({
+      target: "redis",
+      method: "hSet",
+      match: ([key]) => key === onboardingSubscriberGoalStateKey,
+      times: 1,
+    });
+
+    await expect(
+      onAppChanged({ lifecycleSource: "install" }),
+    ).rejects.toThrow();
+    // No onboarding state was recorded as complete by the failed trigger.
+    expect(
+      (await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey)).status,
+    ).not.toBe("complete");
+    expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+      status: "pending",
+      reason: "lifecycle_install",
+    });
+
+    // The trigger is not redelivered; the next posts-updater tick recovers.
+    await runOnboarding(T0 + minute);
+    const recovered = await world.redisImpl.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(recovered).toMatchObject({ status: "awaiting_warning" });
+    await runOnboarding(T0 + 2 * minute);
+    expect(
+      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+    ).toMatchObject({ operationId: recovered.operationId });
   });
 
   it("resumes a warning at the recorded retry deadline after a pre-dispatch failure", async () => {

@@ -497,13 +497,13 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs",
+      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/routes/internalSystem.ts:201",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): busy and budget deferrals are logged and keep the incident due; counting a killed claim as an attempt is 05B's (runner).",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): busy and budget deferrals are logged and keep the incident due; counting a killed claim as an attempt is 05B's (runner). 05C (#350): busy and budget deferrals are logged (05A) and a killed claim counts as an attempt (05B).",
       "by": "S7"
     },
     "7.09": {
@@ -580,13 +580,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: resumes a retry from the stored deadline after one-off scheduling fails",
+      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/triggers/scheduler.ts:660",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): see 7.08 (05B).",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): see 7.08 (05B). 05C (#350): see 7.08.",
       "by": "S8"
     },
     "9.01": {

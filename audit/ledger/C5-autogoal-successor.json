@@ -495,13 +495,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget",
+      "test": "src/server/core/automaticGoalRetry.test.ts: keeps uncapped attempts and the original first deferral, with capped delays and a 48-hour deadline; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): automatic retries keep a 48-hour deadline (03A) and a killed claim counts as an attempt (05B).",
       "by": "S7"
     },
     "7.07": {

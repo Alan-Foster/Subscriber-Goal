@@ -42,12 +42,12 @@
       "by": "W6"
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S7-02"],
-      "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
-      "note": "A busy community lease throws to the caller; whether that is logged depends on the caller.",
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease; src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
+      "note": "A busy community lease throws to the caller; whether that is logged depends on the caller. 05C (#350): a busy lease throws CommunityGoalMutationInProgressError after logging community_lease_busy (label highlight_reconciliation); app repair defers it at the base delay.",
       "by": "W6"
     },
     "1.07": {
@@ -482,12 +482,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the busy lease is logged and nothing is highlighted; the other holder's lease is kept.",
+      "by": "S7",
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease"
     },
     "7.05": {
       "tests": "partial",
@@ -500,13 +501,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/core/highlightReconciliation.test.ts: hands off a completed highlight at the correct deadline with $label",
+      "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
       "evidence": "src/server/core/highlightReconciliation.ts:771",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the caller starts the phase only with enough budget left; the lease is not acquired otherwise.",
       "by": "S7"
     },
     "7.07": {
@@ -591,13 +592,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/utils/communityHighlights.test.ts: leaves an already-highlighted goal in place behind a scheduled Sticky",
+      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures; src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain",
       "evidence": "src/server/core/goalHealth.ts:234",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): the recurring repair defers busy and out-of-budget phases at the base delay without counting failures.",
       "by": "S8"
     },
     "9.01": {
@@ -682,7 +683,7 @@
       "records": ["R-W5-04", "R-S7-07"],
       "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
       "evidence": "src/server/core/highlightReconciliation.ts:771",
-      "note": "Discovery throws on any failed lookup, so a failure never reads as 'no goal'.",
+      "note": "Discovery throws on any failed lookup, so a failure never reads as 'no goal'. Limitation (05C, #350): discovery throws on a failed lookup, so a failure never reads as 'no goal'; the fake Reddit client returns one page, so listings past the first page are not exercised (R-W5-04).",
       "by": "W6"
     },
     "10.02": {
@@ -691,7 +692,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
       "evidence": "src/server/core/highlightReconciliation.ts:771",
-      "note": "Author search is capped at 100 (goalDiscovery.ts:34); known-source inspection loops without a time bound.",
+      "note": "Author search is capped at 100 (goalDiscovery.ts:34); known-source inspection loops without a time bound. Limitation (05C, #350): the author search is capped at 100 posts; the fake Reddit client does not page, and the known-source inspection has no time bound of its own beyond the caller's budget gate (R-W5-04, R-S7-07 open).",
       "by": "W6"
     },
     "10.03": {
@@ -875,12 +876,13 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S7-02"],
-      "note": "Lease busy throws before any highlight log.",
-      "by": "W6"
+      "note": "Lease busy throws before any highlight log. 05C (#350): the busy lease is logged by the lease helper before the throw.",
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease"
     },
     "13.02": {
       "tests": "partial",
@@ -896,7 +898,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:771",
-      "note": "Every return path goes through logHighlightEnsurance.",
+      "note": "Every return path goes through logHighlightEnsurance. Limitation (05C, #350): every return path goes through logHighlightEnsurance; the existing tests assert results, not each log line, and logging assertions belong to sweep 06.",
       "by": "W6"
     },
     "13.04": {
@@ -921,7 +923,8 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:771",
-      "by": "W6"
+      "by": "W6",
+      "note": "Limitation (05C, #350): failures and skips log; assertions on success-line volume belong to sweep 06 (D15)."
     },
     "13.07": {
       "tests": "covered",

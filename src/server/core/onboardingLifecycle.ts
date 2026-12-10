@@ -51,6 +51,25 @@ import {
 } from "./onboardingUnknownWarning";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 
+/** Reasons a lifecycle reconciliation was deferred by another run's lock. */
+export const deferredLifecycleReconciliationReasons = [
+  "community_mutation_in_progress",
+  "onboarding_lock_busy",
+  "legacy_workflow_in_progress",
+] as const;
+
+/** The lock-contention reason, or undefined when the reconciliation ran. */
+export function getDeferredLifecycleReason(
+  result: OnboardingLifecycleReconciliation,
+): string | undefined {
+  return result.status === "unchanged" &&
+    (deferredLifecycleReconciliationReasons as readonly string[]).includes(
+      result.reason,
+    )
+    ? result.reason
+    : undefined;
+}
+
 export type OnboardingLifecycleReconciliation =
   | { status: "unchanged"; reason: string }
   | {
@@ -151,9 +170,8 @@ async function reconcileOnboardingForLifecycleUnderLease(
     { nowMs },
   );
   if (!goalLockToken) {
-    throw new Error(
-      `Onboarding lifecycle state is currently locked: ${onboardingSubscriberGoalLockKey}`,
-    );
+    // Contention, not a failure (#209): the caller keeps the work due.
+    return { status: "unchanged", reason: "onboarding_lock_busy" };
   }
   try {
     if (!(await migrateOnboardingWarning(redis, nowMs, true)))

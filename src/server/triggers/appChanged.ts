@@ -15,10 +15,14 @@ import {
   scheduleOnboardingReminder,
 } from "../core/onboardingWarning";
 import { logDiagnostic } from "../../shared/diagnostics";
+import { OnboardingWorkflowLockBusyError } from "../core/onboardingState";
 import { rememberAppInstaller } from "../core/appAccountHealth";
 import { recordLifecycleAndScheduleRecovery } from "../core/appAccountRecovery";
 import { scheduleAppRepair } from "../core/appRepair";
-import { reconcileOnboardingForLifecycle } from "../core/onboardingLifecycle";
+import {
+  getDeferredLifecycleReason,
+  reconcileOnboardingForLifecycle,
+} from "../core/onboardingLifecycle";
 
 type LifecycleSource = "install" | "upgrade" | "unknown";
 type InstallOrUpgrade = Exclude<LifecycleSource, "unknown">;
@@ -125,22 +129,32 @@ async function setUpLifecycleOnboarding(
     installerUsername,
     currentSubreddit,
   );
+  const allowOnboardingRearm =
+    automaticOnboardingEnabled && eligibility.eligible;
   const reconciliation = await reconcileOnboardingForLifecycle(reddit, redis, {
     lifecycleSource,
-    allowOnboardingRearm: automaticOnboardingEnabled && eligibility.eligible,
+    allowOnboardingRearm,
   });
   const reconciliationStatus = reconciliation.status;
-  if (
-    reconciliation.status === "unchanged" &&
-    reconciliation.reason === "community_mutation_in_progress"
-  ) {
-    // Detection only: reconciliation is skipped until the next install or
-    // upgrade, exactly as before.
-    logDiagnostic("warn", "onboarding_lifecycle_reconciliation_skipped", {
+  const busyReason = getDeferredLifecycleReason(reconciliation);
+  if (busyReason) {
+    // Another run holds a lock. The trigger is not redelivered, so app repair
+    // (a durable due job) retries the reconciliation (#209, D14).
+    await scheduleAppRepair(redis, Date.now(), undefined, {
+      force: true,
+      reason: `lifecycle_${lifecycleSource}`,
+      lifecycleOnboarding: {
+        source: lifecycleSource,
+        allowOnboardingRearm,
+        reason: busyReason,
+      },
+    });
+    logDiagnostic("info", "onboarding_lifecycle_reconciliation_skipped", {
       workflow: "app_changed",
       phase: "onboarding_reconciliation",
       lifecycleSource,
-      reason: reconciliation.reason,
+      reason: busyReason,
+      recovery: "app_repair",
       record: "R-S9-17",
     });
   }
@@ -218,19 +232,45 @@ async function initializeLifecycleOnboarding(
     return;
   }
   if (!eligibility.eligible) {
-    const nowMs = Date.now();
-    await markOnboardingReminderIneligible(
-      redis,
-      eligibility.subscriberCount,
-      nowMs,
-      eligibility.reason,
-    );
+    await markLifecycleIneligible(lifecycleSource, eligibility);
+  }
+}
+
+/**
+ * A busy workflow lock skips the marks (#209 B2). The onboarding jobs recheck
+ * eligibility before they act, so nothing is sent to an ineligible community.
+ */
+async function markLifecycleIneligible(
+  lifecycleSource: InstallOrUpgrade,
+  eligibility: ReturnType<typeof getOnboardingEligibility>,
+): Promise<void> {
+  const nowMs = Date.now();
+  const logBusy = (mark: "reminder" | "goal") =>
+    logDiagnostic("info", "onboarding_lifecycle_ineligible_skipped", {
+      workflow: "app_changed",
+      phase: "lifecycle_setup",
+      lifecycleSource,
+      mark,
+      reason: "lock_busy",
+      record: "R-W5-13",
+    });
+  const reminderMarked = await markOnboardingReminderIneligible(
+    redis,
+    eligibility.subscriberCount,
+    nowMs,
+    eligibility.reason,
+  );
+  if (!reminderMarked) logBusy("reminder");
+  try {
     await markOnboardingSubscriberGoalIneligible(
       redis,
       eligibility.subscriberCount,
       nowMs,
       eligibility.reason,
     );
+  } catch (error) {
+    if (!(error instanceof OnboardingWorkflowLockBusyError)) throw error;
+    logBusy("goal");
   }
 }
 

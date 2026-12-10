@@ -63,7 +63,10 @@ vi.mock("../core/onboardingWarning", () => ({
   scheduleOnboardingReminder: hoisted.scheduleOnboardingReminder,
 }));
 
-vi.mock("../core/onboardingLifecycle", () => ({
+vi.mock("../core/onboardingLifecycle", async (importOriginal) => ({
+  getDeferredLifecycleReason: (
+    await importOriginal<typeof import("../core/onboardingLifecycle")>()
+  ).getDeferredLifecycleReason,
   reconcileOnboardingForLifecycle: hoisted.reconcileOnboardingForLifecycle,
 }));
 
@@ -115,6 +118,7 @@ vi.mock("../core/appRepair", () => ({
 }));
 
 import { onAppChanged, shouldInitializeReleaseOnboarding } from "./appChanged";
+import { OnboardingWorkflowLockBusyError } from "../core/onboardingState";
 
 describe("onAppChanged", () => {
   it("uses the automation flag for lifecycle initialization", () => {
@@ -166,7 +170,7 @@ describe("onAppChanged", () => {
     hoisted.getOnboardingReminderState.mockResolvedValue(undefined);
     hoisted.initializeOnboardingSubscriberGoal.mockResolvedValue(undefined);
     hoisted.markOnboardingSubscriberGoalIneligible.mockResolvedValue(undefined);
-    hoisted.markOnboardingReminderIneligible.mockResolvedValue(undefined);
+    hoisted.markOnboardingReminderIneligible.mockResolvedValue(true);
     hoisted.scheduleOnboardingReminder.mockResolvedValue(undefined);
     hoisted.reconcileOnboardingForLifecycle.mockResolvedValue({
       status: "unchanged",
@@ -277,23 +281,73 @@ describe("onAppChanged", () => {
     expect(hoisted.reconcileSubscriberGoalHighlights).not.toHaveBeenCalled();
   });
 
-  it("logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)", async () => {
+  it.each([
+    "community_mutation_in_progress",
+    "onboarding_lock_busy",
+    "legacy_workflow_in_progress",
+  ])(
+    "hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209)",
+    async (reason) => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.reconcileOnboardingForLifecycle.mockResolvedValueOnce({
+        status: "unchanged",
+        reason,
+      });
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+
+      await onAppChanged({ lifecycleSource: "upgrade" });
+
+      expect(hoisted.reconcileOnboardingForLifecycle).toHaveBeenCalledOnce();
+      expect(hoisted.scheduleAppRepair).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.any(Number),
+        undefined,
+        {
+          force: true,
+          reason: "lifecycle_upgrade",
+          lifecycleOnboarding: {
+            source: "upgrade",
+            allowOnboardingRearm: true,
+            reason,
+          },
+        },
+      );
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `onboarding_lifecycle_reconciliation_skipped.*"lifecycleSource":"upgrade".*"reason":"${reason}".*"recovery":"app_repair"`,
+          ),
+        ),
+      );
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("onboarding_lifecycle_reconciliation_skipped"),
+      );
+      info.mockRestore();
+      warn.mockRestore();
+    },
+  );
+
+  it("does not hand a reconciliation that ran to app repair", async () => {
     hoisted.context.subredditName = "SubGoal";
     hoisted.reconcileOnboardingForLifecycle.mockResolvedValueOnce({
       status: "unchanged",
-      reason: "community_mutation_in_progress",
+      reason: "unparseable_nonempty_state_preserved",
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     await onAppChanged({ lifecycleSource: "upgrade" });
 
-    expect(hoisted.reconcileOnboardingForLifecycle).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /onboarding_lifecycle_reconciliation_skipped.*"lifecycleSource":"upgrade".*"reason":"community_mutation_in_progress".*"record":"R-S9-17"/,
-      ),
+    expect(hoisted.scheduleAppRepair).toHaveBeenCalledOnce();
+    expect(hoisted.scheduleAppRepair).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Number),
+      undefined,
+      { force: true, reason: "lifecycle_upgrade" },
     );
-    warn.mockRestore();
   });
 
   it("initializes release-scoped onboarding during upgrades", async () => {
@@ -375,6 +429,58 @@ describe("onAppChanged", () => {
       39,
       expect.any(Number),
       "subscriber_count",
+    );
+  });
+
+  it("skips both ineligible marks on a busy workflow lock with a log, and still finishes setup (#209 B2)", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_subgoal",
+      name: "SubGoal",
+      type: "public",
+      numberOfSubscribers: 39,
+      nsfw: false,
+    });
+    hoisted.markOnboardingReminderIneligible.mockResolvedValue(false);
+    hoisted.markOnboardingSubscriberGoalIneligible.mockRejectedValue(
+      new OnboardingWorkflowLockBusyError(),
+    );
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await expect(
+      onAppChanged({ lifecycleSource: "upgrade" }),
+    ).resolves.toBeUndefined();
+
+    for (const mark of ["reminder", "goal"]) {
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `onboarding_lifecycle_ineligible_skipped.*"mark":"${mark}".*"reason":"lock_busy"`,
+          ),
+        ),
+      );
+    }
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("onboarding_lifecycle_setup_complete"),
+    );
+    info.mockRestore();
+  });
+
+  it("still fails the trigger when an ineligible mark fails for another reason", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_subgoal",
+      name: "SubGoal",
+      type: "public",
+      numberOfSubscribers: 39,
+      nsfw: false,
+    });
+    hoisted.markOnboardingSubscriberGoalIneligible.mockRejectedValue(
+      new Error("redis unavailable"),
+    );
+
+    await expect(onAppChanged({ lifecycleSource: "upgrade" })).rejects.toThrow(
+      "redis unavailable",
     );
   });
 

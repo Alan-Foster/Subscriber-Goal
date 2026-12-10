@@ -1,4 +1,7 @@
-import { readOnboardingWarningFields } from "./onboardingState";
+import {
+  OnboardingWorkflowLockBusyError,
+  readOnboardingWarningFields,
+} from "./onboardingState";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   autoCreateNextGoalExhaustedKey,
@@ -9,16 +12,24 @@ import {
 import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoal";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import {
+  markOnboardingSubscriberGoalIneligible,
   onboardingSubscriberGoalLockKey,
   onboardingSubscriberGoalStateKey,
   processDueOnboardingSubscriberGoal,
 } from "./onboardingSubscriberGoal";
 import {
+  markOnboardingReminderIneligible,
   onboardingReminderStateKey,
   processDueOnboardingReminder,
 } from "./onboardingWarning";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
-import { appRepairStateKey } from "../data/highlightRepair";
+import { appRepairJob, appRepairStateKey } from "../data/highlightRepair";
+import { scheduleAppRepair } from "./appRepair";
+import {
+  lifecycleOnboardingRetryWindowMs,
+  resumeDeferredLifecycleOnboarding,
+} from "./appRepairLifecycleOnboarding";
+import { updateJobRecord } from "../jobs/queue";
 import {
   InMemoryRedis,
   nowMs,
@@ -1624,5 +1635,186 @@ describe("onboarding lifecycle reconciliation", () => {
     expect(
       lifecycleHoisted.processDueAutoCreateNextGoals,
     ).toHaveBeenCalledOnce();
+  });
+  describe("deferred install/upgrade reconciliation (#209, #350)", () => {
+    const deferral = {
+      source: "install" as const,
+      allowOnboardingRearm: true,
+      reason: "onboarding_lock_busy",
+    };
+    const readRepair = async () =>
+      appRepairJob.codec.parse(await redis.hGetAll(appRepairStateKey));
+    const deferLikeTheTrigger = (at: number) =>
+      scheduleAppRepair(redis as never, at, 0, {
+        force: true,
+        reason: "lifecycle_install",
+        lifecycleOnboarding: deferral,
+      });
+    const resume = async (at: number, reddit = createReddit()) =>
+      resumeDeferredLifecycleOnboarding({
+        reddit: reddit as never,
+        redis: redis as never,
+        record: await readRepair(),
+        nowMs: at,
+      });
+
+    it("returns a busy defer instead of throwing, keeping the other run's lock and the state (B1)", async () => {
+      await redis.set(onboardingSubscriberGoalLockKey, "other-run");
+
+      await expect(
+        reconcileOnboardingForLifecycle(
+          createReddit() as never,
+          redis as never,
+          { lifecycleSource: "upgrade", nowMs },
+        ),
+      ).resolves.toEqual({
+        status: "unchanged",
+        reason: "onboarding_lock_busy",
+      });
+      await expect(redis.get(onboardingSubscriberGoalLockKey)).resolves.toBe(
+        "other-run",
+      );
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.toEqual({});
+    });
+
+    it("keeps a deferred install due in app repair while the lock is busy, then arms onboarding once", async () => {
+      await redis.set(onboardingSubscriberGoalLockKey, "other-run");
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      await expect(
+        reconcileOnboardingForLifecycle(
+          createReddit() as never,
+          redis as never,
+          { lifecycleSource: "install", nowMs },
+        ),
+      ).resolves.toMatchObject({ reason: "onboarding_lock_busy" });
+      await deferLikeTheTrigger(nowMs);
+
+      await expect(resume(nowMs + 60_000)).resolves.toBe("deferred");
+      await expect(readRepair()).resolves.toMatchObject({
+        status: "pending",
+        lifecycleOnboardingSource: "install",
+        lifecycleOnboardingRearm: true,
+        lifecycleOnboardingDeferredAt: nowMs,
+      });
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /onboarding_lifecycle_reconciliation_deferred.*"reason":"onboarding_lock_busy"/,
+        ),
+      );
+
+      await redis.del(onboardingSubscriberGoalLockKey);
+      const at = nowMs + 120_000;
+      await expect(resume(at)).resolves.toBe("reconciled");
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.toMatchObject({
+        status: "awaiting_warning",
+        operationId: `onboarding:onboarding_subscriber_goal_v4:${at}`,
+      });
+      await expect(readRepair()).resolves.toMatchObject({
+        lifecycleOnboardingSource: "",
+        lifecycleOnboardingDeferredAt: null,
+      });
+
+      // Running twice: the cleared deferral does nothing on replay.
+      await expect(resume(at + 60_000)).resolves.toBe("none");
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.toMatchObject({
+        operationId: `onboarding:onboarding_subscriber_goal_v4:${at}`,
+      });
+    });
+
+    it("keeps the deferral when the reconciliation fails partway, and finishes it on the retry", async () => {
+      await deferLikeTheTrigger(nowMs);
+      redis.failWorkflowWrite = true;
+
+      await expect(resume(nowMs + 60_000)).rejects.toThrow(
+        "workflow write failed",
+      );
+      await expect(readRepair()).resolves.toMatchObject({
+        lifecycleOnboardingSource: "install",
+      });
+
+      redis.failWorkflowWrite = false;
+      await expect(resume(nowMs + 120_000)).resolves.toBe("reconciled");
+      await expect(readRepair()).resolves.toMatchObject({
+        lifecycleOnboardingSource: "",
+      });
+    });
+
+    it("keeps the first deferral time across repeated triggers, and a deferral made during the run", async () => {
+      await deferLikeTheTrigger(nowMs);
+      await deferLikeTheTrigger(nowMs + 30_000);
+      await expect(readRepair()).resolves.toMatchObject({
+        lifecycleOnboardingDeferredAt: nowMs,
+      });
+
+      await updateJobRecord(redis as never, appRepairJob, () => ({
+        status: "processing",
+        activeRunId: "run-1",
+      }));
+      const claimed = await readRepair();
+      // Another upgrade defers again while this run reconciles.
+      await deferLikeTheTrigger(nowMs + 90_000);
+
+      await expect(
+        resumeDeferredLifecycleOnboarding({
+          reddit: createReddit() as never,
+          redis: redis as never,
+          record: claimed,
+          nowMs: nowMs + 60_000,
+        }),
+      ).resolves.toBe("reconciled");
+      await expect(readRepair()).resolves.toMatchObject({
+        status: "pending",
+        lifecycleOnboardingSource: "install",
+      });
+    });
+
+    it("reports busy ineligible marks instead of throwing a generic error, keeping the other lock (B2)", async () => {
+      await redis.set(onboardingSubscriberGoalLockKey, "other-run");
+
+      await expect(
+        markOnboardingReminderIneligible(redis as never, 39, nowMs),
+      ).resolves.toBe(false);
+      await expect(
+        markOnboardingSubscriberGoalIneligible(redis as never, 39, nowMs),
+      ).rejects.toBeInstanceOf(OnboardingWorkflowLockBusyError);
+      await expect(redis.get(onboardingSubscriberGoalLockKey)).resolves.toBe(
+        "other-run",
+      );
+      await redis.del(onboardingSubscriberGoalLockKey);
+      await expect(
+        markOnboardingReminderIneligible(redis as never, 39, nowMs),
+      ).resolves.toBe(true);
+    });
+
+    it("ends a deferral that stays busy for 48 hours with an error log", async () => {
+      await deferLikeTheTrigger(nowMs);
+      await redis.set(onboardingSubscriberGoalLockKey, "other-run");
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await expect(
+        resume(nowMs + lifecycleOnboardingRetryWindowMs - 1),
+      ).resolves.toBe("deferred");
+      await expect(
+        resume(nowMs + lifecycleOnboardingRetryWindowMs),
+      ).resolves.toBe("exhausted");
+
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /onboarding_lifecycle_reconciliation_exhausted.*"lifecycleSource":"install".*"reason":"onboarding_lock_busy"/,
+        ),
+      );
+      await expect(readRepair()).resolves.toMatchObject({
+        lifecycleOnboardingSource: "",
+      });
+      await expect(redis.get(onboardingSubscriberGoalLockKey)).resolves.toBe(
+        "other-run",
+      );
+    });
   });
 });
