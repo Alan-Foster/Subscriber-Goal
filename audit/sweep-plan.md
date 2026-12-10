@@ -26,7 +26,7 @@ For each suspected contract, run the caller probe on the baseline. Capture passe
 
 ## Decision sheet
 
-**Maintainer answers recorded 2026-12-09.** D1–D8 resolved as retain (old versions still installed). D9–D25 below show the approved answer; "Approved" means the recommended default was accepted unchanged. D26 is new and still open. **Blocking** applies only to the named live or irreversible slice. Other parts continue using the indicated safe behavior.
+**Maintainer answers recorded 2026-12-09.** D1–D8 resolved as retain (old versions still installed). D9–D25 below show the approved answer; "Approved" means the recommended default was accepted unchanged. D26 answered: no replacement while paused. **Blocking** applies only to the named live or irreversible slice. Other parts continue using the indicated safe behavior.
 
 <!-- prettier-ignore -->
 | ID | Question | Recommended default or resolved decision | If overridden | Parts affected or blocked |
@@ -56,7 +56,7 @@ For each suspected contract, run the caller probe on the baseline. Capture passe
 | D23 | Does Journey telemetry need durable storage? | **Approved.** Await bounded reporting and log failures within the existing request budget. | Durable telemetry needs cleanup and duplicate prevention. | 14A. |
 | D24 | Change trigger wiring or dependency automation? | **Approved.** Keep installed trigger inventory and exact pinned Devvit versions. A new deletion trigger waits on D13. | Future platform changes require documented types and authorization. | 15A. |
 | D25 | Who accepts harness and closure exceptions? | **Approved.** **Blocking for final sign-off.** Owners document limits. Maintainer accepts only supported exceptions for mandatory coverage or production completeness. | Obtain proof or keep the affected claim open. | 16A sign-off only. |
-| D26 | While a goal is paused under D13 (for example filtered in the mod queue), may AutoGoal or repair create a replacement goal? | **Open.** Recommended default: no automatic replacement; the paused goal stays the incumbent, and each daily check logs that the subreddit has no visible goal. | Allowing replacement means a later approval leaves two goals; the plan would need a rule for which one keeps the highlight. | 04A–B, 07A. |
+| D26 | While a goal is paused under D13 (for example filtered in the mod queue), may AutoGoal or repair create a replacement goal? | **Answered: no replacement.** The paused goal stays the incumbent: AutoGoal, onboarding and repair create no replacement while it is paused, and each daily check logs that the subreddit has no visible goal. If it is approved, it resumes. | Allowing replacement means a later approval leaves two goals; the plan would need a rule for which one keeps the highlight. | 04A–B, 07A. |
 
 Installed cohorts are 2.0.1 (12), 2.1.x (52), 2.2.1 (17), 2.3.x (20), 2.5.x (425), 2.8.1 (6) and 2.8.2 (3,965), spanning Devvit 0.14.3 through 0.15.6. Each can upgrade directly. Keep all migrations, legacy readers, fallbacks and compatibility checks. No removal option inside this plan changes that resolved decision. Scheduler inventory and cancellation apply only after the installation has upgraded. See the [job inventory](scheduled-jobs.md).
 
@@ -473,7 +473,7 @@ Classifier plus terminal callers, then durable retirement and deletion replay. R
 
 #### Decision IDs
 
-D1, D12, D13. Sweep 04 proceeds on the defaults unless overridden. 04A–B implement the D13 pause: S1/S10 edit failures pause the goal with a daily recheck and automatic resume; retirement stays on the existing author-deletion path. D26 (replacement while paused) is open; until answered, no replacement is created.
+D1, D12, D13. Sweep 04 proceeds on the defaults unless overridden. 04A–B implement the D13 pause: S1/S10 edit failures pause the goal with a daily recheck and automatic resume; retirement stays on the existing author-deletion path. Per D26, no replacement goal is created while a goal is paused.
 
 #### Audit scope
 
