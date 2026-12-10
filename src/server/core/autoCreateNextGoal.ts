@@ -1,3 +1,4 @@
+import { hasUnreadableStoredGoal } from "../data/storedGoalReadability";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import {
   nextAutomaticGoalPrerequisiteRetry,
@@ -16,9 +17,6 @@ import {
   getDueAutoCreateNextGoalPostIds,
   getSubGoalData,
   markAutoCreateNextGoalExhausted,
-  postCompletedTimeSuffix,
-  postGoalSuffix,
-  subscriberGoalsKey,
   markAutoCreateNextGoalReconciliationExhausted,
   recordAutoCreateNextGoalFailure,
   scheduleAutoCreateNextGoalReconciliation,
@@ -313,17 +311,8 @@ async function deferOnUnreadableSourceGoal(
   sourcePostId: string,
   sourceGoalData: SourceGoalData,
 ): Promise<void> {
-  const [storedGoal, storedCompletedTime] = await redis.hMGet(
-    subscriberGoalsKey,
-    [
-      `${sourcePostId}${postGoalSuffix}`,
-      `${sourcePostId}${postCompletedTimeSuffix}`,
-    ],
-  );
-  const unreadable =
-    (!sourceGoalData.goal && !!storedGoal?.trim()) ||
-    (!sourceGoalData.completedTime && !!storedCompletedTime?.trim());
-  if (!unreadable) return;
+  if (!(await hasUnreadableStoredGoal(redis, sourcePostId, sourceGoalData)))
+    return;
   logDiagnostic("warn", "auto_create_goal_deferred", {
     workflow: "auto_create_next_goal",
     phase: "source_goal",

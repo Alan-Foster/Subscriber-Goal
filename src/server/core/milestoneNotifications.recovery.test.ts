@@ -25,7 +25,12 @@ const { getSubGoalData, observeCampaign } = vi.hoisted(() => ({
   observeCampaign:
     vi.fn<(campaign: MilestoneNotificationCampaignData | undefined) => void>(),
 }));
-vi.mock("../data/subGoalData", () => ({ getSubGoalData }));
+vi.mock("../data/subGoalData", () => ({
+  getSubGoalData,
+  subscriberGoalsKey: "subscriber_goals",
+  postGoalSuffix: "_goal",
+  postCompletedTimeSuffix: "_completed_time",
+}));
 vi.mock("./milestoneNotifications", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("./milestoneNotifications")>();
@@ -157,4 +162,70 @@ describe("milestone notification campaign recovery", () => {
       ).toBeUndefined();
     },
   );
+
+  it("keeps the campaign pending when the stored goal is present but unreadable", async () => {
+    const now = Date.now();
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const job: MilestoneNotificationJob = {
+      campaign: "milestone-completed",
+      postId: "t3_goal",
+      completedTime: now - 10_000,
+      cursor: "",
+      attemptedRecipients: 0,
+    };
+    const child = { ...job, cursor: "saved-cursor", attemptedRecipients: 1 };
+    const key = milestoneNotificationPageKey(job);
+    await impl.set(
+      key,
+      JSON.stringify({
+        version: 2,
+        job,
+        phase: "confirmed",
+        child,
+        continuation: "pending",
+        recoveryAttempts: 0,
+        nextRecoveryAt: now,
+        updatedAt: now,
+      } satisfies MilestoneNotificationPageState),
+    );
+    await impl.zAdd(milestoneNotificationRecoveryKey, {
+      member: key,
+      score: now,
+    });
+    await impl.hSet("subscriber_goals", { t3_goal_goal: "garbled" });
+    getSubGoalData.mockResolvedValue({
+      goal: 0,
+      completedTime: 0,
+      subredditDisplayName: null,
+      language: "en",
+    });
+    const runJob = vi.fn<() => Promise<string>>();
+    const warn = vi.spyOn(console, "warn");
+
+    await dispatchMilestoneNotificationRecovery(
+      { getCurrentSubreddit: vi.fn() } as unknown as RedditClient,
+      redis,
+      { runJob },
+      now + 20_000,
+    );
+
+    expect(runJob).not.toHaveBeenCalled();
+    const saved = JSON.parse(
+      (await impl.get(key))!,
+    ) as MilestoneNotificationPageState;
+    expect(saved.continuation).toBe("pending");
+    expect(saved.recoveryAttempts).toBe(1);
+    expect(
+      await impl.zScore(milestoneNotificationRecoveryKey, key),
+    ).toBeGreaterThan(now);
+    expect(
+      warn.mock.calls.some(
+        ([line]) =>
+          String(line).includes(
+            '"event":"milestone_notification_recovery_deferred"',
+          ) && String(line).includes('"attempts":1'),
+      ),
+    ).toBe(true);
+  });
 });

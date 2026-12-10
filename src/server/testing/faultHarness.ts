@@ -480,7 +480,10 @@ export type FakePost = {
   url: string;
   removedByCategory?: string;
   archived?: boolean;
+  /** Kept for older tests; production code reads through getPostData(). */
   postData: Record<string, unknown>;
+  /** Models the SDK Post method; inject a fault with target "reddit", method "post.getPostData". */
+  getPostData: () => Promise<Record<string, unknown>>;
   mergePostData: (data: Record<string, unknown>) => Promise<void>;
   approve: () => Promise<void>;
   setCustomPostStyles: (styles: unknown) => Promise<void>;
@@ -564,6 +567,11 @@ export class FakeRedditImpl {
         ? { removedByCategory: overrides.removedByCategory }
         : {}),
       ...(overrides.archived ? { archived: true } : {}),
+      getPostData: async () => {
+        const fault = this.plan.take("reddit", "post.getPostData", [id]);
+        if (fault?.mode === "throw") throw fault.error;
+        return { ...this.posts.get(id)!.postData };
+      },
       mergePostData: async (data) => {
         const stored = this.posts.get(id)!;
         if (stored.archived) {

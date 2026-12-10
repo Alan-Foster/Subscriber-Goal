@@ -225,12 +225,12 @@
       "by": "W7"
     },
     "4.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "silent",
       "records": ["R-W7-09", "R-W7-11"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: suppresses direct invocation before loading recipients or goal data",
-      "note": "A goal-state mismatch returns 409 (:291) on one read with no line.",
+      "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable",
+      "note": "A goal-state mismatch returns 409 (:291) on one read with no line. 03B (#339): a failed or unreadable read reschedules the same page (12 attempts, capped by the deadline); a readable mismatch still returns 409; every outcome logs milestone_notification_route_outcome.",
       "by": "W7"
     },
     "4.05": {

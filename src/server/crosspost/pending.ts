@@ -90,7 +90,7 @@ const isRetryWindowExpired = (
 async function findExistingTargetCrosspost(
   sourcePostId: LinkId,
   targetSubreddit: string,
-): Promise<LinkId | undefined> {
+): Promise<LinkId | undefined | "unknown"> {
   try {
     const sourceBase36 = sourcePostId.slice(3).toLowerCase();
     const posts = await reddit
@@ -126,6 +126,8 @@ async function findExistingTargetCrosspost(
       },
       error,
     );
+    // A failed scan is not "no crosspost exists" (03B, R-W7-02).
+    return "unknown";
   }
   return undefined;
 }
@@ -211,8 +213,14 @@ async function processPendingCrosspost(
       pending.postId,
       appSettings.promoSubreddit,
     );
+    if (existingCrosspostId === "unknown" && !pending.createdCrosspostId) {
+      summary.crosspostsFailed += 1;
+      await scheduleRetry(run, pending, "existing_target_detection_failed");
+      return;
+    }
     const reconciliationCrosspostId =
-      pending.createdCrosspostId ?? existingCrosspostId;
+      pending.createdCrosspostId ??
+      (existingCrosspostId === "unknown" ? undefined : existingCrosspostId);
     if (reconciliationCrosspostId) {
       await reconcilePendingCrosspost(run, pending, reconciliationCrosspostId);
       return;
