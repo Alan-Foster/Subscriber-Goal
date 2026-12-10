@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "onPostDelete is available in 0.15.x but not registered, so deletions are only found by polling",
   "current": "Deleted goal posts are detected only when the updater or deletion verification happens to read them, and that read can miss the deletion (R-W6-01). The PostDelete trigger, which reports postId, deletedAt, source and reason, isn't registered.",
-  "location": "devvit.json (triggers); node_modules/@devvit/shared-types/schemas/config-file.v1.json:628 (onPostDelete accepted); src/server/core/sourcePostDeletion.ts:233",
+  "location": "devvit.json (triggers); node_modules/@devvit/shared-types/schemas/config-file.v1.json:628 (onPostDelete accepted); src/server/core/sourcePostDeletion.ts:328",
   "areas": ["3.05", "1.05", "6.08", "13.08"],
   "paths": [
     "C6-deletion-verification",

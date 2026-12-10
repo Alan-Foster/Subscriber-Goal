@@ -331,6 +331,71 @@ describe("internalUi deleteGoal routes", () => {
     });
   });
 
+  describe("delete acknowledgement (#379)", () => {
+    const storedIntent = () =>
+      [
+        ...(hoisted.redisHashes.get(sourcePostDeletionIntentsKey)?.values() ??
+          []),
+      ].map((raw) => JSON.parse(raw) as Record<string, unknown>)[0];
+    const submit = async () => {
+      const json = vi.fn();
+      await createRouteHarness().get(internalRoutes.forms.deleteGoal)?.(
+        { body: { confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+      return json;
+    };
+
+    it("records the acknowledgement after Reddit accepts the delete", async () => {
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        deleteAcknowledgedAtMs: expect.any(Number),
+      });
+    });
+
+    it("leaves an unacknowledged attempt when Reddit rejects the delete", async () => {
+      hoisted.deletePost.mockRejectedValueOnce(new Error("delete rejected"));
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      await submit();
+
+      const intent = storedIntent();
+      expect(intent).toMatchObject({
+        status: "verify_source",
+        deleteAttemptCount: 1,
+      });
+      expect(intent).not.toHaveProperty("deleteAcknowledgedAtMs");
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("keeps the acknowledgement when the confirmation write fails", async () => {
+      const hSet = hoisted.redis.hSet.getMockImplementation();
+      hoisted.redis.hSet.mockImplementation(async (key, fields) => {
+        const raw = Object.values(fields as Record<string, string>)[0] ?? "";
+        if (
+          key === sourcePostDeletionIntentsKey &&
+          raw.includes('"dispatch_pending"')
+        ) {
+          throw new Error("confirmation write failed");
+        }
+        return hSet?.(key, fields);
+      });
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "verify_source",
+        deleteAcknowledgedAtMs: expect.any(Number),
+      });
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+  });
+
   it("makes no Reddit delete or wiki call when intent persistence is uncertain", async () => {
     hoisted.redis.hSet.mockRejectedValueOnce(new Error("redis uncertain"));
     const routes = createRouteHarness();

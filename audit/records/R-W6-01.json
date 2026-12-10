@@ -4,7 +4,7 @@
   "confidence": "confirmed",
   "title": "A post the app deleted is still read as active, so it's retried every minute forever",
   "current": "For post t3_1xstm2j in r/SubGoal, deleted by its author (the app), every posts-updater run logs subscriber_goal_emergency_fallback and scheduler_post_update_failed, and leaves the post in the update queue.",
-  "location": "src/server/triggers/scheduler.ts:251 (loadQueuedPost availability check); src/server/triggers/postsUpdaterQueuedPosts.ts:248 (catch); src/server/utils/postStatus.ts:18 (getPostAvailability); src/server/core/postRetirement.ts:31 (classifyPostLookupError); src/server/core/sourcePostDeletion.ts:233 (deletion verification)",
+  "location": "src/server/triggers/scheduler.ts:251 (loadQueuedPost availability check); src/server/triggers/postsUpdaterQueuedPosts.ts:248 (catch); src/server/utils/postStatus.ts:18 (getPostAvailability); src/server/core/postRetirement.ts:31 (classifyPostLookupError); src/server/core/sourcePostDeletion.ts:328 (deletion verification)",
   "areas": ["3.05", "6.08", "9.05", "10.10", "7.08", "13.08", "1.03", "6.06"],
   "paths": [
     "C5-queued-post-update",

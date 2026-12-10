@@ -22,6 +22,7 @@ import {
 import {
   dispatchConfirmedSourceDeletion,
   prepareSourcePostDeletionIntent,
+  recordSourceDeleteAcknowledged,
   recordSourceDeleteAttempt,
   recordSourceDeletionConfirmed,
 } from "../core/sourcePostDeletion";
@@ -364,6 +365,20 @@ async function deleteGoalUnderLease(
     phase: progress.phase,
     postId,
   });
+
+  progress.phase = "deletion_acknowledgement_persistence";
+  try {
+    intent = await recordSourceDeleteAcknowledged(redis, intent);
+  } catch (error) {
+    // The confirmation write below is still attempted. If both fail, recovery
+    // needs a returned post marked deleted before it dispatches (#379).
+    logDiagnostic(
+      "warn",
+      "delete_goal_acknowledgement_pending",
+      { operationId, workflow: "delete_goal", phase: progress.phase, postId },
+      error,
+    );
+  }
 
   progress.phase = "deletion_confirmation_persistence";
   try {

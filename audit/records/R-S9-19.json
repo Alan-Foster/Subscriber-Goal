@@ -14,7 +14,7 @@
     "C4-create-tiny",
     "C4-create-cta"
   ],
-  "evidence": "The confirmation rule (AGENTS.md) says a workflow ends something permanently only when every relevant source has confirmed it. These sites act on one error. Two other sites already ask for a second signal: sourcePostDeletion.ts:277 (the app asked for the delete) and communityHighlights.ts:268 (post.archived must agree). Today the narrow classifier (R-W6-01) makes a false 'missing' unlikely, but the planned fix for R-W6-01 widens it, which makes this rule matter more.",
+  "evidence": "The confirmation rule (AGENTS.md) says a workflow ends something permanently only when every relevant source has confirmed it. These sites act on one error. Two other sites already ask for a second signal: sourcePostDeletion.ts:312 (Reddit acknowledged the delete, #379) and communityHighlights.ts:268 (post.archived must agree). Today the narrow classifier (R-W6-01) makes a false 'missing' unlikely, but the planned fix for R-W6-01 widens it, which makes this rule matter more.",
   "outcome": "Not observed.",
   "assumptions": [
     "A 404 or NOT_FOUND from a call other than the post lookup (for example a flair template or a user) can reach these catches."

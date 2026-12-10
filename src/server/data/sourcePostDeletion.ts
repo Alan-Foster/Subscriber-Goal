@@ -23,6 +23,8 @@ export type SourcePostDeletionIntent = {
   attemptCount: number;
   deleteAttemptCount: number;
   deleteLeaseToken?: string | undefined;
+  /** Set only after Reddit resolved post.delete() for this intent (#379). */
+  deleteAcknowledgedAtMs?: number | undefined;
   lastError: string | null;
   dispatchedAtMs?: number;
 };

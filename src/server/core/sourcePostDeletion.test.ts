@@ -187,7 +187,8 @@ describe("durable source post deletion", () => {
     });
     const reddit = {
       getPostById: vi.fn(async () => {
-        throw Object.assign(new Error("gone"), { status: 404 });
+        // #379: an unacknowledged attempt needs a post Reddit reports as deleted.
+        return { removedByCategory: "deleted" };
       }),
       updateWikiPage: vi.fn(async () => undefined),
     };
@@ -241,7 +242,8 @@ describe("durable source post deletion", () => {
     const reddit = {
       getPostById: vi.fn(async () => {
         now += 1_000;
-        throw Object.assign(new Error("gone"), { status: 404 });
+        // #379: an unacknowledged attempt needs a post Reddit reports as deleted.
+        return { removedByCategory: "deleted" };
       }),
       updateWikiPage: vi.fn(async () => undefined),
     };
@@ -279,7 +281,8 @@ describe("durable source post deletion", () => {
       getPostById: vi.fn(async () => {
         gate.arrive();
         await gate.released;
-        throw Object.assign(new Error("gone"), { status: 404 });
+        // #379: an unacknowledged attempt needs a post Reddit reports as deleted.
+        return { removedByCategory: "deleted" };
       }),
       updateWikiPage: vi.fn(async () => undefined),
     };
@@ -336,7 +339,8 @@ describe("durable source post deletion", () => {
     const updateWikiPage = vi.fn(async () => undefined);
     const reddit = {
       getPostById: vi.fn(async () => {
-        throw Object.assign(new Error("gone"), { status: 404 });
+        // #379: an unacknowledged attempt needs a post Reddit reports as deleted.
+        return { removedByCategory: "deleted" };
       }),
       updateWikiPage,
     };
@@ -597,7 +601,8 @@ describe("durable source post deletion", () => {
       return originalSet(key, value, options);
     });
     const getPostById = vi.fn(async () => {
-      throw Object.assign(new Error("gone"), { status: 404 });
+      // #379: an unacknowledged attempt needs a post Reddit reports as deleted.
+      return { removedByCategory: "deleted" };
     });
     const updateWikiPage = vi.fn(async () => undefined);
 
