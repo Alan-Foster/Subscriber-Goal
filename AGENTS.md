@@ -112,6 +112,14 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 - Every new scheduled job, retry, or lock gets tests for: running twice, two concurrent runs, a failure partway through, and a retry after that failure.
 - Don't weaken, skip, or delete an existing test to make a change pass. If a test's expectation is wrong, explain why in the PR.
 
+## Issues
+
+- Every issue uses the project issue template in [`audit/issue-template.md`](audit/issue-template.md): its nine numbered sections, from "Current Implementation" to "Criticality and Implementation Cost". [#231](https://github.com/Alan-Foster/Subscriber-Goal/issues/231) is an example.
+- This applies to issues written by hand or by an agent, issues split from another issue or a review, and issues made from audit records.
+- On GitHub, the **Issue** template (`.github/ISSUE_TEMPLATE/issue.md`) pre-fills these sections. When filing with `gh issue create`, write the body in the same sections.
+- **Exception:** test cards keep their own template (`.github/ISSUE_TEMPLATE/test-card.md`, worked through `docs/test-cards.md`).
+- Check the code before filing. Cite the verified code path or commit, and flag unverified assumptions.
+
 ## Pull requests
 
 Every PR description includes:
