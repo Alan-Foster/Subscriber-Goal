@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Onboarding pause, prerequisite defer and prerequisite exhaustion print nothing",
   "current": "When automation is off, onboarding returns paused with no log. When the app account is not verified healthy, or eligibility is uncertain, deferOnboardingCreationPrerequisite reschedules (up to 48 h) or ends onboarding as retry_exhausted, and none of these steps writes a diagnostic. On exhaustion only the modmail notice goes out, which logs only if it fails.",
-  "location": "src/server/core/onboardingSubscriberGoal.ts:702; src/server/core/onboardingSubscriberGoal.ts:812; src/server/core/onboardingSubscriberGoal.ts:873; src/server/core/onboardingSubscriberGoal.ts:1219",
+  "location": "src/server/core/onboardingSubscriberGoal.ts:412; src/server/core/onboardingGoalCreation.ts:113; src/server/core/onboardingGoalCreation.ts:174; src/server/core/onboardingGoalCreation.ts:520",
   "areas": [
     "4.01",
     "4.05",

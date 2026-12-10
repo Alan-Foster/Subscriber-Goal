@@ -1,10 +1,111 @@
-import { isOnboardingIneligibilityReason } from "./onboardingEligibility";
-import type { OnboardingSubscriberGoalState } from "./onboardingSubscriberGoal";
-import { onboardingSubscriberGoalVersion } from "./onboardingState";
+import {
+  type OnboardingIneligibilityReason,
+  isOnboardingIneligibilityReason,
+} from "./onboardingEligibility";
+import {
+  hasOnboardingGoalFields,
+  onboardingWarningFields,
+  onboardingSubscriberGoalStateKey,
+  onboardingSubscriberGoalVersion,
+} from "./onboardingState";
+import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
+import { logDiagnosticOnce } from "../../shared/diagnostics";
+import type { RedisClient } from "../types";
+import type {
+  OnboardingLifecycleSource,
+  OnboardingExistingSource,
+} from "./goalDiscovery";
 import {
   parseLifecycleSource,
   parseStateNumber,
 } from "./onboardingLegacyState";
+
+type OnboardingStatus =
+  "awaiting_warning" | "pending" | "processing" | "complete";
+
+type OnboardingResultStatus = "created" | "existing" | "ineligible" | "failed";
+
+type ExtendedOnboardingResultStatus =
+  | OnboardingResultStatus
+  | "cancelled_permission"
+  | "delivery_unknown"
+  | "retry_exhausted"
+  | "created_not_highlighted"
+  | "existing_not_highlighted"
+  | "replacement_scheduled"
+  | "replacement_created"
+  | "replacement_retrying"
+  | "replacement_exhausted"
+  | "completed_auto_disabled"
+  | "completed_no_recovery"
+  | "submission_reconciliation_pending"
+  | "submission_reconciliation_exhausted";
+
+export type OnboardingSubscriberGoalState = {
+  version: typeof onboardingSubscriberGoalVersion;
+  status: OnboardingStatus;
+  nextRunAt?: number;
+  armedAt: number;
+  lifecycleSource: OnboardingLifecycleSource;
+  creationStaggerMinutes: number;
+  reminderSentAt?: number;
+  operationId: string;
+  migratedFromVersion?: string;
+  legacyAttempts?: number;
+  eligibilitySubscriberCount?: number;
+  ineligibilityReason?: OnboardingIneligibilityReason;
+  startedAt?: number;
+  completedAt?: number;
+  postId?: string;
+  existingSource?: OnboardingExistingSource;
+  resultStatus?: ExtendedOnboardingResultStatus;
+  errorMessage?: string;
+  attempts?: number;
+  pausedAt?: number;
+  intent?: "missing_goal" | "orphaned_completed_goal";
+  replacementSourcePostId?: string;
+  pausedForAccountRecovery?: boolean;
+};
+
+export type OnboardingSubscriberGoalSummary = {
+  status:
+    | "not_due"
+    | "created"
+    | "existing"
+    | "ineligible"
+    | "cancelled"
+    | "paused"
+    | "failed"
+    | "complete";
+  registeredInspected: number;
+  trackedInspected: number;
+  queuedInspected: number;
+  persistedInspected: number;
+  highlightedInspected: number;
+  searchInspected: number;
+  recentInspected: number;
+  validated: number;
+  stalePruned: number;
+  failed: number;
+  postId?: string;
+  existingSource?: OnboardingExistingSource;
+  lifecycleSource?: OnboardingLifecycleSource;
+  creationStaggerMinutes?: number;
+  eligibilitySubscriberCount?: number;
+  errorMessage?: string;
+};
+
+export function isExpectedCompletedReplacement(
+  state: OnboardingSubscriberGoalState | undefined,
+  postId: string | undefined,
+): boolean {
+  return Boolean(
+    state &&
+    state.intent === "orphaned_completed_goal" &&
+    state.replacementSourcePostId &&
+    state.replacementSourcePostId === postId,
+  );
+}
 
 export function parseOnboardingState(
   raw: Record<string, string>,
@@ -166,4 +267,35 @@ export function serializeOnboardingState(
     attempts: String(state.attempts ?? 0),
     pausedAt: String(state.pausedAt ?? ""),
   };
+}
+
+export async function getOnboardingSubscriberGoalState(
+  redis: RedisClient,
+): Promise<OnboardingSubscriberGoalState | undefined> {
+  const raw = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+  const state = parseOnboardingState(raw);
+  if (!state && hasOnboardingGoalFields(raw)) {
+    // Detection only: an unreadable state is still treated as absent.
+    logDiagnosticOnce("onboarding_state", "warn", "stored_state_conflict", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "state_parse",
+      stateStatus: raw.status ?? "missing",
+      stateVersion: raw.version ?? "missing",
+      record: "R-W5-02",
+    });
+  }
+  return state;
+}
+
+export async function saveOnboardingState(
+  redis: RedisClient,
+  state: OnboardingSubscriberGoalState,
+  warning?: Record<string, string>,
+): Promise<void> {
+  await redis.hSet(onboardingSubscriberGoalStateKey, {
+    ...serializeOnboardingState(state),
+    ...(warning ? onboardingWarningFields(warning) : {}),
+  });
+  if (state.status === "complete")
+    await resetAutomaticGoalPrerequisiteRetry(redis, state.operationId);
 }

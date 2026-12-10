@@ -4,7 +4,7 @@
   "confidence": "confirmed",
   "title": "A warning send with an unknown result ends onboarding for good, and no upgrade re-arms it",
   "current": "When the onboarding warning's modmail send is interrupted mid-dispatch (a job killed at 30 s, or a send whose confirmation can't be saved), settleUnknownOnboardingWarning ends the goal state as complete / delivery_unknown. Lifecycle reconciliation then returns warning_delivery_unknown_preserved on every later install or upgrade, so the subreddit never gets an onboarding goal. This avoids a duplicate modmail, but it also stops goal creation, even though the warning may have been delivered.",
-  "location": "src/server/core/onboardingWarning.ts:1166; src/server/core/onboardingWarning.ts:473; src/server/core/onboardingWarning.ts:1074; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingSubscriberGoal.ts:334",
+  "location": "src/server/core/onboardingWarningFailure.ts:319; src/server/core/onboardingWarning.ts:342; src/server/core/onboardingWarningFailure.ts:227; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingSubscriberGoal.ts:212",
   "areas": ["6.05", "6.06", "9.05"],
   "paths": ["C5-onboarding-warning"],
   "evidence": "Tests 'cancels a stale dispatching state without resending', 'cancels when a started modmail dispatch cannot be confirmed' (onboardingReminder.test.ts) and 'never resends a committed warning whose response was lost, even after another upgrade' (upgradeReplay.test.ts) pin the current behavior. The terminal state is logged once at warn (onboarding_modmail_delivery_unknown). The lifecycle skip prints nothing (R-W5-14). Traced on main at 5f5c534 for audit/onboarding-gates.md rows 2 and 4.",

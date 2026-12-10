@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "One subscriber-count read can end onboarding permanently",
   "current": "If getCurrentSubreddit() returns fewer than 1,000 subscribers (or a stale, zero or missing count), onboarding saves itself as complete/ineligible and is not retried until the next install or upgrade.",
-  "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingSubscriberGoal.ts:886",
+  "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingGoalCreation.ts:187",
   "areas": ["4.04", "6.06", "10.09", "4.09", "10.04", "10.10", "13.05", "9.05"],
   "paths": [
     "C5-onboarding-goal",

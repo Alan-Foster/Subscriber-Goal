@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Busy onboarding or community lock skips onboarding with no log",
   "current": "A busy onboarding lock or community-wide lock returns not_due and prints nothing.",
-  "location": "src/server/core/onboardingSubscriberGoal.ts:605; src/server/core/onboardingSubscriberGoal.ts:627",
+  "location": "src/server/core/onboardingSubscriberGoal.ts:335; src/server/core/onboardingSubscriberGoal.ts:357",
   "areas": ["7.04", "13.06", "4.02", "13.01", "13.02", "13.09"],
   "paths": ["C5-onboarding-goal"],
   "evidence": "main e8de3ce: both branches return { status: 'not_due' } without logDiagnostic. Under the cron rule this is a silent repeating skip. #277's [posts-updater] step=onboarding line shows only the step ran. Related to R-S7-01.",
