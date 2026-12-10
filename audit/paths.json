@@ -1190,7 +1190,7 @@
         "handoff": "scheduled_action"
       },
       {
-        "at": "src/server/core/milestoneNotifications.ts:recoverMilestoneNotificationContinuations",
+        "at": "src/server/core/milestoneNotificationRecovery.ts:recoverMilestoneNotificationContinuations",
         "handoff": "job_queue"
       }
     ],
