@@ -66,7 +66,7 @@ subreddit or user, isn't documented.
 | `postsUpdaterQueuedPosts.ts:316` (queued post update) | retires the goal, queues source cleanup | No: one `missing` error from any call in the per-post `try`         |
 | `autoCreateNextGoalPrerequisites.ts:92`               | retires the source goal                 | No                                                                  |
 | `goalDiscovery.ts:365`, `:403`                        | retires a discovered goal               | No                                                                  |
-| `createSubscriberGoal.ts:656`                         | retires the just-submitted post         | No                                                                  |
+| `createSubscriberGoal.ts:432`                         | retires the just-submitted post         | No                                                                  |
 | `sourcePostDeletion.ts:277`                           | accepts the app's own deletion          | Yes: the app asked for the delete; `missing` is the expected answer |
 | `communityHighlights.ts:717`                          | stops retrying a highlight              | Yes: `post.archived` and the message must agree                     |
 | `postKindMigration.ts:245`, `:302`                    | ends one migration record               | No, but bounded and only skips a metadata migration                 |

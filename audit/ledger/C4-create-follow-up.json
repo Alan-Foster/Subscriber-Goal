@@ -634,7 +634,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S9-06"],
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts (internalUi.createGoalFollowUp.ts:353).",
       "by": "S9"
     },
@@ -892,7 +892,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "13.09": {
