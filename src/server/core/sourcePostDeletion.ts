@@ -245,6 +245,86 @@ function logRescheduleOutcome(
   );
 }
 
+type SourceLookup =
+  | { found: true; post: Awaited<ReturnType<RedditClient["getPostById"]>> }
+  | { found: false; error: unknown };
+
+// Only the Reddit call is caught here, so a failed Redis write later in the
+// check can never be mistaken for a missing post (#379 review).
+async function lookUpSourcePost(
+  reddit: RedditClient,
+  postId: LinkId,
+): Promise<SourceLookup> {
+  try {
+    return { found: true, post: await reddit.getPostById(postId) };
+  } catch (error) {
+    // diagnostic-allow-silent: the caller classifies the error and logs every non-dispatch outcome through reschedule.
+    return { found: false, error };
+  }
+}
+
+/** Only a finite timestamp written after post.delete() resolved counts (#379). */
+export function hasDeleteAcknowledgement(
+  intent: SourcePostDeletionIntent,
+): boolean {
+  const value: unknown = intent.deleteAcknowledgedAtMs;
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/**
+ * Returns true only on positive deletion evidence: a post Reddit marks
+ * deleted, or a missing post after an acknowledged delete. Every other
+ * outcome reschedules (and logs) instead. Recovery is verification-only; a
+ * scheduler tick never repeats the destructive Reddit call.
+ */
+async function confirmSourceDeleted(
+  reddit: RedditClient,
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs: number,
+): Promise<boolean> {
+  const lookup = await lookUpSourcePost(reddit, intent.postId);
+  if (lookup.found) {
+    const { post } = lookup;
+    if (
+      (post as { removedByCategory?: unknown }).removedByCategory === "deleted"
+    ) {
+      return true;
+    }
+    await reschedule(redis, intent, "source_still_live", nowMs, {
+      context: describePostRemovalEvidence(post),
+    });
+    return false;
+  }
+  const outcome = classifyPostLookupError(lookup.error, intent.postId);
+  if (outcome.status !== "missing") {
+    await reschedule(
+      redis,
+      intent,
+      outcome.status === "retryable"
+        ? outcome.reason
+        : "source_lookup_inconclusive",
+      nowMs,
+      { cause: lookup.error, context: { lookupOutcome: outcome.status } },
+    );
+    return false;
+  }
+  if (!hasDeleteAcknowledgement(intent)) {
+    // The attempt may never have reached Reddit, and a removed or filtered
+    // post might also read as missing. Defer, never dispatch.
+    await reschedule(redis, intent, "source_missing_unacknowledged", nowMs, {
+      cause: lookup.error,
+      context: {
+        lookupOutcome: outcome.status,
+        acknowledgement:
+          intent.deleteAcknowledgedAtMs === undefined ? "absent" : "invalid",
+      },
+    });
+    return false;
+  }
+  return true;
+}
+
 async function processOneDueIntent(
   reddit: RedditClient,
   redis: RedisClient,
@@ -286,50 +366,7 @@ async function processOneDueIntent(
         return;
       }
 
-      try {
-        // Recovery is verification-only. A scheduler tick never repeats the
-        // destructive Reddit call after a response may have been lost.
-        const post = await reddit.getPostById(intent.postId);
-        if (
-          (post as { removedByCategory?: unknown }).removedByCategory !==
-          "deleted"
-        ) {
-          await reschedule(redis, intent, "source_still_live", nowMs, {
-            context: describePostRemovalEvidence(post),
-          });
-          return;
-        }
-      } catch (error) {
-        // diagnostic-allow-silent: an acknowledged delete plus a missing post is deletion evidence; other outcomes log through reschedule.
-        const outcome = classifyPostLookupError(error, intent.postId);
-        if (outcome.status !== "missing") {
-          await reschedule(
-            redis,
-            intent,
-            outcome.status === "retryable"
-              ? outcome.reason
-              : "source_lookup_inconclusive",
-            nowMs,
-            { cause: error, context: { lookupOutcome: outcome.status } },
-          );
-          return;
-        }
-        if (intent.deleteAcknowledgedAtMs === undefined) {
-          // #379: the attempt may never have reached Reddit, and a removed or
-          // filtered post might also read as missing. Defer, never dispatch.
-          await reschedule(
-            redis,
-            intent,
-            "source_missing_unacknowledged",
-            nowMs,
-            {
-              cause: error,
-              context: { lookupOutcome: outcome.status },
-            },
-          );
-          return;
-        }
-      }
+      if (!(await confirmSourceDeleted(reddit, redis, intent, nowMs))) return;
 
       const confirmed = await recordSourceDeletionConfirmed(
         redis,

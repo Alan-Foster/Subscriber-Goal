@@ -67,7 +67,7 @@ subreddit or user, isn't documented.
 | `autoCreateNextGoalPrerequisites.ts:92`               | retires the source goal                     | No                                                                         |
 | `goalDiscovery.ts:365`, `:403`                        | retires a discovered goal                   | No                                                                         |
 | `createSubscriberGoal.ts:432`                         | retires the just-submitted post             | No                                                                         |
-| `sourcePostDeletion.ts:317`                           | accepts the app's own acknowledged deletion | Yes: Reddit acknowledged the delete; without that, `missing` defers (#379) |
+| `sourcePostDeletion.ts:312`                           | accepts the app's own acknowledged deletion | Yes: Reddit acknowledged the delete; without that, `missing` defers (#379) |
 | `communityHighlights.ts:717`                          | stops retrying a highlight                  | Yes: `post.archived` and the message must agree                            |
 | `postKindMigration.ts:245`, `:302`                    | ends one migration record                   | No, but bounded and only skips a metadata migration                        |
 | Crosspost sites above                                 | ends crosspost work                         | No                                                                         |

@@ -30,7 +30,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "by": "W6"
     },
     "1.05": {
@@ -49,7 +49,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:331",
+      "evidence": "src/server/core/sourcePostDeletion.ts:371",
       "by": "W6"
     },
     "1.07": {
@@ -58,7 +58,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Crosspost cleanup dispatch goes through the hub wiki.",
       "by": "W6"
     },
@@ -305,7 +305,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353).",
       "by": "S5"
     },
@@ -315,7 +315,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): see C6-delete-goal 5.04; finished intents have no cleanup path (follow-up).",
       "by": "S5"
     },
@@ -339,7 +339,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -365,7 +365,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). 04C (#353).",
       "by": "S5"
     },
@@ -422,7 +422,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:331",
+      "evidence": "src/server/core/sourcePostDeletion.ts:371",
       "by": "W6"
     },
     "6.08": {
@@ -439,7 +439,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -450,7 +450,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: dispatches one verification across overlapping runner ticks",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
@@ -509,7 +509,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
@@ -544,7 +544,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): newer backoff is kept.",
       "by": "S8"
     },
@@ -554,7 +554,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: handles a dispatch outage after %i recorded failures",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): exhausts only after the recorded attempts.",
       "by": "S8"
     },
@@ -564,7 +564,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
@@ -574,7 +574,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
@@ -648,7 +648,7 @@
       "output": "logged",
       "records": ["R-S7-02", "R-S9-08"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:331",
+      "evidence": "src/server/core/sourcePostDeletion.ts:371",
       "by": "S9"
     },
     "9.08": {
@@ -673,7 +673,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps the next intent at its due time when the current intent spends the budget",
-      "evidence": "src/server/core/sourcePostDeletion.ts:404",
+      "evidence": "src/server/core/sourcePostDeletion.ts:441",
       "by": "W6"
     },
     "10.03": {
@@ -819,7 +819,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:265",
+      "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "Assessed from audit/reviews/s12-config.md. 04C (#353).",
       "by": "S12"
     },

@@ -13,6 +13,7 @@ import {
   getSourcePostDeletionIntent,
   saveSourcePostDeletionIntent,
   sourcePostDeletionDueKey,
+  sourcePostDeletionIntentsKey,
   type SourcePostDeletionIntent,
 } from "../data/sourcePostDeletion";
 
@@ -266,6 +267,76 @@ describe("source deletion needs an acknowledged delete before a 404 counts (#379
     expect(reddit.updateWikiPage).toHaveBeenCalledTimes(2);
     await expect(stored(redis, intent.id)).resolves.toMatchObject({
       status: "dispatched",
+    });
+  });
+  it.each([
+    ["null", null],
+    ["a string", "1000"],
+    ["an object", { atMs: 1_000 }],
+  ])(
+    "defers a 404 when the stored acknowledgement is %s",
+    async (_label, malformed: unknown) => {
+      const redis = new TestRedis();
+      const intent = await seedAttempt(redis, { acknowledged: false });
+      // Written raw, as a corrupt or foreign record would be.
+      await redis.hSet(sourcePostDeletionIntentsKey, {
+        [intent.id]: JSON.stringify({
+          ...intent,
+          deleteAcknowledgedAtMs: malformed,
+        }),
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const reddit = {
+        getPostById: vi.fn(async () => {
+          throw notFound();
+        }),
+        updateWikiPage: vi.fn(async () => undefined),
+      };
+
+      await runDue(reddit, redis, 62_000);
+
+      expect(reddit.updateWikiPage).not.toHaveBeenCalled();
+      await expect(stored(redis, intent.id)).resolves.toMatchObject({
+        status: "verify_source",
+        attemptCount: 1,
+      });
+      const line = warnings(warn).find((entry) =>
+        entry.includes('"source_post_deletion_retry_scheduled"'),
+      );
+      expect(line).toContain('"reason":"source_missing_unacknowledged"');
+      expect(line).toContain('"acknowledgement":"invalid"');
+    },
+  );
+
+  it("never reads a failed retry write as a missing post", async () => {
+    const redis = new TestRedis();
+    const intent = await seedAttempt(redis, { acknowledged: true });
+    // The post is live; the retry write then fails with an error shaped like
+    // a not-found answer. Only the Reddit lookup may be classified.
+    const hSet = redis.hSet.bind(redis);
+    let failed = false;
+    vi.spyOn(redis, "hSet").mockImplementation(async (key, fields) => {
+      if (key === sourcePostDeletionIntentsKey && !failed) {
+        failed = true;
+        throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" });
+      }
+      return hSet(key, fields);
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const reddit = {
+      getPostById: vi.fn(async () => ({ id: input.postId })),
+      updateWikiPage: vi.fn(async () => undefined),
+    };
+
+    await runDue(reddit, redis, 62_000);
+
+    expect(failed).toBe(true);
+    expect(reddit.updateWikiPage).not.toHaveBeenCalled();
+    await expect(stored(redis, intent.id)).resolves.toMatchObject({
+      status: "verify_source",
     });
   });
 });
