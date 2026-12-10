@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { SubscriberErasureTimeoutError } from "./subscriberErasureDeadline";
+import { subscriberTrackingUsernameToUserIdKey } from "./subscriberTrackingKeys";
 import {
   recentSubscriberPostsByUsernameKey,
   subscriberGoalsKey,
@@ -24,6 +26,7 @@ class InMemoryRedis {
   private hashes = new Map<string, Map<string, string>>();
   private sortedSets = new Map<string, Map<string, number>>();
   zRangeCalls = 0;
+  scannedKeys: string[] = [];
 
   async get(key: string): Promise<string | undefined> {
     return this.strings.get(key);
@@ -88,6 +91,7 @@ class InMemoryRedis {
     cursor: number;
     fieldValues: { field: string; value: string }[];
   }> {
+    this.scannedKeys.push(key);
     return {
       cursor: 0,
       fieldValues: [...(this.hashes.get(key) ?? [])].map(([field, value]) => ({
@@ -147,6 +151,7 @@ class InMemoryRedis {
     _pattern?: string,
     count = 10,
   ): Promise<{ cursor: number; members: ZEntry[] }> {
+    this.scannedKeys.push(key);
     const sorted = this.sortedEntries(key);
     const members = sorted.slice(cursor, cursor + count);
     const nextCursor =
@@ -255,7 +260,7 @@ describe("subscriberStats direct lookup", () => {
       testuser: "t2_user",
     });
     await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
-      t2_user: JSON.stringify(["t2_user:TestUser:124"]),
+      t2_user: JSON.stringify(["t2_user:TestUser:124", "t2_user:OldName:100"]),
     });
     await redis.zAdd(subscriberStatsKey, {
       member: "t2_user:TestUser:124",
@@ -323,6 +328,10 @@ describe("subscriberStats direct lookup", () => {
   });
 
   it("erases an old-format subscriber with only a legacy member entry", async () => {
+    // The retired user_id_hash_v1 migration indexed every stored member.
+    await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+      t2_legacy: JSON.stringify(["t2_legacy:TestUser:100"]),
+    });
     await redis.zAdd(
       subscriberStatsKey,
       { member: "t2_legacy:TestUser:100", score: 900 },
@@ -364,7 +373,7 @@ describe("subscriberStats direct lookup", () => {
     expect(redis.zRangeCalls).toBe(0);
   });
 
-  it.each(["username index", "current scan", "legacy scan"])(
+  it.each(["username index", "user-id index", "legacy member index"])(
     "invalidates tracking when recovering an ID from the %s",
     async (source) => {
       const generationKey = subscriberTrackingGenerationKey("t2_user");
@@ -374,11 +383,29 @@ describe("subscriberStats direct lookup", () => {
           testuser: "t2_user",
         });
       }
-      if (source !== "legacy scan") {
+      if (source !== "username index") {
+        // Found through the recent-subscriber username index (#357).
+        await redis.hSet(recentSubscriberPostsByUsernameKey, {
+          testuser: JSON.stringify(["t3_post"]),
+        });
+        await redis.hSet(subscriberGoalsKey, {
+          t3_post_recent_subscriber: "TestUser",
+          t3_post_recent_subscriber_order_v1: JSON.stringify({
+            timestamp: 1000,
+            operationId: "op",
+            userId: "t2_user",
+            erasureGeneration: "before-erasure",
+          }),
+        });
+      }
+      if (source !== "legacy member index") {
         await redis.hSet(subscriberStatsByUserIdKey, {
           t2_user: "t2_user:TestUser:124:1000",
         });
       } else {
+        await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+          t2_user: JSON.stringify(["t2_user:TestUser:124"]),
+        });
         await redis.zAdd(subscriberStatsKey, {
           member: "t2_user:TestUser:124",
           score: 1000,
@@ -411,6 +438,103 @@ describe("subscriberStats direct lookup", () => {
 
     expect(
       await redis.hGet(subscriberStatsErasedUserIdsKey, "t2_user"),
+    ).toBeUndefined();
+  });
+
+  it("erases one user among 50,000 subscribers without reading the whole lists (#357)", async () => {
+    for (let index = 0; index < 50_000; index += 1) {
+      await redis.zAdd(subscriberStatsKey, {
+        member: `t2_other${index}:Other${index}:100`,
+        score: index,
+      });
+      await redis.hSet(subscriberStatsByUserIdKey, {
+        [`t2_other${index}`]: `t2_other${index}:Other${index}:100:${index}`,
+      });
+      await redis.hSet(subscriberTrackingUsernameToUserIdKey, {
+        [`other${index}`]: JSON.stringify({ userId: `t2_other${index}` }),
+      });
+    }
+    await redis.hSet(subscriberStatsByUserIdKey, {
+      t2_user: "t2_user:TestUser:124:1000",
+    });
+    await redis.hSet(subscriberStatsUsernameToUserIdKey, {
+      testuser: "t2_user",
+    });
+    await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+      t2_user: JSON.stringify(["t2_user:TestUser:124"]),
+    });
+    await redis.zAdd(subscriberStatsKey, {
+      member: "t2_user:TestUser:124",
+      score: 1_000,
+    });
+
+    await expect(
+      untrackSubscriberByUsername(
+        redis as unknown as Parameters<typeof untrackSubscriberByUsername>[0],
+        "TestUser",
+      ),
+    ).resolves.toEqual({ status: "complete", userIds: ["t2_user"] });
+
+    expect(redis.scannedKeys).not.toContain(subscriberStatsKey);
+    expect(redis.scannedKeys).not.toContain(subscriberStatsByUserIdKey);
+    expect(redis.scannedKeys).not.toContain(
+      subscriberTrackingUsernameToUserIdKey,
+    );
+    expect(redis.zRangeCalls).toBe(0);
+    expect(await redis.zCard(subscriberStatsKey)).toBe(50_000);
+    expect(
+      await redis.hGet(subscriberStatsByUserIdKey, "t2_user"),
+    ).toBeUndefined();
+  });
+
+  it("stops an erasure at its 5 s budget with the lookup indexes kept, then finishes it on the next submission (#357)", async () => {
+    await redis.hSet(subscriberStatsByUserIdKey, {
+      t2_user: "t2_user:TestUser:124:1000",
+    });
+    await redis.hSet(subscriberStatsUsernameToUserIdKey, {
+      testuser: "t2_user",
+    });
+    await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+      t2_user: JSON.stringify(["t2_user:TestUser:124"]),
+    });
+    await redis.zAdd(subscriberStatsKey, {
+      member: "t2_user:TestUser:124",
+      score: 1_000,
+    });
+    let clock = 1_000_000;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => now.mockRestore());
+    const hGet = redis.hGet.bind(redis);
+    // The first keyed read is slow enough to use up the whole budget.
+    let slow = true;
+    redis.hGet = async (key: string, field: string) => {
+      if (slow && key === subscriberStatsByUserIdKey) {
+        slow = false;
+        clock += 5_000;
+      }
+      return hGet(key, field);
+    };
+
+    await expect(
+      untrackSubscriberById(
+        redis as unknown as Parameters<typeof untrackSubscriberById>[0],
+        "t2_user",
+        "TestUser",
+      ),
+    ).rejects.toBeInstanceOf(SubscriberErasureTimeoutError);
+    expect(
+      await redis.hGet(subscriberStatsUsernameToUserIdKey, "testuser"),
+    ).toBe("t2_user");
+
+    await expect(
+      untrackSubscriberByUsername(
+        redis as unknown as Parameters<typeof untrackSubscriberByUsername>[0],
+        "TestUser",
+      ),
+    ).resolves.toEqual({ status: "complete", userIds: ["t2_user"] });
+    expect(await redis.zCard(subscriberStatsKey)).toBe(0);
+    expect(
+      await redis.hGet(subscriberStatsUsernameToUserIdKey, "testuser"),
     ).toBeUndefined();
   });
 });

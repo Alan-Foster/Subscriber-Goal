@@ -1,4 +1,8 @@
 import type { Response, Router } from "express";
+import {
+  SubscriberErasureTimeoutError,
+  subscriberErasureBudgetMs,
+} from "../data/subscriberErasureDeadline";
 import type { UiResponse } from "@devvit/web/shared";
 import { context, reddit, redis } from "@devvit/web/server";
 import { formNames, internalRoutes } from "../../shared/routes";
@@ -103,6 +107,7 @@ function registerEraseDataFormRoute(router: Router): void {
   router.post(
     internalRoutes.forms.eraseData,
     async (req, res: Response<UiResponse>) => {
+      const deadlineMs = Date.now() + subscriberErasureBudgetMs;
       const language = await resolveCurrentSubredditLanguage();
       const {
         username,
@@ -164,7 +169,12 @@ function registerEraseDataFormRoute(router: Router): void {
           );
         }
         if (resolvedUserId) {
-          await untrackSubscriberById(redis, resolvedUserId, resolvedUsername);
+          await untrackSubscriberById(
+            redis,
+            resolvedUserId,
+            resolvedUsername,
+            deadlineMs,
+          );
           // Detection only (R-S9-04): this branch never runs the username-based
           // recent-subscriber cleanup.
           logDiagnostic("info", "erase_user_recent_cleanup_not_run", {
@@ -177,6 +187,7 @@ function registerEraseDataFormRoute(router: Router): void {
           const result = await untrackSubscriberByUsername(
             redis,
             resolvedUsername,
+            deadlineMs,
           );
           if (result.status === "partial") {
             await eraseFromRecentSubscribers(redis, resolvedUsername);
@@ -200,12 +211,16 @@ function registerEraseDataFormRoute(router: Router): void {
           showToast: translate(language, "moderator.data.eraseSuccess"),
         });
       } catch (error) {
-        logDiagnostic(
-          "error",
-          "erase_user_data_failed",
-          { workflow: "erase_user_data", phase: "erasure" },
-          error,
-        );
+        if (error instanceof SubscriberErasureTimeoutError) {
+          logErasureTimeout("erase_user_data", error, deadlineMs);
+        } else {
+          logDiagnostic(
+            "error",
+            "erase_user_data_failed",
+            { workflow: "erase_user_data", phase: "erasure" },
+            error,
+          );
+        }
         res.json({
           showToast: translate(language, "moderator.data.eraseFailed"),
         });
@@ -219,6 +234,7 @@ function registerEraseMyDataFormRoute(router: Router): void {
     internalRoutes.forms.eraseMyData,
     async (req, res: Response<UiResponse>) => {
       const operationId = createOperationId("erase-self");
+      const deadlineMs = Date.now() + subscriberErasureBudgetMs;
       const language = await resolveCurrentSubredditLanguage();
       let phase = "request_validation";
       try {
@@ -252,7 +268,12 @@ function registerEraseMyDataFormRoute(router: Router): void {
         }
 
         phase = "subscriber_untracking";
-        await untrackSubscriberById(redis, currentUserId, currentUsername);
+        await untrackSubscriberById(
+          redis,
+          currentUserId,
+          currentUsername,
+          deadlineMs,
+        );
         if (currentUsername) {
           phase = "recent_subscriber_cleanup";
           await eraseFromRecentSubscribers(
@@ -277,12 +298,16 @@ function registerEraseMyDataFormRoute(router: Router): void {
           showToast: translate(language, "moderator.data.selfSuccess"),
         });
       } catch (error) {
-        logDiagnostic(
-          "error",
-          "erase_self_failed",
-          { operationId, workflow: "erase_self", phase },
-          error,
-        );
+        if (error instanceof SubscriberErasureTimeoutError) {
+          logErasureTimeout("erase_self", error, deadlineMs, operationId);
+        } else {
+          logDiagnostic(
+            "error",
+            "erase_self_failed",
+            { operationId, workflow: "erase_self", phase },
+            error,
+          );
+        }
         res.json({
           showToast: translate(language, "moderator.data.selfFailed", {
             operationId,
@@ -291,6 +316,24 @@ function registerEraseMyDataFormRoute(router: Router): void {
       }
     },
   );
+}
+
+// The erasure stopped at its 5 s budget before deleting the lookup indexes, so
+// submitting again finishes it. Logged apart from real failures (#357).
+function logErasureTimeout(
+  workflow: "erase_user_data" | "erase_self",
+  error: SubscriberErasureTimeoutError,
+  deadlineMs: number,
+  operationId?: string,
+): void {
+  logDiagnostic("warn", "erase_user_data_timed_out", {
+    workflow,
+    phase: error.phase,
+    budgetMs: subscriberErasureBudgetMs,
+    overrunMs: Date.now() - deadlineMs,
+    reason: "budget_exhausted",
+    ...(operationId ? { operationId } : {}),
+  });
 }
 
 function normalizeEraseUserId(

@@ -902,10 +902,18 @@ async function applyTrackingRepair(
 export async function invalidateSubscriberTracking(
   redis: RedisClient,
   userId: string,
+  knownUsernames: readonly string[] = [],
 ): Promise<string> {
   const nextGeneration = crypto.randomUUID();
-  await writeErasureFence(redis, userId, nextGeneration);
-  await clearPendingUsernameOwnership(redis, userId, nextGeneration);
+  const pendingUsername = await writeErasureFence(
+    redis,
+    userId,
+    nextGeneration,
+  );
+  await clearPendingUsernameOwnership(redis, userId, nextGeneration, [
+    ...knownUsernames,
+    ...(pendingUsername ? [pendingUsername] : []),
+  ]);
   return nextGeneration;
 }
 
@@ -913,7 +921,7 @@ async function writeErasureFence(
   redis: RedisClient,
   userId: string,
   generation: string,
-): Promise<void> {
+): Promise<string | undefined> {
   const generationKey = subscriberTrackingGenerationKey(userId);
   for (let retry = 0; retry < 3; retry += 1) {
     const tx = await redis.watch(
@@ -926,6 +934,15 @@ async function writeErasureFence(
       subscriberTrackingPendingByUserKey,
       userId,
     );
+    // The pending record names the username whose ownership entry to clear.
+    const pending = operationId
+      ? decode(
+          await redis.hGet(
+            subscriberTrackingPendingByOperationKey,
+            operationId,
+          ),
+        )
+      : undefined;
     await tx.multi();
     await tx.set(generationKey, generation, generationExpiration());
     if (operationId) {
@@ -934,7 +951,7 @@ async function writeErasureFence(
       await tx.zRem(subscriberTrackingQueueKey, [operationId]);
     }
     const result = await execWatchedTransaction(tx);
-    if (result.length > 0) return;
+    if (result.length > 0) return pending?.username;
   }
   throw new Error("subscriber_tracking_invalidation_conflict");
 }
@@ -943,23 +960,13 @@ async function clearPendingUsernameOwnership(
   redis: RedisClient,
   userId: string,
   nextGeneration: string,
+  usernames: readonly string[],
 ): Promise<void> {
-  let cursor = 0;
-  const usernameFields = new Set<string>();
-  do {
-    const page = await redis.hScan(
-      subscriberTrackingUsernameToUserIdKey,
-      cursor,
-      undefined,
-      100,
-    );
-    cursor = page.cursor;
-    for (const { field, value } of page.fieldValues) {
-      if (decodePendingUsernameOwnership(value)?.userId === userId) {
-        usernameFields.add(field);
-      }
-    }
-  } while (cursor !== 0);
+  // Keyed lookups only (#357): check the user's own usernames instead of
+  // scanning every pending username. Entries owned by someone else are kept.
+  const usernameFields = new Set(
+    usernames.map(normalizeUsername).filter((field) => field.length > 0),
+  );
   for (const field of usernameFields) {
     for (let retry = 0; retry < 3; retry += 1) {
       const generationKey = subscriberTrackingGenerationKey(userId);
