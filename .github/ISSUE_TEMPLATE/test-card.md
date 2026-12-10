@@ -10,7 +10,9 @@ A test card is one failure contract, small enough to review in one sitting.
 An agent works it with docs/test-cards.md ("Follow docs/test-cards.md for
 issue #N."), so the card must stand on its own.
 Fill every section. Add `agent-ready` only when nothing below says "unknown"
-or "decide", and "Proven fixture" holds a test that passed on the baseline. If a decision is open, add `needs-decision` and say what it is
+or "decide", and "Proven fixture" holds a test that passed on the baseline
+(sweep cards filed ahead of time may leave it empty: the implementing agent
+writes and posts it first, per docs/test-cards.md step 4). If a decision is open, add `needs-decision` and say what it is
 under "Open decisions". Every assertion must be observable from the entry
 point this card names: if it isn't, name a different entry point or split
 the card.

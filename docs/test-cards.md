@@ -62,9 +62,11 @@ A resumed run follows the same steps, with the changes in "Resuming".
    check failed and the exact error.
 
 1. **Read the card** with `gh issue view <N>`. Read `AGENTS.md`. If the card
-   has the `needs-decision` label, its "Open decisions" section isn't
-   "None", or its "Proven fixture" section has no test code, stop and
-   report.
+   has the `needs-decision` label, or its "Open decisions" section lists a
+   decision that is still open or blocking for this card, stop and report.
+   Decisions listed with an approved answer aren't open: follow the answer.
+   An empty "Proven fixture" is allowed (sweep cards are filed before their
+   code is ready); step 4 says what to do.
 2. **Confirm where you are:** `git branch --show-current` in your worktree
    prints `agent/card-<N>`, and the starting folder's branch is unchanged.
 3. **Check the card against the code** before writing anything. Open each
@@ -74,7 +76,12 @@ A resumed run follows the same steps, with the changes in "Resuming".
    discrepancy (see "When something is unclear").
 4. **Write the tests** in the card's cases or "Regression and guard cases".
    Start from the code in "Proven fixture": put it in the file it names and
-   run it before you change anything. If it doesn't pass, that's a
+   run it before you change anything. If the section is empty, write it
+   first: a test at the card's entry point that reaches the branch under
+   test, with the card's positive control and no fault yet, stubbing only
+   what "May be stubbed" lists. Run it until it passes, then post it as a
+   comment on the issue (test code, file, command, passing output). If it
+   can't be made to pass, or needs a stub the card doesn't list, that's a
    discrepancy that blocks every test (see "When something is unclear").
    Then add the fault and the other cases to it. Stub only what "May be
    stubbed" lists. Include the positive control and the replay case.
