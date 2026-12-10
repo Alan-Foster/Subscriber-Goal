@@ -64,7 +64,7 @@ subreddit or user, isn't documented.
 | Site                                    | Ends                                    | Second source?                                                      |
 | --------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- |
 | `scheduler.ts:584` (queued post update) | retires the goal, queues source cleanup | No: one `missing` error from any call in the per-post `try`         |
-| `autoCreateNextGoal.ts:385`             | retires the source goal                 | No                                                                  |
+| `autoCreateNextGoalPrerequisites.ts:92` | retires the source goal                 | No                                                                  |
 | `goalDiscovery.ts:365`, `:403`          | retires a discovered goal               | No                                                                  |
 | `createSubscriberGoal.ts:656`           | retires the just-submitted post         | No                                                                  |
 | `sourcePostDeletion.ts:277`             | accepts the app's own deletion          | Yes: the app asked for the delete; `missing` is the expected answer |

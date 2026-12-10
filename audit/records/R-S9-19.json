@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "One 'missing post' error retires a goal post for good, with no second source",
   "current": "Four sites retire a goal post (tombstone, relationships cleaned, source cleanup queued) as soon as isMissingPostError returns true for one error. The per-post try in the minute updater wraps several Reddit calls, so a missing-resource error from any of them counts.",
-  "location": "src/server/triggers/scheduler.ts:584 (updateQueuedPosts); src/server/core/autoCreateNextGoal.ts:385; src/server/core/goalDiscovery.ts:365, :403; src/server/core/createSubscriberGoal.ts:656",
+  "location": "src/server/triggers/scheduler.ts:584 (updateQueuedPosts); src/server/core/autoCreateNextGoalPrerequisites.ts:92; src/server/core/goalDiscovery.ts:365, :403; src/server/core/createSubscriberGoal.ts:656",
   "areas": ["9.05"],
   "paths": [
     "C5-queued-post-update",
