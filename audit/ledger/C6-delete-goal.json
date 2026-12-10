@@ -319,13 +319,13 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps the staged intent due for verification after %s on delete (guard, #347)",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): asserts the intent and due keys.",
       "by": "S5"
     },
     "5.04": {
@@ -335,7 +335,7 @@
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): finished intents (dispatched or terminal_failed) leave the due index but stay in source_post_deletion_intents_v1 with no TTL or cleanup. They are what stops a second dispatch, so removing them needs its own change; reported in the 04C PR as a follow-up.",
       "by": "S5"
     },
     "5.05": {
@@ -360,13 +360,13 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes once when a background lease is released during the bounded wait",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): the delete runs once; the lost-response case keeps deleteAttemptCount at one (guard, #347).",
       "by": "S5"
     },
     "5.09": {
@@ -379,13 +379,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:122",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). 04C (#353): an unrelated lease doesn't touch this intent; intent ids carry the subreddit and post.",
       "by": "S5"
     },
     "6.01": {
@@ -908,12 +908,14 @@
       "by": "W6"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-01"],
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: continues Delete a Goal cleanup after a failed %s phase",
+      "note": "04C (#353): a failed cleanup phase logs delete_goal_cleanup_failed."
     },
     "13.07": {
       "tests": "covered",

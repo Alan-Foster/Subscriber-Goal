@@ -792,7 +792,13 @@ describe("internalUi deleteGoal routes", () => {
 
       expect(hoisted.cancelUpdates).toHaveBeenCalledOnce();
       expect(hoisted.untrackPost).toHaveBeenCalledOnce();
-      expect(hoisted.removeSubscriberGoalPost).toHaveBeenCalledOnce();
+      // #353: the registry entry is removed last and only after every other
+      // phase succeeded, so discovery can find and finish the retirement.
+      if (mockName === "removeSubscriberGoalPost") {
+        expect(hoisted.removeSubscriberGoalPost).toHaveBeenCalledOnce();
+      } else {
+        expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+      }
       expect(errorSpy).toHaveBeenCalledWith(
         expect.stringMatching(
           /delete_goal_cleanup_failed.*"phase":"post_retirement"/,

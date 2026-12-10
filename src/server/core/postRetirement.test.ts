@@ -275,4 +275,97 @@ describe("subscriber goal post retirement", () => {
       vi.restoreAllMocks();
     }
   });
+
+  // 04C (#353): a retirement that stops partway must stay findable by
+  // discovery (registry, tracked, queued or persisted goal data), or nothing
+  // ever finishes it and the leftover state stays forever.
+  it.each([
+    ["registry", subscriberGoalPostRegistryKey],
+    ["goal_data", subscriberGoalsKey],
+    ["successor_reverse", autoCreateNextGoalSuccessorsKey],
+    ["highlight_pointer", highlightManagementStateKey],
+    ["highlight_reconciliation", appRepairStateKey],
+  ])(
+    "keeps a retirement that fails at %s findable and finishes it on replay (#353)",
+    async (phase, failKey) => {
+      const redis = new TestRedis();
+      const postId = "t3_dead" as const;
+      for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
+        redis.sortedSets.set(key, new Set([postId]));
+      }
+      await redis.hSet(subscriberGoalsKey, {
+        [`${postId}_goal`]: "1000",
+        [`${postId}_post_kind`]: "subscriber-goal-v1",
+      });
+      await redis.hSet(autoCreateNextGoalSuccessorsKey, { t3_source: postId });
+      await saveCanonicalGoalPointer(redis as never, {
+        canonicalPostId: postId,
+        reconciledAt: 100,
+      });
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      let failing = true;
+      const target = redis as unknown as Record<
+        string,
+        (key: string, ...rest: unknown[]) => Promise<unknown>
+      >;
+      for (const method of ["del", "hDel", "hSet", "hScan", "zRem", "set"]) {
+        const original = target[method]!.bind(redis);
+        target[method] = async (key: string, ...rest: unknown[]) => {
+          if (failing && key === failKey && method !== "set") {
+            throw new Error("transaction not found");
+          }
+          return original(key, ...rest);
+        };
+      }
+      const discoverable = () =>
+        [subscriberGoalPostRegistryKey, postsKey, updatesKey].some((key) =>
+          redis.sortedSets.get(key)?.has(postId),
+        ) || redis.hashes.get(subscriberGoalsKey)?.has(`${postId}_post_kind`);
+      try {
+        await expect(
+          retireSubscriberGoalPost(redis as never, postId, "deleted", 200),
+        ).rejects.toThrow(new RegExp(`Post retirement incomplete: .*${phase}`));
+        expect(discoverable()).toBe(true);
+
+        failing = false;
+        await resumeIncompleteRetirement(
+          redis as never,
+          postId,
+          "registered",
+          300,
+        );
+
+        expect(discoverable()).toBe(false);
+        expect(redis.hashes.has(highlightManagementStateKey)).toBe(false);
+        expect(redis.hashes.get(autoCreateNextGoalSuccessorsKey)?.size).toBe(0);
+        expect(redis.hashes.get(appRepairStateKey)?.get("status")).toBe(
+          "pending",
+        );
+      } finally {
+        vi.restoreAllMocks();
+      }
+    },
+  );
+
+  it("schedules no highlight repair and keeps another goal's pointer when the retired goal was not canonical (#353)", async () => {
+    const redis = new TestRedis();
+    const postId = "t3_dead" as const;
+    redis.sortedSets.set(subscriberGoalPostRegistryKey, new Set([postId]));
+    await saveCanonicalGoalPointer(redis as never, {
+      canonicalPostId: "t3_live",
+      reconciledAt: 100,
+    });
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      await retireSubscriberGoalPost(redis as never, postId, "deleted", 200);
+      expect(redis.hashes.has(appRepairStateKey)).toBe(false);
+      expect(redis.hashes.has(highlightManagementStateKey)).toBe(true);
+      expect(
+        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
+      ).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 });
