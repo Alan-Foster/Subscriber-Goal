@@ -68,8 +68,9 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 
 - **Cron rule: nothing repeats silently.** Every action a repeating scheduled job performs must have both a command-line output and error handling. Log an `info` line when it acts, a `warn`/`error` line when it fails (caught, so later actions still run), and an `info` line with a `reason` when it's skipped. A failure that recurs across runs carries a repeat count and first-seen time. Each run prints one summary line, which also shows the job ran at all.
 - **Confirmation rule.** A workflow moves to its next step, or ends something permanently (retire a post, cancel a successor, finish onboarding), only when every relevant source has positively confirmed it. A failed, empty, stale or uncertain answer from any source defers and logs. Never treat one source's silence as "done" or "gone".
-- **No untracked jobs.** Every scheduled job running for an installation must be one the current code knows about. Adding, renaming or removing a scheduler task or a `runJob` name needs a step that finds and cancels the old jobs (`scheduler.listJobs()` / `scheduler.cancelJob()`). Recurring jobs created in code survive upgrades until cancelled.
-- Every location that passes data (client requests, Reddit API calls, Redis reads, writes and transactions, triggers, scheduler entries, job queues, realtime, parsing) must print an error to `devvit logs` when it fails, through `logDiagnostic` (`src/shared/diagnostics.ts`).
+- **Error shapes.** Before code decides from an error whether to retry, defer or end something for good, check [`audit/error-shapes.md`](audit/error-shapes.md). It lists the error messages the app has actually seen in production and what each means; the Devvit docs don't define them. Match the real shapes, not guessed ones, and add any new production shape to that file in the same PR.
+- **No untracked jobs.** Every scheduled job running for an installation must be one the current code knows about. Adding, renaming or removing a scheduler task or a `runJob` name needs a step that finds and cancels the old jobs (`scheduler.listJobs()` / `scheduler.cancelJob()`). Recurring jobs created in code survive upgrades until cancelled. The list of jobs the code expects, and the known legacy names, is in [`audit/scheduled-jobs.md`](audit/scheduled-jobs.md). Update it in the same PR.
+- Every location that passes data (client requests, Reddit API calls, Redis reads, writes and transactions, triggers, scheduler entries, job queues, realtime, parsing) must print an error to `devvit logs` when it fails, through `logDiagnostic` (`src/shared/diagnostics.ts`). Follow [`docs/logging-spec.md`](docs/logging-spec.md) for levels, context fields, the `devvit logs` budget, cron runs (`startCronRun`) and `diagnostic-allow-silent` markers.
 - The audit's working files are in `audit/` (see `audit/README.md`). Run `npm run audit:validate` after changing them.
 
 ### Code size and structure
@@ -122,7 +123,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 
 ## Pull requests
 
-Every PR description includes:
+Every PR description includes the following sections. GitHub pre-fills them from [`.github/pull_request_template.md`](.github/pull_request_template.md); PRs opened with `gh pr create` use the same sections.
 
 1. **What changed and why**, linking the issue.
 2. **Docs consulted**: the Devvit doc pages (URLs) behind each platform API used or changed, and the exact `devvit_search` queries you ran with what each answered, or "No Devvit APIs touched".
