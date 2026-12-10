@@ -28,7 +28,7 @@
       "output": "logged",
       "records": ["R-S8-03", "R-S9-16"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "by": "W2"
     },
     "1.05": {
@@ -60,7 +60,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriberTracking.test.ts: removes a leftover username mapping even when no pending item remains",
-      "evidence": "src/server/data/subscriberTracking.ts:789",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:202",
       "by": "W2"
     },
     "2.01": {
@@ -218,7 +218,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "by": "W2"
     },
     "4.04": {
@@ -262,7 +262,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: does not let stale cleanup remove a newer operation",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "by": "W2"
     },
     "4.10": {
@@ -287,7 +287,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erases an ordering record when shareUsername is %s",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -307,7 +307,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -324,7 +324,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -341,7 +341,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -360,7 +360,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retries display transaction conflicts and preserves another ID with the same name",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -407,7 +407,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: removes a leftover username mapping even when no pending item remains",
-      "evidence": "src/server/data/subscriberTracking.ts:789",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:202",
       "by": "W2"
     },
     "6.07": {
@@ -416,7 +416,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retains ID evidence when pending cleanup fails and retries safely",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "by": "W2"
     },
     "6.08": {
@@ -425,7 +425,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: leaves a fresh post-erasure join intact when stale repair resumes",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "by": "W2"
     },
     "7.01": {
@@ -433,7 +433,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -444,7 +444,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: leaves a fresh post-erasure join intact when stale repair resumes",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -454,7 +454,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -470,7 +470,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -480,7 +480,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): 05B added the 27-attempt repair cap with a repeat count and one exhausted log.",
       "by": "S7"
     },
@@ -506,7 +506,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: does not recreate erased work while a failed repair is rescheduling",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -543,7 +543,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: uses the operation ID as a deterministic timestamp tie-breaker",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -567,7 +567,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -587,7 +587,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "by": "S9"
     },
     "9.02": {
@@ -596,7 +596,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "by": "S9"
     },
     "9.03": {
@@ -620,7 +620,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: removes a leftover username mapping even when no pending item remains",
-      "evidence": "src/server/data/subscriberTracking.ts:789",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:202",
       "by": "S9"
     },
     "9.06": {
@@ -638,7 +638,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retains ID evidence when pending cleanup fails and retries safely",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "by": "S9"
     },
     "9.08": {
@@ -807,7 +807,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -816,7 +816,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subscriberTracking.ts:754",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -901,7 +901,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/data/subscriberTracking.ts:863",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:276",
       "by": "W2"
     },
     "13.09": {

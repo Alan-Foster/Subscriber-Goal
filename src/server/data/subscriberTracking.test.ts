@@ -11,9 +11,11 @@ import {
   subscriberTrackingQueueKey,
   subscriberTrackingUsernameToUserIdKey,
   invalidateSubscriberTracking,
+} from "./subscriberTracking";
+import {
   processSubscriberTrackingRepairs,
   subscriberTrackingRepairMaxAttempts,
-} from "./subscriberTracking";
+} from "./subscriberTrackingRepair";
 import {
   subscriberStatsByUserIdKey,
   subscriberStatsKey,

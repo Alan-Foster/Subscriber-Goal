@@ -352,7 +352,7 @@
         "handoff": "scheduler_entry"
       },
       {
-        "at": "src/server/data/subscriberTracking.ts:processSubscriberTrackingRepairs",
+        "at": "src/server/data/subscriberTrackingRepair.ts:processSubscriberTrackingRepairs",
         "handoff": "scheduled_action"
       }
     ],
@@ -373,7 +373,7 @@
         "handoff": "trigger_entry"
       },
       {
-        "at": "src/server/data/subscriberTracking.ts:findPendingSubscriberUserIdByUsername",
+        "at": "src/server/data/subscriberTrackingErasure.ts:findPendingSubscriberUserIdByUsername",
         "handoff": "redis_read"
       },
       {

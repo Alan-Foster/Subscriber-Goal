@@ -4,7 +4,7 @@
   "confidence": "confirmed",
   "title": "Killed runs never count as attempts, and per-item retries have no cap",
   "current": "A background job killed mid-run (30 s limit or a hung call) restarts from the same attempt count, so it never backs off or reports failing repeatedly. Legacy after-subscribe migration, subscriber-tracking repair and hub action mirroring retry an always-failing record forever. AutoGoal can be exhausted by one hiccup after a 48 h wait.",
-  "location": "src/server/jobs/runner.ts:141 (runDueJob claim doesn't touch attempts); src/server/core/appAccountRecovery.ts:332 (recoverAppAccount); src/server/data/legacyAfterSubscribeActionMigration.ts:151; src/server/data/subscriberTracking.ts:213; src/server/crosspost/moderation.ts:115; src/server/core/automaticGoalRetry.ts:9",
+  "location": "src/server/jobs/runner.ts:141 (runDueJob claim doesn't touch attempts); src/server/core/appAccountRecovery.ts:332 (recoverAppAccount); src/server/data/legacyAfterSubscribeActionMigration.ts:151; src/server/data/subscriberTracking.ts:75; src/server/crosspost/moderation.ts:115; src/server/core/automaticGoalRetry.ts:9",
   "areas": [
     "7.08",
     "7.06",

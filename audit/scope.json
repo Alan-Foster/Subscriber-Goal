@@ -44,7 +44,7 @@
         "client/hooks/subGoal/{subscriptionRequests,useSubGoalSubscription,useSubGoalRealtime,useSubGoalNotices}.ts",
         "server/routes/public/{subscribe,ctaClick,afterSubscribeTarget,notificationSettings}.ts",
         "server/routes/internalUi.eraseData.ts",
-        "server/data/{recentSubscriberErasure,recentSubscriberOrder,recentSubscribers,subscriberErasureDeadline,subscriberTracking,subscriberTrackingKeys,subscriptionAttempt}.ts",
+        "server/data/{recentSubscriberErasure,recentSubscriberOrder,recentSubscribers,subscriberErasureDeadline,subscriberTracking,subscriberTrackingErasure,subscriberTrackingKeys,subscriberTrackingRecord,subscriberTrackingRepair,subscriptionAttempt}.ts",
         "server/utils/usernameSharePolicy.ts",
         "shared/{afterSubscribeAction,notificationI18n}.ts"
       ]

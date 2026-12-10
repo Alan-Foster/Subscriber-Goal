@@ -63,7 +63,7 @@ import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
 } from "../core/communityGoalMutation";
-import { processSubscriberTrackingRepairs } from "../data/subscriberTracking";
+import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
 import { queueConfirmedSourceDeletionCleanup } from "../core/sourcePostDeletion";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
 import {

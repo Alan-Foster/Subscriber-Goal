@@ -962,7 +962,7 @@
       "output": "logged",
       "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "evidence": "src/server/data/subscriberTracking.ts:840",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:253",
       "note": "Tracking left pending is finished by the repair cron.",
       "by": "W2"
     },

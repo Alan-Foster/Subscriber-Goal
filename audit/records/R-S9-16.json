@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Stored records with the wrong shape are treated as absent with no log",
   "current": "Four decoders parse JSON, check the fields, and return undefined when the shape doesn't match, without logging. The caller then behaves as if no record exists.",
-  "location": "src/server/data/sourcePostDeletion.ts:38 (parseIntent); src/server/data/subscriberTracking.ts:120 (decode); src/server/data/subscriptionAttempt.ts:80 (acceptance evidence); src/server/data/crosspostData.ts:444 (deletion marker)",
+  "location": "src/server/data/sourcePostDeletion.ts:38 (parseIntent); src/server/data/subscriberTrackingRecord.ts:82 (decode); src/server/data/subscriptionAttempt.ts:80 (acceptance evidence); src/server/data/crosspostData.ts:444 (deletion marker)",
   "areas": ["5.01", "5.09", "9.03", "13.03", "1.08", "1.04", "4.02"],
   "paths": [
     "C6-deletion-verification",
