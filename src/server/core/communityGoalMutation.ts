@@ -5,6 +5,13 @@ import { logLeaseBusy, logLeaseTiming } from "./communityGoalLeaseDiagnostics";
 
 export const communityGoalMutationLockKey =
   "subscriber_goal_community_mutation_v1_lock";
+/**
+ * Bounded wait for a moderator form that meets a busy lease (R-S7-01):
+ * background holders usually finish within a few seconds, and the form
+ * request keeps most of its 30-second budget for its own work.
+ */
+export const moderatorFormLeaseRetry = { maxWaitMs: 4_000, intervalMs: 500 };
+
 export const communityGoalMutationLockTtlMs = boundedLockTtlMs(
   "community_goal_mutation",
   userFacingLockTtlMs,

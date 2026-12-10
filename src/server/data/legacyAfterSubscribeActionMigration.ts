@@ -15,6 +15,12 @@ import {
 } from "./subGoalData";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { boundedLockTtlMs, perPostLockTtlMs } from "../utils/lockTtl";
+import {
+  clearLegacyMigrationFailure,
+  legacyAfterSubscribeActionMigrationAttemptsKey,
+  logLegacyMigrationItemBusy,
+  recordLegacyMigrationFailure,
+} from "./legacyAfterSubscribeActionMigrationRetry";
 
 // Keep the prior migration keys intact. A separate v3 marker deliberately
 // re-queues installations where the v2 migration has already completed.
@@ -151,6 +157,7 @@ export async function processLegacyAfterSubscribeActionMigrationBatch(
       lockToken = await acquireRedisLock(redis, lockKey, lockTtlMs);
       if (!lockToken) {
         summary.raced += 1;
+        logLegacyMigrationItemBusy(postId);
         continue;
       }
 
@@ -238,23 +245,22 @@ export async function processLegacyAfterSubscribeActionMigrationBatch(
       }
       removeFromQueue = true;
     } catch (error) {
+      // diagnostic-allow-silent: recordLegacyMigrationFailure logs migration_record_failed with the repeat count and first-seen time.
       summary.failed += 1;
-      logDiagnostic(
-        "error",
-        "migration_record_failed",
-        {
-          workflow: "legacy_after_subscribe_action_migration",
-          phase: "record",
-          postId,
-        },
-        error,
-      );
+      if (
+        (await recordLegacyMigrationFailure(redis, postId, error)) ===
+        "exhausted"
+      ) {
+        removeFromQueue = await markRetryExhausted(redis, postId);
+        if (removeFromQueue) summary.terminal += 1;
+      }
     } finally {
       try {
         if (removeFromQueue) {
           await redis.zRem(legacyAfterSubscribeActionMigrationQueueKey, [
             postId,
           ]);
+          await clearLegacyMigrationFailure(redis, postId);
         }
       } finally {
         if (lockKey && lockToken) {
@@ -269,6 +275,9 @@ export async function processLegacyAfterSubscribeActionMigrationBatch(
     0,
     -1,
   );
+  if (remainingEntries.length === 0) {
+    await redis.del(legacyAfterSubscribeActionMigrationAttemptsKey);
+  }
   const previous = await redis.hGetAll(
     legacyAfterSubscribeActionMigrationStateKey,
   );
@@ -290,4 +299,37 @@ export async function processLegacyAfterSubscribeActionMigrationBatch(
     );
   }
   return summary;
+}
+
+// #348: an item that failed for the whole retry window stops retrying. Its
+// stored action is left as it is (D2). Returns false, keeping it queued, when
+// the terminal write itself fails.
+async function markRetryExhausted(
+  redis: RedisClient,
+  postId: string,
+): Promise<boolean> {
+  try {
+    await redis.hSet(legacyAfterSubscribeActionMigrationTerminalKey, {
+      [postId]: "retry_exhausted",
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "migration_record_terminal_failed",
+      {
+        workflow: "legacy_after_subscribe_action_migration",
+        phase: "retry_exhausted",
+        postId,
+      },
+      error,
+    );
+    return false;
+  }
+  logDiagnostic("warn", "migration_record_terminal", {
+    workflow: "legacy_after_subscribe_action_migration",
+    phase: "record",
+    postId,
+    category: "retry_exhausted",
+  });
+  return true;
 }

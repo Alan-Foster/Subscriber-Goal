@@ -461,12 +461,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy recovery lock logs app_account_recovery_deferred and keeps the other owner's lock.",
+      "by": "S7",
+      "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)"
     },
     "7.05": {
       "tests": "partial",
@@ -479,13 +480,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs",
+      "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)",
       "evidence": "src/server/routes/internalSystem.ts:201",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a run out of budget logs the deferral and keeps the incident due; the next run recovers.",
       "by": "S7"
     },
     "7.07": {
@@ -502,7 +503,7 @@
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs",
       "evidence": "src/server/routes/internalSystem.ts:201",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): busy and budget deferrals are logged and keep the incident due; counting a killed claim as an attempt is 05B's (runner).",
       "by": "S7"
     },
     "7.09": {
@@ -585,7 +586,7 @@
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: resumes a retry from the stored deadline after one-off scheduling fails",
       "evidence": "src/server/triggers/scheduler.ts:660",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): see 7.08 (05B).",
       "by": "S8"
     },
     "9.01": {

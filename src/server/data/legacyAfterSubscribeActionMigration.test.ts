@@ -17,6 +17,10 @@ import {
   legacyAfterSubscribeActionMigrationVersion,
   processLegacyAfterSubscribeActionMigrationBatch,
 } from "./legacyAfterSubscribeActionMigration";
+import {
+  legacyAfterSubscribeActionMigrationAttemptsKey,
+  legacyAfterSubscribeActionMigrationRetryWindowMs,
+} from "./legacyAfterSubscribeActionMigrationRetry";
 
 type ZEntry = { member: string; score: number };
 
@@ -68,8 +72,12 @@ class TestRedis {
   async get(key: string): Promise<string | undefined> {
     return this.strings.get(key);
   }
+  async hDel(key: string, fields: string[]): Promise<void> {
+    fields.forEach((field) => this.hashes.get(key)?.delete(field));
+  }
   async del(key: string): Promise<void> {
     this.strings.delete(key);
+    this.hashes.delete(key);
   }
 }
 
@@ -299,6 +307,7 @@ describe("legacy after-subscription action migration v3", () => {
       publicSubreddit,
     );
     vi.spyOn(redis, "set").mockResolvedValue(undefined);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
     const summary = await processLegacyAfterSubscribeActionMigrationBatch(
       asRedis(redis),
@@ -306,6 +315,13 @@ describe("legacy after-subscription action migration v3", () => {
     );
 
     expect(summary).toMatchObject({ scanned: 1, raced: 1 });
+    // #348 (R-S7-02): the busy item says why it was skipped.
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /migration_record_skipped.*"postId":"t3_race".*"reason":"lock_busy"/,
+      ),
+    );
+    info.mockRestore();
     await expect(
       redis.zRange(legacyAfterSubscribeActionMigrationQueueKey, 0, -1),
     ).resolves.toEqual([{ member: "t3_race", score: 0 }]);
@@ -315,6 +331,137 @@ describe("legacy after-subscription action migration v3", () => {
         `t3_race${postAfterSubscribeActionSuffix}`,
       ),
     ).resolves.toBeUndefined();
+  });
+
+  it("counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)", async () => {
+    const redis = new TestRedis();
+    const startMs = Date.parse("2026-12-10T00:00:00Z");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(startMs);
+    await redis.hSet(subscriberGoalsKey, {
+      t3_bad_goal: "100",
+      t3_good_goal: "100",
+      [`t3_bad${postAfterSubscribeActionSuffix}`]: "link",
+      [`t3_bad${postAfterSubscribePresetSuffix}`]: "custom",
+    });
+    await initializeLegacyAfterSubscribeActionMigration(
+      asRedis(redis),
+      ["t3_bad", "t3_good"],
+      publicSubreddit,
+    );
+    const hMGet = redis.hMGet.bind(redis);
+    vi.spyOn(redis, "hMGet").mockImplementation(async (key, fields) => {
+      if (key === subscriberGoalsKey && fields[0]?.startsWith("t3_bad"))
+        throw new Error("13 INTERNAL: upstream unavailable");
+      return hMGet(key, fields);
+    });
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const run = () =>
+      processLegacyAfterSubscribeActionMigrationBatch(
+        asRedis(redis),
+        publicSubreddit,
+      );
+    const queued = async () =>
+      (
+        await redis.zRange(legacyAfterSubscribeActionMigrationQueueKey, 0, -1)
+      ).map(({ member }) => member);
+    try {
+      await expect(run()).resolves.toMatchObject({ failed: 1, terminal: 0 });
+      expect(await queued()).toEqual(["t3_bad"]);
+      clock.mockReturnValue(startMs + 60_000);
+      await expect(run()).resolves.toMatchObject({ failed: 1, terminal: 0 });
+      expect(error).toHaveBeenLastCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `migration_record_failed.*"postId":"t3_bad".*"repeatCount":2.*"firstFailedAt":${startMs}`,
+          ),
+        ),
+      );
+
+      clock.mockReturnValue(
+        startMs + legacyAfterSubscribeActionMigrationRetryWindowMs,
+      );
+      await expect(run()).resolves.toMatchObject({ failed: 1, terminal: 1 });
+      expect(await queued()).toEqual([]);
+      expect(
+        await redis.hGet(
+          legacyAfterSubscribeActionMigrationTerminalKey,
+          "t3_bad",
+        ),
+      ).toBe("retry_exhausted");
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /migration_record_terminal.*"postId":"t3_bad".*"category":"retry_exhausted"/,
+        ),
+      );
+      // D2: the explicit stored action is left as it was.
+      expect(
+        await redis.hGet(
+          subscriberGoalsKey,
+          `t3_bad${postAfterSubscribePresetSuffix}`,
+        ),
+      ).toBe("custom");
+      expect(
+        redis.hashes.has(legacyAfterSubscribeActionMigrationAttemptsKey),
+      ).toBe(false);
+      expect(
+        await redis.hGet(legacyAfterSubscribeActionMigrationStateKey, "status"),
+      ).toBe("complete");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("clears an item's failure history once it migrates (#348)", async () => {
+    const redis = new TestRedis();
+    await redis.hSet(subscriberGoalsKey, {
+      t3_flaky_goal: "100",
+      t3_other_goal: "100",
+    });
+    await initializeLegacyAfterSubscribeActionMigration(
+      asRedis(redis),
+      ["t3_flaky", "t3_other"],
+      publicSubreddit,
+    );
+    const hMGet = redis.hMGet.bind(redis);
+    vi.spyOn(redis, "hMGet")
+      .mockImplementationOnce(async () => {
+        throw new Error("transaction not found");
+      })
+      .mockImplementation(hMGet);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      await processLegacyAfterSubscribeActionMigrationBatch(
+        asRedis(redis),
+        publicSubreddit,
+        1,
+      );
+      expect(
+        await redis.hGet(
+          legacyAfterSubscribeActionMigrationAttemptsKey,
+          "t3_flaky",
+        ),
+      ).toBe("1");
+      await expect(
+        processLegacyAfterSubscribeActionMigrationBatch(
+          asRedis(redis),
+          publicSubreddit,
+          1,
+        ),
+      ).resolves.toMatchObject({ convertedActionless: 1 });
+      expect(
+        await redis.hGet(
+          legacyAfterSubscribeActionMigrationAttemptsKey,
+          "t3_flaky",
+        ),
+      ).toBeUndefined();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("does not overwrite an action changed after eligibility is read", async () => {

@@ -15,6 +15,7 @@ import { translate } from "../../shared/i18n/catalog";
 import { ProhibitedSubredditError } from "../utils/subredditBlacklist";
 import {
   CommunityGoalMutationInProgressError,
+  moderatorFormLeaseRetry,
   withCommunityGoalMutationLease,
   type CommunityGoalMutationLease,
 } from "./communityGoalMutation";
@@ -354,7 +355,9 @@ export async function createSubscriberGoal({
           options: { ...options, mutationLease },
         }),
       options.mutationLease,
-      undefined,
+      // #348 (R-S7-01): a moderator's form waits briefly, like Delete;
+      // automatic creation still defers at once.
+      options.manualActorUserId ? moderatorFormLeaseRetry : undefined,
       "goal_creation",
     );
   } catch (error) {
@@ -427,6 +430,13 @@ async function createSubscriberGoalUnderCommunityLease({
     { nowMs },
   );
   if (!lockToken) {
+    // #348 (R-W4-01): name the busy lock; the operation record is untouched.
+    logDiagnostic("info", "goal_creation_operation_busy", {
+      workflow: "goal_creation",
+      phase: "operation_lock",
+      operationId,
+      reason: "lock_busy",
+    });
     throw new SubscriberGoalCreationInProgressError(options.language);
   }
 

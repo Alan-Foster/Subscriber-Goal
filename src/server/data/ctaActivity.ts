@@ -100,7 +100,7 @@ export async function ensureCommunityPostActivityBackfill(
   options: { nowMs?: number } = {},
 ): Promise<void> {
   if (await redis.get(postBackfillCompleteKey)) return;
-  await withRedisLock(
+  const lock = await withRedisLock(
     redis,
     postBackfillLockKey,
     postBackfillLockTtlMs,
@@ -142,6 +142,14 @@ export async function ensureCommunityPostActivityBackfill(
       },
     },
   );
+  if (!lock.acquired) {
+    // #348 (R-S7-02): another request is backfilling; this one skips.
+    logDiagnostic("info", "community_post_activity_backfill_skipped", {
+      workflow: "cta_activity",
+      phase: "backfill",
+      reason: "lock_busy",
+    });
+  }
 }
 
 export async function recordCtaClick(

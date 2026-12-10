@@ -200,13 +200,13 @@
       "note": "The lease only serializes callers; this area belongs to the work done under it."
     },
     "4.03": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "silent",
       "records": ["R-S7-01", "R-S7-02"],
       "by": "W8",
-      "test": "src/server/core/raceConditions.test.ts",
-      "note": "A busy lease rejects moderator actions; on main the rejection and its holder aren't logged (#256 adds this)."
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
+      "note": "A busy lease rejects moderator actions; on main the rejection and its holder aren't logged (#256 adds this). 05A (#348): moderator forms wait up to 4 s for a busy lease, and the busy outcome is logged with the caller's label."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -393,7 +393,7 @@
       "output": "silent",
       "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
       "by": "W8",
-      "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires."
+      "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; a holder killed at 30 s still leaves the lease until its TTL. Killed claims are 05B's (runner) and the owned-lock guard is 05C's."
     },
     "6.08": {
       "tests": "not_relevant",
@@ -433,12 +433,12 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "confirmed",
       "output": "silent",
       "records": ["R-S7-01", "R-S7-02"],
-      "test": "src/server/utils/redisOwnedLock.test.ts: skips a concurrent caller and releases the lease so a subsequent caller can run",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy lease no longer rejects a moderator's create form at once (R-S7-01, confirmed and fixed); the holder's lock is untouched.",
       "by": "S7"
     },
     "7.05": {
@@ -458,7 +458,7 @@
       "records": ["R-S7-07"],
       "test": "src/server/utils/redisOwnedLock.test.ts: keeps a successor's lease after the original lease expires",
       "evidence": "src/server/utils/redisOwnedLock.ts:41",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): unchanged; see 6.07 (05B/05C).",
       "by": "S7"
     },
     "7.07": {
@@ -528,13 +528,13 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-01"],
-      "test": "src/server/utils/redisOwnedLock.test.ts: keeps a successor's lease after the original lease expires",
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "evidence": "src/server/utils/redisOwnedLock.ts:41",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): after the wait the manual actor is revalidated before any write.",
       "by": "S8"
     },
     "8.08": {
@@ -596,7 +596,7 @@
       "output": "silent",
       "records": ["R-S7-07", "R-S7-02"],
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
-      "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires.",
+      "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; see 6.07 (05B/05C).",
       "by": "S9"
     },
     "9.08": {
@@ -831,11 +831,13 @@
       "note": "The lease only serializes callers; this area belongs to the work done under it."
     },
     "13.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "by": "W8"
+      "by": "W8",
+      "test": "src/server/triggers/scheduler.test.ts: defers a completed source's cleanup on a busy lease with an info log, not an error (#348)",
+      "note": "05A (#348): busy outcomes at the completed-goal cleanup, creation and the other 05A sites are logged."
     },
     "13.07": {
       "tests": "not_relevant",
@@ -852,12 +854,13 @@
       "note": "The lease only serializes callers; this area belongs to the work done under it."
     },
     "13.09": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
       "by": "W8",
-      "note": "Nothing records how long the lease is held, so starvation isn't visible on main (#256)."
+      "note": "Nothing records how long the lease is held, so starvation isn't visible on main (#256). 05A (#348): long holds are logged at release (#256); busy waits name the waiter.",
+      "test": "src/server/core/communityGoalLeaseDiagnostics.test.ts: logs long holds at release, and stays quiet for short ones"
     }
   }
 }

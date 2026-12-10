@@ -110,7 +110,14 @@ export async function processPostKindMigrationBatch(
       },
     },
   );
-  return lock.acquired ? lock.result : emptySummary();
+  if (lock.acquired) return lock.result;
+  // #348 (R-S7-02): another run holds the batch; its due items stay queued.
+  logDiagnostic("info", "migration_batch_skipped", {
+    workflow: "post_kind_migration",
+    phase: "lock",
+    reason: "lock_busy",
+  });
+  return emptySummary();
 }
 
 async function removePendingPost(redis: RedisClient, postId: string) {

@@ -1,3 +1,4 @@
+import { communityGoalMutationLockKey } from "../core/communityGoalMutation";
 import { describe, expect, it, vi } from "vitest";
 import { watchTestString } from "../testing/testHashWatch";
 import {
@@ -1403,6 +1404,112 @@ describe("subGoalData subreddit display name", () => {
     expect(completions[0]).toBeGreaterThan(0);
     expect(completions[1]).toBe(completions[0]);
     expect(scheduleMilestoneNotification).toHaveBeenCalledOnce();
+  });
+
+  // #348 (R-W5-16): the lease wait and the completion itself are logged.
+  it.each(["gave_up", "completed_by_other"] as const)(
+    "logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
+    async (outcome) => {
+      const redis = new InMemoryRedis();
+      await setSubGoalData(redis as never, "t3_waiting", {
+        goal: 10,
+        recentSubscriber: "",
+        completedTime: 0,
+        subredditDisplayName: "subscriber_goal_dev",
+        colorTheme: "red",
+        postHeight: "regular",
+        autoCreateNextGoal: true,
+        language: "en",
+      });
+      await redis.set(communityGoalMutationLockKey, "posts-updater");
+      const waits: number[] = [];
+      const logs: string[] = [];
+      for (const level of ["info", "warn"] as const)
+        vi.spyOn(console, level).mockImplementation((line: unknown) => {
+          logs.push(String(line));
+        });
+      const check = checkCompletionStatus(
+        {
+          getCurrentSubreddit: async () => ({ numberOfSubscribers: 10 }),
+        } as never,
+        redis as never,
+        "t3_waiting",
+        {
+          wait: async (delayMs) => {
+            waits.push(delayMs);
+            if (outcome === "completed_by_other" && waits.length === 2) {
+              await redis.hSet(subscriberGoalsKey, {
+                t3_waiting_completed_time: "5000",
+              });
+            }
+          },
+        },
+      );
+      try {
+        if (outcome === "gave_up") {
+          await expect(check).rejects.toThrow();
+          expect(waits).toHaveLength(20);
+          expect(
+            (await getSubGoalData(redis as never, "t3_waiting")).completedTime,
+          ).toBe(0);
+          expect(logs).toContainEqual(
+            expect.stringMatching(
+              /completion_waiting_for_lease.*"postId":"t3_waiting".*"waitedMs":5250.*"outcome":"gave_up"/,
+            ),
+          );
+        } else {
+          await expect(check).resolves.toBe(5000);
+          expect(logs).toContainEqual(
+            expect.stringMatching(
+              /completion_waiting_for_lease.*"waitedMs":75.*"outcome":"completed_by_other"/,
+            ),
+          );
+        }
+        expect(await redis.get(communityGoalMutationLockKey)).toBe(
+          "posts-updater",
+        );
+      } finally {
+        vi.restoreAllMocks();
+      }
+    },
+  );
+
+  it("logs goal_completed once when two callers race to complete (#348)", async () => {
+    const redis = new InMemoryRedis();
+    await setSubGoalData(redis as never, "t3_logged", {
+      goal: 10,
+      recentSubscriber: "",
+      completedTime: 0,
+      subredditDisplayName: "subscriber_goal_dev",
+      colorTheme: "red",
+      postHeight: "regular",
+      autoCreateNextGoal: false,
+      language: "en",
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const reddit = {
+      getCurrentSubreddit: async () => ({ numberOfSubscribers: 10 }),
+    };
+    const scheduleMilestoneNotification = vi
+      .fn()
+      .mockResolvedValue("suppressed");
+    try {
+      await Promise.all([
+        checkCompletionStatus(reddit as never, redis as never, "t3_logged", {
+          scheduleMilestoneNotification,
+        }),
+        checkCompletionStatus(reddit as never, redis as never, "t3_logged", {
+          scheduleMilestoneNotification,
+        }),
+      ]);
+      const completed = info.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes('"goal_completed"'));
+      expect(completed).toHaveLength(1);
+      expect(completed[0]).toMatch(/"postId":"t3_logged".*"goal":10/);
+    } finally {
+      info.mockRestore();
+    }
   });
 
   it("prepares the campaign before isolating an auto-next failure", async () => {

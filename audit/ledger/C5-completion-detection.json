@@ -42,14 +42,14 @@
       "note": "Started by subscribe, refresh or the updater, not a Reddit event."
     },
     "1.06": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
-      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
       "evidence": "src/server/routes/public/subscribe.ts:217",
-      "note": "A busy community lease makes the subscribe request wait about 5 s before failing."
+      "note": "A busy community lease makes the subscribe request wait about 5 s before failing. 05A (#348): the busy-lease wait (up to 5.25 s) is logged with waitedMs and outcome; stored completion is unchanged when it gives up (R-W5-16, confirmed)."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -471,12 +471,12 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): the wait never touches the holder's lease.",
       "by": "S7"
     },
     "7.05": {
@@ -860,12 +860,14 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
-      "evidence": "src/server/routes/public/subscribe.ts:217"
+      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "test": "src/server/data/subGoalData.display-name.test.ts: logs goal_completed once when two callers race to complete (#348)",
+      "note": "05A (#348): a completion logs goal_completed once, even when two callers race."
     },
     "13.02": {
       "tests": "covered",

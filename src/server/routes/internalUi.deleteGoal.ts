@@ -15,6 +15,7 @@ import { retireSubscriberGoalPost } from "../core/postRetirement";
 import {
   communityGoalMutationLockKey,
   CommunityGoalMutationInProgressError,
+  moderatorFormLeaseRetry,
   type CommunityGoalMutationLease,
   withCommunityGoalMutationLease,
 } from "../core/communityGoalMutation";
@@ -36,7 +37,7 @@ import { resolvePostKindFromPostData } from "../../shared/postKind";
 
 // Leave time for Reddit deletion and cleanup within Devvit Web's server request budget.
 // https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_overview#limitations
-const deleteGoalLeaseRetry = { maxWaitMs: 4_000, intervalMs: 500 };
+const deleteGoalLeaseRetry = moderatorFormLeaseRetry;
 
 export function registerDeleteGoalRoutes(router: Router): void {
   registerDeleteGoalMenuRoute(router);

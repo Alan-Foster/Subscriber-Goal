@@ -171,7 +171,8 @@ vi.mock("../core/onboardingSubscriberGoal", () => ({
   processDueOnboardingSubscriberGoal:
     hoisted.processDueOnboardingSubscriberGoal,
 }));
-vi.mock("../core/communityGoalMutation", () => ({
+vi.mock("../core/communityGoalMutation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../core/communityGoalMutation")>()),
   withCommunityGoalMutationLease: hoisted.withCommunityGoalMutationLease,
 }));
 vi.mock("../core/postRetirement", async (importOriginal) => ({
@@ -1572,6 +1573,81 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(hoisted.cancelUpdates).toHaveBeenCalledWith(
       expect.anything(),
       "t3_completed_now",
+    );
+  });
+
+  it("defers a completed source's cleanup on a busy lease with an info log, not an error (#348)", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_busy"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 12,
+      completedTime: 1_000,
+      postHeight: "regular",
+      colorTheme: "red",
+      language: "en",
+    });
+    hoisted.reddit.getPostById.mockResolvedValue({ id: "t3_busy" });
+    const { CommunityGoalMutationInProgressError } =
+      await import("../core/communityGoalMutation");
+    hoisted.withCommunityGoalMutationLease.mockRejectedValueOnce(
+      new CommunityGoalMutationInProgressError(),
+    );
+
+    await onPostsUpdaterJob();
+
+    expect(hoisted.cancelUpdates).not.toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /scheduler_post_update_deferred.*"postId":"t3_busy".*"reason":"lock_busy"/,
+      ),
+    );
+    expect(errorSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining("scheduler_post_update_failed"),
+    );
+
+    await onPostsUpdaterJob();
+    expect(hoisted.cancelUpdates).toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_busy",
+    );
+  });
+
+  it("stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    let clock = 1_000_000;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_first", "t3_second"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 1_000_000,
+      completedTime: 0,
+      postHeight: "regular",
+      colorTheme: "red",
+      language: "en",
+    });
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+      clock += 25_000;
+      return { id };
+    });
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      now.mockRestore();
+    }
+
+    expect(hoisted.reddit.getPostById.mock.calls.flat()).toEqual(["t3_first"]);
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /scheduler_post_updates_deferred.*"reason":"budget_exhausted".*"attempted":1.*"deferred":1/,
+      ),
     );
   });
 
