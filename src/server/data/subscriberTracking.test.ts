@@ -19,6 +19,7 @@ import {
 import {
   subscriberStatsByUserIdKey,
   subscriberStatsKey,
+  subscriberStatsLegacyMembersByUserIdKey,
   subscriberStatsUsernameToUserIdKey,
   untrackSubscriberById,
   untrackSubscriberByUsername,
@@ -795,9 +796,11 @@ describe("durable subscriber tracking", () => {
     expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_u")).toBe(
       "t2_u:Alice:101:1000",
     );
-    expect(await redis.zRange(subscriberStatsKey, 0, -1)).toEqual([
-      { member: "t2_u:Alice:101", score: 1_000 },
-    ]);
+    // #361: joins no longer write the retired join log or its member list.
+    expect(await redis.zRange(subscriberStatsKey, 0, -1)).toEqual([]);
+    expect(
+      await redis.hGet(subscriberStatsLegacyMembersByUserIdKey, "t2_u"),
+    ).toBeUndefined();
     expect(
       await redis.hGet(subscriberGoalsKey, "t3_first_recent_subscriber"),
     ).toBe("Alice");

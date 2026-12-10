@@ -82,6 +82,10 @@ class TestRedis {
     if (options?.nx && this.values.has(key)) return;
     this.values.set(key, value);
   }
+  async exists(...keys: string[]): Promise<number> {
+    return keys.filter((key) => this.values.has(key) || this.hashes.has(key))
+      .length;
+  }
   async del(key: string): Promise<void> {
     this.values.delete(key);
     this.hashes.delete(key);
