@@ -24,6 +24,8 @@ import {
 } from "../../shared/diagnostics";
 import { describePostRemovalEvidence } from "../utils/postStatus";
 
+// Names this workflow in the shared lease's busy and timing logs (#353).
+const sourceDeletionLeaseLabel = "source_post_deletion";
 const retryPolicy = { baseMs: 60_000, maxMs: 30 * 60_000, maxAttempts: 20 };
 const sourceDeletionJob = {
   id: "source_post_deletion",
@@ -133,36 +135,42 @@ export async function queueConfirmedSourceDeletionCleanup(
     nowMs?: number;
   },
 ): Promise<"queued" | "dispatched"> {
-  return withCommunityGoalMutationLease(redis, async () => {
-    const nowMs = input.nowMs ?? Date.now();
-    let intent = await prepareSourcePostDeletionIntent(redis, {
-      ...input,
-      nowMs,
-    });
-    if (intent.status === "dispatched") return "dispatched";
-    if (intent.status !== "dispatch_pending") {
-      intent = await recordSourceDeletionConfirmed(redis, intent, nowMs);
-    }
-    try {
-      await dispatchConfirmedSourceDeletion(
-        reddit,
-        redis,
-        appSettings,
-        intent,
+  return withCommunityGoalMutationLease(
+    redis,
+    async () => {
+      const nowMs = input.nowMs ?? Date.now();
+      let intent = await prepareSourcePostDeletionIntent(redis, {
+        ...input,
         nowMs,
-      );
-      return "dispatched";
-    } catch (error) {
-      // dispatch_pending is already durable. The normal due worker owns retry.
-      logDiagnostic(
-        "warn",
-        "source_post_deletion_dispatch_pending",
-        { workflow: "source_post_deletion", postId: input.postId },
-        error,
-      );
-      return "queued";
-    }
-  });
+      });
+      if (intent.status === "dispatched") return "dispatched";
+      if (intent.status !== "dispatch_pending") {
+        intent = await recordSourceDeletionConfirmed(redis, intent, nowMs);
+      }
+      try {
+        await dispatchConfirmedSourceDeletion(
+          reddit,
+          redis,
+          appSettings,
+          intent,
+          nowMs,
+        );
+        return "dispatched";
+      } catch (error) {
+        // dispatch_pending is already durable. The normal due worker owns retry.
+        logDiagnostic(
+          "warn",
+          "source_post_deletion_dispatch_pending",
+          { workflow: "source_post_deletion", postId: input.postId },
+          error,
+        );
+        return "queued";
+      }
+    },
+    undefined,
+    undefined,
+    sourceDeletionLeaseLabel,
+  );
 }
 
 /** What the run saw, attached to the retry log so the cause isn't lost. */
@@ -230,84 +238,97 @@ async function processOneDueIntent(
   dueIntent: SourcePostDeletionIntent,
   nowMs: number,
 ): Promise<void> {
-  await withCommunityGoalMutationLease(redis, async () => {
-    const intent = await getSourcePostDeletionIntent(redis, dueIntent.id);
-    if (!intent || intent.nextAttemptMs > nowMs) {
-      return;
-    }
-    if (intent.status === "dispatched" || intent.status === "terminal_failed") {
-      return;
-    }
-    if (intent.status === "dispatch_pending") {
+  await withCommunityGoalMutationLease(
+    redis,
+    async () => {
+      const intent = await getSourcePostDeletionIntent(redis, dueIntent.id);
+      if (!intent || intent.nextAttemptMs > nowMs) {
+        return;
+      }
+      if (
+        intent.status === "dispatched" ||
+        intent.status === "terminal_failed"
+      ) {
+        return;
+      }
+      if (intent.status === "dispatch_pending") {
+        try {
+          await dispatchConfirmedSourceDeletion(
+            reddit,
+            redis,
+            appSettings,
+            intent,
+            nowMs,
+          );
+        } catch (error) {
+          logDiagnostic(
+            "warn",
+            "source_post_deletion_dispatch_retry_scheduled",
+            { workflow: "source_post_deletion", postId: intent.postId },
+            error,
+          );
+          await reschedule(redis, intent, error, nowMs);
+        }
+        return;
+      }
+
+      try {
+        // Recovery is verification-only. A scheduler tick never repeats the
+        // destructive Reddit call after a response may have been lost.
+        const post = await reddit.getPostById(intent.postId);
+        if (
+          (post as { removedByCategory?: unknown }).removedByCategory !==
+          "deleted"
+        ) {
+          await reschedule(redis, intent, "source_still_live", nowMs, {
+            context: describePostRemovalEvidence(post),
+          });
+          return;
+        }
+      } catch (error) {
+        // diagnostic-allow-silent: a missing post is the expected deletion evidence; other outcomes log through reschedule.
+        const outcome = classifyPostLookupError(error, intent.postId);
+        if (outcome.status !== "missing") {
+          await reschedule(
+            redis,
+            intent,
+            outcome.status === "retryable"
+              ? outcome.reason
+              : "source_lookup_inconclusive",
+            nowMs,
+            { cause: error, context: { lookupOutcome: outcome.status } },
+          );
+          return;
+        }
+      }
+
+      const confirmed = await recordSourceDeletionConfirmed(
+        redis,
+        intent,
+        nowMs,
+      );
       try {
         await dispatchConfirmedSourceDeletion(
           reddit,
           redis,
           appSettings,
-          intent,
+          confirmed,
           nowMs,
         );
       } catch (error) {
         logDiagnostic(
           "warn",
           "source_post_deletion_dispatch_retry_scheduled",
-          { workflow: "source_post_deletion", postId: intent.postId },
+          { workflow: "source_post_deletion", postId: confirmed.postId },
           error,
         );
-        await reschedule(redis, intent, error, nowMs);
+        await reschedule(redis, confirmed, error, nowMs);
       }
-      return;
-    }
-
-    try {
-      // Recovery is verification-only. A scheduler tick never repeats the
-      // destructive Reddit call after a response may have been lost.
-      const post = await reddit.getPostById(intent.postId);
-      if (
-        (post as { removedByCategory?: unknown }).removedByCategory !==
-        "deleted"
-      ) {
-        await reschedule(redis, intent, "source_still_live", nowMs, {
-          context: describePostRemovalEvidence(post),
-        });
-        return;
-      }
-    } catch (error) {
-      // diagnostic-allow-silent: a missing post is the expected deletion evidence; other outcomes log through reschedule.
-      const outcome = classifyPostLookupError(error, intent.postId);
-      if (outcome.status !== "missing") {
-        await reschedule(
-          redis,
-          intent,
-          outcome.status === "retryable"
-            ? outcome.reason
-            : "source_lookup_inconclusive",
-          nowMs,
-          { cause: error, context: { lookupOutcome: outcome.status } },
-        );
-        return;
-      }
-    }
-
-    const confirmed = await recordSourceDeletionConfirmed(redis, intent, nowMs);
-    try {
-      await dispatchConfirmedSourceDeletion(
-        reddit,
-        redis,
-        appSettings,
-        confirmed,
-        nowMs,
-      );
-    } catch (error) {
-      logDiagnostic(
-        "warn",
-        "source_post_deletion_dispatch_retry_scheduled",
-        { workflow: "source_post_deletion", postId: confirmed.postId },
-        error,
-      );
-      await reschedule(redis, confirmed, error, nowMs);
-    }
-  });
+    },
+    undefined,
+    undefined,
+    sourceDeletionLeaseLabel,
+  );
 }
 
 export function createSourcePostDeletionJob(

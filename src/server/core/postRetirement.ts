@@ -137,7 +137,6 @@ export async function retireSubscriberGoalPost(
     existingTombstone ?? JSON.stringify({ reason, retiredAt: nowMs }),
     { expiration: new Date(nowMs + retiredSubscriberGoalTtlSeconds * 1000) },
   );
-  await attempt("registry", () => removeSubscriberGoalPost(redis, postId));
   await attempt("updates", () => cancelUpdates(redis, postId));
   await attempt("tracking", () => untrackPost(redis, postId));
   await attempt("successor_queue", () =>
@@ -190,18 +189,28 @@ export async function retireSubscriberGoalPost(
   await attempt("post_operational_state", () =>
     clearPostOperationalState(redis, postId),
   );
-  await attempt("highlight_pointer", () =>
-    clearCanonicalGoalPointerForPost(redis, postId),
-  );
-  if (wasCanonical) {
-    await attempt("highlight_reconciliation", () =>
+  // #353: schedule the repair before clearing the pointer. A replay only
+  // knows the post was canonical while the pointer still names it.
+  const repairScheduled =
+    !wasCanonical ||
+    (await attempt("highlight_reconciliation", () =>
       scheduleHighlightRepair(redis, {
         nowMs,
         delayMs: 5 * 60 * 1000,
         force: true,
         reason: "canonical_post_retired",
       }),
+    ));
+  if (repairScheduled) {
+    await attempt("highlight_pointer", () =>
+      clearCanonicalGoalPointerForPost(redis, postId),
     );
+  }
+  // #353: the registry entry goes last, and only after every other phase
+  // succeeded, so discovery can still find and finish an incomplete
+  // retirement (R-W5-19).
+  if (failures.length === 0) {
+    await attempt("registry", () => removeSubscriberGoalPost(redis, postId));
   }
   if (failures.length > 0) {
     throw new Error(`Post retirement incomplete: ${failures.join(", ")}`);

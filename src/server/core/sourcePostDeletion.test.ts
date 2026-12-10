@@ -3,6 +3,7 @@ import { defaultAppSettings, type ServerAppSettings } from "../settings";
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { dueJobsKey } from "../jobs/queue";
 import { dispatchDueJobs } from "../jobs/runner";
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import { describe, expect, it, vi } from "vitest";
 import {
   createSourcePostDeletionJob,
@@ -651,5 +652,43 @@ describe("durable source post deletion", () => {
 
     expect(getPostById).not.toHaveBeenCalled();
     expect(updateWikiPage).not.toHaveBeenCalled();
+  });
+
+  it("logs a busy community lease with its workflow and processes the intent once the lease frees (#353)", async () => {
+    const redis = new TestRedis();
+    const nowMs = Date.now();
+    await prepareSourcePostDeletionIntent(redis as never, { ...input, nowMs });
+    await redis.set(communityGoalMutationLockKey, "other-run");
+    const reddit = {
+      getPostById: vi.fn(async () => ({ removedByCategory: "deleted" })),
+      updateWikiPage: vi.fn(async () => undefined),
+    };
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const tick = () =>
+      processDueSourcePostDeletions(reddit as never, redis as never, settings, {
+        nowMs,
+      });
+    try {
+      await tick();
+      expect(reddit.getPostById).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /community_lease_busy.*"label":"source_post_deletion"/,
+        ),
+      );
+      const id = sourcePostDeletionIntentId(input.subredditId, input.postId);
+      expect(
+        (await getSourcePostDeletionIntent(redis as never, id))?.status,
+      ).toBe("ready_to_delete");
+
+      await redis.del(communityGoalMutationLockKey);
+      await tick();
+      expect(reddit.getPostById).toHaveBeenCalledOnce();
+      expect(
+        (await getSourcePostDeletionIntent(redis as never, id))?.status,
+      ).toBe("dispatched");
+    } finally {
+      info.mockRestore();
+    }
   });
 });

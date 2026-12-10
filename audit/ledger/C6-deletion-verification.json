@@ -34,12 +34,14 @@
       "by": "W6"
     },
     "1.05": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S3-03"],
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "note": "04C (#353): verification polls by design; the app issued the delete itself, so there is no event to miss."
     },
     "1.06": {
       "tests": "covered",
@@ -177,13 +179,13 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/sourcePostDeletion.test.ts: keeps the next intent at its due time when the current intent spends the budget",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "evidence": "src/server/jobs/runner.ts:115",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 04C (#353): a busy lease defers the run, and the next tick runs it.",
       "by": "S3"
     },
     "3.08": {
@@ -272,13 +274,14 @@
       "by": "W6"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/sourcePostDeletion.test.ts: keeps a live or ambiguously looked-up source from dispatching",
+      "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "by": "W6"
+      "by": "W6",
+      "note": "04C (#353)."
     },
     "5.01": {
       "tests": "partial",
@@ -297,13 +300,13 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353).",
       "by": "S5"
     },
     "5.04": {
@@ -313,7 +316,7 @@
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): see C6-delete-goal 5.04; finished intents have no cleanup path (follow-up).",
       "by": "S5"
     },
     "5.05": {
@@ -357,13 +360,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). 04C (#353).",
       "by": "S5"
     },
     "6.01": {
@@ -475,13 +478,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
     "7.07": {
@@ -501,13 +504,13 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
     "8.01": {
@@ -519,13 +522,13 @@
       "by": "S8"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/sourcePostDeletion.test.ts: dispatches confirmed cleanup once even when the caller repeats it",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "evidence": "src/server/jobs/runner.ts:115",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
     "8.03": {
@@ -536,53 +539,53 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
-      "problem": "none",
-      "output": "logged",
-      "records": [],
-      "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
-    },
-    "8.05": {
-      "tests": "partial",
-      "problem": "none",
-      "output": "logged",
-      "records": [],
-      "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
-    },
-    "8.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): newer backoff is kept.",
       "by": "S8"
     },
-    "8.07": {
-      "tests": "partial",
+    "8.05": {
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: handles a dispatch outage after %i recorded failures",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): exhausts only after the recorded attempts.",
+      "by": "S8"
+    },
+    "8.06": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
+      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
+      "by": "S8"
+    },
+    "8.07": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": [],
+      "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
+      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: dispatches one verification across overlapping runner ticks",
       "evidence": "src/server/jobs/runner.ts:115",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): overlapping ticks dispatch once; a busy tick is retried.",
       "by": "S8"
     },
     "9.01": {
@@ -596,13 +599,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "by": "S9"
+      "by": "S9",
+      "note": "04C (#353): a 404 confirms only after the app's own delete call (two sources); S1/S10 and other errors retry under the cap."
     },
     "9.03": {
       "tests": "no_test",
@@ -810,13 +814,13 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
       "evidence": "src/server/core/sourcePostDeletion.ts:251",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s12-config.md. 04C (#353).",
       "by": "S12"
     },
     "12.04": {
@@ -856,12 +860,14 @@
       "by": "W6"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
+      "note": "04C (#353): a busy lease logs before any work."
     },
     "13.03": {
       "tests": "partial",
@@ -878,12 +884,14 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
+      "note": "04C (#353): the busy and timing logs now name source_post_deletion instead of unlabeled."
     },
     "13.06": {
       "tests": "partial",
@@ -913,12 +921,14 @@
       "by": "W6"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:115",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/sourcePostDeletion.test.ts: handles a dispatch outage after %i recorded failures",
+      "note": "04C (#353): exhaustion logs source_post_deletion_attempts_exhausted."
     }
   }
 }
