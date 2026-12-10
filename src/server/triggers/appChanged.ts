@@ -198,6 +198,18 @@ async function initializeLifecycleOnboarding(
 ): Promise<void> {
   await initializeOnboardingSubscriberGoal(redis, { lifecycleSource });
   await scheduleOnboardingReminder(redis, { lifecycleSource });
+  if (!eligibility.eligible && !eligibility.subscriberCountKnown) {
+    // An unknown count is not a prohibition (03B, R-W5-12). Keep the prior
+    // state; the onboarding jobs recheck eligibility when they run.
+    logDiagnostic("warn", "onboarding_lifecycle_ineligible_skipped", {
+      workflow: "app_changed",
+      phase: "lifecycle_setup",
+      lifecycleSource,
+      reason: "subscriber_count_unknown",
+      record: "R-W5-12",
+    });
+    return;
+  }
   if (!eligibility.eligible) {
     const nowMs = Date.now();
     await markOnboardingReminderIneligible(

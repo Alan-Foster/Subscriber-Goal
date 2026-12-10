@@ -924,7 +924,7 @@ async function recoverMilestoneContinuation(
 }
 
 // The existing retry series doubles from two seconds to 2^10 seconds.
-const milestoneRecoveryBackoff = { baseMs: 2_000, maxMs: 1_024_000 };
+export const milestoneRecoveryBackoff = { baseMs: 2_000, maxMs: 1_024_000 };
 
 async function retryMilestoneContinuation(
   client: StateRedis,
@@ -938,6 +938,14 @@ async function retryMilestoneContinuation(
       milestoneNotificationDeadline(state.job.completedTime),
       now + getJobBackoffDelay(milestoneRecoveryBackoff, attempts),
     );
+    logDiagnostic("warn", "milestone_notification_recovery_deferred", {
+      workflow: "milestone_notification",
+      phase: "recovery_backoff",
+      postId: state.child.postId,
+      attempts,
+      nextRunAt: next,
+      exhausted: next >= milestoneNotificationDeadline(state.job.completedTime),
+    });
     try {
       await rescheduleRecovery(client, key, state, attempts, next, now);
     } catch (persistenceError) {

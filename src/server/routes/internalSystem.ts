@@ -1,4 +1,8 @@
-import type { Router } from "express";
+import { deferMilestoneNotificationPage } from "../core/milestoneNotificationDefer";
+import { hasUnreadableStoredGoal } from "../data/storedGoalReadability";
+import type { Response, Router } from "express";
+import type { MilestoneNotificationJob } from "../../shared/types/api";
+import type { LinkId } from "../types";
 import { internalRoutes } from "../../shared/routes";
 import { onAppChanged } from "../triggers/appChanged";
 import { onModAction } from "../triggers/modAction";
@@ -272,6 +276,7 @@ function registerMilestoneNotificationJobRoute(router: Router): void {
         if (
           Date.now() >= milestoneNotificationDeadline(payload.completedTime)
         ) {
+          logMilestoneRouteOutcome(payload.postId, "rejected", "expired");
           res.status(410).json({
             status: "error",
             message: "Milestone notification campaign has expired.",
@@ -279,21 +284,25 @@ function registerMilestoneNotificationJobRoute(router: Router): void {
           return;
         }
 
-        const [subGoalData, subreddit] = await Promise.all([
-          getSubGoalData(redis, payload.postId),
-          reddit.getCurrentSubreddit(),
-        ]);
+        const campaign = await readMilestoneCampaign(payload.postId);
+        if (campaign.status === "unknown") {
+          await deferMilestoneRoute(payload, campaign.reason, res);
+          return;
+        }
+        const { subGoalData, subreddit } = campaign;
         if (
           !subGoalData.completedTime ||
           subGoalData.completedTime !== payload.completedTime ||
           subGoalData.goal <= 0
         ) {
+          logMilestoneRouteOutcome(payload.postId, "rejected", "goal_mismatch");
           res.status(409).json({
             status: "error",
             message: "Milestone campaign no longer matches goal state.",
           });
           return;
         }
+        logMilestoneRouteOutcome(payload.postId, "acted", "campaign_confirmed");
         const result = await processMilestoneNotificationBatch(payload, {
           postId: payload.postId,
           completedTime: payload.completedTime,
@@ -317,6 +326,72 @@ function registerMilestoneNotificationJobRoute(router: Router): void {
           message: "Failed to process milestone notification batch",
         });
       }
+    },
+  );
+}
+
+// A failed or unparseable goal read is unknown, not "campaign gone" (03B,
+// R-W7-11). Only a readable mismatch or expiry rejects the page.
+async function readMilestoneCampaign(postId: LinkId): Promise<
+  | {
+      status: "known";
+      subGoalData: Awaited<ReturnType<typeof getSubGoalData>>;
+      subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
+    }
+  | { status: "unknown"; reason: string }
+> {
+  try {
+    const [subGoalData, subreddit] = await Promise.all([
+      getSubGoalData(redis, postId),
+      reddit.getCurrentSubreddit(),
+    ]);
+    if (await hasUnreadableStoredGoal(redis, postId, subGoalData))
+      return { status: "unknown", reason: "goal_unreadable" };
+    return { status: "known", subGoalData, subreddit };
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "milestone_notification_campaign_read_failed",
+      { workflow: "milestone_notification", phase: "campaign_read", postId },
+      error,
+    );
+    return { status: "unknown", reason: "campaign_read_failed" };
+  }
+}
+
+async function deferMilestoneRoute(
+  payload: MilestoneNotificationJob,
+  reason: string,
+  res: Response,
+): Promise<void> {
+  const deferral = await deferMilestoneNotificationPage(payload, reason, {
+    redis,
+    schedulerClient: scheduler,
+    now: Date.now(),
+  });
+  logMilestoneRouteOutcome(payload.postId, "deferred", reason, deferral.status);
+  res.status(503).json({
+    status: "error",
+    message: `Milestone notification page deferred: ${reason} (${deferral.status}).`,
+  });
+}
+
+function logMilestoneRouteOutcome(
+  postId: string,
+  outcome: "acted" | "deferred" | "rejected",
+  reason: string,
+  deferral?: string,
+): void {
+  logDiagnostic(
+    outcome === "acted" ? "info" : "warn",
+    "milestone_notification_route_outcome",
+    {
+      workflow: "milestone_notification",
+      route: internalRoutes.scheduler.milestoneNotificationJob,
+      postId,
+      outcome,
+      reason,
+      ...(deferral ? { deferral } : {}),
     },
   );
 }

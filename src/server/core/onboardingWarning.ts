@@ -1,3 +1,4 @@
+import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
 import { isOnboardingIneligibilityReason } from "./onboardingEligibility";
 import {
   migrateOnboardingWarning,
@@ -700,6 +701,13 @@ async function checkWarningEligibility(
     reason: eligibility.reason ?? "none",
   });
   if (!eligibility.eligible) {
+    if (!eligibility.subscriberCountKnown)
+      return await deferWarningPrerequisite(
+        work,
+        progress,
+        attempt,
+        "eligibility_subscriber_count_unknown",
+      );
     if (
       eligibility.reason !== "subscriber_count" &&
       isAutomaticGoalEligibilityUncertain(eligibility)
@@ -803,6 +811,23 @@ async function reconcileWarningExistingGoal(
     stalePruned: existing.stalePruned ?? 0,
     failed: existing.failed ?? 0,
   };
+  // A post whose goal identity couldn't be read may be the live goal: never
+  // warn that no goal exists on that (03B, #225).
+  let deferred: OnboardingReminderSummary | undefined;
+  await deferOnUnknownGoalIdentity(
+    existing,
+    attempt.operationId,
+    async (reason) => {
+      deferred = await deferWarningPrerequisite(
+        work,
+        progress,
+        attempt,
+        reason,
+      );
+      return deferred.status === "complete";
+    },
+  );
+  if (deferred) return deferred;
   const completed = await reconcileWarningCompletedGoal(
     work,
     progress,

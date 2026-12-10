@@ -357,6 +357,59 @@ describe("onboarding reminder", () => {
     );
   });
 
+  it("defers the warning when an existing goal's identity is unknown (#225)", async () => {
+    hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
+      status: "missing",
+      eligiblePostIds: [],
+      unknownPostIds: ["t3_legacy"],
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const dueAt = nowMs + onboardingReminderDelayMs;
+
+    await processDueOnboardingReminder({
+      reddit: reddit as never,
+      redis: redis as never,
+      nowMs: dueAt,
+    });
+
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    const fields = await readOnboardingWarningFields(redis as never);
+    expect(fields.status).toBe("pending");
+    expect(Number(fields.nextRunAt)).toBeGreaterThan(dueAt);
+  });
+
+  it("defers the warning instead of cancelling when the subscriber count is unusable (R-W5-12)", async () => {
+    reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: NaN,
+      type: "public",
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const dueAt = nowMs + onboardingReminderDelayMs;
+
+    const summary = await processDueOnboardingReminder({
+      reddit: reddit as never,
+      redis: redis as never,
+      nowMs: dueAt,
+    });
+
+    expect(summary.status).not.toBe("ineligible");
+    expect(
+      hoisted.markOnboardingSubscriberGoalIneligible,
+    ).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    const fields = await readOnboardingWarningFields(redis as never);
+    expect(fields.status).toBe("pending");
+    expect(Number(fields.nextRunAt)).toBeGreaterThan(dueAt);
+  });
+
   it.each([0, 39])(
     "sends no warning and cancels automatic creation at %i subscribers",
     async (numberOfSubscribers) => {

@@ -378,6 +378,32 @@ describe("onAppChanged", () => {
     );
   });
 
+  it.each(["install", "upgrade"] as const)(
+    "keeps %s onboarding pending when Reddit returns no usable subscriber count (R-W5-12)",
+    async (lifecycleSource) => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_subgoal",
+        name: "SubGoal",
+        type: "public",
+        numberOfSubscribers: NaN,
+        nsfw: false,
+      });
+
+      await expect(onAppChanged({ lifecycleSource })).resolves.not.toThrow();
+
+      expect(hoisted.reconcileOnboardingForLifecycle).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { lifecycleSource, allowOnboardingRearm: false },
+      );
+      expect(hoisted.markOnboardingReminderIneligible).not.toHaveBeenCalled();
+      expect(
+        hoisted.markOnboardingSubscriberGoalIneligible,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     ["install", "restricted"],
     ["upgrade", "private"],

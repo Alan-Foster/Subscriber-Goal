@@ -6,6 +6,7 @@ import {
   recoverMilestoneNotificationContinuations,
 } from "../core/milestoneNotifications";
 import { getSubGoalData } from "../data/subGoalData";
+import { hasUnreadableStoredGoal } from "../data/storedGoalReadability";
 import type { RedditClient, RedisClient } from "../types";
 import { dueJobsKey, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields, timeField } from "./record";
@@ -62,11 +63,15 @@ export function createMilestoneNotificationRecoveryJob(
     backoff: { baseMs: 60_000, maxMs: 60_000 },
     index: indexContinuations,
     handle: async (_record, startedAt, canStart) => {
-      await recoverMilestoneNotificationContinuations({
+      const summary = await recoverMilestoneNotificationContinuations({
         ...options,
         redisClient: redis,
         now: () => startedAt,
         canStart,
+      });
+      logDiagnostic("info", "milestone_notification_recovery_summary", {
+        workflow: "milestone_notification_recovery",
+        ...summary,
       });
       const nextRunAt = await nextContinuationDeadline(redis);
       return nextRunAt === undefined
@@ -96,6 +101,10 @@ export async function dispatchMilestoneNotificationRecovery(
     schedulerClient,
     getCampaign: async ({ postId, completedTime }) => {
       const goal = await getSubGoalData(redis, postId);
+      // Unreadable is unknown, not "campaign gone": the recovery retry runs
+      // instead of ending the campaign (03B, R-W7-11).
+      if (await hasUnreadableStoredGoal(redis, postId, goal))
+        throw new Error("Milestone goal state could not be read.");
       if (goal.completedTime !== completedTime || goal.goal <= 0) return;
       const community = await reddit.getCurrentSubreddit();
       return {
