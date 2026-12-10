@@ -58,7 +58,7 @@
         "client/app/pages/{Statistics*.tsx,statisticsMetricGroups.ts}",
         "server/analytics/**",
         "server/routes/public/statistics.ts",
-        "server/data/{ctaActivity,statisticsAnalytics,subscriberDailyStats,subscriberStats,subscriberStatsKeys}.ts",
+        "server/data/{ctaActivity,statisticsAnalytics,statisticsMath,subscriberDailyStats,subscriberStats,subscriberStatsKeys}.ts",
         "server/utils/statisticsAuthorization.ts",
         "shared/goalJourneyAnalytics.ts"
       ]
@@ -110,7 +110,7 @@
       "selectors": [
         "server/crosspost/**",
         "server/core/milestoneNotifications.ts",
-        "server/core/milestoneNotificationDefer.ts",
+        "server/core/{milestoneNotificationDefer,milestoneNotificationState}.ts",
         "server/data/crosspost*.ts",
         "server/jobs/milestoneNotificationRecovery.ts",
         "server/settings.ts",

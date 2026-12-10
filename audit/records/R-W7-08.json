@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "A milestone campaign whose runJob call fails is never retried",
   "current": "markGoalCompleted saves completedTime, then calls maybeScheduleMilestoneNotification. If runJob throws (including the 60-calls-per-minute limit), the error is logged as milestone_notification_schedule_failed and the campaign is lost; nothing re-schedules it.",
-  "location": "src/server/data/subGoalData.ts:929; src/server/core/milestoneNotifications.ts:361 maybeScheduleMilestoneNotification",
+  "location": "src/server/data/subGoalData.ts:929; src/server/core/milestoneNotifications.ts:247 maybeScheduleMilestoneNotification",
   "evidence": "main 6eb8341. Dormant: MILESTONE_NOTIFICATION_DELIVERY_ENABLED is false (milestoneNotifications.ts:16), so today the call only logs suppression.",
   "outcome": "Not observed (delivery disabled).",
   "required": "Before enabling delivery, queue the campaign in Redis (or the due-job queue) atomically with completion and let recovery schedule it.",
