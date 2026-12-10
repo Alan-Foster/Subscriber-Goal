@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "Corrupt numeric goal fields parse to NaN or 0 with no log",
   "current": "getSubGoalData reads completedTime with parseInt when the field is non-empty; a corrupt or partial value becomes NaN, which every check treats as 'not completed'. The AutoGoal failure counter is read with Number(raw) || 0, so a corrupt counter silently restarts at 0.",
-  "location": "src/server/data/subGoalData.ts:290 (completedTime parse); src/server/data/subGoalData.ts:598 (failureCount)",
+  "location": "src/server/data/subGoalStorage.ts:162 (completedTime parse); src/server/data/autoCreateNextGoalSchedule.ts:68 (failureCount)",
   "areas": ["5.01", "9.03", "5.09", "6.03", "1.08", "4.07", "10.10"],
   "paths": [
     "C5-completion-detection",

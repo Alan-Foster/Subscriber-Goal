@@ -215,7 +215,7 @@ describe("production error diagnostics", () => {
     const baseline: Record<string, number> = {
       "src/server/core/automaticGoalRetry.ts": 1,
       "src/server/data/statisticsAnalytics.ts": 1,
-      "src/server/data/subGoalData.ts": 1,
+      "src/server/data/recentSubscribers.ts": 1,
       "src/server/data/subscriberTracking.ts": 1,
       "src/server/triggers/scheduler.ts": 1,
     };

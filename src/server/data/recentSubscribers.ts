@@ -1,0 +1,244 @@
+import type { RedisClient } from "../types";
+import { logDiagnostic } from "../../shared/diagnostics";
+import { filterStoredStringList } from "../utils/runtimeValidation";
+import {
+  parseRecentSubscriberOrder,
+  scrubRecentSubscriberOrder,
+} from "./recentSubscriberOrder";
+import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
+import {
+  subscriberGoalsKey,
+  postRecentSubscriberSuffix,
+  postRecentSubscriberOrderSuffix,
+} from "./subGoalStorage";
+
+export const recentSubscriberPostsByUsernameKey =
+  "recent_subscriber_posts_by_username";
+
+const normalizeUsername = (username: string): string =>
+  username.trim().toLowerCase();
+
+export const parsePostIdList = (raw: string | undefined): string[] => {
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      logDiagnostic("warn", "persisted_json_invalid", {
+        workflow: "sub_goal_data",
+        phase: "post_index_schema",
+      });
+      return [];
+    }
+    return filterStoredStringList(parsed, {
+      workflow: "sub_goal_data",
+      phase: "post_index_schema",
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "persisted_json_invalid",
+      { workflow: "sub_goal_data", phase: "post_index_decode" },
+      error,
+    );
+    return [];
+  }
+};
+
+export const stringifyPostIdList = (postIds: string[]): string =>
+  JSON.stringify([...new Set(postIds)]);
+
+export async function addRecentSubscriberPostIndex(
+  redis: RedisClient,
+  username: string,
+  postId: string,
+): Promise<void> {
+  const normalized = normalizeUsername(username);
+  if (!normalized) {
+    return;
+  }
+  if (typeof (redis as Partial<RedisClient>).watch === "function") {
+    for (let retry = 0; retry < 3; retry += 1) {
+      const tx = await redis.watch(
+        subscriberGoalsKey,
+        recentSubscriberPostsByUsernameKey,
+      );
+      const [displayedUsername, existingRaw] = await Promise.all([
+        redis.hGet(
+          subscriberGoalsKey,
+          `${postId}${postRecentSubscriberSuffix}`,
+        ),
+        redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+      ]);
+      if (normalizeUsername(displayedUsername ?? "") !== normalized) {
+        await tx.unwatch();
+        return;
+      }
+      const existing = parsePostIdList(existingRaw);
+      if (existing.includes(postId)) {
+        await tx.unwatch();
+        return;
+      }
+      await tx.multi();
+      await tx.hSet(recentSubscriberPostsByUsernameKey, {
+        [normalized]: stringifyPostIdList([...existing, postId]),
+      });
+      const result = await execWatchedTransaction(tx);
+      if (result.length > 0) return;
+      if (retry === 2)
+        throw new Error("recent_subscriber_index_update_conflict");
+    }
+    return;
+  }
+  const existing = parsePostIdList(
+    await redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+  );
+  if (existing.includes(postId)) {
+    return;
+  }
+  await redis.hSet(recentSubscriberPostsByUsernameKey, {
+    [normalized]: stringifyPostIdList([...existing, postId]),
+  });
+}
+
+export async function findRecentSubscriberUserIdsByUsername(
+  redis: RedisClient,
+  username: string,
+): Promise<string[]> {
+  const normalized = username.trim().toLowerCase();
+  const postIds = parsePostIdList(
+    await redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+  );
+  const userIds = new Set<string>();
+  for (const postId of postIds) {
+    const [value, orderRaw] = await Promise.all([
+      redis.hGet(subscriberGoalsKey, `${postId}${postRecentSubscriberSuffix}`),
+      redis.hGet(
+        subscriberGoalsKey,
+        `${postId}${postRecentSubscriberOrderSuffix}`,
+      ),
+    ]);
+    const order = parseRecentSubscriberOrder(orderRaw);
+    if (value?.toLowerCase() === normalized && order?.userId)
+      userIds.add(order.userId);
+  }
+  return [...userIds];
+}
+
+export async function eraseFromRecentSubscribers(
+  redis: RedisClient,
+  username: string,
+  userId?: string,
+): Promise<void> {
+  const normalized = username.trim().toLowerCase();
+  const indexedPostIds = parsePostIdList(
+    await redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+  );
+  if (typeof (redis as Partial<RedisClient>).watch !== "function") {
+    await eraseRecentSubscriberFieldsWithoutWatch(
+      redis,
+      normalized,
+      indexedPostIds,
+      userId,
+    );
+    return;
+  }
+  for (const postId of indexedPostIds) {
+    for (let retry = 0; retry < 3; retry += 1) {
+      const tx = await redis.watch(
+        subscriberGoalsKey,
+        recentSubscriberPostsByUsernameKey,
+      );
+      const subscriberField = `${postId}${postRecentSubscriberSuffix}`;
+      const orderField = `${postId}${postRecentSubscriberOrderSuffix}`;
+      const [value, orderRaw, currentIndexRaw] = await Promise.all([
+        redis.hGet(subscriberGoalsKey, subscriberField),
+        redis.hGet(subscriberGoalsKey, orderField),
+        redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+      ]);
+      const order = parseRecentSubscriberOrder(orderRaw);
+      const currentGeneration = order?.userId
+        ? ((await redis.get(subscriberTrackingGenerationKey(order.userId))) ??
+          "")
+        : undefined;
+      if (
+        value?.toLowerCase() === normalized &&
+        order?.userId &&
+        ((userId && order.userId !== userId) ||
+          currentGeneration === order.erasureGeneration)
+      ) {
+        await tx.unwatch();
+        break;
+      }
+      const nextIndex = parsePostIdList(currentIndexRaw).filter(
+        (indexedPostId) => indexedPostId !== postId,
+      );
+      await tx.multi();
+      if (value?.toLowerCase() === normalized) {
+        await tx.hSet(subscriberGoalsKey, {
+          [subscriberField]: "",
+          ...(order?.userId
+            ? { [orderField]: scrubRecentSubscriberOrder(order) }
+            : {}),
+        });
+      }
+      if (nextIndex.length > 0) {
+        await tx.hSet(recentSubscriberPostsByUsernameKey, {
+          [normalized]: stringifyPostIdList(nextIndex),
+        });
+      } else {
+        await tx.hDel(recentSubscriberPostsByUsernameKey, [normalized]);
+      }
+      const result = await execWatchedTransaction(tx);
+      if (result.length > 0) break;
+      if (retry === 2) throw new Error("recent_subscriber_erasure_conflict");
+    }
+  }
+}
+
+async function eraseRecentSubscriberFieldsWithoutWatch(
+  redis: RedisClient,
+  normalized: string,
+  indexedPostIds: string[],
+  userId: string | undefined,
+): Promise<void> {
+  const keysToUpdate: Record<string, string> = {};
+  const preservedPostIds: string[] = [];
+  for (const postId of indexedPostIds) {
+    const key = `${postId}${postRecentSubscriberSuffix}`;
+    const value = await redis.hGet(subscriberGoalsKey, key);
+    const orderField = `${postId}${postRecentSubscriberOrderSuffix}`;
+    const order = parseRecentSubscriberOrder(
+      await redis.hGet(subscriberGoalsKey, orderField),
+    );
+    const generation = order?.userId
+      ? ((await redis.get(subscriberTrackingGenerationKey(order.userId))) ?? "")
+      : undefined;
+    if (
+      value?.toLowerCase() === normalized &&
+      order?.userId &&
+      ((userId && order.userId !== userId) ||
+        generation === order.erasureGeneration)
+    ) {
+      preservedPostIds.push(postId);
+      continue;
+    }
+    if (value?.toLowerCase() === normalized) {
+      keysToUpdate[key] = "";
+      if (order?.userId)
+        keysToUpdate[orderField] = scrubRecentSubscriberOrder(order);
+    }
+  }
+  if (Object.keys(keysToUpdate).length > 0) {
+    await redis.hSet(subscriberGoalsKey, keysToUpdate);
+  }
+  if (preservedPostIds.length > 0) {
+    await redis.hSet(recentSubscriberPostsByUsernameKey, {
+      [normalized]: stringifyPostIdList(preservedPostIds),
+    });
+  } else {
+    await redis.hDel(recentSubscriberPostsByUsernameKey, [normalized]);
+  }
+}
