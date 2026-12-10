@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/utils/communityHighlights.test.ts: reports a write that threw after Reddit applied it from one listing read",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "note": "Partial supporting evidence for the developer-data read (#307): src/server/core/goalDiscovery.integration.test.ts exercises discovery directly, including an unavailable read.",
       "by": "W6"
     },
@@ -213,7 +213,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/utils/communityHighlights.test.ts: makes no Reddit calls when the deadline has already expired",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "4.03": {
@@ -240,7 +240,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: sends permission Modmail for the selected goal and reopens the incident after recovery",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "4.06": {
@@ -275,7 +275,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/utils/communityHighlights.test.ts: refuses the write when capacity changes from five to six",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "4.10": {
@@ -429,7 +429,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "note": "Discovery retires a post on one missing-post response (goalDiscovery.ts:367, :404).",
       "by": "W6"
     },
@@ -439,7 +439,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "6.08": {
@@ -607,7 +607,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "S9"
     },
     "9.02": {
@@ -616,7 +616,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/goalDiscovery.integration.test.ts: keeps a registered goal as an unknown incumbent on an unconfirmed S10 miss, on replay too",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "note": "A write that threw is re-checked, but 'post is gone' uses a narrow classifier with no real-shape test. 04A/04B (#346, #347): an unconfirmed miss is an unknown incumbent (no replacement, D26) and is logged.",
       "by": "S9"
     },
@@ -635,7 +635,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "note": "Restoring a freed slot is the fallback when verification fails; its failure is logged.",
       "by": "S9"
     },
@@ -645,7 +645,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-S9-19"],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "note": "Discovery retires a post on one missing-post response (goalDiscovery.ts:367, :404).",
       "by": "S9"
     },
@@ -664,7 +664,7 @@
       "output": "logged",
       "records": ["R-S7-07", "R-S7-02"],
       "test": "src/server/utils/communityHighlights.test.ts: retains both the triggering issue and a rollback failure",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "S9"
     },
     "9.08": {
@@ -715,7 +715,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: replaces only an explicitly managed highlight when all slots are full",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "10.06": {
@@ -733,7 +733,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: sends permission Modmail for the selected goal and reopens the incident after recovery",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "10.08": {
@@ -742,7 +742,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: shares a caller deadline across removal, replacement and rollback verification",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "10.09": {
@@ -758,7 +758,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/utils/communityHighlights.test.ts: does not mutate highlights when isHighlighted is unavailable",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "11.01": {
@@ -889,7 +889,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "13.03": {
@@ -932,7 +932,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it",
-      "evidence": "src/server/utils/communityHighlights.ts:227",
+      "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },
     "13.08": {
