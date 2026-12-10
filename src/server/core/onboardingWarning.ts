@@ -826,6 +826,7 @@ async function reconcileWarningExistingGoal(
       );
       return deferred.status === "complete";
     },
+    "onboarding_reminder",
   );
   if (deferred) return deferred;
   const completed = await reconcileWarningCompletedGoal(

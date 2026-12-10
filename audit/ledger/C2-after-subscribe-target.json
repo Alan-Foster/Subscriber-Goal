@@ -322,9 +322,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
       "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
-      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes. #344: a failed read uses the last known list, or allows.",
       "by": "S5"
     },
     "5.06": {

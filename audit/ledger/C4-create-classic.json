@@ -342,9 +342,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): a failed read is cached as an error, not as an empty blacklist.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): a failed read is cached as an error, not as an empty blacklist. #344: a failed read uses the last known list (30-day copy renewed on each read), or allows.",
       "by": "S5"
     },
     "5.06": {
@@ -645,9 +645,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: keeps interactive creation open while the blacklist is unreadable",
+      "test": "src/server/utils/subredditBlacklist.test.ts: allows every subreddit when no list was ever read",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "The subreddit blacklist check fails open when the list can't be loaded. 03A (#338): interactive creation still fails open by decision; automated creation defers (\"defers automated creation while the blacklist is unreadable\").",
+      "note": "The subreddit blacklist check fails open when the list can't be loaded. 03A (#338): interactive creation still fails open by decision; automated creation defers (\"defers automated creation while the blacklist is unreadable\"). #344: every path is optimistic now; only a confirmed listing blocks.",
       "by": "S9"
     },
     "9.04": {

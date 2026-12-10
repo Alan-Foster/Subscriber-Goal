@@ -228,7 +228,20 @@ async function cleanupInventory(
   const candidates: { item: InventoryJob; prior?: Attempt }[] = [];
   for (const item of jobs) {
     if (mayCancel(item)) {
-      const prior = readAttempt(history[item.job.id], item.job.name);
+      let prior: Attempt | undefined;
+      try {
+        prior = readAttempt(history[item.job.id], item.job.name);
+      } catch (error) {
+        // Never cancel on unreadable history, and let other jobs proceed (#344).
+        summary.kept += 1;
+        logDiagnostic(
+          "warn",
+          "scheduler_job_cleanup_kept",
+          { ...jobContext(item), reason: "attempt_history_unreadable" },
+          error,
+        );
+        continue;
+      }
       if (prior && getJobRetry(attemptPolicy, prior.attempts).exhausted) {
         summary.exhausted += 1;
         summary.exhaustedAttempts = attemptPolicy.maxAttempts;

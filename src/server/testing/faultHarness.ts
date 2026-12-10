@@ -456,6 +456,12 @@ export class FakeRedisImpl {
       zRem: async (key: string, members: string[]) => {
         queued.push(() => this.zRem(key, members));
       },
+      incrBy: async (key: string, amount: number) => {
+        queued.push(() => this.incrBy(key, amount));
+      },
+      expire: async (key: string, seconds: number) => {
+        queued.push(() => this.expire(key, seconds));
+      },
       async exec() {
         const results = [];
         for (const run of queued) results.push(await run());

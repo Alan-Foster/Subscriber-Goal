@@ -267,6 +267,24 @@ for (const reason of [
   });
 }
 
+test("keeps a job whose attempt history is unreadable and still cleans the others (#344)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  const target = fixture.jobs.blocks.id;
+  await redis.hSet(cleanupKey, { [target]: "{not json" });
+  const warn = vi.spyOn(console, "warn");
+
+  expect(await fixture.run()).toBe("complete");
+
+  const remaining = fixture.snapshot().map(({ id }) => id);
+  expect(remaining).toContain(target);
+  expect(remaining).not.toContain(fixture.jobs.delivery.id);
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining('"reason":"attempt_history_unreadable"'),
+  );
+});
+
 test("exhausts one ID after five uncertain attempts and preserves first-seen time", async ({
   mocks,
 }) => {
