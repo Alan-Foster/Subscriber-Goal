@@ -198,12 +198,13 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "4.02": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "silent",
       "records": ["R-S9-07", "R-S9-08"],
       "by": "W8",
-      "note": "`if (!job) continue;` skips due members with no worker."
+      "note": "`if (!job) continue;` skips due members with no worker. 05B (#349): due IDs are read per job (zScore) instead of a shared 25-entry batch, so an unknown or other dispatcher's ID is never read, skipped or dequeued here (R-S9-07).",
+      "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)"
     },
     "4.03": {
       "tests": "covered",
@@ -383,13 +384,13 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "6.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "silent",
       "records": ["R-S7-06", "R-S9-08"],
       "by": "W8",
-      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
-      "note": "A killed run never counts as an attempt (#206), so a stuck job never reaches exhaustion."
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
+      "note": "A killed run never counts as an attempt (#206), so a stuck job never reaches exhaustion. 05B (#349): a record still processing under a fresh lock is an interrupted claim; it counts as an attempt and ends exhausted at the backoff cap (R-S7-06)."
     },
     "6.06": {
       "tests": "not_relevant",
@@ -480,12 +481,12 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "partial",
       "records": ["R-S7-03", "R-S7-06", "R-S9-08"],
-      "test": "src/server/jobs/runner.test.ts: doubles retry delays with an optional bounded jitter and cap",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): interrupted claims count against the worker's existing backoff cap and log job_runner_claim_interrupted / job_runner_attempts_exhausted (R-S7-06).",
       "by": "S7"
     },
     "7.09": {
@@ -564,12 +565,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "silent",
-      "records": ["R-S9-08", "R-S7-06"],
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "records": ["R-S7-06", "R-S9-08"],
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): a recurring job killed mid-run now reaches its exhausted state instead of restarting at the same count (R-S7-06).",
+      "by": "S8",
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)"
     },
     "9.01": {
       "tests": "covered",
@@ -616,21 +618,22 @@
       "by": "S9"
     },
     "9.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "silent",
       "records": ["R-S7-06", "R-S9-08"],
-      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
-      "note": "A killed run never counts as an attempt, so a stuck job never reaches exhaustion.",
+      "test": "src/server/jobs/runner.test.ts: runs a killed claim again under the cap and keeps the counted attempt (#349)",
+      "note": "A killed run never counts as an attempt, so a stuck job never reaches exhaustion. 05B (#349): a killed claim counts as an attempt before the job runs again (R-S7-06).",
       "by": "S9"
     },
     "9.07": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "silent",
       "records": ["R-S9-07", "R-S9-08"],
-      "note": "A due entry with no matching worker is never cleared and keeps a batch slot.",
-      "by": "S9"
+      "note": "A due entry with no matching worker is never cleared and keeps a batch slot. 05B (#349): foreign due entries are left in place for their own dispatcher (R-S9-07).",
+      "by": "S9",
+      "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)"
     },
     "9.08": {
       "tests": "no_test",
@@ -847,11 +850,13 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "13.03": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "silent",
       "records": ["R-S9-07", "R-S9-08"],
-      "by": "W8"
+      "by": "W8",
+      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
+      "note": "05B (#349): a held job lock returns busy and logs job_runner_job_skipped with reason lock_busy, apart from not_due (R-S9-08)."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -868,12 +873,13 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "13.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-08", "R-S7-06"],
       "by": "W8",
-      "note": "Per-job results are discarded by callers; busy worker locks return not_due silently."
+      "note": "Per-job results are discarded by callers; busy worker locks return not_due silently. 05B (#349): busy worker locks are logged (job_runner_job_skipped); the per-job result line already carries the outcome (R-S9-08).",
+      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries"
     },
     "13.07": {
       "tests": "not_relevant",

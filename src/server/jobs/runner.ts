@@ -18,9 +18,9 @@ export const jobRunnerLockTtlMs = boundedLockTtlMs(
   "job_runner",
   userFacingLockTtlMs,
 );
-const batchSize = 25;
 
-type RunResult = "not_due" | "complete" | "retry" | "exhausted" | "budget";
+type RunResult =
+  "not_due" | "busy" | "complete" | "retry" | "exhausted" | "budget";
 type JobOutcome<T extends JobRecord> =
   | { status: "complete"; fields?: Partial<T> }
   | { status: "remove" }
@@ -92,21 +92,12 @@ export async function dispatchDueJobs(
     logBudget();
     return results;
   }
-  const single = jobs.length === 1 ? jobs[0] : undefined;
-  const due = single
-    ? await getDueMember(redis, single.id, now())
-    : await redis.zRange(dueJobsKey, "-inf", now(), {
-        by: "score",
-        limit: { offset: 0, count: batchSize },
-      });
-  const workers = new Map(jobs.map((job) => [job.id, job]));
-  for (const [index, { member }] of due.entries()) {
+  const due = await getDueJobs(redis, jobs, now());
+  for (const [index, { member, job }] of due.entries()) {
     if (now() >= deadlineMs) {
       logBudget(due.length - index);
       break;
     }
-    const job = workers.get(member);
-    if (!job) continue;
     const jobStartedAt = Date.now();
     try {
       const result = await job.run(redis, { now, deadlineMs });
@@ -114,6 +105,13 @@ export async function dispatchDueJobs(
       console.info(
         `[job-runner] job=${member} result=${result} ms=${Date.now() - jobStartedAt}`,
       );
+      if (result === "busy") {
+        logDiagnostic("info", "job_runner_job_skipped", {
+          workflow: "job_runner",
+          jobId: member,
+          reason: "lock_busy",
+        });
+      }
       if (result === "budget") {
         logBudget(due.length - index);
         break;
@@ -136,9 +134,20 @@ export async function dispatchDueJobs(
   return results;
 }
 
-async function getDueMember(redis: RedisClient, member: string, nowMs: number) {
-  const score = await redis.zScore(dueJobsKey, member);
-  return score != null && score <= nowMs ? [{ member }] : [];
+// Reads only this dispatcher's own due entries, so IDs owned by other
+// dispatchers (or left by removed jobs) can neither block nor be dequeued here.
+async function getDueJobs(
+  redis: RedisClient,
+  jobs: readonly Job[],
+  nowMs: number,
+) {
+  const due: Array<{ member: string; job: Job; score: number }> = [];
+  for (const job of jobs) {
+    const score = await redis.zScore(dueJobsKey, job.id);
+    if (score != null && score <= nowMs)
+      due.push({ member: job.id, job, score });
+  }
+  return due.sort((a, b) => a.score - b.score);
 }
 
 async function runDueJob<T extends JobRecord>(
@@ -154,17 +163,40 @@ async function runDueJob<T extends JobRecord>(
     async (activeRunId): Promise<RunResult> => {
       const startedAt = now();
       if (startedAt >= deadlineMs) return "budget";
-      const record = await updateJobRecord(redis, storage, (current) =>
-        now() < deadlineMs &&
-        isDueJobRecord(current, storage.version, startedAt)
-          ? { status: "processing", startedAt, activeRunId }
-          : undefined,
-      );
-      if (!record) {
+      let interrupted: InterruptedClaim | undefined;
+      const claimed = await updateJobRecord(redis, storage, (current) => {
+        interrupted = undefined;
+        if (
+          now() >= deadlineMs ||
+          !isDueJobRecord(current, storage.version, startedAt)
+        )
+          return undefined;
+        if (current.status !== "processing")
+          return { status: "processing", startedAt, activeRunId };
+        interrupted = countInterruptedClaim(worker.backoff, current);
+        return interrupted.exhausted
+          ? interrupted.patch
+          : {
+              ...interrupted.patch,
+              status: "processing",
+              startedAt,
+              activeRunId,
+            };
+      });
+      if (!claimed) {
         if (now() >= deadlineMs) return "budget";
         await updateJobRecord(redis, storage, () => ({}));
         return "not_due";
       }
+      if (interrupted) logInterruptedClaim(storage.id, claimed, interrupted);
+      if (interrupted?.exhausted) return "exhausted";
+      const record = interrupted
+        ? {
+            ...claimed,
+            status: "pending" as const,
+            attempts: interrupted.patch.attempts,
+          }
+        : claimed;
       if (now() >= deadlineMs) {
         // The claim itself can consume the remaining budget. Preserve the
         // original due time and any force request made during the claim.
@@ -196,7 +228,55 @@ async function runDueJob<T extends JobRecord>(
     },
     { nowMs: now() },
   );
-  return locked.acquired ? locked.result : "not_due";
+  return locked.acquired ? locked.result : "busy";
+}
+
+type InterruptedClaim = {
+  exhausted: boolean;
+  patch: Partial<JobRecord> & { attempts: number };
+};
+
+// A record still marked processing when this run holds the job lock was left
+// by a run that ended (or was killed) without recording its outcome: the lock
+// outlives every request. It counts as a failed attempt.
+function countInterruptedClaim(
+  backoff: BackoffPolicy,
+  current: Partial<JobRecord>,
+): InterruptedClaim {
+  const attempts = (current.attempts ?? 0) + 1;
+  const exhausted = getJobRetry(backoff, attempts).exhausted;
+  return {
+    exhausted,
+    patch: {
+      attempts,
+      lastError: interruptedClaimError,
+      ...(exhausted
+        ? { status: "exhausted", nextRunAt: null, activeRunId: "" }
+        : {}),
+    },
+  };
+}
+
+const interruptedClaimError = "interrupted_claim";
+
+function logInterruptedClaim(
+  jobId: string,
+  previous: Partial<JobRecord>,
+  { exhausted, patch }: InterruptedClaim,
+): void {
+  logDiagnostic(
+    "warn",
+    exhausted
+      ? "job_runner_attempts_exhausted"
+      : "job_runner_claim_interrupted",
+    {
+      workflow: "job_runner",
+      jobId,
+      attempts: patch.attempts,
+      interruptedStartedAt: previous.startedAt ?? undefined,
+      reason: interruptedClaimError,
+    },
+  );
 }
 
 type JobClaim<T extends JobRecord> = {

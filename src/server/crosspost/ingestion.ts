@@ -3,6 +3,7 @@ import { reddit, redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
   completeCrosspostDeletionMarkerReplay,
+  recordCrosspostDeletionReplayFailure,
   getPendingCrosspost,
   getCorrespondingPost,
   listDuePendingCrossposts,
@@ -13,7 +14,7 @@ import {
   upsertPendingCrosspost,
 } from "../data/crosspostData";
 import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
-import { isLinkId } from "../types";
+import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   crosspostHourlyCreationHistoryKeyPrefix,
@@ -100,6 +101,7 @@ export async function updateFromWikis(
     nowMs,
     pendingBatchSize,
     retryBaseDelayMs,
+    retryWindowMs,
   );
   const newPostBatch = await getNewPosts(appSettings);
   summary.revisionsFetched += newPostBatch.revisionsFetched;
@@ -174,6 +176,7 @@ async function replayDeletionMarkers(
   nowMs: number,
   pendingBatchSize: number,
   retryBaseDelayMs: number,
+  retryWindowMs: number,
 ): Promise<void> {
   const dueDeletionMarkers = await listDueCrosspostDeletionMarkers(redis, {
     nowMs,
@@ -234,15 +237,53 @@ async function replayDeletionMarkers(
         await removeCorrespondingPost(redis, sourcePostId);
         await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
       } else {
-        await scheduleCrosspostDeletionMarker(
-          redis,
+        await deferDeletionMarkerReplay(
           sourcePostId,
-          nowMs + retryBaseDelayMs,
+          nowMs,
+          retryBaseDelayMs,
+          retryWindowMs,
         );
         summary.actionsFailed += 1;
       }
     }
   }
+}
+
+// Retries a failed mirror deletion until the crosspost retry window has passed
+// since its first failure, then stops replaying it. The marker (the delayed
+// create tombstone) and the mapping both stay.
+async function deferDeletionMarkerReplay(
+  sourcePostId: LinkId,
+  nowMs: number,
+  retryBaseDelayMs: number,
+  retryWindowMs: number,
+): Promise<void> {
+  const failure = await recordCrosspostDeletionReplayFailure(
+    redis,
+    sourcePostId,
+    nowMs,
+  );
+  const fields = {
+    workflow: "crosspost",
+    phase: "delete_marker_replay",
+    postId: sourcePostId,
+    repeatCount: failure?.repeatCount,
+    firstFailedAt: failure?.firstFailedAtMs,
+  };
+  if (failure && nowMs - failure.firstFailedAtMs >= retryWindowMs) {
+    await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
+    logDiagnostic("error", "crosspost_delete_marker_replay_exhausted", fields);
+    return;
+  }
+  await scheduleCrosspostDeletionMarker(
+    redis,
+    sourcePostId,
+    nowMs + retryBaseDelayMs,
+  );
+  logDiagnostic("info", "crosspost_delete_marker_replay_deferred", {
+    ...fields,
+    reason: failure ? "retry_scheduled" : "marker_unreadable",
+  });
 }
 
 async function enqueueNewPosts(

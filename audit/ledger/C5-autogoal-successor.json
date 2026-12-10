@@ -601,13 +601,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: resumes the deferred successor after a Tiny blocker is retired",
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/core/goalHealth.ts:234",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): the automatic_goal_retry runner job counts a killed claim as an attempt (R-S7-06 part a). The 48 h window reset (part c) is unchanged.",
       "by": "S8"
     },
     "9.01": {

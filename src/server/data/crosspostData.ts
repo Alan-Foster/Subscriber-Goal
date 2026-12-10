@@ -459,6 +459,9 @@ export type CrosspostDeletionMarker = {
   sourcePostId: LinkId;
   firstRevisionId: string;
   recordedAtMs: number;
+  // Optional fields added in #349; markers written before them still parse.
+  replayFailures?: number;
+  firstReplayFailedAtMs?: number;
 };
 
 export async function getCrosspostDeletionMarker(
@@ -550,6 +553,26 @@ export async function scheduleCrosspostDeletionMarker(
   if (confirmedScore !== nextAttemptMs) {
     throw new Error("Crosspost deletion cleanup handoff was not confirmed.");
   }
+}
+
+/** Counts one failed replay on the marker; undefined when it can't be read. */
+export async function recordCrosspostDeletionReplayFailure(
+  redis: RedisClient,
+  sourcePostId: LinkId,
+  nowMs: number,
+): Promise<{ repeatCount: number; firstFailedAtMs: number } | undefined> {
+  const marker = await getCrosspostDeletionMarker(redis, sourcePostId);
+  if (!marker) return undefined;
+  const repeatCount = (marker.replayFailures ?? 0) + 1;
+  const firstFailedAtMs = marker.firstReplayFailedAtMs ?? nowMs;
+  await redis.hSet(crosspostDeletionMarkersKey, {
+    [sourcePostId]: JSON.stringify({
+      ...marker,
+      replayFailures: repeatCount,
+      firstReplayFailedAtMs: firstFailedAtMs,
+    }),
+  });
+  return { repeatCount, firstFailedAtMs };
 }
 
 export async function completeCrosspostDeletionMarkerReplay(

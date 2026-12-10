@@ -573,13 +573,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/crosspost/bookkeeping.test.ts: resumes a mapping scan before the next six-hour cleanup",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
       "evidence": "src/server/crosspost/dispatch.ts:99",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): the delete branch's marker replay counts failures on the marker and stops after the crosspost retry window from the first failure, keeping the marker and mapping (R-S7-06). Remove/approve failures (moderation.ts catch) are still bounded only by the revision window, with no count (R-W7-07).",
       "by": "S8"
     },
     "9.01": {

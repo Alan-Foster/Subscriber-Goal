@@ -615,6 +615,9 @@ const retryDelay = (attempts: number): number =>
         ? 15 * 60_000
         : 60 * 60_000;
 
+// About 24 hours of retries: 1, 5 and 15 minutes, then hourly.
+export const subscriberTrackingRepairMaxAttempts = 27;
+
 const subscriberTrackingRepairCursorKey =
   "subscriber_tracking_repair_cursor_v1";
 
@@ -648,7 +651,7 @@ async function rescheduleSubscriberTracking(
   redis: RedisClient,
   operation: PendingSubscriberTracking,
   runAt: number,
-): Promise<"rescheduled" | "invalidated"> {
+): Promise<"rescheduled" | "invalidated" | "exhausted"> {
   for (let retry = 0; retry < 3; retry += 1) {
     const generationKey = subscriberTrackingGenerationKey(operation.userId);
     const tx = await redis.watch(
@@ -675,18 +678,24 @@ async function rescheduleSubscriberTracking(
       return "invalidated";
     }
     const next = { ...current, attempts: current.attempts + 1 };
+    // At the cap the pending record stays (with its final count) and only
+    // leaves the repair queue, so nothing is erased or retried again.
+    const exhausted = next.attempts >= subscriberTrackingRepairMaxAttempts;
     await tx.multi();
     await tx.hSet(subscriberTrackingPendingByOperationKey, {
       [operation.operationId]: encode(next),
     });
-    await tx.zAdd(subscriberTrackingQueueKey, {
-      member: operation.operationId,
-      score: runAt,
-    });
+    if (exhausted)
+      await tx.zRem(subscriberTrackingQueueKey, [operation.operationId]);
+    else
+      await tx.zAdd(subscriberTrackingQueueKey, {
+        member: operation.operationId,
+        score: runAt,
+      });
     if (generation)
       await tx.set(generationKey, generation, generationExpiration());
     const result = await execWatchedTransaction(tx);
-    if (result.length > 0) return "rescheduled";
+    if (result.length > 0) return exhausted ? "exhausted" : "rescheduled";
   }
   throw new Error("subscriber_tracking_reschedule_conflict");
 }
@@ -845,6 +854,8 @@ async function applyTrackingRepair(
         workflow: "subscriber_tracking_repair",
         phase: "apply_or_cleanup",
         operationId: operation.operationId,
+        repeatCount: operation.attempts + 1,
+        firstSeenAt: operation.timestamp,
       },
       error,
     );
@@ -857,6 +868,19 @@ async function applyTrackingRepair(
       if (result === "invalidated") {
         await redis.zRem(subscriberTrackingQueueKey, [operation.operationId]);
         counts.completed += 1;
+      } else if (result === "exhausted") {
+        logDiagnostic(
+          "error",
+          "subscriber_tracking_repair_exhausted",
+          {
+            workflow: "subscriber_tracking_repair",
+            phase: "apply_or_cleanup",
+            operationId: operation.operationId,
+            repeatCount: operation.attempts + 1,
+            firstSeenAt: operation.timestamp,
+          },
+          error,
+        );
       }
     } catch (rescheduleError) {
       // The old due queue member remains discoverable if rescheduling fails.

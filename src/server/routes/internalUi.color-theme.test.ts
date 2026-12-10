@@ -1,6 +1,14 @@
 import { captureUiRoutes } from "./internalUi.testHelpers";
 import type { Request, Response, Router } from "express";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { getLanguageMetadata } from "../../shared/i18n/catalog";
 import { formNames, internalRoutes } from "../../shared/routes";
 import { subGoalLanguages } from "../../shared/subGoalPostI18n";
@@ -2131,6 +2139,54 @@ describe("internalUi color theme create goal routes", () => {
     });
     expect(hoisted.createGoalPost).not.toHaveBeenCalled();
   });
+
+  it.each(["draft lease", "creation lock"] as const)(
+    "logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
+    async (held) => {
+      seedCreateGoalDraft("regular", "en");
+      const leaseKey = `${testDraftKey()}:lease`;
+      if (held === "draft lease")
+        hoisted.redisValues.set(leaseKey, "other-owner");
+      const set = hoisted.redis.set.getMockImplementation()!;
+      hoisted.redis.set.mockImplementation(async (key, value, options) =>
+        held === "creation lock" &&
+        options?.nx &&
+        /^subscriber_goal_creation_v1:.*:lock$/.test(String(key))
+          ? undefined
+          : set(key, value, options),
+      );
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => {
+        info.mockRestore();
+        error.mockRestore();
+      });
+      const routes = createRouteHarness();
+      const json = vi.fn();
+
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("already in progress"),
+      });
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          held === "draft lease"
+            ? /"event":"create_goal_busy".*"reason":"draft_lease_busy"/
+            : /"event":"create_goal_busy".*"reason":"lock_busy"/,
+        ),
+      );
+      expect(error).not.toHaveBeenCalledWith(
+        expect.stringContaining("create_goal_failed"),
+      );
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      if (held === "draft lease")
+        expect(hoisted.redisValues.get(leaseKey)).toBe("other-owner");
+    },
+  );
 
   it("shows the prohibited message when the subreddit is blacklisted", async () => {
     seedCreateGoalDraft("regular", "en");

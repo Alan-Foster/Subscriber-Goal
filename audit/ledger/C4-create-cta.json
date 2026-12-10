@@ -725,7 +725,7 @@
       "output": "logged",
       "records": ["R-W4-02"],
       "evidence": "src/server/routes/internalUi.createGoal.ts:505",
-      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's.",
+      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's. 05B (#349): the display-name backfill is bounded to 5 s and the marker scan to 10 s; approval and highlight verification still have no shared request deadline (R-W4-02, open).",
       "by": "W4"
     },
     "10.09": {

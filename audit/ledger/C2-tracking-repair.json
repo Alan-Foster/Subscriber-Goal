@@ -492,12 +492,12 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
-      "test": "src/server/data/subscriberTracking.test.ts: retains ID evidence when pending cleanup fails and retries safely",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): repair retries stop after 27 attempts (about 24 h); the pending record keeps its final count and leaves the queue, logged once as subscriber_tracking_repair_exhausted (R-S7-06).",
       "by": "S7"
     },
     "7.09": {
@@ -572,13 +572,13 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/data/subscriberTracking.test.ts: keeps display order when a paused $name repair resumes",
+      "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "evidence": "src/server/triggers/scheduler.ts:380",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): each failed repair logs repeatCount and firstSeenAt; exhaustion is logged once and never retried (R-S7-06, R-S8-03).",
       "by": "S8"
     },
     "9.01": {

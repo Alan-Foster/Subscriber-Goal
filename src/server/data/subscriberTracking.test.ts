@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { RedisClient } from "../types";
 import {
   applySubscriberTracking,
@@ -12,6 +12,7 @@ import {
   subscriberTrackingUsernameToUserIdKey,
   invalidateSubscriberTracking,
   processSubscriberTrackingRepairs,
+  subscriberTrackingRepairMaxAttempts,
 } from "./subscriberTracking";
 import {
   subscriberStatsByUserIdKey,
@@ -1140,4 +1141,80 @@ describe("durable subscriber tracking", () => {
       "t2_valid:ValidUser:126:25",
     );
   });
+
+  it.each([
+    ["under the cap", subscriberTrackingRepairMaxAttempts - 2, false],
+    ["at the cap", subscriberTrackingRepairMaxAttempts - 1, true],
+  ])(
+    "counts a failed repair %s and stops retrying only at the cap (#349)",
+    async (_label, priorAttempts, exhausted) => {
+      const redis = new MemoryRedis();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => error.mockRestore());
+      const generation = await getSubscriberTrackingGeneration(
+        client(redis),
+        "t2_u",
+      );
+      await persistAcceptedSubscriberTracking(client(redis), {
+        operationId: "op",
+        userId: "t2_u",
+        postId: "t3_post",
+        username: "Alice",
+        subscribers: 101,
+        timestamp: 500,
+        shareUsername: true,
+        erasureGeneration: generation,
+      });
+      const stored = JSON.parse(
+        (await redis.hGet(subscriberTrackingPendingByOperationKey, "op"))!,
+      ) as Record<string, unknown>;
+      await redis.hSet(subscriberTrackingPendingByOperationKey, {
+        op: JSON.stringify({ ...stored, attempts: priorAttempts }),
+      });
+      redis.execFailures = 1;
+
+      await processSubscriberTrackingRepairs(client(redis), { nowMs: 2_000 });
+
+      const repeat = `"repeatCount":${priorAttempts + 1}`;
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `subscriber_tracking_repair_failed.*${repeat}.*"firstSeenAt":500`,
+          ),
+        ),
+      );
+      const pending = await getPendingSubscriberTracking(client(redis), "t2_u");
+      expect(pending).toMatchObject({
+        operationId: "op",
+        attempts: priorAttempts + 1,
+        phase: "pending",
+      });
+      const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
+      expect(queued.map(({ member }) => member)).toEqual(
+        exhausted ? [] : ["op"],
+      );
+      const exhaustedLogs = () =>
+        error.mock.calls.filter(([line]) =>
+          String(line).includes("subscriber_tracking_repair_exhausted"),
+        );
+      expect(exhaustedLogs()).toHaveLength(exhausted ? 1 : 0);
+
+      // Replay: exhausted work is not retried or logged again.
+      await processSubscriberTrackingRepairs(client(redis), {
+        nowMs: 10 * 60 * 60_000,
+      });
+      expect(exhaustedLogs()).toHaveLength(exhausted ? 1 : 0);
+      if (exhausted) {
+        expect(
+          await redis.hGet(subscriberStatsByUserIdKey, "t2_u"),
+        ).toBeUndefined();
+      } else {
+        expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_u")).toBe(
+          "t2_u:Alice:101:500",
+        );
+      }
+    },
+  );
 });
