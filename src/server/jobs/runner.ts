@@ -273,7 +273,7 @@ function logInterruptedClaim(
       workflow: "job_runner",
       jobId,
       attempts: patch.attempts,
-      interruptedStartedAt: previous.startedAt ?? null,
+      interruptedStartedAt: previous.startedAt ?? undefined,
       reason: interruptedClaimError,
     },
   );

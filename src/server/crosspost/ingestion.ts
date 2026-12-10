@@ -267,8 +267,8 @@ async function deferDeletionMarkerReplay(
     workflow: "crosspost",
     phase: "delete_marker_replay",
     postId: sourcePostId,
-    repeatCount: failure?.repeatCount ?? null,
-    firstFailedAt: failure?.firstFailedAtMs ?? null,
+    repeatCount: failure?.repeatCount,
+    firstFailedAt: failure?.firstFailedAtMs,
   };
   if (failure && nowMs - failure.firstFailedAtMs >= retryWindowMs) {
     await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
