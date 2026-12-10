@@ -68,7 +68,10 @@ export function classifyPostLookupError(
   ) {
     return { status: "missing", reason: message };
   }
-  if (escapedPostId && isPostSpecificUnavailableError(record?.code, message, escapedPostId)) {
+  if (
+    escapedPostId &&
+    isPostSpecificUnavailableError(record?.code, message, escapedPostId)
+  ) {
     return { status: "unavailable", reason: message };
   }
   return { status: "retryable", reason: message };
