@@ -31,7 +31,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "1.05": {
@@ -163,7 +163,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: restores a removed managed highlight with its metadata in a different slot",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -173,7 +173,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores an unhighlighted protected Tiny post",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -204,7 +204,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: pins the newest active classic and keeps the older one in inventory",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "4.02": {
@@ -222,7 +222,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/utils/communityHighlights.test.ts: does not mutate highlights when isHighlighted is unavailable",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "4.04": {
@@ -231,7 +231,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "4.05": {
@@ -249,7 +249,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores a moderator-unhighlighted active goal",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Re-highlighting after a moderator unhighlight is intended policy.",
       "by": "W6"
     },
@@ -259,7 +259,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores the canonical goal after its highlight expires",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "4.08": {
@@ -284,7 +284,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "5.01": {
@@ -293,7 +293,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: discovers the canonical goal from live state with only a v1 baseline (already highlighted: %s)",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -303,7 +303,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores an unhighlighted protected Tiny post",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -313,7 +313,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores an unhighlighted protected Tiny post",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -323,7 +323,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores the canonical goal after its highlight expires",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -332,7 +332,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -349,7 +349,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -366,7 +366,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -376,7 +376,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: restores a removed managed highlight with its metadata in a different slot",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -400,7 +400,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: keeps the only active goal and removes two completed legacy classics",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "refreshCandidateCompletion runs the completion check before selection.",
       "by": "W6"
     },
@@ -410,7 +410,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: pins the newest active classic and keeps the older one in inventory",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Completed goals are mapped to the active classic as their successor.",
       "by": "W6"
     },
@@ -420,7 +420,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "6.06": {
@@ -448,7 +448,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6"
     },
     "7.01": {
@@ -456,7 +456,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -467,7 +467,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: pins the newest active classic and keeps the older one in inventory",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -477,7 +477,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: rolls back when a concurrent sixth highlight makes the app write seventh",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -496,7 +496,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: discovers the canonical goal from live state with only a v1 baseline (already highlighted: %s)",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -506,7 +506,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the caller starts the phase only with enough budget left; the lease is not acquired otherwise.",
       "by": "S7"
     },
@@ -516,7 +516,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/communityHighlights.test.ts: rolls back when a concurrent sixth highlight makes the app write seventh",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -526,7 +526,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -563,7 +563,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -573,7 +573,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -626,7 +626,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: restores the canonical goal after its highlight expires",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "S9"
     },
     "9.04": {
@@ -655,7 +655,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "S9"
     },
     "9.07": {
@@ -682,7 +682,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
       "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Discovery throws on any failed lookup, so a failure never reads as 'no goal'. Limitation (05C, #350): discovery throws on a failed lookup, so a failure never reads as 'no goal'; the fake Reddit client returns one page, so listings past the first page are not exercised (R-W5-04).",
       "by": "W6"
     },
@@ -691,7 +691,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Author search is capped at 100 (goalDiscovery.ts:34); known-source inspection loops without a time bound. Limitation (05C, #350): the author search is capped at 100 posts; the fake Reddit client does not page, and the known-source inspection has no time bound of its own beyond the caller's budget gate (R-W5-04, R-S7-07 open).",
       "by": "W6"
     },
@@ -724,7 +724,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: records a failed existing-goal highlight and sends one accurate modmail",
-      "evidence": "src/server/core/highlightReconciliation.ts:715",
+      "evidence": "src/server/core/existingGoalHighlight.ts:181",
       "by": "W6"
     },
     "10.07": {
@@ -850,7 +850,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -897,7 +897,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-02"],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Every return path goes through logHighlightEnsurance. Limitation (05C, #350): every return path goes through logHighlightEnsurance; the existing tests assert results, not each log line, and logging assertions belong to sweep 06.",
       "by": "W6"
     },
@@ -913,7 +913,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W6-02"],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "A degraded or failed outcome is reported inside an info line.",
       "by": "W6"
     },
@@ -922,7 +922,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-02"],
-      "evidence": "src/server/core/highlightReconciliation.ts:771",
+      "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6",
       "note": "Limitation (05C, #350): failures and skips log; assertions on success-line volume belong to sweep 06 (D15)."
     },
@@ -941,7 +941,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/highlightReconciliation.test.ts: preserves the current Tiny highlight after the chosen goal fails and cleans it up on retry",
-      "evidence": "src/server/core/highlightReconciliation.ts:472",
+      "evidence": "src/server/core/highlightReconciliation.ts:462",
       "by": "W6"
     },
     "13.09": {
