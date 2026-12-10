@@ -479,7 +479,7 @@
       "output": "silent",
       "records": ["R-W8-01", "R-S8-01"],
       "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence.",
       "by": "S8"
     },
     "8.02": {
@@ -541,7 +541,7 @@
       "output": "silent",
       "records": ["R-W8-01", "R-S7-07", "R-S8-01", "R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A exercises bounded cancellation, five-attempt exhaustion and replay through the worker. It cannot prove that an older installation actually retained a recurring job or that repair recurs on a deadline (D10/D25).",
       "by": "S8"
     },
     "9.01": {
@@ -765,13 +765,13 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S8-01"],
-      "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
+      "test": "src/server/core/schedulerJobCleanup.integration.test.ts: cancels exactly the verified obsolete jobs, confirms absence and skips on replay",
       "evidence": "src/server/utils/cronRun.ts:103",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s12-config.md. 01A covers local Blocks-name and retired invite-job inventory, selective cancellation and replay using Devvit 0.15.7. Presence of a surviving job on a real legacy install remains unverified (D10/D25).",
       "by": "S12"
     },
     "12.04": {
@@ -809,7 +809,8 @@
       "problem": "suspected",
       "output": "silent",
       "records": ["R-W8-01", "R-S8-01"],
-      "by": "W8"
+      "by": "W8",
+      "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25)."
     },
     "13.02": {
       "tests": "no_test",
@@ -868,7 +869,8 @@
       "problem": "suspected",
       "output": "silent",
       "records": ["R-W8-01", "R-S8-01", "R-S8-04"],
-      "by": "W8"
+      "by": "W8",
+      "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25)."
     }
   }
 }
