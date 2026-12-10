@@ -75,7 +75,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 ### Code size and structure
 
 - Reuse before you write: search `src/` for an existing helper before adding a new one.
-- Do not add to files over 1,500 lines (`onboardingSubscriberGoal.ts`, `modAction.ts`, `publicApi.ts`, `internalUi.ts`, `onboardingReminder.ts`, `subGoalData.ts`) when the new code can live in its own module.
+- Keep source files under about 750 lines. Don't add to a file that is already over that when the new code can live in its own module.
 - Keep new functions under about 80 lines. Split long flows into named steps.
 - Don't make style-only rewrites of code you weren't asked to change.
 - Don't add entries to `eslint-suppressions.json`; split the function instead. Run `npx eslint ./src --prune-suppressions` in refactor PRs to remove fixed violations.
