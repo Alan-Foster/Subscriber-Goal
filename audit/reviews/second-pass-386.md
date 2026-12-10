@@ -2,7 +2,7 @@
 
 Read-only review on 2026-12-10 of five PRs merged from issues that predate the project issue template. Code read at `main` `4b00440`. No `src/` changes. Claude wrote #378 and #380 and reviewed #383 before merge, so those three are a self-review. A finding there carries less weight than one from an independent reviewer.
 
-**Result: no major problem inside any single PR. One cross-PR problem (F1) needs its own issue.** Each PR's acceptance criteria below are met on `main`. F1 comes from #358 and #378 together.
+**Result: no major problem inside any single PR, but not every acceptance criterion is met.** #358 (erasure completeness) and #378 (repeat count) each have one unmet criterion. Both come from the cross-PR problem F1 (#387). An independent review then found F3 in #380 (#389); see "Independent review" below. Every other criterion is met on `main`.
 
 ## MCP resources used
 
@@ -24,12 +24,12 @@ Installed types checked: `node_modules/@devvit/redis/RedisClient.d.ts`:
 
 ### `hMGet` availability (issue #386, item 5)
 
-**Answer: available to this app.** Evidence:
+**Answer: probably available, not confirmed.** Evidence (indirect):
 
 - Production code has called `hMGet` since 2025 (`cd162c2`). The deployed build includes `managedGoalHighlightSelection.ts:42` (added `f1c553d`, 2026-11-21), since it logs `job_runner_budget_deferred` (added `2568704`, the same day).
 - Three days of r/SubGoal logs (5,000 lines) contain no allowlist, "disabled" or unsupported-command error.
 
-AGENTS.md "Lookups, not scans" keeps `hMGet`, with this evidence and date.
+This shows no failure, but not a success: no log line was positively traced to a successful `hMGet` call in the deployed build. The closest candidate, `readGoalPostData` (`core/goalPostData.ts:31`, added 2026-12-07), may not be deployed. AGENTS.md "Lookups, not scans" keeps the allowlist caveat until a successful production path or a Devvit answer confirms availability.
 
 Not verified: whether the allowlist could be withdrawn. If an `hMGet` call ever fails with an allowlist error, replace it with `hGet` calls.
 
@@ -51,12 +51,12 @@ Not verified: whether the allowlist could be withdrawn. If an `hMGet` call ever 
 
 Filed as #387.
 
-### F2 (latent, from #343, not #345): a failed milestone page deferral ends the campaign
+### F2 (latent, from #343, not #345): a failed milestone page deferral ends the campaign (tracked as #361 item 11)
 
 `deferMilestoneNotificationPage` (`core/milestoneNotificationDefer.ts:31`) returns `failed` when its counter transaction or `runJob` throws. The route answers 503. The page already left `milestone_notification_continuations_v2` when it was scheduled (`milestoneNotificationState.ts:295`), so nothing re-queues it unless the platform redelivers a 503'd job, which the docs don't describe.
 
 - That ends the campaign on a failed write (confirmation rule). It is logged (`milestone_notification_page_defer_failed`, error).
-- **Latent:** `MILESTONE_NOTIFICATION_DELIVERY_ENABLED = false` (`milestoneNotificationCampaign.ts:6`). Fix before enabling delivery: put the page back into the recovery index on `failed`.
+- **Latent:** `MILESTONE_NOTIFICATION_DELIVERY_ENABLED = false` (`milestoneNotificationCampaign.ts:6`). Fix before enabling delivery: put the page back into the recovery index on `failed`. Already tracked as #361 item 11. Its existing retry test calls the helper again itself, so it doesn't prove the production route recovers.
 
 ### Minor (no issue filed)
 
@@ -64,6 +64,17 @@ Filed as #387.
 - **#383:** when `errorDetails` throws inside `logDiagnostic`, nothing at all is printed. A fallback line with the event name would keep the signal.
 - **#383:** a due-score read that fails on every run logs `job_runner_job_failed` each time without a repeat count. The existing `index` phase does the same.
 - **#345:** `recordUnknownGoalIdentitySkip` is a get-then-set. Two overlapping repair runs could count one skip. The app-repair job lock makes that unlikely, and the effect is only a low count.
+
+## Independent review (ChatGPT, after merge)
+
+The maintainer ran an independent review of #386 on `main` at `c7f4694`. Checked against the code:
+
+- **F1, High:** agreed. It added a requirement to #387: until cleanup finishes, or after it fails, erasure must not report success on an affected install, with tests for both cases.
+- **F3, Medium, new:** a pre-#380 `dispatch_pending` intent bypasses the #380 check. Before #380, a bare 404 moved an intent to `dispatch_pending` (`94e2779`, `sourcePostDeletion.ts` ~L276–312). Today's worker dispatches that state without checking again (`core/sourcePostDeletion.ts:348`). Every current writer of `dispatch_pending` has positive evidence, so only records from before the upgrade are affected. Confirmed; filed as #389. This review missed it.
+- **F2:** agreed; it is #361 item 11.
+- **#383 logging gaps:** agreed (the minor notes below).
+- **Corrections to this file:** the summary claimed every criterion met (fixed above), and the `hMGet` evidence was overstated (fixed above and in AGENTS.md).
+- **Its MCP record:** `devvit_search` failed for all 14 of its queries with a SQLite index error on its side. `devvit_logs` failed with `spawn npx ENOENT`; its CLI fallback (20 s, about 5,000 lines) showed no `subscriber_stats_removal_deferred` lines. That is expected, because #378 is not deployed.
 
 ## Per-PR sections 6, 8 and 9
 
@@ -161,9 +172,10 @@ Filed as #387.
 - Retry cap: `terminal_failed` with the exhausted warning (tested).
 - Hub (promo) subreddit: no mirror action dispatched (unchanged).
 
-**8. Acceptance criteria** (all met):
+**8. Acceptance criteria:**
 
-- [x] A 404 alone never confirms deletion.
+- [x] A 404 alone never confirms deletion, for new intents.
+- [ ] A pre-#380 `dispatch_pending` intent (written on a bare 404) is re-verified before dispatch: **not met (F3, #389).**
 - [x] `removedByCategory === "deleted"` or a valid acknowledgement confirms.
 - [x] Every other outcome reschedules with a reason (`confirmSourceDeleted`, `core/sourcePostDeletion.ts:280`).
 - [x] Concurrent runs dispatch once (tested).
@@ -194,5 +206,6 @@ Filed as #387.
 ## Follow-ups
 
 - F1: #387.
-- F2: fix before enabling milestone delivery. Listed in #386; not filed separately while delivery is off.
+- F2: #361 item 11. Fix before enabling milestone delivery.
+- F3: #389.
 - The `devvit_logs` MCP tool fails on Windows (`spawn npx ENOENT`). Use `npx devvit logs <subreddit> <app> --since <window>` with a time limit instead.
