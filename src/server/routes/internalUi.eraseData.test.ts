@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { SubscriberErasureTimeoutError } from "../data/subscriberErasureDeadline";
 import { formNames, internalRoutes } from "../../shared/routes";
 import { captureUiRoutes } from "./internalUi.testHelpers";
 import { registerEraseDataRoutes } from "./internalUi.eraseData";
@@ -176,6 +177,51 @@ describe("internalUi eraseData routes", () => {
     expect(hoisted.untrackSubscriberById).not.toHaveBeenCalled();
   });
 
+  it.each(["erase-my-data", "erase-data"] as const)(
+    "reports a %s timeout as a timeout, not a failure, and passes a 5 s deadline (#357)",
+    async (form) => {
+      const start = Date.now();
+      hoisted.untrackSubscriberById.mockRejectedValueOnce(
+        new SubscriberErasureTimeoutError("recent_subscriber_orders"),
+      );
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => {
+        warn.mockRestore();
+        error.mockRestore();
+      });
+      const routes = createRouteHarness();
+      const json = vi.fn();
+
+      await routes.get(
+        form === "erase-my-data"
+          ? internalRoutes.forms.eraseMyData
+          : internalRoutes.forms.eraseData,
+      )?.(
+        {
+          body:
+            form === "erase-my-data"
+              ? { confirm: true }
+              : { confirm: true, userId: "t2_user" },
+        } as Request,
+        { json } as unknown as Response,
+      );
+
+      const deadline = hoisted.untrackSubscriberById.mock
+        .calls[0]?.[3] as number;
+      expect(deadline - start).toBeGreaterThanOrEqual(5_000);
+      expect(deadline - start).toBeLessThan(6_000);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /"event":"erase_user_data_timed_out".*"phase":"recent_subscriber_orders".*"budgetMs":5000/,
+        ),
+      );
+      expect(error).not.toHaveBeenCalled();
+      expect(json).toHaveBeenCalledOnce();
+      expect(JSON.stringify(json.mock.calls[0])).not.toMatch(/success/i);
+    },
+  );
+
   it("erases the current user's data from the self-erasure form", async () => {
     const routes = createRouteHarness();
     const json = vi.fn();
@@ -190,6 +236,7 @@ describe("internalUi eraseData routes", () => {
       hoisted.redis,
       "t2_mod",
       "ExampleMod",
+      expect.any(Number),
     );
     expect(hoisted.eraseFromRecentSubscribers).toHaveBeenCalledWith(
       hoisted.redis,
@@ -216,6 +263,7 @@ describe("internalUi eraseData routes", () => {
       hoisted.redis,
       "t2_mod",
       undefined,
+      expect.any(Number),
     );
     expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledWith({
@@ -248,6 +296,7 @@ describe("internalUi eraseData routes", () => {
       hoisted.redis,
       "t2_user",
       "OtherUser",
+      expect.any(Number),
     );
     expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledTimes(1);
@@ -278,6 +327,7 @@ describe("internalUi eraseData routes", () => {
       hoisted.redis,
       "t2_user",
       undefined,
+      expect.any(Number),
     );
     expect(hoisted.reddit.getUserByUsername).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledTimes(1);
@@ -310,6 +360,7 @@ describe("internalUi eraseData routes", () => {
         hoisted.redis,
         "t2_alice",
         "Alice",
+        expect.any(Number),
       );
       expect(json).toHaveBeenCalledExactlyOnceWith({
         showToast: "User data has been erased successfully.",
@@ -341,6 +392,7 @@ describe("internalUi eraseData routes", () => {
         hoisted.redis,
         "t2_bob",
         "Bob",
+        expect.any(Number),
       );
     },
   );
@@ -426,6 +478,7 @@ describe("internalUi eraseData routes", () => {
       expect(hoisted.untrackSubscriberByUsername).toHaveBeenCalledWith(
         hoisted.redis,
         "AlIcE",
+        expect.any(Number),
       );
       expect(json).toHaveBeenCalledExactlyOnceWith({
         showToast: expect.stringContaining(expected),

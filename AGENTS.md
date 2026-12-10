@@ -50,6 +50,12 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 - Any change to a stored data format needs a migration plus code that still reads the old format, and must survive running twice (replay-safe).
 - Prefer atomic writes (`watch`/`multi`, `SET NX`) over read-then-write when two runs could overlap. Assume every scheduled job and trigger can run twice, run concurrently, or be killed halfway.
 
+### Lookups, not scans
+
+- **Find one user or post with a keyed lookup:** `hGet`, `hMGet`, `zScore`, or an index hash. Never scan or read a whole collection (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) to find one item. Its cost grows with the community, and large subreddits store 50,000+ subscribers. A full read of the subscriber list during erasure was a critical bug (#357).
+- **If no index exists, add one,** with a migration that keeps old data readable, instead of scanning.
+- **Whole-collection reads belong only in maintenance jobs** that are bounded and save a cursor to resume.
+
 ### Locks, retries, timers
 
 - Release locks only through `releaseOwnedRedisLock` (`src/server/utils/redisOwnedLock.ts`). Never `get` a lock and then `del` it: if the lock expired in between, that deletes another run's lock.
@@ -123,6 +129,7 @@ When reviewing a PR in this repository, flag:
 - A loop or job that could exceed the 30-second limit or is not bounded and batched.
 - A new Redis key without an expiration or cleanup path, or any change to an existing key's string.
 - A read-then-write on shared Redis state where concurrent or repeated runs could corrupt it.
+- A scan or whole-collection read (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) used to find one user or post instead of a keyed lookup.
 - A lock released without `releaseOwnedRedisLock`, or a new hand-written lock, backoff, or timer state where an existing one could be used.
 - When a PR touches a workflow or updates applicable platform guidance, check existing locks and leases in the affected workflows against the execution budget. Trace acquisition, renewal, release, and contention. Flag TTLs over 2 minutes without a justification and record existing findings for follow-up.
 - A retry without a cap or an exhausted state.

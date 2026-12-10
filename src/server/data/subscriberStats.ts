@@ -7,6 +7,10 @@ import {
 } from "./subGoalData";
 import { eraseSubscriberOrdersById } from "./recentSubscriberErasure";
 import {
+  assertSubscriberErasureTime,
+  subscriberErasureBudgetMs,
+} from "./subscriberErasureDeadline";
+import {
   subscriberStatsKey,
   subscriberStatsByUserIdKey,
   subscriberStatusByUserIdKey,
@@ -115,6 +119,9 @@ const deleteSubscriberIndexes = async (
   }
 };
 
+// Time kept for the keyed steps after the recent-subscriber order sweep.
+const subscriberErasureFinishReserveMs = 1_000;
+
 export type SubscriberErasureResult = {
   status: "complete" | "partial";
   userIds: string[];
@@ -158,33 +165,30 @@ export async function untrackSubscriberById(
   redis: RedisClient,
   userId: string,
   knownUsername?: string,
+  deadlineMs = Date.now() + subscriberErasureBudgetMs,
 ): Promise<SubscriberErasureResult> {
-  // Every caller, including local username recovery, must fence stale work
-  // before deleting any of the evidence needed to retry an erasure.
-  await eraseSubscriberOrdersById(redis, userId);
+  // Keyed lookups only (#357): the user's members come from the per-user
+  // indexes, never from a scan of every subscriber. The user_id_hash_v1
+  // migration indexed every earlier record before it was retired (f82c0e0).
   const indexedRecord = await redis.hGet(subscriberStatsByUserIdKey, userId);
   const parsed = indexedRecord
     ? parseSubscriberMember(indexedRecord)
     : undefined;
+  // Every caller, including local username recovery, must fence stale work
+  // before deleting any of the evidence needed to retry an erasure.
+  await eraseSubscriberOrdersById(
+    redis,
+    userId,
+    [knownUsername, parsed?.username].filter((username): username is string =>
+      Boolean(username),
+    ),
+    deadlineMs - subscriberErasureFinishReserveMs,
+  );
+  assertSubscriberErasureTime(deadlineMs, "subscriber_stats");
 
   const legacyMembers = parseStringList(
     await redis.hGet(subscriberStatsLegacyMembersByUserIdKey, userId),
   );
-  let cursor = 0;
-  do {
-    const result = await redis.zScan(
-      subscriberStatsKey,
-      cursor,
-      undefined,
-      100,
-    );
-    cursor = result.cursor;
-    legacyMembers.push(
-      ...result.members
-        .filter((member) => parseSubscriberMember(member.member)?.id === userId)
-        .map((member) => member.member),
-    );
-  } while (cursor !== 0);
 
   if (parsed) {
     legacyMembers.push(
@@ -208,8 +212,11 @@ export async function untrackSubscriberById(
       .filter((username): username is string => Boolean(username)),
   ];
   for (const username of usernamesToDelete) {
+    assertSubscriberErasureTime(deadlineMs, "recent_subscribers");
     await eraseFromRecentSubscribers(redis, username, userId);
   }
+  // The lookup indexes go last, so an erasure that times out before this
+  // point is found and finished by the next submission.
   await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
   return { status: "complete", userIds: [userId] };
@@ -218,6 +225,7 @@ export async function untrackSubscriberById(
 export async function untrackSubscriberByUsername(
   redis: RedisClient,
   username: string,
+  deadlineMs = Date.now() + subscriberErasureBudgetMs,
 ): Promise<SubscriberErasureResult> {
   const normalized = normalizeUsername(username);
   const userId = await redis.hGet(
@@ -225,50 +233,20 @@ export async function untrackSubscriberByUsername(
     normalized,
   );
   if (userId) {
-    return await untrackSubscriberById(redis, userId, username);
+    return await untrackSubscriberById(redis, userId, username, deadlineMs);
   }
 
-  const matchingUserIds = new Set<string>(
-    await findRecentSubscriberUserIdsByUsername(redis, username),
+  // Keyed lookups only (#357): a username missing from the index is found
+  // through the recent-subscriber index, never by scanning every subscriber.
+  const matchingUserIds = await findRecentSubscriberUserIdsByUsername(
+    redis,
+    username,
   );
-  let hashCursor = 0;
-  do {
-    const page = await redis.hScan(
-      subscriberStatsByUserIdKey,
-      hashCursor,
-      undefined,
-      100,
-    );
-    hashCursor = page.cursor;
-    for (const { field, value } of page.fieldValues) {
-      if (parseSubscriberMember(value)?.username.toLowerCase() === normalized) {
-        matchingUserIds.add(field);
-      }
-    }
-  } while (hashCursor !== 0);
-
-  let legacyCursor = 0;
-  do {
-    const page = await redis.zScan(
-      subscriberStatsKey,
-      legacyCursor,
-      undefined,
-      100,
-    );
-    legacyCursor = page.cursor;
-    for (const { member } of page.members) {
-      const parsed = parseSubscriberMember(member);
-      if (parsed?.username.toLowerCase() === normalized) {
-        matchingUserIds.add(parsed.id);
-      }
-    }
-  } while (legacyCursor !== 0);
-
-  if (matchingUserIds.size === 0) {
+  if (matchingUserIds.length === 0) {
     return { status: "partial", userIds: [] };
   }
   for (const matchingUserId of matchingUserIds) {
-    await untrackSubscriberById(redis, matchingUserId, username);
+    await untrackSubscriberById(redis, matchingUserId, username, deadlineMs);
   }
-  return { status: "complete", userIds: [...matchingUserIds] };
+  return { status: "complete", userIds: matchingUserIds };
 }

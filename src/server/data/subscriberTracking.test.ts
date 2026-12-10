@@ -858,13 +858,19 @@ describe("durable subscriber tracking", () => {
     const redis = new MemoryRedis();
     await redis.hSet(subscriberTrackingUsernameToUserIdKey, {
       alice: "t2_u",
+      bob: "t2_other",
     });
 
-    await invalidateSubscriberTracking(client(redis), "t2_u");
+    // Erasure passes the user's known usernames; nothing scans every
+    // pending username any more (#357).
+    await invalidateSubscriberTracking(client(redis), "t2_u", ["Alice"]);
 
     expect(
       await redis.hGet(subscriberTrackingUsernameToUserIdKey, "alice"),
     ).toBeUndefined();
+    expect(await redis.hGet(subscriberTrackingUsernameToUserIdKey, "bob")).toBe(
+      "t2_other",
+    );
   });
 
   it("erasure preserves the ordering token and does not clear a fresh join", async () => {

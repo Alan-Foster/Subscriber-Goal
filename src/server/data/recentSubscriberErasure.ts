@@ -14,10 +14,11 @@ import {
 import { invalidateSubscriberTracking } from "./subscriberTracking";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
+import { SubscriberErasureTimeoutError } from "./subscriberErasureDeadline";
 
 const pageSize = 500;
 const maxPagesPerRequest = 16;
-const sweepBudgetMs = 10_000;
+const sweepBudgetMs = 4_000;
 const cursorLifetimeMs = 60 * 60 * 1000;
 
 type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
@@ -30,6 +31,8 @@ const cursorKey = (generation: string) =>
 export async function eraseSubscriberOrdersById(
   redis: RedisClient,
   userId: string,
+  usernames: readonly string[] = [],
+  deadlineMs = Date.now() + sweepBudgetMs,
 ): Promise<void> {
   const generationKey = subscriberTrackingGenerationKey(userId);
   const current = await redis.get(generationKey);
@@ -37,8 +40,8 @@ export async function eraseSubscriberOrdersById(
   const generation =
     current && saved
       ? current
-      : await invalidateSubscriberTracking(redis, userId);
-  const deadline = Date.now() + sweepBudgetMs;
+      : await invalidateSubscriberTracking(redis, userId, usernames);
+  const deadline = Math.min(Date.now() + sweepBudgetMs, deadlineMs);
   let cursor = saved ? Number(saved) : 0;
   for (
     let page = 0;
@@ -50,7 +53,7 @@ export async function eraseSubscriberOrdersById(
   }
   // The next submission resumes this generation. A partial sweep must not
   // produce a success toast or delete the user's lookup indexes.
-  throw new Error("recent_subscriber_erasure_sweep_incomplete");
+  throw new SubscriberErasureTimeoutError("recent_subscriber_orders");
 }
 
 async function eraseOrderPage(
