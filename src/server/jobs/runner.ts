@@ -92,7 +92,7 @@ export async function dispatchDueJobs(
     logBudget();
     return results;
   }
-  const due = await getDueJobs(redis, jobs, now());
+  const due = await getDueJobs(redis, jobs, { now, deadlineMs });
   for (const [index, { member, job }] of due.entries()) {
     if (now() >= deadlineMs) {
       logBudget(due.length - index);
@@ -139,13 +139,27 @@ export async function dispatchDueJobs(
 async function getDueJobs(
   redis: RedisClient,
   jobs: readonly Job[],
-  nowMs: number,
+  { now, deadlineMs }: RunWindow,
 ) {
+  const nowMs = now();
   const due: Array<{ member: string; job: Job; score: number }> = [];
   for (const job of jobs) {
-    const score = await redis.zScore(dueJobsKey, job.id);
-    if (score != null && score <= nowMs)
-      due.push({ member: job.id, job, score });
+    if (now() >= deadlineMs) {
+      logBudget();
+      return [];
+    }
+    try {
+      const score = await redis.zScore(dueJobsKey, job.id);
+      if (score != null && score <= nowMs)
+        due.push({ member: job.id, job, score });
+    } catch (error) {
+      logDiagnostic(
+        "warn",
+        "job_runner_job_failed",
+        { workflow: "job_runner", phase: "due_score", jobId: job.id },
+        error,
+      );
+    }
   }
   return due.sort((a, b) => a.score - b.score);
 }

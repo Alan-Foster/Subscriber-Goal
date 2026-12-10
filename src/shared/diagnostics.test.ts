@@ -69,6 +69,17 @@ describe("structured diagnostics", () => {
     warnSpy.mockRestore();
   });
 
+  it("does not throw when reading an error property fails", () => {
+    const error = new Error("read failed");
+    Object.defineProperty(error, "message", {
+      get() {
+        throw new Error("message unavailable");
+      },
+    });
+
+    expect(() => logDiagnostic("warn", "read_failed", {}, error)).not.toThrow();
+  });
+
   it("logs structured stack-bearing errors", () => {
     const errorSpy = vi
       .spyOn(globalThis.console, "error")

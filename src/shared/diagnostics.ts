@@ -106,12 +106,12 @@ export function logDiagnostic(
   context: DiagnosticContext,
   error?: unknown,
 ): void {
-  const payload = {
-    event: sanitizeDiagnosticText(event),
-    ...sanitizeContext(context),
-    ...(error === undefined ? {} : errorDetails(error)),
-  };
   try {
+    const payload = {
+      event: sanitizeDiagnosticText(event),
+      ...sanitizeContext(context),
+      ...(error === undefined ? {} : errorDetails(error)),
+    };
     const line = `[diagnostic] ${JSON.stringify(payload)}`;
     if (level === "error") globalThis.console.error(line);
     else if (level === "warn") globalThis.console.warn(line);
