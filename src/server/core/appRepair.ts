@@ -32,6 +32,7 @@ import {
   jobRunnerLockTtlMs,
 } from "../jobs/runner";
 import { updateJobRecord } from "../jobs/queue";
+import { cleanupScheduledJobs } from "./schedulerJobCleanup";
 
 export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
@@ -88,6 +89,7 @@ export function createAppRepairJob(
     handle: (record, startedAt, canStart) =>
       runAppRepair({ reddit, redis }, record, startedAt, {
         deadlineMs,
+        remainingMs: () => deadlineMs - now(),
         canStart,
         canStartHighlight: () => deadlineMs - now() >= highlightBudgetReserveMs,
         canStartFlair: () => deadlineMs - now() > flairCheckpointReserveMs,
@@ -104,6 +106,7 @@ type RepairProgress = {
 };
 type RepairBudget = {
   deadlineMs: number;
+  remainingMs: () => number;
   canStart: () => boolean;
   canStartHighlight: () => boolean;
   canStartFlair: () => boolean;
@@ -213,6 +216,10 @@ async function runRepairPhases(
       budget.canStartFlair,
     );
   }
+
+  await cleanupScheduledJobs(redis, nowMs, () =>
+    progress.budgetDeferred ? 0 : budget.remainingMs(),
+  );
 
   if (progress.budgetDeferred) return deferRepairForBudget(nowMs);
   if (progress.failures.length > 0)
