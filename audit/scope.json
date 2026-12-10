@@ -44,7 +44,7 @@
         "client/hooks/subGoal/{subscriptionRequests,useSubGoalSubscription,useSubGoalRealtime,useSubGoalNotices}.ts",
         "server/routes/public/{subscribe,ctaClick,afterSubscribeTarget,notificationSettings}.ts",
         "server/routes/internalUi.eraseData.ts",
-        "server/data/{recentSubscriberErasure,recentSubscriberOrder,subscriberErasureDeadline,subscriberTracking,subscriberTrackingKeys,subscriptionAttempt}.ts",
+        "server/data/{recentSubscriberErasure,recentSubscriberOrder,recentSubscribers,subscriberErasureDeadline,subscriberTracking,subscriberTrackingKeys,subscriptionAttempt}.ts",
         "server/utils/usernameSharePolicy.ts",
         "shared/{afterSubscribeAction,notificationI18n}.ts"
       ]
@@ -71,7 +71,7 @@
         "server/routes/internalUi.createGoal*.ts",
         "server/routes/internalUi.common.ts",
         "server/core/{createSubscriberGoal,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,storedHighlightResult,post}.ts",
-        "server/data/createGoalDraft.ts",
+        "server/data/{createGoalDraft,goalRegistration}.ts",
         "server/jobs/submissionReconciliation.ts",
         "server/utils/{developerCommands,textFallback}.ts"
       ]
@@ -85,7 +85,7 @@
         "server/core/legacyGoalIdentity.ts",
         "server/data/storedGoalReadability.ts",
         "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement}.ts",
-        "server/data/{completionDiagnostics,subGoalData,updaterData}.ts",
+        "server/data/{autoCreateNextGoalSchedule,completionDiagnostics,goalCompletionStatus,subGoalData,subGoalStorage,updaterData}.ts",
         "server/jobs/{automaticGoalRetry,onboarding}.ts",
         "server/utils/{emergencyGoalRecovery,numberUtils}.ts"
       ]

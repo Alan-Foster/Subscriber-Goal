@@ -399,7 +399,7 @@
       "records": ["R-S9-15"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
-      "evidence": "src/server/data/subGoalData.ts:970"
+      "evidence": "src/server/data/goalCompletionStatus.ts:201"
     },
     "6.04": {
       "tests": "not_relevant",

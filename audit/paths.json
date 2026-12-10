@@ -569,7 +569,7 @@
         "handoff": "reddit_api"
       },
       {
-        "at": "src/server/data/subGoalData.ts:registerSubscriberGoalPost",
+        "at": "src/server/data/goalRegistration.ts:registerNewSubGoalPost",
         "handoff": "redis_write"
       }
     ],
@@ -787,11 +787,11 @@
     "entry": "subscribe, refresh or posts-updater",
     "steps": [
       {
-        "at": "src/server/data/subGoalData.ts:checkCompletionStatus",
+        "at": "src/server/data/goalCompletionStatus.ts:checkCompletionStatus",
         "handoff": "redis_txn"
       },
       {
-        "at": "src/server/data/subGoalData.ts:scheduleAutoCreateNextGoal",
+        "at": "src/server/data/autoCreateNextGoalSchedule.ts:scheduleAutoCreateNextGoal",
         "handoff": "redis_write"
       }
     ],

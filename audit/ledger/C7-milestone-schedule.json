@@ -28,7 +28,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Completion is saved before scheduling; a later failure is logged.",
       "by": "W7"
     },
@@ -44,7 +44,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "A runJob failure is logged once and the campaign is never retried; no test makes runJob throw.",
       "by": "W7"
     },
@@ -61,7 +61,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "by": "W7"
     },
     "2.01": {
@@ -216,7 +216,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "by": "W7"
     },
     "4.04": {
@@ -279,7 +279,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: does not enqueue or continue for an empty final page",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -289,7 +289,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -299,7 +299,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: recognizes a markerless Tiny record only when no goal field exists",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -308,7 +308,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -339,7 +339,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -349,7 +349,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -359,7 +359,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: prepares the campaign before isolating an auto-next failure",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -392,7 +392,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: prepares the campaign before isolating an auto-next failure",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "by": "W7"
     },
     "6.05": {
@@ -400,7 +400,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "No recovery path re-schedules a campaign whose runJob failed.",
       "by": "W7"
     },
@@ -416,7 +416,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Completion saved and campaign not scheduled is a lasting partial state.",
       "by": "W7"
     },
@@ -432,7 +432,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -443,7 +443,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -453,7 +453,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -470,7 +470,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -480,7 +480,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -497,7 +497,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -507,7 +507,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -542,7 +542,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.display-name.test.ts: queues, reads, and clears due auto-create jobs",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -566,7 +566,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -583,7 +583,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "by": "S9"
     },
     "9.02": {
@@ -621,7 +621,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Nothing re-schedules a campaign whose runJob call failed.",
       "by": "S9"
     },
@@ -631,7 +631,7 @@
       "output": "logged",
       "records": ["R-W7-08"],
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Completion saved and campaign not scheduled is a lasting partial state.",
       "by": "S9"
     },
@@ -696,7 +696,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "runJob allows 60 calls a minute per installation; a burst of completions can exceed it.",
       "by": "W7"
     },
@@ -805,7 +805,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -822,7 +822,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "note": "Feature flags are code constants, identical in playtest and production.",
       "by": "S12"
     },
@@ -893,7 +893,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/data/subGoalData.ts:941",
+      "evidence": "src/server/data/goalCompletionStatus.ts:172",
       "by": "W7"
     },
     "13.09": {

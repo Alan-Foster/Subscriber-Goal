@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Goal completion, the lease wait and corrupt goal fields print nothing",
   "current": "Setting completedTime prints no line; the lease-busy wait loop prints nothing; a corrupt goal field (R-S9-15) is parsed and compared with no log.",
-  "location": "src/server/data/subGoalData.ts:856; src/server/data/subGoalData.ts:928",
+  "location": "src/server/data/goalCompletionStatus.ts:72; src/server/data/goalCompletionStatus.ts:156",
   "areas": ["1.08", "4.07", "13.03", "13.06", "9.03"],
   "paths": ["C5-completion-detection", "C5-autogoal-successor"],
   "evidence": "main e8de3ce. Only failures of milestone (:941) and successor scheduling (:970) and lock exhaustion (:909) log.",
