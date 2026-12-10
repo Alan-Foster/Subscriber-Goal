@@ -365,11 +365,12 @@ async function refreshCandidateCompletion(
     ) {
       continue;
     }
-    const goalData = await getSubGoalData(
-      redis,
-      candidate.postId,
-      candidate.post.postData ?? candidate.post.customPostData,
-    );
+    // The SDK Post has no postData field (#225); discovery already read the
+    // kind and height through getPostData.
+    const goalData = await getSubGoalData(redis, candidate.postId, {
+      postKind: candidate.postKind,
+      postHeight: candidate.postHeight,
+    });
     if (goalData.goal <= 0) continue;
     candidate.goal = goalData.goal;
     candidate.completedTime = goalData.completedTime;

@@ -4,7 +4,9 @@ import {
   resetAutomaticGoalPrerequisiteRetry,
   isAutomaticGoalPrerequisiteError,
   notifyAutomaticGoalExhausted,
+  AutomaticGoalPrerequisiteError,
 } from "./automaticGoalRetry";
+import { isKnownSubscriberCount } from "./onboardingEligibility";
 import type { ServerAppSettings } from "../settings";
 import type { LinkId, RedditClient, RedisClient } from "../types";
 import {
@@ -14,6 +16,9 @@ import {
   getDueAutoCreateNextGoalPostIds,
   getSubGoalData,
   markAutoCreateNextGoalExhausted,
+  postCompletedTimeSuffix,
+  postGoalSuffix,
+  subscriberGoalsKey,
   markAutoCreateNextGoalReconciliationExhausted,
   recordAutoCreateNextGoalFailure,
   scheduleAutoCreateNextGoalReconciliation,
@@ -284,6 +289,9 @@ async function loadCompletedSourceGoal(
   const sourceGoalData = await getSubGoalData(redis, sourcePostId);
   attempt.language = sourceGoalData.language;
   if (!sourceGoalData.goal || !sourceGoalData.completedTime) {
+    // A stored value that doesn't parse is unreadable, not absent: keep the
+    // due item and defer through the prerequisite retry (03A, R-W5-07).
+    await deferOnUnreadableSourceGoal(redis, sourcePostId, sourceGoalData);
     summary.skipped += 1;
     await cancelAutoCreateNextGoal(redis, sourcePostId);
     logDiagnostic("warn", "auto_create_goal_cancelled", {
@@ -298,6 +306,34 @@ async function loadCompletedSourceGoal(
     return;
   }
   return sourceGoalData;
+}
+
+async function deferOnUnreadableSourceGoal(
+  redis: RedisClient,
+  sourcePostId: string,
+  sourceGoalData: SourceGoalData,
+): Promise<void> {
+  const [storedGoal, storedCompletedTime] = await redis.hMGet(
+    subscriberGoalsKey,
+    [
+      `${sourcePostId}${postGoalSuffix}`,
+      `${sourcePostId}${postCompletedTimeSuffix}`,
+    ],
+  );
+  const unreadable =
+    (!sourceGoalData.goal && !!storedGoal?.trim()) ||
+    (!sourceGoalData.completedTime && !!storedCompletedTime?.trim());
+  if (!unreadable) return;
+  logDiagnostic("warn", "auto_create_goal_deferred", {
+    workflow: "auto_create_next_goal",
+    phase: "source_goal",
+    postId: sourcePostId,
+    reason: "source_goal_unreadable",
+    record: "R-W5-07",
+  });
+  throw new AutomaticGoalPrerequisiteError(
+    new Error("Stored source goal could not be read."),
+  );
 }
 
 async function checkAutoGoalPrerequisites(
@@ -438,6 +474,23 @@ async function checkSuccessorInventory(
     return false;
   }
   if (await hasRecordedSuccessorOrTerminalCreation(attempt)) return false;
+  if (
+    activeInventory.status === "missing" &&
+    activeInventory.unknownPostIds?.length
+  ) {
+    // A post whose goal identity couldn't be read may be the live successor:
+    // never submit on that, keep the source pending (03A, #225).
+    await deferPrerequisite(attempt);
+    summary.failed += 1;
+    logDiagnostic("warn", "auto_create_inventory_retry_scheduled", {
+      workflow: "auto_create_next_goal",
+      phase: "active_inventory",
+      postId: sourcePostId,
+      reason: "goal_identity_unknown",
+      unknownPostIds: activeInventory.unknownPostIds.join(","),
+    });
+    return false;
+  }
 
   const unresolvedAmbiguousSurface =
     (activeInventory.status === "existing" ||
@@ -522,6 +575,12 @@ async function createSuccessor(
   const messages = getSubGoalPostMessages(sourceGoalData.language);
   const crosspost = isCrosspostEligible(subreddit, appSettings.promoSubreddit);
 
+  // Never persist a target computed from an unusable count (03A, D16). The
+  // existing prerequisite retry defers the successor instead.
+  if (!isKnownSubscriberCount(subreddit.numberOfSubscribers))
+    throw new AutomaticGoalPrerequisiteError(
+      new Error("Subscriber count is unavailable."),
+    );
   attempt.creationAttempted = true;
   const creation = await createSubscriberGoal({
     reddit,

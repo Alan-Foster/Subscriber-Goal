@@ -119,6 +119,12 @@ vi.mock("../utils/redditUtils", () => ({
 
 vi.mock("../utils/subredditBlacklist", () => ({
   isSubredditBlacklisted: hoisted.isSubredditBlacklisted,
+  getSubredditBlacklistStatus: async (...args: unknown[]) =>
+    (await (hoisted.isSubredditBlacklisted as (...a: unknown[]) => unknown)(
+      ...args,
+    ))
+      ? "blacklisted"
+      : "allowed",
 }));
 
 vi.mock("../data/ctaActivity", () => ({

@@ -44,7 +44,8 @@ import {
   type AfterSubscribePreset,
 } from "../../shared/afterSubscribeAction";
 import {
-  isSubredditBlacklisted,
+  getSubredditBlacklistStatus,
+  SubredditBlacklistUnavailableError,
   ProhibitedSubredditError,
 } from "../utils/subredditBlacklist";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -88,9 +89,12 @@ export async function createSubscriberGoalInternal(
 ): Promise<CreateSubscriberGoalResult> {
   const { reddit, redis, options } = input;
   const subreddit = await reddit.getCurrentSubreddit();
-  if (await isSubredditBlacklisted(reddit, subreddit.name)) {
-    throw new ProhibitedSubredditError();
-  }
+  const blacklist = await getSubredditBlacklistStatus(reddit, subreddit.name);
+  if (blacklist === "blacklisted") throw new ProhibitedSubredditError();
+  // Automated creation waits for a readable blacklist. Interactive creation
+  // keeps failing open; the read failure is already logged.
+  if (blacklist === "unknown" && options.automaticPermissionCheck)
+    throw new SubredditBlacklistUnavailableError();
   const isTinyPost = options.postHeight === "tiny";
   const isCtaOnlyPost = options.postHeight === "cta";
   const isCompactActionPost = isTinyPost || isCtaOnlyPost;

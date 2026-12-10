@@ -66,6 +66,7 @@ vi.mock("./automaticGoalRetry", async (importOriginal) => ({
 vi.mock("../utils/subredditBlacklist", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../utils/subredditBlacklist")>()),
   isSubredditBlacklisted: vi.fn(async () => false),
+  getSubredditBlacklistStatus: vi.fn(async () => "allowed"),
 }));
 vi.mock("../utils/actorAuthorization", () => ({
   getCurrentActorAuthority: vi.fn(async () => ({ status: "authorized" })),

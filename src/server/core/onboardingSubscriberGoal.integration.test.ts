@@ -43,6 +43,11 @@ async function stubHarnessGaps(highlightedPostIds: LinkId[]) {
     username: "testuser",
     getModPermissionsForSubreddit: async () => ["all"],
   } as unknown as NonNullable<Awaited<ReturnType<typeof reddit.getAppUser>>>);
+  // No Wiki plugin in the harness: serve the hub's blacklist as a valid empty
+  // list. An unreadable blacklist makes automated creation wait (03A).
+  vi.spyOn(reddit, "getWikiPage").mockResolvedValue({
+    content: "[]",
+  } as unknown as Awaited<ReturnType<typeof reddit.getWikiPage>>);
   // No Listings plugin in the harness: search finds nothing.
   vi.spyOn(reddit, "searchPosts").mockReturnValue({
     all: async () => [],
@@ -177,4 +182,37 @@ test("B defers when highlighted goal identity is unavailable and skips same-time
   await expect(fixture.state()).resolves.toEqual(deferred);
   expect(warnings()).toHaveLength(warningCount);
   await fixture.expectPreserved();
+});
+
+test("03A defers onboarding when Reddit returns no usable subscriber count", async () => {
+  const nowMs = Date.now();
+  const subreddit = await stubHarnessGaps([]);
+  Object.defineProperty(subreddit, "numberOfSubscribers", { value: NaN });
+  const submitCustomPost = vi.spyOn(reddit, "submitCustomPost");
+  const logged = (["log", "info", "warn"] as const).map((level) =>
+    vi.spyOn(console, level),
+  );
+  await saveDueOnboarding(nowMs);
+
+  await processDueOnboardingSubscriberGoal({
+    reddit,
+    redis,
+    appSettings,
+    nowMs,
+  });
+
+  const state = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+  expect(submitCustomPost).not.toHaveBeenCalled();
+  expect(state.status).toBe("pending");
+  expect(state.resultStatus).not.toBe("ineligible");
+  expect(Number(state.nextRunAt)).toBeGreaterThan(nowMs);
+  expect(
+    logged.some((spy) =>
+      spy.mock.calls.some(([line]) =>
+        String(line).includes(
+          '"reason":"eligibility_subscriber_count_unknown"',
+        ),
+      ),
+    ),
+  ).toBe(true);
 });

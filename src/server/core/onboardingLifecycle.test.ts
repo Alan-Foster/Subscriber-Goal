@@ -725,6 +725,37 @@ describe("onboarding lifecycle reconciliation", () => {
     });
   });
 
+  it("keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)", async () => {
+    const unreadable = {
+      id: "t3_legacy",
+      authorName: "subscriber-goal-app",
+      subredditId: "t5_example",
+      subredditName: "ExampleSub",
+      createdAt: new Date(nowMs - 60_000),
+      getPostData: vi.fn(async () => {
+        throw new Error("14 UNAVAILABLE: upstream connect error");
+      }),
+      isHighlighted: async () => true,
+      highlight: vi.fn(async () => undefined),
+      unhighlight: vi.fn(async () => undefined),
+    };
+    const reddit = createReddit({ posts: [unreadable] });
+
+    await expect(
+      reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      }),
+    ).resolves.toEqual({
+      status: "unchanged",
+      reason: "goal_identity_unknown",
+    });
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toEqual({});
+    expect(unreadable.unhighlight).not.toHaveBeenCalled();
+  });
+
   it("immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy", async () => {
     const reddit = createReddit();
     reddit.getAppUser.mockResolvedValue({

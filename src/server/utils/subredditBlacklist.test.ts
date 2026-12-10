@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CacheHelper } from "@devvit/web/server";
 import {
   blacklistCacheTtlSeconds,
+  getSubredditBlacklistStatus,
   isSubredditBlacklisted,
 } from "./subredditBlacklist";
 
@@ -96,6 +97,62 @@ describe("subreddit blacklist", () => {
     expect(reddit.getWikiPage).toHaveBeenCalledTimes(1);
     expect(reddit.getWikiPage).toHaveBeenCalledWith("SubGoal", "blacklist");
     expect(blacklistCacheTtlSeconds).toBe(300);
+  });
+
+  it("never stores an unreadable list as a valid empty one", async () => {
+    // Like Devvit's cache: stores the loader's value, or its error.
+    const stored = new Map<string, { value?: unknown; error?: unknown }>();
+    const cacheHelper: CacheHelper = async (loader, options) => {
+      if (!stored.has(options.key)) {
+        try {
+          stored.set(options.key, { value: await loader() });
+        } catch (error) {
+          stored.set(options.key, { error });
+        }
+      }
+      const entry = stored.get(options.key);
+      if (entry && "error" in entry) throw entry.error;
+      return entry?.value as never;
+    };
+    const reddit = {
+      getWikiPage: vi.fn().mockRejectedValue(new Error("unavailable")),
+    };
+
+    await expect(
+      isSubredditBlacklisted(reddit as never, "rape", { cacheHelper }),
+    ).resolves.toBe(false);
+    expect([...stored.values()]).toEqual([{ error: expect.any(Error) }]);
+  });
+
+  it.each([
+    ["a listed subreddit", "blacklisted", JSON.stringify([{ name: "rape" }])],
+    ["a valid empty list", "allowed", "[]"],
+    ["malformed JSON", "unknown", "not-json"],
+  ] as const)("reports %s as %s", async (_label, status, content) => {
+    const reddit = createReddit({ content });
+    await expect(
+      getSubredditBlacklistStatus(reddit as never, "rape", {
+        cacheHelper: passThroughCache,
+      }),
+    ).resolves.toBe(status);
+  });
+
+  it("reports unknown when the wiki request rejects or times out", async () => {
+    const rejected = {
+      getWikiPage: vi.fn().mockRejectedValue(new Error("unavailable")),
+    };
+    const hung = { getWikiPage: vi.fn(() => new Promise(() => undefined)) };
+    await expect(
+      getSubredditBlacklistStatus(rejected as never, "rape", {
+        cacheHelper: passThroughCache,
+      }),
+    ).resolves.toBe("unknown");
+    await expect(
+      getSubredditBlacklistStatus(hung as never, "rape", {
+        cacheHelper: passThroughCache,
+        timeoutMs: 1,
+      }),
+    ).resolves.toBe("unknown");
   });
 
   it("fails open when the cache service rejects", async () => {

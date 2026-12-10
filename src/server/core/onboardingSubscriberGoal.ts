@@ -902,14 +902,17 @@ async function checkOnboardingCreationEligibility(
   if (phase === "eligibility") report(eligibility);
   if (!eligibility.eligible) {
     if (
-      eligibility.reason !== "subscriber_count" &&
-      isAutomaticGoalEligibilityUncertain(eligibility)
+      !eligibility.subscriberCountKnown ||
+      (eligibility.reason !== "subscriber_count" &&
+        isAutomaticGoalEligibilityUncertain(eligibility))
     ) {
       const exhausted = await deferOnboardingCreationPrerequisite(
         work,
         progress,
         undefined,
-        `eligibility_${eligibility.reason ?? "uncertain"}`,
+        eligibility.subscriberCountKnown
+          ? `eligibility_${eligibility.reason ?? "uncertain"}`
+          : "eligibility_subscriber_count_unknown",
       );
       return {
         status: exhausted ? "complete" : "failed",

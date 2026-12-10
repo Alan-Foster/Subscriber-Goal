@@ -1,3 +1,4 @@
+import { readGoalPostData } from "../core/goalPostData";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   ctaOnlyPostKind,
@@ -7,12 +8,6 @@ import {
 import type { RedditClient, RedisClient } from "../types";
 import { isLinkId, type LinkId } from "../types";
 import { getPostAvailability } from "../utils/postStatus";
-import {
-  postGoalSuffix,
-  postHeightSuffix,
-  postKindSuffix,
-  subscriberGoalsKey,
-} from "./subGoalData";
 import { registerSubscriberGoalPost } from "./subscriberGoalPostRegistry";
 import { isSubscriberGoalPostRetired } from "../core/postRetirement";
 
@@ -97,19 +92,18 @@ async function readLiveGoalMetadata(
   redis: RedisClient,
   post: LiveCandidatePost,
 ) {
-  const data = post.postData ?? post.customPostData;
+  // The SDK Post has no postData field: read it through getPostData (#225).
+  // An unreadable post is unknown, not "not a goal", so the caller's lookup
+  // retry runs instead of treating the highlight as absent (03A).
+  const read = await readGoalPostData(redis, post.id, post);
+  if (read.status === "unknown")
+    throw new Error("Live goal metadata is unavailable.");
+  const data = read.postData;
   const inline =
     data && typeof data === "object"
       ? (data as { postKind?: unknown; postHeight?: unknown })
       : undefined;
-  const [persistedKind, persistedGoal, persistedHeight] = await redis.hMGet(
-    subscriberGoalsKey,
-    [
-      `${post.id}${postKindSuffix}`,
-      `${post.id}${postGoalSuffix}`,
-      `${post.id}${postHeightSuffix}`,
-    ],
-  );
+  const { persistedKind, persistedHeight, hasPersistedGoal } = read;
   const inlineKind =
     typeof inline?.postKind === "string" ? inline.postKind : undefined;
   const inlineHeight = inline?.postHeight ?? post.postHeight;
@@ -119,14 +113,7 @@ async function readLiveGoalMetadata(
     inlineKind === subscriberGoalPostKind ||
     inlineKind === subscribeOnlyPostKind ||
     inlineKind === ctaOnlyPostKind;
-  const hasCompatiblePersistedData =
-    persistedKind === subscriberGoalPostKind ||
-    persistedKind === subscribeOnlyPostKind ||
-    persistedKind === ctaOnlyPostKind ||
-    (Number.isFinite(Number(persistedGoal)) && Number(persistedGoal) > 0) ||
-    persistedHeight === "tiny" ||
-    persistedHeight === "cta";
-  if (!recognizedInlineKind && !hasCompatiblePersistedData) return undefined;
+  if (!recognizedInlineKind && !hasPersistedGoal) return undefined;
   return classifyLiveGoalMetadata(
     post.id,
     inlineKind,

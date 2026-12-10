@@ -326,13 +326,13 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker moves the source into retry backoff",
+      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): a failed blacklist read is cached as an error, not []; automated creation defers on unknown (createSubscriberGoal.test.ts: defers automated creation while the blacklist is unreadable).",
       "by": "S5"
     },
     "5.06": {
@@ -689,12 +689,14 @@
       "evidence": "src/server/core/autoCreateNextGoal.ts:428"
     },
     "10.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04"],
       "by": "W5",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:428"
+      "evidence": "src/server/core/autoCreateNextGoal.ts:428",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: defers the successor when an existing goal's identity is unknown (#225)",
+      "note": "03A (#338): unknown goal identity in the active inventory defers the successor; it no longer reads as \"no goal\"."
     },
     "10.03": {
       "tests": "partial",
@@ -751,13 +753,14 @@
       "evidence": "src/server/core/autoCreateNextGoal.ts:725"
     },
     "10.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-09"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:204"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: defers the successor instead of guessing a target from a %s subscriber count",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:204",
+      "note": "03A (#338): an unusable count defers through the prerequisite retry; no target is computed or stored (R-W5-09)."
     },
     "10.10": {
       "tests": "partial",

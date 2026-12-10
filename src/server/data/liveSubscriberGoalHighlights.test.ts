@@ -74,6 +74,36 @@ describe("live Subscriber Goal highlight discovery", () => {
     },
   );
 
+  it("treats an unreadable post as unknown, not absent (#225)", async () => {
+    const post = {
+      id: "t3_live",
+      authorName: "Subscriber-Goal",
+      subredditId: "t5_example",
+      createdAt: new Date(2000),
+      getPostData: vi.fn(async () => {
+        throw new Error("14 UNAVAILABLE: upstream connect error");
+      }),
+    };
+    await expect(discover({ post })).rejects.toThrow(
+      "Live goal metadata is unavailable.",
+    );
+    expect(hoisted.registerSubscriberGoalPost).not.toHaveBeenCalled();
+  });
+
+  it("reads goal metadata through getPostData on an SDK post (#225)", async () => {
+    const post = {
+      id: "t3_live",
+      authorName: "Subscriber-Goal",
+      subredditId: "t5_example",
+      createdAt: new Date(2000),
+      getPostData: vi.fn(async () => ({
+        postKind: "subscriber-goal-v1",
+        postHeight: "regular",
+      })),
+    };
+    expect(await discover({ post })).toHaveLength(1);
+  });
+
   it("discovers and registers an untracked inline classic goal", async () => {
     const candidates = await discover({
       post: {

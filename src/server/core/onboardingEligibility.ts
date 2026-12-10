@@ -19,7 +19,17 @@ export type OnboardingEligibility = {
   isSfw: boolean;
   safetyStatus: "sfw" | "nsfw" | "unknown";
   reason?: OnboardingIneligibilityReason;
+  /**
+   * False when Reddit returned no usable subscriber count. The result is then
+   * ineligible with reason "subscriber_count" for older callers, but it is not
+   * evidence: automated work defers instead of recording it (03A, D12).
+   */
+  subscriberCountKnown: boolean;
 };
+
+export function isKnownSubscriberCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
 
 export function getOnboardingEligibility(subreddit: {
   numberOfSubscribers: number;
@@ -27,8 +37,15 @@ export function getOnboardingEligibility(subreddit: {
   nsfw?: unknown;
 }): OnboardingEligibility {
   const automaticEligibility = getAutomaticGoalEligibility(subreddit);
-  if (!(subreddit.numberOfSubscribers >= onboardingMinimumSubscriberCount)) {
+  const subscriberCountKnown = isKnownSubscriberCount(
+    subreddit.numberOfSubscribers,
+  );
+  if (
+    !subscriberCountKnown ||
+    !(subreddit.numberOfSubscribers >= onboardingMinimumSubscriberCount)
+  ) {
     return {
+      subscriberCountKnown,
       eligible: false,
       subscriberCount: subreddit.numberOfSubscribers,
       subredditType: automaticEligibility.subredditType,
@@ -39,6 +56,7 @@ export function getOnboardingEligibility(subreddit: {
   }
   if (!automaticEligibility.eligible) {
     return {
+      subscriberCountKnown,
       eligible: false,
       subscriberCount: subreddit.numberOfSubscribers,
       subredditType: automaticEligibility.subredditType,
@@ -48,6 +66,7 @@ export function getOnboardingEligibility(subreddit: {
     };
   }
   return {
+    subscriberCountKnown,
     eligible: true,
     subscriberCount: subreddit.numberOfSubscribers,
     subredditType: automaticEligibility.subredditType,
