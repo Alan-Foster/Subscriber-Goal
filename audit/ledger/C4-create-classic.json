@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "1.04": {
@@ -242,7 +242,7 @@
       "output": "logged",
       "records": ["R-S5-02"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: skips crossposting with a warning when eligibility changes before creation",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
       "by": "W4"
     },
     "4.05": {
@@ -260,7 +260,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: ignores unknown developer commands without blocking creation",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:816",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:393",
       "by": "W4"
     },
     "4.07": {
@@ -285,7 +285,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: skips crossposting with a warning when eligibility changes before creation",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
       "by": "W4"
     },
     "4.10": {
@@ -400,7 +400,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "6.02": {
@@ -409,7 +409,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns highlighted when highlight succeeds and verification confirms the post is stickied",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
       "by": "W4"
     },
     "6.03": {
@@ -425,7 +425,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: removes an authoritative old classic highlight only after the replacement is registered and approved",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "note": "Older goals are mapped to the new post and their AutoGoal cancelled; a failure aborts with an error.",
       "by": "W4"
     },
@@ -454,7 +454,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:583",
       "by": "W4"
     },
     "6.08": {
@@ -627,7 +627,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "S9"
     },
     "9.02": {
@@ -636,7 +636,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346)",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "note": "An ambiguous submit is kept apart from a failure, but 'post is gone' is decided by a narrow classifier with no test on a real production error shape. 04A/04B (#346, #347): the recovery catch retires only after a fresh read shows author deletion; otherwise the operation and post ID are kept.",
       "by": "S9"
     },
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "S9"
     },
     "9.07": {
@@ -685,7 +685,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:583",
       "by": "S9"
     },
     "9.08": {
@@ -694,7 +694,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: notifies moderators and returns a partial-success toast when the new goal cannot be highlighted",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1011",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:583",
       "note": "Highlight, crosspost and flair problems each change the toast.",
       "by": "S9"
     },
@@ -745,7 +745,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: blocks revoked manual creation for the %s variant while preserving its draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "10.07": {
@@ -762,7 +762,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W4-02"],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's. 05B (#349): the display-name backfill is bounded to 5 s and the marker scan to 10 s; approval and highlight verification still have no shared request deadline (R-W4-02, open). Limitation (05C, #350): a rate-limited or slow Reddit call is a thrown error to the fakes, which the creation failure tests cover; latency cannot be modelled, and approval plus highlight verification still share no request deadline (R-W4-02, open).",
       "by": "W4"
     },
@@ -950,7 +950,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:1007",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
       "note": "Success prints one console.info line.",
       "by": "W4"
     },

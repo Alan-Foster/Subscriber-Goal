@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-03"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: stores setup choices and opens the Regular/Short details form",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:290",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:267",
       "note": "getCurrentSubreddit failures are caught and logged.",
       "by": "W4"
     },
@@ -31,7 +31,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "by": "W4"
     },
     "1.05": {
@@ -40,7 +40,7 @@
       "output": "logged",
       "records": ["R-S9-03"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: pre-selects a supported subreddit language in the setup form",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "by": "W4"
     },
     "1.06": {
@@ -49,7 +49,7 @@
       "output": "logged",
       "records": ["R-W4-01"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "by": "W4"
     },
     "1.07": {
@@ -82,7 +82,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.03": {
       "tests": "covered",
@@ -91,7 +91,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.04": {
       "tests": "not_relevant",
@@ -114,7 +114,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.07": {
       "tests": "covered",
@@ -123,7 +123,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a stale setup callback without replacing the newer draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.08": {
       "tests": "covered",
@@ -132,7 +132,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: reuses one attempt ID when the initial setup form is double-submitted",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.09": {
       "tests": "not_relevant",
@@ -296,7 +296,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -306,7 +306,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -316,7 +316,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -326,7 +326,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -364,7 +364,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: returns null for missing, malformed, or unsupported drafts",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -374,7 +374,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -447,7 +447,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -458,7 +458,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a stale setup callback without replacing the newer draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -468,7 +468,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -477,7 +477,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -487,7 +487,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -497,7 +497,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -514,7 +514,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -552,7 +552,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -562,7 +562,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a stale setup callback without replacing the newer draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -593,7 +593,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:290",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:267",
       "by": "S9"
     },
     "9.02": {
@@ -805,7 +805,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -814,7 +814,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:171",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
