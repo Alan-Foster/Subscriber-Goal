@@ -874,7 +874,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
-      "note": "Setup outcomes are visible only in the info [timing] line.",
+      "note": "Setup outcomes are visible only in the info [timing] line. Limitation (05C, #350): setup outcomes appear in the info [timing] line; log levels and volume are sweep 06's (D15).",
       "by": "W4"
     },
     "13.06": {

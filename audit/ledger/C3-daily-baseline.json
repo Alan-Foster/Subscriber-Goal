@@ -458,12 +458,12 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "test": "src/server/triggers/scheduler.test.ts: continues rendering a locked goal without unlocking it",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the baseline uses hSetNX instead of a lock; concurrent observations keep one baseline.",
       "by": "S7"
     },
     "7.05": {

@@ -91,7 +91,10 @@ import {
   onboardingGoalStaggerMaxMinutes,
   onboardingGoalStaggerMinMinutes,
 } from "./onboardingConfig";
-import { CommunityGoalMutationInProgressError } from "./communityGoalMutation";
+import {
+  CommunityGoalMutationInProgressError,
+  communityGoalMutationLockKey,
+} from "./communityGoalMutation";
 
 async function persistMockWarning(
   store: InMemoryRedis,
@@ -885,6 +888,33 @@ describe("onboarding reminder", () => {
       expect.stringContaining(
         '"event":"onboarding_skipped","workflow":"onboarding_reminder","phase":"lock","reason":"lock_busy","lock":"onboarding_lock"',
       ),
+    );
+  });
+
+  it("logs a skipped run while the community lease is busy and keeps the warning due (R-S9-18)", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    await scheduleOnboardingReminder(redis as never, { nowMs });
+    const before = await readOnboardingWarningFields(redis as never);
+    await redis.set(communityGoalMutationLockKey, "manual-creation");
+
+    await expect(
+      processDueOnboardingReminder({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: nowMs + onboardingReminderDelayMs,
+      }),
+    ).resolves.toMatchObject({ status: "not_due" });
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_skipped","workflow":"onboarding_reminder","phase":"lock","reason":"lock_busy","lock":"community_lease"',
+      ),
+    );
+    await expect(readOnboardingWarningFields(redis as never)).resolves.toEqual(
+      before,
+    );
+    await expect(redis.get(communityGoalMutationLockKey)).resolves.toBe(
+      "manual-creation",
     );
   });
 

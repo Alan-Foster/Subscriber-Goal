@@ -269,49 +269,55 @@ async function checkScheduledDisplacement(
     subredditName: subreddit.name,
   };
   try {
-    const complete = await withCommunityGoalMutationLease(redis, async () => {
-      if ((await redis.hGet(scheduledPostDisplacementKey, postId)) !== raw)
-        return true;
-      let submissions;
-      try {
-        submissions = await reddit
-          .getModerationLog({
-            subredditName: subreddit.name,
-            type: "submit_scheduled_post",
-            limit: logLimit,
-            pageSize: logLimit,
-          })
-          .get(logLimit);
-      } catch (error) {
-        logDiagnostic(
-          "warn",
-          "scheduled_post_displacement_log_read_failed",
-          diagnostic,
-          error,
-        );
-        return false;
-      }
-      const match = submissions.find((entry) => {
-        const publishedAt = entry.createdAt.getTime();
-        return (
-          entry.type === "submit_scheduled_post" &&
-          publishedAt >= unpinnedAt - waitMs &&
-          publishedAt <= dueAt
-        );
-      });
-      logDiagnostic("info", "scheduled_post_displacement_checked", {
-        ...diagnostic,
-        entriesRead: submissions.length,
-        matchedAt: match?.createdAt.getTime(),
-        matchedActionId: match?.id,
-      });
+    const complete = await withCommunityGoalMutationLease(
+      redis,
+      async () => {
+        if ((await redis.hGet(scheduledPostDisplacementKey, postId)) !== raw)
+          return true;
+        let submissions;
+        try {
+          submissions = await reddit
+            .getModerationLog({
+              subredditName: subreddit.name,
+              type: "submit_scheduled_post",
+              limit: logLimit,
+              pageSize: logLimit,
+            })
+            .get(logLimit);
+        } catch (error) {
+          logDiagnostic(
+            "warn",
+            "scheduled_post_displacement_log_read_failed",
+            diagnostic,
+            error,
+          );
+          return false;
+        }
+        const match = submissions.find((entry) => {
+          const publishedAt = entry.createdAt.getTime();
+          return (
+            entry.type === "submit_scheduled_post" &&
+            publishedAt >= unpinnedAt - waitMs &&
+            publishedAt <= dueAt
+          );
+        });
+        logDiagnostic("info", "scheduled_post_displacement_checked", {
+          ...diagnostic,
+          entriesRead: submissions.length,
+          matchedAt: match?.createdAt.getTime(),
+          matchedActionId: match?.id,
+        });
 
-      // Consume before the write so a failed or ambiguous attempt cannot repeat.
-      if ((await updateDisplacementCheck(redis, postId, raw)) && match) {
-        await repinGoal(reddit, redis, subreddit, postId);
-      }
-      return true;
-    });
+        // Consume before the write so a failed or ambiguous attempt cannot repeat.
+        if ((await updateDisplacementCheck(redis, postId, raw)) && match) {
+          await repinGoal(reddit, redis, subreddit, postId);
+        }
+        return true;
+      },
+      undefined,
+      undefined,
+      "scheduled_post_displacement",
+    );
     if (complete) return;
   } catch (error) {
     if (!(error instanceof CommunityGoalMutationInProgressError)) {

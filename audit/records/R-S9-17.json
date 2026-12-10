@@ -7,8 +7,8 @@
   "location": "src/server/core/onboardingLifecycle.ts:99 (busy lease → unchanged); src/server/triggers/appChanged.ts:127 (status kept, reason discarded)",
   "areas": ["3.02", "6.01", "7.04", "4.03", "13.08", "9.06", "9.08"],
   "paths": ["C5-upgrade", "C5-install"],
-  "evidence": "The posts-updater job takes the same lease every minute (R-S7-01), so an upgrade landing during a job run is a realistic collision. reportLifecycleOnboardingState receives reconciliationStatus but not reconciliation.reason.",
-  "outcome": "Not observed.",
+  "evidence": "The posts-updater job takes the same lease every minute (R-S7-01), so an upgrade landing during a job run is a realistic collision. reportLifecycleOnboardingState receives reconciliationStatus but not reconciliation.reason. 05C (#350): a busy community lease, workflow lock or legacy workflow returns a classified defer (getDeferredLifecycleReason). The trigger logs onboarding_lifecycle_reconciliation_skipped at info with the reason and recovery app_repair, and stores the deferral in optional fields on the existing app-repair record. App repair resumes it in a lifecycle_onboarding phase at the 5-minute base delay and ends it after 48 hours with onboarding_lifecycle_reconciliation_exhausted (upgradeReplay.test.ts \"hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209)\").",
+  "outcome": "Fixed in 05C (#350).",
   "assumptions": [
     "That the upgrade trigger isn't re-delivered by Devvit after a successful (200) response."
   ],

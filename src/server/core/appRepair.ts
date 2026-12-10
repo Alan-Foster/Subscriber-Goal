@@ -21,7 +21,9 @@ import {
   scheduleHighlightRepair,
   recurringHighlightRepairIntervalMs,
   appRepairJob,
+  getDeferredLifecycleOnboarding,
   type AppRepairRecord,
+  type DeferredLifecycleOnboarding,
 } from "../data/highlightRepair";
 import {
   CommunityGoalMutationInProgressError,
@@ -37,6 +39,7 @@ import {
 } from "../jobs/runner";
 import { updateJobRecord } from "../jobs/queue";
 import { cleanupScheduledJobs } from "./schedulerJobCleanup";
+import { resumeDeferredLifecycleOnboarding } from "./appRepairLifecycleOnboarding";
 
 export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
@@ -48,13 +51,20 @@ export async function scheduleAppRepair(
   redis: RedisClient,
   nowMs = Date.now(),
   jitterMs = Math.floor(Math.random() * 60_000),
-  options: { force?: boolean; reason?: string } = {},
+  options: {
+    force?: boolean;
+    reason?: string;
+    lifecycleOnboarding?: DeferredLifecycleOnboarding;
+  } = {},
 ): Promise<void> {
   await scheduleHighlightRepair(redis, {
     nowMs,
     delayMs: jitterMs,
     force: options.force ?? false,
     reason: options.reason ?? "lifecycle",
+    ...(options.lifecycleOnboarding
+      ? { lifecycleOnboarding: options.lifecycleOnboarding }
+      : {}),
   });
 }
 
@@ -163,6 +173,22 @@ async function runRepairPhases(
   await runPhase("activity_backfill", () =>
     ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name),
   );
+
+  if (getDeferredLifecycleOnboarding(state)) {
+    await runPhase(
+      "lifecycle_onboarding",
+      async () => {
+        const resumed = await resumeDeferredLifecycleOnboarding({
+          reddit,
+          redis,
+          record: state,
+          nowMs,
+        });
+        if (resumed === "deferred") progress.highlightDeferred = true;
+      },
+      budget.canStartHighlight,
+    );
+  }
 
   let candidatePostIds: string[] | undefined;
   let trackedPosts: string[] | undefined;

@@ -12,6 +12,14 @@ export const onboardingSubscriberGoalLockTtlMs = boundedLockTtlMs(
   userFacingLockTtlMs,
 );
 export const onboardingReminderStateKey = "onboarding_reminder_v3_state";
+
+/** Another run holds the onboarding workflow lock (contention, #209). */
+export class OnboardingWorkflowLockBusyError extends Error {
+  constructor(message = "Onboarding goal state is currently locked") {
+    super(message);
+    this.name = "OnboardingWorkflowLockBusyError";
+  }
+}
 export const onboardingWarningDeliveryUnknownMessage =
   "A previous modmail dispatch could not be confirmed.";
 

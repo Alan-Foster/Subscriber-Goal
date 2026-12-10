@@ -487,13 +487,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/crosspost/bookkeeping.test.ts: expires old mappings and removes orphans while keeping the cutoff boundary",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
       "evidence": "src/server/crosspost/moderation.ts:52",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): failed mirror deletions are counted and stop after the retry window (05B).",
       "by": "S7"
     },
     "7.07": {
@@ -711,13 +711,14 @@
       "by": "W7"
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/crosspost/moderation.ts:143",
-      "note": "A rate-limited remove retries next run with no backoff.",
-      "by": "W7"
+      "note": "A rate-limited remove retries next run with no backoff. 05C (#350): a rate-limited remove is counted and stops after the retry window (05B); there is still no backoff between runs inside the window.",
+      "by": "W7",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)"
     },
     "10.09": {
       "tests": "not_relevant",

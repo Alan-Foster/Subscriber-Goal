@@ -11,6 +11,7 @@ import {
 import { getSubGoalData } from "../data/subGoalData";
 import type { RedditClient, RedisClient } from "../types";
 import { retiredSubscriberGoalKeyPrefix } from "./postRetirement";
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import {
   createScheduledPostDisplacementJob,
   recordScheduledPostDisplacementCheck,
@@ -189,6 +190,31 @@ describe("scheduled post displacement", () => {
     await run(16);
     expect(post.highlight).toHaveBeenCalledOnce();
     expect(getLog).toHaveBeenCalledOnce();
+  });
+
+  it("logs a busy community lease, keeps the check queued and runs it once the lease frees", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { checks, values, run, getLog, post } = fixture();
+    values.set(communityGoalMutationLockKey, { value: "manual-creation" });
+
+    await run(15);
+    expect(getLog).not.toHaveBeenCalled();
+    expect(checks.get(postId)).toBe(String(unpinnedAt));
+    expect(values.get(communityGoalMutationLockKey)?.value).toBe(
+      "manual-creation",
+    );
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /community_lease_busy.*"label":"scheduled_post_displacement"/,
+      ),
+    );
+
+    values.delete(communityGoalMutationLockKey);
+    await run(16);
+    await run(17);
+    expect(getLog).toHaveBeenCalledOnce();
+    expect(post.highlight).toHaveBeenCalledOnce();
+    expect(checks.has(postId)).toBe(false);
   });
 
   it("retries an interrupted legacy scan without losing the unpin", async () => {

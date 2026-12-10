@@ -206,13 +206,14 @@
       "note": "Pause and prerequisite-defer branches return without a log line."
     },
     "4.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-03"],
       "by": "W5",
-      "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
+      "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently. 05C (#350): both busy returns log onboarding_skipped (since #292); the community-lease case now has its own test, which also checks the goal stays due and the other holder keeps the lease.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03); src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)"
     },
     "4.03": {
       "tests": "partial",
@@ -954,13 +955,14 @@
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-03"],
       "by": "W5",
-      "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
+      "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration. Limitation (05C, #350): each skipped run logs onboarding_skipped with its lock; a tick that never runs is not detected, which is 06's observational missing-tick work (D15).",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03); src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)"
     }
   }
 }

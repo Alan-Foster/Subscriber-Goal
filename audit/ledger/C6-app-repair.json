@@ -482,13 +482,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
+      "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/core/appRepair.ts:273",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the highlight phase is gated on the remaining budget, and a killed claim counts as an attempt (05B).",
       "by": "S7"
     },
     "7.07": {
@@ -508,13 +508,13 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-07"],
-      "test": "src/server/core/appRepair.test.ts: keeps a forced target scheduled during %s",
+      "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349); src/server/core/appRepair.test.ts: skips the phase when nothing was deferred; src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
       "evidence": "src/server/core/appRepair.ts:273",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): app repair runs through the shared runner, which no longer skips or dequeues other dispatchers' IDs (05B); the new lifecycle phase runs only when a deferral is pending.",
       "by": "S7"
     },
     "8.01": {
@@ -878,12 +878,14 @@
       "by": "W6"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
       "evidence": "src/server/core/appRepair.ts:273",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy; src/server/core/appRepair.test.ts: retries a failed reconciliation with backoff and keeps the deferral; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log",
+      "note": "05C (#350): the lifecycle phase logs each outcome (deferred, resumed, exhausted) and a failure goes through the phase's existing retry."
     },
     "13.04": {
       "tests": "not_relevant",

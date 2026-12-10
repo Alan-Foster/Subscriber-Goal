@@ -39,14 +39,14 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W8",
-      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
+      "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion; src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)",
       "evidence": "src/server/jobs/runner.ts:212",
-      "note": "Workers receive (record, startedAt, canStart); a worker missing from the list is R-S9-07."
+      "note": "Workers receive (record, startedAt, canStart); a worker missing from the list is R-S9-07. 05C (#350): workers receive (record, startedAt, canStart); the runner reads only its own jobs' due scores (05B)."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -266,13 +266,13 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
+      "test": "src/server/jobs/runner.test.ts: round-trips existing hash field names and values; src/server/jobs/queue.test.ts: retries a thrown conflict and preserves a concurrent field update",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): records are read through the codec and updated under WATCH.",
       "by": "S5"
     },
     "5.02": {
@@ -286,13 +286,13 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: round-trips existing hash field names and values",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): existing field names round-trip unchanged.",
       "by": "S5"
     },
     "5.04": {
@@ -301,7 +301,7 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (05C, #350): job records have no expiry by design; the set of job IDs is fixed (at most 9 per installation), so they do not grow.",
       "by": "S5"
     },
     "5.05": {
@@ -326,23 +326,23 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): the attempts counter includes killed claims and stops at the cap (05B).",
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "test": "src/server/jobs/runner.test.ts: round-trips existing hash field names and values",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): the codec parses each stored field and drops missing ones.",
       "by": "S5"
     },
     "5.10": {
@@ -352,7 +352,7 @@
       "records": [],
       "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). Limitation (05C, #350): Redis is per installation, so isolation is a platform property; no cross-installation fixture exists.",
       "by": "S5"
     },
     "6.01": {
@@ -426,13 +426,13 @@
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): overlapping deliveries run a job once.",
       "by": "S7"
     },
     "7.03": {
@@ -454,23 +454,23 @@
       "by": "S7"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: deduplicates enqueue and defers a later job without changing its deadline",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): enqueue is idempotent.",
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
-      "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
+      "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): a killed claim counts as an attempt and exhausts at the cap (05B).",
       "by": "S7"
     },
     "7.07": {
@@ -490,23 +490,23 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-07"],
-      "test": "src/server/jobs/runner.test.ts: retries an interrupted enqueue without leaving half of a record behind",
+      "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): IDs owned by another dispatcher are never read, skipped or dequeued (05B).",
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): the runner is dispatched from the registered posts-updater cron; overlapping deliveries run once.",
       "by": "S8"
     },
     "8.02": {
@@ -524,27 +524,27 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. Limitation (05C, #350): runner jobs are not cancelled through the scheduler; a worker ends a record by returning remove, and scheduler-level cancellation is 01A's inventory.",
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: doubles retry delays with an optional bounded jitter and cap",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): retry delays are bounded.",
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: deduplicates enqueue and defers a later job without changing its deadline",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): a deferred job keeps its original deadline.",
       "by": "S8"
     },
     "8.06": {
@@ -555,13 +555,13 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/queue.test.ts: allows at most five update attempts after %i conflicts",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): record updates retry a bounded number of times.",
       "by": "S8"
     },
     "8.08": {
@@ -786,7 +786,7 @@
       "records": [],
       "test": "src/server/jobs/runner.test.ts: isolates a handler failure, retries when due, and records exhaustion",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s12-config.md. Limitation (05C, #350): the runner has no manifest entry of its own; it runs inside the posts-updater cron, whose route is checked by routes.config.test.ts.",
       "by": "S12"
     },
     "12.02": {
@@ -797,13 +797,14 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "note": "Assessed from audit/reviews/s12-config.md. 05C (#350): older job records are indexed at their original deadlines.",
+      "by": "S12",
+      "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline; src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs"
     },
     "12.04": {
       "tests": "no_test",
@@ -811,7 +812,7 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
+      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x. Limitation (05C, #350): tests mock the Devvit clients, so a behaviour change in @devvit/* would not fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
     "12.05": {
