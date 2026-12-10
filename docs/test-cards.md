@@ -23,8 +23,8 @@ A resumed run follows the same steps, with the changes in "Resuming".
 - **Ask for permissions first, then never ask again.** Step 0 is the only
   time you may ask the maintainer for anything, because they're watching
   when the session starts. After step 0 nobody is watching, and a question
-  that isn't answered within a few minutes times out. Put every later
-  question in your final report (see "When something is unclear").
+  that isn't answered within a few minutes times out. Instead of asking
+  later, pick a default and record it (see "When something is unclear").
 - Never run `npm run deploy`, `npm run launch`, `devvit upload` or
   `devvit publish`. Don't change Redis key strings or `@devvit/*` versions.
 - Don't merge your PR.
@@ -81,8 +81,10 @@ A resumed run follows the same steps, with the changes in "Resuming".
    test, with the card's positive control and no fault yet, stubbing only
    what "May be stubbed" lists. Run it until it passes, then post it as a
    comment on the issue (test code, file, command, passing output). If it
-   can't be made to pass, or needs a stub the card doesn't list, that's a
-   discrepancy that blocks every test (see "When something is unclear").
+   can't be made to pass with the listed stubs, add the smallest extra stub
+   that gets it to the branch under test (for example an empty listing for
+   a harness capability that's missing) and record it as an agent default
+   (see "When something is unclear").
    Then add the fault and the other cases to it. Stub only what "May be
    stubbed" lists. Include the positive control and the replay case.
 5. **Run them on the baseline** in a separate, temporary worktree. Never
@@ -97,7 +99,8 @@ A resumed run follows the same steps, with the changes in "Resuming".
      `git worktree remove --force ../card-<N>-baseline`.
    - If a regression passes on the baseline, the behavior already holds:
      don't fix anything for it, and say so in the report.
-   - If it fails for a different reason, that's a discrepancy.
+   - If it fails for a different reason, that's a discrepancy: handle it
+     as an agent default.
 6. **Fix** within "Fix scope" only. Reuse the helpers it names.
 7. **Run again** in your worktree. Run the focused command, then
    `npm run verify`. All cases must pass. Your worktree has no untracked
@@ -129,21 +132,48 @@ A discrepancy is anything where the card and the code disagree, the card
 leaves out something you need, or the card allows more than one reasonable
 choice.
 
-- **It blocks every remaining test**, for example the entry point doesn't
-  exist, the fixture can't work, or the card has only one test: stop. Don't
-  write a fix. Report it.
-- **It blocks only some tests:** skip those tests, finish the rest (steps
-  4–9 for what's left), and report the skipped ones.
-- **There's more than one reasonable choice:** don't pick one. Skip what
-  depends on it and list the options in the report, each with what it would
-  change.
-- Never fill a gap with a guess, and never change the card's expected
-  results to match what the code does.
+**Don't stop for a discrepancy. Pick a default, keep going, and record it
+for review.** The maintainer reviews every default in the PR, which is
+cheaper than a stopped run.
 
-If you stopped before step 9, open no PR. Commit any test files written so
-far on your branch in your worktree, and say so. Remove the baseline
-worktree if it exists. Leave your worktree and branch in place: the
-maintainer fixes the card and sends "Resume", which continues from them.
+How to pick the default, in order:
+
+1. The choice that follows `AGENTS.md` (confirmation rule, cron rule,
+   capped retries, no Redis key changes, logging through `logDiagnostic`).
+2. The choice that changes the least existing behavior: keep current
+   scheduling, outcomes and policies for everything outside the card.
+3. When an outcome is unknown, the safe side: defer, keep data, log, and
+   never cancel, delete or retire on an uncertain answer.
+4. For a test fixture, the smallest extra stub that reaches the branch
+   under test (an empty result over a fabricated one), named in the test
+   with a comment.
+
+Every default goes in the PR under **"Agent defaults (review required)"**,
+one entry each:
+
+- **Encountered:** what the card said, what the code or harness did, with
+  `file:line`.
+- **Default chosen:** what you did.
+- **Alternatives:** the other reasonable choices and what each would
+  change.
+- **Where:** the files and tests the default affects, so a reviewer can
+  revert it.
+
+Add the label `agent-defaults` to the PR when the section isn't empty.
+
+Never change the card's expected results to match what the code does; if
+an expected result is wrong, keep the test, mark it `it.fails` or skip it
+with a comment naming the default entry, and record it.
+
+**Stop only** when continuing would break a hard rule: a Redis key or
+stored format change without a migration, a `@devvit/*` version change,
+deploy or publish commands, an edit to the starting folder, a
+permission that's still refused, or one of the stops already named in
+steps 0, 1 and 9 (an existing branch without "Resume", a decision the card
+marks open or blocking, CI still failing after two fixes). If you stop, open no PR. Commit any test
+files written so far on your branch in your worktree, and say so. Remove
+the baseline worktree if it exists. Leave your worktree and branch in
+place: the maintainer sends "Resume", which continues from them.
 
 ## Resuming
 
@@ -178,11 +208,11 @@ End with these sections, in this order. Write "None" where empty.
    PR's CI result (pass, or the failing check).
 2. **Evidence:** for each case, whether it failed on the baseline (and why)
    and whether it passes now.
-3. **Questions for the maintainer:** each skipped or blocked item. Give the
-   card section, what's unclear, the options, and what each would change.
+3. **Agent defaults:** the same entries as the PR's "Agent defaults
+   (review required)" section, or "None".
 4. **Card problems:** every place the card was wrong, unclear or missing
    something, with `file:line`.
-5. **Decisions you made** that the card didn't cover.
+5. **Stop reason:** the hard rule that stopped the run, or "None".
 6. **Folders and branches:** every worktree and branch you created, and
    which still exist. Confirm the starting folder's branch is unchanged.
 
