@@ -2,7 +2,7 @@
 
 Read-only review on 2026-12-10 of five PRs merged from issues that predate the project issue template. Code read at `main` `4b00440`. No `src/` changes. Claude wrote #378 and #380 and reviewed #383 before merge, so those three are a self-review. A finding there carries less weight than one from an independent reviewer.
 
-**Result: no major problem inside any single PR, but not every acceptance criterion is met.** #358 (erasure completeness) and #378 (repeat count) each have one unmet criterion. Both come from the cross-PR problem F1 (#387). An independent review then found F3 in #380 (#389); see "Independent review" below. Every other criterion is met on `main`.
+**Result: no major problem inside any single PR, but not every acceptance criterion is met.** #358 (erasure completeness) and #378 (repeat count) each have one unmet criterion. Both come from the cross-PR problem F1 (#387). An independent review then found F3 in #380 (#389); see "Independent review" below. The other functional criteria were verified against `main`. Two checks stay incomplete: a positively confirmed successful `hMGet` call, and an independent check of the versioned docs (the independent reviewer's `devvit_search` failed).
 
 ## MCP resources used
 
@@ -26,7 +26,7 @@ Installed types checked: `node_modules/@devvit/redis/RedisClient.d.ts`:
 
 **Answer: probably available, not confirmed.** Evidence (indirect):
 
-- Production code has called `hMGet` since 2025 (`cd162c2`). The deployed build includes `managedGoalHighlightSelection.ts:42` (added `f1c553d`, 2026-11-21), since it logs `job_runner_budget_deferred` (added `2568704`, the same day).
+- Production code has called `hMGet` since 2025 (`cd162c2`). `managedGoalHighlightSelection.ts:42` (added `f1c553d`, 2026-11-21) calls it. The deployed revision was not established, and no log line shows that call running.
 - Three days of r/SubGoal logs (5,000 lines) contain no allowlist, "disabled" or unsupported-command error.
 
 This shows no failure, but not a success: no log line was positively traced to a successful `hMGet` call in the deployed build. The closest candidate, `readGoalPostData` (`core/goalPostData.ts:31`, added 2026-12-07), may not be deployed. AGENTS.md "Lookups, not scans" keeps the allowlist caveat until a successful production path or a Devvit answer confirms availability.
@@ -74,7 +74,7 @@ The maintainer ran an independent review of #386 on `main` at `c7f4694`. Checked
 - **F2:** agreed; it is #361 item 11.
 - **#383 logging gaps:** agreed (the minor notes below).
 - **Corrections to this file:** the summary claimed every criterion met (fixed above), and the `hMGet` evidence was overstated (fixed above and in AGENTS.md).
-- **Its MCP record:** `devvit_search` failed for all 14 of its queries with a SQLite index error on its side. `devvit_logs` failed with `spawn npx ENOENT`; its CLI fallback (20 s, about 5,000 lines) showed no `subscriber_stats_removal_deferred` lines. That is expected, because #378 is not deployed.
+- **Its MCP record:** `devvit_search` failed for all 14 of its queries with a SQLite index error on its side. `devvit_logs` failed with `spawn npx ENOENT`; its CLI fallback (20 s, about 5,000 lines) showed no `subscriber_stats_removal_deferred` lines. That shows only that no matching warning appeared in the sample. Whether #378 is deployed, and whether any install has an incomplete migration, was not verified.
 
 ## Per-PR sections 6, 8 and 9
 
