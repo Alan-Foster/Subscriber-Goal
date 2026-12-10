@@ -474,6 +474,23 @@ async function checkSuccessorInventory(
     return false;
   }
   if (await hasRecordedSuccessorOrTerminalCreation(attempt)) return false;
+  if (
+    activeInventory.status === "missing" &&
+    activeInventory.unknownPostIds?.length
+  ) {
+    // A post whose goal identity couldn't be read may be the live successor:
+    // never submit on that, keep the source pending (03A, #225).
+    await deferPrerequisite(attempt);
+    summary.failed += 1;
+    logDiagnostic("warn", "auto_create_inventory_retry_scheduled", {
+      workflow: "auto_create_next_goal",
+      phase: "active_inventory",
+      postId: sourcePostId,
+      reason: "goal_identity_unknown",
+      unknownPostIds: activeInventory.unknownPostIds.join(","),
+    });
+    return false;
+  }
 
   const unresolvedAmbiguousSurface =
     (activeInventory.status === "existing" ||

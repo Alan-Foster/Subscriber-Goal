@@ -587,6 +587,25 @@ describe("processDueAutoCreateNextGoals", () => {
     },
   );
 
+  it("defers the successor when an existing goal's identity is unknown (#225)", async () => {
+    hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+    hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
+      status: "missing",
+      eligiblePostIds: [],
+      unknownPostIds: ["t3_legacy"],
+    });
+
+    await expect(
+      processDueAutoCreateNextGoals({
+        ...mockClients,
+        appSettings: baseSettings,
+        nowMs: 86_401_000,
+      }),
+    ).resolves.toMatchObject({ due: 1, created: 0, failed: 1 });
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
+  });
+
   it("defers instead of cancelling when the stored source goal is unreadable (R-W5-07)", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
     hoisted.getSubGoalData.mockResolvedValue({

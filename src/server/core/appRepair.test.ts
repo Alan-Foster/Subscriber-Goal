@@ -185,6 +185,26 @@ describe("scheduled app repair", () => {
     ]);
   });
 
+  it("retries instead of completing when a goal's identity is unknown (#225)", async () => {
+    hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
+      status: "missing",
+      eligiblePostIds: [],
+      unknownPostIds: ["t3_legacy"],
+    });
+    await scheduleAppRepair(redis as never, 100, 0);
+
+    await expect(
+      processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: 100,
+      }),
+    ).resolves.toBe("retry");
+    expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+      lastError: expect.stringContaining("identity is unknown for t3_legacy"),
+    });
+  });
+
   it("discovers candidates and initializes the legacy after-subscribe migration in NSFW communities", async () => {
     reddit.getCurrentSubreddit.mockResolvedValue({
       id: "t5_example",

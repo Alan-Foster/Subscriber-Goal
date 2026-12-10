@@ -414,7 +414,9 @@ async function reconcileRepairHighlights(
       !(await redis.hGet(autoCreateNextGoalSuccessorsKey, targetPostId))
     : false;
   if (
-    (result.status === "missing" && expectedTargetOutstanding) ||
+    (result.status === "missing" &&
+      (expectedTargetOutstanding ||
+        (result.unknownPostIds?.length ?? 0) > 0)) ||
     (!result.capacityOnly &&
       ((result.status === "existing_not_highlighted" &&
         !onlyRemovedGoalsUnhighlighted) ||
@@ -423,7 +425,9 @@ async function reconcileRepairHighlights(
   ) {
     throw new Error(
       result.errorMessage ??
-        `Subscriber Goal Community Highlight reconciliation ${result.reconciliationOutcome ?? "failed"}.`,
+        (result.unknownPostIds?.length
+          ? `Subscriber goal identity is unknown for ${result.unknownPostIds.join(",")}.`
+          : `Subscriber Goal Community Highlight reconciliation ${result.reconciliationOutcome ?? "failed"}.`),
     );
   }
   return recurringHighlightCheck;

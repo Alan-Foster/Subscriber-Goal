@@ -228,6 +228,23 @@ async function reconcileOnboardingForLifecycleUnderLease(
       failed: highlighted.failed,
     });
 
+    // A highlighted or listed post whose goal identity couldn't be read may be
+    // the live goal. Keep prior state rather than rearming creation (03A, #225).
+    if (
+      highlighted.status === "missing" &&
+      highlighted.unknownPostIds?.length
+    ) {
+      const reason = "goal_identity_unknown";
+      logReconciliationDecision(
+        lifecycleSource,
+        "unchanged",
+        reason,
+        previousGoal,
+        previousReminder,
+      );
+      return { status: "unchanged", reason };
+    }
+
     const completed = await reconcileLifecycleCompletedGoal(work, highlighted);
     if (completed) return completed;
     const existing = await reconcileLifecycleExistingGoal(work, highlighted);
