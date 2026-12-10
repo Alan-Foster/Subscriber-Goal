@@ -19,6 +19,7 @@ import {
   untrackSubscriberByUsername,
 } from "./subscriberStats";
 import {
+  removeRetiredSubscriberStatsLog,
   subscriberStatsMigrationStateKey,
   subscriberStatsMigrationVersion,
 } from "./subscriberStatsRemoval";
@@ -183,6 +184,28 @@ class InMemoryRedis {
     }
     for (const member of members) {
       current.delete(member);
+    }
+  }
+
+  // Used by the retired-log drain (#387).
+  async zRemRangeByRank(
+    key: string,
+    start: number,
+    stop: number,
+  ): Promise<number> {
+    const ranked = this.sortedEntries(key).slice(start, stop + 1);
+    await this.zRem(
+      key,
+      ranked.map((entry) => entry.member),
+    );
+    return ranked.length;
+  }
+
+  async del(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.strings.delete(key);
+      this.hashes.delete(key);
+      this.sortedSets.delete(key);
     }
   }
 
@@ -677,6 +700,63 @@ describe("erasure before the retired log is gone (#387)", () => {
       status: "partial",
       userIds: ["t2_user"],
       reason: "legacy_log_pending",
+    });
+  });
+
+  it("reports the retired log, not a missing user, when a username has no index", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    await expect(
+      untrackSubscriberByUsername(asClient(), "OldName"),
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: [],
+      reason: "legacy_log_pending",
+    });
+    expect(
+      warn.mock.calls.some((call) =>
+        String(call[0]).includes("subscriber_erasure_legacy_log_pending"),
+      ),
+    ).toBe(true);
+  });
+
+  it("stays partial through a failed drain and completes once the log is gone", async () => {
+    for (let index = 0; index < 1_500; index += 1) {
+      await redis.zAdd(subscriberStatsKey, {
+        member: `t2_m${index}:User${index}:1`,
+        score: index,
+      });
+    }
+    await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+      t2_m0: JSON.stringify(["t2_m0:User0:1"]),
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    const erase = () => untrackSubscriberById(asClient(), "t2_user");
+
+    await expect(erase()).resolves.toMatchObject({ status: "partial" });
+
+    const zRemRangeByRank = vi
+      .spyOn(redis, "zRemRangeByRank")
+      .mockRejectedValueOnce(new Error("redis down"));
+    onTestFinished(() => zRemRangeByRank.mockRestore());
+    await expect(removeRetiredSubscriberStatsLog(asClient())).rejects.toThrow(
+      "redis down",
+    );
+    await expect(erase()).resolves.toMatchObject({
+      status: "partial",
+      reason: "legacy_log_pending",
+    });
+
+    await expect(
+      removeRetiredSubscriberStatsLog(asClient()),
+    ).resolves.toMatchObject({ status: "removed" });
+    await expect(erase()).resolves.toEqual({
+      status: "complete",
+      userIds: ["t2_user"],
     });
   });
 });

@@ -164,6 +164,14 @@ export async function isTrackedSubscriber(
   return subscriberStats !== undefined;
 }
 
+function logLegacyLogPending(): void {
+  logDiagnostic("warn", "subscriber_erasure_legacy_log_pending", {
+    workflow: "subscriber_erasure",
+    phase: "retired_log_check",
+    reason: "legacy_log_pending",
+  });
+}
+
 export async function untrackSubscriberById(
   redis: RedisClient,
   userId: string,
@@ -174,6 +182,9 @@ export async function untrackSubscriberById(
   // indexes, never from a scan of every subscriber. On installs where the
   // retired user_id_hash_v1 migration never finished, some log entries were
   // never indexed; the result is then partial until repair drains the log.
+  // Checked first, so its reads fall inside the erasure deadline checks below.
+  const legacyLogPending =
+    await retiredSubscriberLogMayHoldUnindexedMembers(redis);
   const indexedRecord = await redis.hGet(subscriberStatsByUserIdKey, userId);
   const parsed = indexedRecord
     ? parseSubscriberMember(indexedRecord)
@@ -223,12 +234,8 @@ export async function untrackSubscriberById(
   // point is found and finished by the next submission.
   await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
-  if (await retiredSubscriberLogMayHoldUnindexedMembers(redis)) {
-    logDiagnostic("warn", "subscriber_erasure_legacy_log_pending", {
-      workflow: "subscriber_erasure",
-      phase: "retired_log_check",
-      reason: "legacy_log_pending",
-    });
+  if (legacyLogPending) {
+    logLegacyLogPending();
     return {
       status: "partial",
       userIds: [userId],
@@ -259,6 +266,11 @@ export async function untrackSubscriberByUsername(
     username,
   );
   if (matchingUserIds.length === 0) {
+    // The user may exist only in the retired log, which no index covers.
+    if (await retiredSubscriberLogMayHoldUnindexedMembers(redis)) {
+      logLegacyLogPending();
+      return { status: "partial", userIds: [], reason: "legacy_log_pending" };
+    }
     return { status: "partial", userIds: [], reason: "user_not_found" };
   }
   // A nested partial result must not be lost (#387 review).
