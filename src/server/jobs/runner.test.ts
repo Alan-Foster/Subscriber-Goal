@@ -77,6 +77,67 @@ describe("job records and retries", () => {
 });
 
 describe("due job dispatcher", () => {
+  it("keeps a job queued when its due-score read fails and runs other due jobs", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const now = Date.now();
+    const first = vi.fn(async () => ({ status: "complete" as const }));
+    const second = vi.fn(async () => ({ status: "complete" as const }));
+    const jobs = [worker("a", first), worker("b", second)].map((job) => ({
+      ...job,
+      index: async () => {},
+    }));
+    await enqueue(redis, "a", now - 1);
+    await enqueue(redis, "b", now);
+    const zScore = impl.zScore.bind(impl);
+    vi.spyOn(impl, "zScore").mockImplementationOnce(async (key, member) => {
+      if (key === dueJobsKey && member === "a") throw new Error("read failed");
+      return zScore(key, member);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    const outcomes = await dispatchDueJobs(redis, jobs, { now: () => now });
+    expect(outcomes.get("b")).toBe("complete");
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+    expect(await impl.zScore(dueJobsKey, "a")).toBe(now - 1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"phase":"due_score","jobId":"a"'),
+    );
+
+    await dispatchDueJobs(redis, jobs, { now: () => now });
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("stops reading due scores when a read uses the remaining budget", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const due = Date.now();
+    const deadlineMs = due + jobRunnerBudgetMs;
+    let now = due;
+    const jobs = [worker("a"), worker("b")].map((job) => ({
+      ...job,
+      index: async () => {},
+    }));
+    await enqueue(redis, "a", due);
+    await enqueue(redis, "b", due);
+    const zScore = impl.zScore.bind(impl);
+    const read = vi
+      .spyOn(impl, "zScore")
+      .mockImplementationOnce(async (key, member) => {
+        now = deadlineMs;
+        return zScore(key, member);
+      });
+
+    expect(
+      await dispatchDueJobs(redis, jobs, { now: () => now, deadlineMs }),
+    ).toEqual(new Map());
+    expect(read).toHaveBeenCalledExactlyOnceWith(dueJobsKey, "a");
+    expect(await impl.zScore(dueJobsKey, "b")).toBe(due);
+  });
+
   it("retries an interrupted enqueue without leaving half of a record behind", async () => {
     const impl = new FakeRedisImpl();
     const redis = impl as unknown as RedisClient;
