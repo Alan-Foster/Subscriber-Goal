@@ -100,7 +100,7 @@
         "server/data/{appAccountHealthRetry,highlight*,liveSubscriberGoalHighlights,postOperationalState,scheduledPostDisplacementQueue,sourcePostDeletion,subscriberGoalCandidates,subscriberGoalPostRegistry}.ts",
         "server/jobs/appAccount*.ts",
         "server/routes/internalUi.deleteGoal.ts",
-        "server/utils/{communityHighlights,highlightFailureNotifications,moderatorInviteApi,redditPermissionErrors,postStatus}.ts"
+        "server/utils/{communityHighlightCapacity,communityHighlights,communityHighlightState,highlightFailureNotifications,moderatorInviteApi,redditPermissionErrors,postStatus}.ts"
       ]
     },
     {

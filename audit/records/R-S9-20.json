@@ -3,7 +3,7 @@
   "type": "test_gap",
   "title": "No error classifier is tested against the production error shapes",
   "current": "classifyPostLookupError has no test with the production gRPC 13 'post not found' message (S1 in audit/error-shapes.md). The three crosspost 'missing' regexes have no test with a Redis error such as 'transaction not found' (S3). isArchivedPostMutationError is tested only with invented messages.",
-  "location": "src/server/core/postRetirement.ts:31; src/server/crosspost/pending.ts:44; src/server/crosspost/moderation.ts:118; src/server/crosspost/ingestion.ts:228; src/server/utils/communityHighlights.ts:135",
+  "location": "src/server/core/postRetirement.ts:31; src/server/crosspost/pending.ts:44; src/server/crosspost/moderation.ts:118; src/server/crosspost/ingestion.ts:228; src/server/utils/communityHighlights.ts:50",
   "areas": ["9.05"],
   "paths": [
     "C5-queued-post-update",
