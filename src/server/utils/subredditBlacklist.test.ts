@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CacheHelper } from "@devvit/web/server";
 import {
   blacklistCacheTtlSeconds,
+  blacklistLastKnownKey,
   getSubredditBlacklistStatus,
   isSubredditBlacklisted,
 } from "./subredditBlacklist";
@@ -99,60 +100,90 @@ describe("subreddit blacklist", () => {
     expect(blacklistCacheTtlSeconds).toBe(300);
   });
 
-  it("never stores an unreadable list as a valid empty one", async () => {
-    // Like Devvit's cache: stores the loader's value, or its error.
-    const stored = new Map<string, { value?: unknown; error?: unknown }>();
-    const cacheHelper: CacheHelper = async (loader, options) => {
-      if (!stored.has(options.key)) {
-        try {
-          stored.set(options.key, { value: await loader() });
-        } catch (error) {
-          stored.set(options.key, { error });
-        }
-      }
-      const entry = stored.get(options.key);
-      if (entry && "error" in entry) throw entry.error;
-      return entry?.value as never;
+  function memoryStore(initial?: string[]) {
+    const values = new Map<string, string>();
+    if (initial) values.set(blacklistLastKnownKey, JSON.stringify(initial));
+    return {
+      values,
+      get: vi.fn(async (key: string) => values.get(key)),
+      set: vi.fn(async (key: string, value: string) => {
+        values.set(key, value);
+        return "OK";
+      }),
     };
+  }
+
+  it("saves each successful read as the last known list", async () => {
+    const store = memoryStore();
+    const reddit = createReddit({
+      content: JSON.stringify([{ name: "R/Rape" }]),
+    });
+
+    await expect(
+      getSubredditBlacklistStatus(reddit as never, "rape", {
+        cacheHelper: passThroughCache,
+        redisClient: store,
+      }),
+    ).resolves.toBe("blacklisted");
+    expect(store.values.get(blacklistLastKnownKey)).toBe('["rape"]');
+    expect(store.set).toHaveBeenCalledWith(blacklistLastKnownKey, '["rape"]', {
+      expiration: expect.any(Date),
+    });
+  });
+
+  it.each([
+    [
+      "the wiki request rejects",
+      { getWikiPage: vi.fn().mockRejectedValue(new Error("unavailable")) },
+    ],
+    ["the page is malformed", createReddit({ content: "not-json" })],
+  ])("uses the last known list when %s", async (_label, reddit) => {
+    const store = memoryStore(["rape"]);
+    const options = {
+      cacheHelper: passThroughCache,
+      redisClient: store as never,
+    };
+
+    await expect(
+      getSubredditBlacklistStatus(reddit as never, "rape", options),
+    ).resolves.toBe("blacklisted");
+    await expect(
+      getSubredditBlacklistStatus(reddit as never, "AllowedSub", options),
+    ).resolves.toBe("allowed");
+    // A failed read never overwrites the saved list.
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it("allows every subreddit when no list was ever read", async () => {
+    const store = memoryStore();
     const reddit = {
       getWikiPage: vi.fn().mockRejectedValue(new Error("unavailable")),
     };
 
     await expect(
-      isSubredditBlacklisted(reddit as never, "rape", { cacheHelper }),
-    ).resolves.toBe(false);
-    expect([...stored.values()]).toEqual([{ error: expect.any(Error) }]);
-  });
-
-  it.each([
-    ["a listed subreddit", "blacklisted", JSON.stringify([{ name: "rape" }])],
-    ["a valid empty list", "allowed", "[]"],
-    ["malformed JSON", "unknown", "not-json"],
-  ] as const)("reports %s as %s", async (_label, status, content) => {
-    const reddit = createReddit({ content });
-    await expect(
       getSubredditBlacklistStatus(reddit as never, "rape", {
         cacheHelper: passThroughCache,
+        redisClient: store,
       }),
-    ).resolves.toBe(status);
+    ).resolves.toBe("allowed");
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"blacklist_unavailable_allowed"'),
+    );
   });
 
-  it("reports unknown when the wiki request rejects or times out", async () => {
-    const rejected = {
-      getWikiPage: vi.fn().mockRejectedValue(new Error("unavailable")),
-    };
-    const hung = { getWikiPage: vi.fn(() => new Promise(() => undefined)) };
+  it("uses the last known list when the cache service rejects", async () => {
+    const store = memoryStore(["rape"]);
+    const reddit = createReddit({ content: "[]" });
+    const cacheHelper: CacheHelper = vi
+      .fn()
+      .mockRejectedValue(new Error("cache unavailable"));
+
     await expect(
-      getSubredditBlacklistStatus(rejected as never, "rape", {
-        cacheHelper: passThroughCache,
+      isSubredditBlacklisted(reddit as never, "rape", {
+        cacheHelper,
+        redisClient: store,
       }),
-    ).resolves.toBe("unknown");
-    await expect(
-      getSubredditBlacklistStatus(hung as never, "rape", {
-        cacheHelper: passThroughCache,
-        timeoutMs: 1,
-      }),
-    ).resolves.toBe("unknown");
+    ).resolves.toBe(true);
   });
 
   it("fails open when the cache service rejects", async () => {

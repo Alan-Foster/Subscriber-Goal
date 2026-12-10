@@ -45,7 +45,6 @@ import {
 } from "../../shared/afterSubscribeAction";
 import {
   getSubredditBlacklistStatus,
-  SubredditBlacklistUnavailableError,
   ProhibitedSubredditError,
 } from "../utils/subredditBlacklist";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -89,12 +88,11 @@ export async function createSubscriberGoalInternal(
 ): Promise<CreateSubscriberGoalResult> {
   const { reddit, redis, options } = input;
   const subreddit = await reddit.getCurrentSubreddit();
-  const blacklist = await getSubredditBlacklistStatus(reddit, subreddit.name);
-  if (blacklist === "blacklisted") throw new ProhibitedSubredditError();
-  // Automated creation waits for a readable blacklist. Interactive creation
-  // keeps failing open; the read failure is already logged.
-  if (blacklist === "unknown" && options.automaticPermissionCheck)
-    throw new SubredditBlacklistUnavailableError();
+  if (
+    (await getSubredditBlacklistStatus(reddit, subreddit.name)) ===
+    "blacklisted"
+  )
+    throw new ProhibitedSubredditError();
   const isTinyPost = options.postHeight === "tiny";
   const isCtaOnlyPost = options.postHeight === "cta";
   const isCompactActionPost = isTinyPost || isCtaOnlyPost;

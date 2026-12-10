@@ -51,6 +51,7 @@ import {
   scheduleAppRepair,
 } from "./appRepair";
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
+import { unknownGoalIdentityStreakKey } from "./unknownGoalIdentityStreak";
 import { scheduleHighlightRepair } from "../data/highlightRepair";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { FakeRedisImpl } from "../testing/faultHarness";
@@ -185,24 +186,47 @@ describe("scheduled app repair", () => {
     ]);
   });
 
-  it("retries instead of completing when a goal's identity is unknown (#225)", async () => {
+  it("waits for the recurring check with a repeat count when a goal's identity is unknown (#225, #344)", async () => {
     hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
       status: "missing",
       eligiblePostIds: [],
       unknownPostIds: ["t3_legacy"],
     });
-    await scheduleAppRepair(redis as never, 100, 0);
-
-    await expect(
-      processDueAppRepair({
+    const warn = vi.spyOn(console, "warn");
+    const skips = () =>
+      warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) =>
+          line.includes('"event":"app_repair_highlight_skipped"'),
+        );
+    const runAt = async (nowMs: number) => {
+      await scheduleAppRepair(redis as never, nowMs, 0);
+      return processDueAppRepair({
         reddit: reddit as never,
         redis: redis as never,
-        nowMs: 100,
-      }),
-    ).resolves.toBe("retry");
+        nowMs,
+      });
+    };
+
+    await expect(runAt(100)).resolves.toBe("complete");
     expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
-      lastError: expect.stringContaining("identity is unknown for t3_legacy"),
+      status: "complete",
+      recurring: "true",
+      nextRunAt: String(100 + recurringHighlightRepairIntervalMs),
     });
+    await expect(runAt(200)).resolves.toBe("complete");
+    expect(skips()).toHaveLength(2);
+    expect(skips()[1]).toContain('"repeatCount":2');
+    expect(skips()[1]).toContain('"firstSeenMs":100');
+
+    // A run with no unknown posts clears the streak.
+    hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
+      status: "existing",
+      reconciliationOutcome: "complete",
+      eligiblePostIds: ["t3_registered"],
+    });
+    await expect(runAt(300)).resolves.toBe("complete");
+    expect(await redis.get(unknownGoalIdentityStreakKey)).toBeUndefined();
   });
 
   it("discovers candidates and initializes the legacy after-subscribe migration in NSFW communities", async () => {

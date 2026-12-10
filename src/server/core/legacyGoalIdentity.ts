@@ -5,17 +5,26 @@ export async function deferOnUnknownGoalIdentity(
   { status, unknownPostIds }: OnboardingHighlightEnsuranceResult,
   operationId: string,
   defer: (reason: "goal_identity_unknown") => Promise<boolean>,
+  workflow:
+    | "onboarding_subscriber_goal"
+    | "onboarding_reminder" = "onboarding_subscriber_goal",
 ): Promise<boolean | undefined> {
   if (status !== "missing" || !unknownPostIds?.length) return undefined;
 
   const reason = "goal_identity_unknown";
-  logDiagnostic("info", "onboarding_goal_creation_suppressed", {
-    workflow: "onboarding_subscriber_goal",
-    phase: "goal_discovery",
-    operationId,
-    reason,
-    postIds: unknownPostIds.join(","),
-    unknownCount: unknownPostIds.length,
-  });
+  logDiagnostic(
+    "info",
+    workflow === "onboarding_reminder"
+      ? "onboarding_warning_suppressed"
+      : "onboarding_goal_creation_suppressed",
+    {
+      workflow,
+      phase: "goal_discovery",
+      operationId,
+      reason,
+      postIds: unknownPostIds.join(","),
+      unknownCount: unknownPostIds.length,
+    },
+  );
   return defer(reason);
 }

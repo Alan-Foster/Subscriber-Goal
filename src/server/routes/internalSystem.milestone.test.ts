@@ -8,16 +8,20 @@ const hoisted = vi.hoisted(() => ({
   runJob: vi.fn(),
   processBatch: vi.fn(),
   hMGet: vi.fn(),
-  incrBy: vi.fn(),
-  expire: vi.fn(),
+  deferCount: { value: 1 },
 }));
 
 vi.mock("@devvit/web/server", () => ({
   reddit: { getCurrentSubreddit: hoisted.getCurrentSubreddit },
   redis: {
     hMGet: hoisted.hMGet,
-    incrBy: hoisted.incrBy,
-    expire: hoisted.expire,
+    watch: async () => ({
+      multi: async () => undefined,
+      incrBy: async () => undefined,
+      expire: async () => undefined,
+      exec: async () => [hoisted.deferCount.value, 1],
+      discard: async () => undefined,
+    }),
   },
   scheduler: { runJob: hoisted.runJob },
   context: {},
@@ -64,7 +68,7 @@ describe("milestone notification route with delivery enabled (R-W7-11)", () => {
     hoisted.getCurrentSubreddit.mockResolvedValue({ name: "Example" });
     hoisted.getSubGoalData.mockResolvedValue({ goal: 1_000, completedTime });
     hoisted.hMGet.mockResolvedValue(["1000", String(completedTime)]);
-    hoisted.incrBy.mockResolvedValue(1);
+    hoisted.deferCount.value = 1;
     hoisted.processBatch.mockResolvedValue({ status: "processed" });
   });
 
@@ -138,7 +142,7 @@ describe("milestone notification route with delivery enabled (R-W7-11)", () => {
 
   it("logs exhaustion and stops rescheduling after the attempt cap", async () => {
     hoisted.getSubGoalData.mockRejectedValue(new Error("14 UNAVAILABLE"));
-    hoisted.incrBy.mockResolvedValue(12);
+    hoisted.deferCount.value = 12;
     const error = vi.spyOn(console, "error");
 
     await invoke();
@@ -149,5 +153,18 @@ describe("milestone notification route with delivery enabled (R-W7-11)", () => {
         String(line).includes("milestone_notification_page_defer_exhausted"),
       ),
     ).toBe(true);
+  });
+
+  it("delivers the page exactly once after the fault clears", async () => {
+    hoisted.getSubGoalData.mockRejectedValueOnce(new Error("14 UNAVAILABLE"));
+
+    await invoke();
+    expect(hoisted.processBatch).not.toHaveBeenCalled();
+    expect(hoisted.runJob).toHaveBeenCalledOnce();
+
+    // The rescheduled delivery of the same page.
+    await invoke();
+    expect(hoisted.processBatch).toHaveBeenCalledOnce();
+    expect(hoisted.runJob).toHaveBeenCalledOnce();
   });
 });

@@ -228,4 +228,58 @@ describe("milestone notification campaign recovery", () => {
       ),
     ).toBe(true);
   });
+
+  it("logs instead of staying silent when another run changed the page first (#344)", async () => {
+    const now = Date.now();
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const job: MilestoneNotificationJob = {
+      campaign: "milestone-completed",
+      postId: "t3_goal",
+      completedTime: now - 10_000,
+      cursor: "",
+      attemptedRecipients: 0,
+    };
+    const key = milestoneNotificationPageKey(job);
+    const state: MilestoneNotificationPageState = {
+      version: 2,
+      job,
+      phase: "confirmed",
+      child: { ...job, cursor: "next", attemptedRecipients: 1 },
+      continuation: "pending",
+      recoveryAttempts: 0,
+      nextRecoveryAt: now,
+      updatedAt: now,
+    };
+    await impl.set(key, JSON.stringify(state));
+    await impl.zAdd(milestoneNotificationRecoveryKey, {
+      member: key,
+      score: now,
+    });
+    getSubGoalData.mockImplementation(async () => {
+      // Another run writes the page while this one reads the goal.
+      await impl.set(key, JSON.stringify({ ...state, updatedAt: now + 1 }));
+      return {
+        goal: 200,
+        completedTime: job.completedTime + 1,
+        subredditDisplayName: null,
+        language: "en",
+      };
+    });
+    const info = vi.spyOn(console, "info");
+
+    await dispatchMilestoneNotificationRecovery(
+      { getCurrentSubreddit: vi.fn() } as unknown as RedditClient,
+      redis,
+      { runJob: vi.fn() },
+      now + 20_000,
+    );
+
+    expect(await impl.get(key)).toContain('"continuation":"pending"');
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"milestone_notification_recovery_skipped"',
+      ),
+    );
+  });
 });

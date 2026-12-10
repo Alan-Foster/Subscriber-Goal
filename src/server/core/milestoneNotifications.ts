@@ -970,6 +970,7 @@ async function rescheduleRecovery(
   const tx = await client.watch(key);
   if ((await client.get(key)) !== JSON.stringify(state)) {
     await tx.discard();
+    logRecoveryRaceLost(state, "recovery_backoff", "state_changed");
     return;
   }
   await tx.multi();
@@ -984,7 +985,8 @@ async function rescheduleRecovery(
     { expiration: stateExpiration(state.job) },
   );
   await tx.zAdd(milestoneNotificationRecoveryKey, { member: key, score: next });
-  await execWatchedTransaction(tx);
+  if (!(await execWatchedTransaction(tx)).length)
+    logRecoveryRaceLost(state, "recovery_backoff", "watch_conflict");
 }
 
 async function terminalRecovery(
@@ -997,6 +999,7 @@ async function terminalRecovery(
   const tx = await client.watch(key);
   if ((await client.get(key)) !== JSON.stringify(state)) {
     await tx.discard();
+    logRecoveryRaceLost(state, "recovery_terminal", "state_changed");
     return;
   }
   await tx.multi();
@@ -1012,5 +1015,20 @@ async function terminalRecovery(
     { expiration: stateExpiration(state.job) },
   );
   await tx.zRem(milestoneNotificationRecoveryKey, [key]);
-  await execWatchedTransaction(tx);
+  if (!(await execWatchedTransaction(tx)).length)
+    logRecoveryRaceLost(state, "recovery_terminal", "watch_conflict");
+}
+
+// Another run changed the page first; it now owns the outcome (#344).
+function logRecoveryRaceLost(
+  state: MilestoneNotificationPageState,
+  phase: string,
+  reason: "state_changed" | "watch_conflict",
+): void {
+  logDiagnostic("info", "milestone_notification_recovery_skipped", {
+    workflow: "milestone_notification",
+    phase,
+    postId: state.job.postId,
+    reason,
+  });
 }

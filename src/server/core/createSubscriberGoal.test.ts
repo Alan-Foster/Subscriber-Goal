@@ -113,7 +113,6 @@ const hoisted = vi.hoisted(() => ({
   checkAppAccountHealth: vi.fn(),
   applyGoalPostFrameStyle: vi.fn(),
   isSubredditBlacklisted: vi.fn(),
-  blacklistUnknown: { value: false },
 }));
 
 vi.mock("./post", () => ({
@@ -161,13 +160,11 @@ vi.mock("../utils/subredditBlacklist", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../utils/subredditBlacklist")>()),
   isSubredditBlacklisted: hoisted.isSubredditBlacklisted,
   getSubredditBlacklistStatus: async (...args: unknown[]) =>
-    hoisted.blacklistUnknown.value
-      ? "unknown"
-      : (await (hoisted.isSubredditBlacklisted as (...a: unknown[]) => unknown)(
-            ...args,
-          ))
-        ? "blacklisted"
-        : "allowed",
+    (await (hoisted.isSubredditBlacklisted as (...a: unknown[]) => unknown)(
+      ...args,
+    ))
+      ? "blacklisted"
+      : "allowed",
 }));
 
 import {
@@ -265,7 +262,6 @@ describe("createSubscriberGoal highlight handling", () => {
       ]),
     });
     hoisted.isSubredditBlacklisted.mockResolvedValue(false);
-    hoisted.blacklistUnknown.value = false;
     hoisted.reddit.getAppUser.mockResolvedValue({
       username: "subscriber-goal",
       getModPermissionsForSubreddit: hoisted.getModPermissionsForSubreddit,
@@ -331,23 +327,12 @@ describe("createSubscriberGoal highlight handling", () => {
     },
   );
 
-  it("defers automated creation while the blacklist is unreadable", async () => {
-    hoisted.blacklistUnknown.value = true;
+  it("lets automated creation through when the blacklist allows the subreddit (#344)", async () => {
+    hoisted.createGoalPost.mockResolvedValue(createPost());
 
     await expect(
       createGoal({ automaticPermissionCheck: true }),
-    ).rejects.toMatchObject({ name: "AutomaticGoalPrerequisiteError" });
-
-    expect(hoisted.reddit.getAppUser).not.toHaveBeenCalled();
-    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
-    expect(hoisted.registerNewSubGoalPost).not.toHaveBeenCalled();
-  });
-
-  it("keeps interactive creation open while the blacklist is unreadable", async () => {
-    hoisted.blacklistUnknown.value = true;
-    hoisted.createGoalPost.mockResolvedValue(createPost());
-
-    await expect(createGoal()).resolves.toMatchObject({ outcome: "created" });
+    ).resolves.toMatchObject({ outcome: "created" });
     expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
   });
 

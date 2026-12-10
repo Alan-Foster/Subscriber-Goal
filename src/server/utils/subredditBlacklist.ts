@@ -1,6 +1,6 @@
-import { cache, type CacheHelper } from "@devvit/web/server";
+import { cache, redis, type CacheHelper } from "@devvit/web/server";
 import { prohibitedContentMessage } from "../../shared/contentPolicy";
-import type { RedditClient } from "../types";
+import type { RedditClient, RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
 
 export const blacklistSubredditName = "SubGoal";
@@ -9,9 +9,16 @@ export const blacklistCacheTtlSeconds = 5 * 60;
 export const blacklistFetchTimeoutMs = 10_000;
 
 const blacklistCacheKey = "subgoal:central-subreddit-blacklist:v1";
+// Last list read successfully. Renewed on every successful read (#344).
+export const blacklistLastKnownKey =
+  "subgoal:central-subreddit-blacklist:last-known:v1";
+export const blacklistLastKnownTtlMs = 30 * 24 * 60 * 60 * 1000;
+
+type BlacklistStore = Pick<RedisClient, "get" | "set">;
 
 type BlacklistOptions = {
   cacheHelper?: CacheHelper;
+  redisClient?: BlacklistStore;
   timeoutMs?: number;
 };
 
@@ -22,23 +29,16 @@ export class ProhibitedSubredditError extends Error {
   }
 }
 
-/** The blacklist could not be read, so the subreddit is neither allowed nor blocked. */
-export class SubredditBlacklistUnavailableError extends Error {
-  constructor() {
-    super("Subreddit blacklist is unavailable.");
-    this.name = "SubredditBlacklistUnavailableError";
-  }
-}
-
-export type SubredditBlacklistStatus = "blacklisted" | "allowed" | "unknown";
+export type SubredditBlacklistStatus = "blacklisted" | "allowed";
 
 export function normalizeSubredditName(value: string): string {
   return value.trim().replace(/^r\//i, "").toLowerCase();
 }
 
 /**
- * Interactive views fail open: an unreadable blacklist reads as not blocked.
- * Automated creation uses getSubredditBlacklistStatus and defers on unknown.
+ * The blacklist is optimistic (owner decision, #344). A failed wiki read uses
+ * the last list that was read successfully; with no saved list, every
+ * subreddit is allowed. Only a confirmed listing blocks.
  */
 export async function isSubredditBlacklisted(
   reddit: RedditClient,
@@ -57,21 +57,14 @@ export async function getSubredditBlacklistStatus(
   options: BlacklistOptions = {},
 ): Promise<SubredditBlacklistStatus> {
   const cacheHelper = options.cacheHelper ?? cache;
+  const store = options.redisClient ?? redis;
+  const timeoutMs = options.timeoutMs ?? blacklistFetchTimeoutMs;
+  let names: string[];
   try {
-    const names = await cacheHelper(
-      async () =>
-        await fetchBlacklistNames(
-          reddit,
-          options.timeoutMs ?? blacklistFetchTimeoutMs,
-        ),
-      {
-        key: blacklistCacheKey,
-        ttl: blacklistCacheTtlSeconds,
-      },
+    names = await cacheHelper(
+      async () => await loadBlacklistNames(reddit, store, timeoutMs),
+      { key: blacklistCacheKey, ttl: blacklistCacheTtlSeconds },
     );
-    return names.includes(normalizeSubredditName(subredditName))
-      ? "blacklisted"
-      : "allowed";
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -79,8 +72,76 @@ export async function getSubredditBlacklistStatus(
       { workflow: "subreddit_blacklist", phase: "cache_read" },
       error,
     );
-    return "unknown";
+    names = await readLastKnownBlacklist(store);
   }
+  return names.includes(normalizeSubredditName(subredditName))
+    ? "blacklisted"
+    : "allowed";
+}
+
+async function loadBlacklistNames(
+  reddit: RedditClient,
+  store: BlacklistStore,
+  timeoutMs: number,
+): Promise<string[]> {
+  let names: string[];
+  try {
+    names = await fetchBlacklistNames(reddit, timeoutMs);
+  } catch {
+    // diagnostic-allow-silent: fetchBlacklistNames logs the wiki failure.
+    return await readLastKnownBlacklist(store);
+  }
+  try {
+    await store.set(blacklistLastKnownKey, JSON.stringify(names), {
+      expiration: new Date(Date.now() + blacklistLastKnownTtlMs),
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "blacklist_check_degraded",
+      { workflow: "subreddit_blacklist", phase: "last_known_write" },
+      error,
+    );
+  }
+  return names;
+}
+
+/** The last successfully read list, or [] (allow) when there is none. */
+async function readLastKnownBlacklist(
+  store: BlacklistStore,
+): Promise<string[]> {
+  try {
+    const raw = await store.get(blacklistLastKnownKey);
+    const parsed: unknown = raw === undefined ? undefined : JSON.parse(raw);
+    if (
+      Array.isArray(parsed) &&
+      parsed.every((name) => typeof name === "string")
+    ) {
+      logDiagnostic("warn", "blacklist_last_known_used", {
+        workflow: "subreddit_blacklist",
+        phase: "fallback",
+        entries: parsed.length,
+      });
+      return parsed;
+    }
+    logDiagnostic("warn", "blacklist_unavailable_allowed", {
+      workflow: "subreddit_blacklist",
+      phase: "fallback",
+      reason: raw === undefined ? "no_last_known_list" : "last_known_invalid",
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "blacklist_unavailable_allowed",
+      {
+        workflow: "subreddit_blacklist",
+        phase: "fallback",
+        reason: "last_known_read_failed",
+      },
+      error,
+    );
+  }
+  return [];
 }
 
 async function fetchBlacklistNames(
@@ -110,8 +171,6 @@ async function fetchBlacklistNames(
       { workflow: "subreddit_blacklist", phase: "wiki_read" },
       error,
     );
-    // Throw instead of returning [], so an unreadable list is never cached
-    // as a valid empty one.
     throw error;
   }
 }

@@ -3,6 +3,7 @@ import { logDiagnostic } from "../../shared/diagnostics";
 import type { MilestoneNotificationJob } from "../../shared/types/api";
 import { getJobRetry } from "../jobs/backoff";
 import type { RedisClient } from "../types";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   milestoneNotificationDeadline,
   milestoneNotificationJobName,
@@ -35,7 +36,7 @@ export async function deferMilestoneNotificationPage(
     schedulerClient,
     now,
   }: {
-    redis: Pick<RedisClient, "incrBy" | "expire">;
+    redis: Pick<RedisClient, "watch">;
     schedulerClient: Pick<typeof scheduler, "runJob">;
     now: number;
   },
@@ -49,17 +50,7 @@ export async function deferMilestoneNotificationPage(
   };
   try {
     const key = `${milestoneNotificationPageDeferKeyPrefix}:${milestoneNotificationPageKey(job)}`;
-    const attempts = await redis.incrBy(key, 1);
-    await redis.expire(
-      key,
-      Math.max(
-        1,
-        Math.ceil(
-          (job.completedTime + milestoneNotificationStateRetentionMs - now) /
-            1000,
-        ),
-      ),
-    );
+    const attempts = await countDeferral(redis, key, job, now);
     const deadline = milestoneNotificationDeadline(job.completedTime);
     const retry = getJobRetry(
       {
@@ -96,4 +87,29 @@ export async function deferMilestoneNotificationPage(
     );
     return { status: "failed" };
   }
+}
+
+// The count and its expiry are written together, so the key never outlives
+// the page state it belongs to (#344).
+async function countDeferral(
+  redis: Pick<RedisClient, "watch">,
+  key: string,
+  job: MilestoneNotificationJob,
+  now: number,
+): Promise<number> {
+  const ttlSeconds = Math.max(
+    1,
+    Math.ceil(
+      (job.completedTime + milestoneNotificationStateRetentionMs - now) / 1000,
+    ),
+  );
+  const tx = await redis.watch();
+  await tx.multi();
+  await tx.incrBy(key, 1);
+  await tx.expire(key, ttlSeconds);
+  const results: unknown[] = await execWatchedTransaction(tx);
+  const attempts = Number(results[0]);
+  if (!Number.isSafeInteger(attempts) || attempts < 1)
+    throw new Error("Milestone deferral count was not written.");
+  return attempts;
 }

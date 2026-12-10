@@ -379,6 +379,27 @@ describe("onAppChanged", () => {
   });
 
   it.each(["install", "upgrade"] as const)(
+    "keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
+    async (lifecycleSource) => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_subgoal",
+        name: "SubGoal",
+        type: undefined,
+        numberOfSubscribers: 1_001,
+        nsfw: false,
+      });
+
+      await onAppChanged({ lifecycleSource });
+
+      expect(hoisted.markOnboardingReminderIneligible).not.toHaveBeenCalled();
+      expect(
+        hoisted.markOnboardingSubscriberGoalIneligible,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["install", "upgrade"] as const)(
     "keeps %s onboarding pending when Reddit returns no usable subscriber count (R-W5-12)",
     async (lifecycleSource) => {
       hoisted.context.subredditName = "SubGoal";

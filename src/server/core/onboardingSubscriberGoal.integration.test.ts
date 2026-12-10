@@ -6,6 +6,7 @@ import type { LinkId } from "../types";
 import {
   processDueOnboardingSubscriberGoal,
   saveOnboardingState,
+  initializeOnboardingSubscriberGoal,
 } from "./onboardingSubscriberGoal";
 import {
   onboardingSubscriberGoalStateKey,
@@ -215,4 +216,31 @@ test("03A defers onboarding when Reddit returns no usable subscriber count", asy
       ),
     ),
   ).toBe(true);
+});
+
+test("a replayed install trigger keeps one onboarding operation when the count is unusable (#339, #344)", async () => {
+  const nowMs = Date.now();
+  const subreddit = await stubHarnessGaps([]);
+  Object.defineProperty(subreddit, "numberOfSubscribers", { value: NaN });
+  const submitCustomPost = vi.spyOn(reddit, "submitCustomPost");
+
+  // What the install trigger runs on an unknown count, delivered twice.
+  await initializeOnboardingSubscriberGoal(redis, {
+    lifecycleSource: "install",
+    nowMs,
+    automationEnabled: true,
+  });
+  const first = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+  await initializeOnboardingSubscriberGoal(redis, {
+    lifecycleSource: "install",
+    nowMs: nowMs + 1_000,
+    automationEnabled: true,
+  });
+
+  expect(first.status).toBe("awaiting_warning");
+  expect(first.operationId).toBeTruthy();
+  await expect(
+    redis.hGetAll(onboardingSubscriberGoalStateKey),
+  ).resolves.toEqual(first);
+  expect(submitCustomPost).not.toHaveBeenCalled();
 });

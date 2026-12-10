@@ -1,3 +1,4 @@
+import { isAutomaticGoalEligibilityUncertain } from "../core/automaticGoalEligibility";
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { ensureSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
 import {
@@ -198,14 +199,20 @@ async function initializeLifecycleOnboarding(
 ): Promise<void> {
   await initializeOnboardingSubscriberGoal(redis, { lifecycleSource });
   await scheduleOnboardingReminder(redis, { lifecycleSource });
-  if (!eligibility.eligible && !eligibility.subscriberCountKnown) {
-    // An unknown count is not a prohibition (03B, R-W5-12). Keep the prior
-    // state; the onboarding jobs recheck eligibility when they run.
+  const uncertainReason = !eligibility.subscriberCountKnown
+    ? "subscriber_count_unknown"
+    : eligibility.reason !== "subscriber_count" &&
+        isAutomaticGoalEligibilityUncertain(eligibility)
+      ? "subreddit_type_unknown"
+      : undefined;
+  if (!eligibility.eligible && uncertainReason) {
+    // Unknown is not a prohibition (R-W5-12, #344). Keep the prior state; the
+    // onboarding jobs recheck eligibility when they run.
     logDiagnostic("warn", "onboarding_lifecycle_ineligible_skipped", {
       workflow: "app_changed",
       phase: "lifecycle_setup",
       lifecycleSource,
-      reason: "subscriber_count_unknown",
+      reason: uncertainReason,
       record: "R-W5-12",
     });
     return;

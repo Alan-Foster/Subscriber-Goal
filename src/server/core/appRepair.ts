@@ -1,3 +1,7 @@
+import {
+  clearUnknownGoalIdentityStreak,
+  recordUnknownGoalIdentitySkip,
+} from "./unknownGoalIdentityStreak";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
 import { checkAppAccountHealth } from "./appAccountHealth";
@@ -413,10 +417,15 @@ async function reconcileRepairHighlights(
     ? !(await isSubscriberGoalPostRetired(redis, targetPostId)) &&
       !(await redis.hGet(autoCreateNextGoalSuccessorsKey, targetPostId))
     : false;
+  if (result.status === "missing" && result.unknownPostIds?.length) {
+    // Unknown is neither "no goal" nor a failure to retry hourly: wait for the
+    // normal recurring check and keep a repeat count (#344).
+    await recordUnknownGoalIdentitySkip(redis, result.unknownPostIds, nowMs);
+    return true;
+  }
+  await clearUnknownGoalIdentityStreak(redis);
   if (
-    (result.status === "missing" &&
-      (expectedTargetOutstanding ||
-        (result.unknownPostIds?.length ?? 0) > 0)) ||
+    (result.status === "missing" && expectedTargetOutstanding) ||
     (!result.capacityOnly &&
       ((result.status === "existing_not_highlighted" &&
         !onlyRemovedGoalsUnhighlighted) ||
@@ -425,9 +434,7 @@ async function reconcileRepairHighlights(
   ) {
     throw new Error(
       result.errorMessage ??
-        (result.unknownPostIds?.length
-          ? `Subscriber goal identity is unknown for ${result.unknownPostIds.join(",")}.`
-          : `Subscriber Goal Community Highlight reconciliation ${result.reconciliationOutcome ?? "failed"}.`),
+        `Subscriber Goal Community Highlight reconciliation ${result.reconciliationOutcome ?? "failed"}.`,
     );
   }
   return recurringHighlightCheck;

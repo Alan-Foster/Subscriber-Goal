@@ -357,7 +357,8 @@ describe("onboarding reminder", () => {
     );
   });
 
-  it("defers the warning when an existing goal's identity is unknown (#225)", async () => {
+  it("defers the warning when an existing goal's identity is unknown (#225, #344)", async () => {
+    vi.spyOn(console, "info");
     hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
       status: "missing",
       eligiblePostIds: [],
@@ -375,6 +376,11 @@ describe("onboarding reminder", () => {
       nowMs: dueAt,
     });
 
+    expect(console.info).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"onboarding_warning_suppressed","workflow":"onboarding_reminder"',
+      ),
+    );
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
     const fields = await readOnboardingWarningFields(redis as never);
     expect(fields.status).toBe("pending");
