@@ -4,7 +4,7 @@
   "confidence": "confirmed",
   "title": "Background jobs holding the community-wide lock block moderator goal creation",
   "current": "When a moderator submits the create-goal form while posts-updater work holds the community-wide lock, creation fails immediately with an 'already in progress' message. Deletion waits up to 4 s, then fails the same way.",
-  "location": "src/server/core/communityGoalMutation.ts:44 (withCommunityGoalMutationLease); src/server/core/createSubscriberGoal.ts:116; src/server/triggers/postsUpdaterQueuedPosts.ts:76; src/server/routes/internalUi.deleteGoal.ts:39; src/server/utils/lockTtl.ts:24",
+  "location": "src/server/core/communityGoalMutation.ts:44 (withCommunityGoalMutationLease); src/server/core/createSubscriberGoal.ts:116; src/server/triggers/postsUpdaterQueuedPosts.ts:76; src/server/routes/internalUi.deleteGoal.ts:40; src/server/utils/lockTtl.ts:24",
   "areas": ["7.04", "7.02", "2.03", "8.07", "1.06"],
   "paths": [
     "C8-community-mutation-lease",

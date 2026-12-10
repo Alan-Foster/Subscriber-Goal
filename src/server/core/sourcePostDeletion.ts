@@ -85,6 +85,20 @@ export async function recordSourceDeleteAttempt(
   });
 }
 
+// #379: proof that Reddit accepted the delete, kept apart from the attempt so
+// recovery can tell a lost response from a delete that never happened.
+export async function recordSourceDeleteAcknowledged(
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs = Date.now(),
+): Promise<SourcePostDeletionIntent> {
+  return saveSourcePostDeletionIntent(redis, {
+    ...intent,
+    deleteAcknowledgedAtMs: nowMs,
+    updatedAtMs: nowMs,
+  });
+}
+
 export async function recordSourceDeletionConfirmed(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
@@ -286,7 +300,7 @@ async function processOneDueIntent(
           return;
         }
       } catch (error) {
-        // diagnostic-allow-silent: a missing post is the expected deletion evidence; other outcomes log through reschedule.
+        // diagnostic-allow-silent: an acknowledged delete plus a missing post is deletion evidence; other outcomes log through reschedule.
         const outcome = classifyPostLookupError(error, intent.postId);
         if (outcome.status !== "missing") {
           await reschedule(
@@ -297,6 +311,21 @@ async function processOneDueIntent(
               : "source_lookup_inconclusive",
             nowMs,
             { cause: error, context: { lookupOutcome: outcome.status } },
+          );
+          return;
+        }
+        if (intent.deleteAcknowledgedAtMs === undefined) {
+          // #379: the attempt may never have reached Reddit, and a removed or
+          // filtered post might also read as missing. Defer, never dispatch.
+          await reschedule(
+            redis,
+            intent,
+            "source_missing_unacknowledged",
+            nowMs,
+            {
+              cause: error,
+              context: { lookupOutcome: outcome.status },
+            },
           );
           return;
         }

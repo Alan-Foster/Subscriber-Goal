@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "by": "W6"
     },
     "1.05": {
@@ -38,7 +38,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S3-03"],
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6",
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
       "note": "04C (#353): verification polls by design; the app issued the delete itself, so there is no event to miss."
@@ -49,7 +49,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "evidence": "src/server/core/sourcePostDeletion.ts:331",
       "by": "W6"
     },
     "1.07": {
@@ -58,7 +58,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Crosspost cleanup dispatch goes through the hub wiki.",
       "by": "W6"
     },
@@ -167,7 +167,7 @@
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): guard: S1/S10 at verification stays inconclusive and retries under the existing cap.",
       "by": "S3"
     },
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps a live or ambiguously looked-up source from dispatching",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "4.02": {
@@ -226,7 +226,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "4.04": {
@@ -270,7 +270,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "4.10": {
@@ -279,7 +279,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6",
       "note": "04C (#353)."
     },
@@ -305,7 +305,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353).",
       "by": "S5"
     },
@@ -315,7 +315,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): see C6-delete-goal 5.04; finished intents have no cleanup path (follow-up).",
       "by": "S5"
     },
@@ -339,7 +339,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -365,7 +365,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). 04C (#353).",
       "by": "S5"
     },
@@ -403,7 +403,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "6.06": {
@@ -412,7 +412,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-S9-01", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "note": "terminal_failed after 20 attempts warns source_post_deletion_attempts_exhausted.",
       "by": "W6"
     },
@@ -422,7 +422,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "evidence": "src/server/core/sourcePostDeletion.ts:331",
       "by": "W6"
     },
     "6.08": {
@@ -439,7 +439,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -450,7 +450,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: dispatches one verification across overlapping runner ticks",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
@@ -509,7 +509,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7"
     },
@@ -544,7 +544,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): newer backoff is kept.",
       "by": "S8"
     },
@@ -554,7 +554,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: handles a dispatch outage after %i recorded failures",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): exhausts only after the recorded attempts.",
       "by": "S8"
     },
@@ -564,7 +564,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
@@ -574,7 +574,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353).",
       "by": "S8"
     },
@@ -594,7 +594,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "note": "The allow-silent catch at :241 now logs each retry (R-S9-01).",
       "by": "S9"
     },
@@ -604,7 +604,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "S9",
       "note": "04C (#353): a 404 confirms only after the app's own delete call (two sources); S1/S10 and other errors retry under the cap."
     },
@@ -629,7 +629,7 @@
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-01", "R-S9-20"],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "note": "No test uses the production gRPC 13 'post not found' shape. 04A (#346): guard: S1/S10 at verification stays inconclusive and retries under the existing cap.",
       "by": "S9"
     },
@@ -639,7 +639,7 @@
       "output": "logged",
       "records": ["R-S9-08"],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "S9"
     },
     "9.07": {
@@ -648,7 +648,7 @@
       "output": "logged",
       "records": ["R-S7-02", "R-S9-08"],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/core/sourcePostDeletion.ts:302",
+      "evidence": "src/server/core/sourcePostDeletion.ts:331",
       "by": "S9"
     },
     "9.08": {
@@ -673,7 +673,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps the next intent at its due time when the current intent spends the budget",
-      "evidence": "src/server/core/sourcePostDeletion.ts:375",
+      "evidence": "src/server/core/sourcePostDeletion.ts:404",
       "by": "W6"
     },
     "10.03": {
@@ -717,7 +717,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "10.09": {
@@ -733,7 +733,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "11.01": {
@@ -819,7 +819,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: indexes a legacy verification timer and dispatches it once at the original deadline",
-      "evidence": "src/server/core/sourcePostDeletion.ts:251",
+      "evidence": "src/server/core/sourcePostDeletion.ts:265",
       "note": "Assessed from audit/reviews/s12-config.md. 04C (#353).",
       "by": "S12"
     },
@@ -864,7 +864,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6",
       "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "note": "04C (#353): a busy lease logs before any work."
@@ -888,7 +888,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6",
       "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "note": "04C (#353): the busy and timing logs now name source_post_deletion instead of unlabeled."
@@ -908,7 +908,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "13.08": {
@@ -917,7 +917,7 @@
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
-      "evidence": "src/server/core/sourcePostDeletion.ts:208",
+      "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "by": "W6"
     },
     "13.09": {
