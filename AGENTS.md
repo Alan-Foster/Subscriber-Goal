@@ -22,7 +22,7 @@ Before you write or change code that touches any Devvit or Reddit capability, ch
 How to check:
 
 1. **Start with the [Devvit docs map](docs/devvit-docs-map.md).** Use both views for behavior changes and the area view for refactors, type or lint changes, and tests that preserve behavior. Read each applicable **Required** page once, including the **Always read** pages. Use the map to prioritize **Recommended** reading.
-2. For each specific question the change raises, and for anything the map doesn't cover, use the `devvit_search` tool from the `devvit` MCP server. Ask one question per search, using API names, option names, or error text. For Redis commands, search `redis.<command>`, for example `redis.zRange`. If that tool is unavailable, read the docs index at https://developers.reddit.com/docs/llms.txt and fetch the specific `.md` pages it lists.
+2. For each specific question the change raises, and for anything the map doesn't cover, use the `devvit_search` tool from the `devvit` MCP server. Ask one question per search, using API names, option names, or error text. For Redis commands, search `redis.<command>`, for example `redis.zRange`. If that tool is unavailable, read the docs index at https://developers.reddit.com/docs/llms.txt and fetch the specific `.md` pages it lists. For production logs, use the `devvit_logs` tool with both `subreddit` and `app` (`subscriber-goal`). On Windows it can fail with `spawn npx ENOENT`; then run `npx devvit logs <subreddit> subscriber-goal --since <window>` with a time limit, since it streams.
 3. Confirm signatures against the installed type definitions in `node_modules/@devvit/*`. The installed types win over the docs (see "Platform version").
 4. If you find a page the map should have listed, add it to the map in the same PR.
 
@@ -52,7 +52,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 
 ### Lookups, not scans
 
-- **Find one user or post with a keyed lookup:** `hGet`, `hMGet`, `zScore`, or an index hash. Never scan or read a whole collection (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) to find one item. Its cost grows with the community, and large subreddits store 50,000+ subscribers. A full read of the subscriber list during erasure was a critical bug (#357).
+- **Find one user or post with a keyed lookup:** `hGet`, `hMGet`, `zScore`, or an index hash. The 0.15 docs say `hMGet` "may be disabled for your app (allowlisted feature)". It works for this app: in production code since 2025, and no allowlist error in r/SubGoal logs on 2026-12-10 (`audit/reviews/second-pass-386.md`). Never scan or read a whole collection (`zScan`, `hScan`, `hGetAll`, `zRange(0, -1)`) to find one item. Its cost grows with the community, and large subreddits store 50,000+ subscribers. A full read of the subscriber list during erasure was a critical bug (#357).
 - **If no index exists, add one,** with a migration that keeps old data readable, instead of scanning.
 - **Whole-collection reads belong only in maintenance jobs** that are bounded and save a cursor to resume.
 
@@ -126,7 +126,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 Every PR description includes the following sections. GitHub pre-fills them from [`.github/pull_request_template.md`](.github/pull_request_template.md); PRs opened with `gh pr create` use the same sections.
 
 1. **What changed and why**, linking the issue.
-2. **Docs consulted**: the Devvit doc pages (URLs) behind each platform API used or changed, and the exact `devvit_search` queries you ran with what each answered, or "No Devvit APIs touched".
+2. **Docs consulted**: the Devvit doc pages (URLs, the 0.15 versions where they exist) behind each platform API used or changed, or "No Devvit APIs touched". List every MCP tool you used: each `devvit_search` query with what it answered, and each `devvit_logs` pull (subreddit, window, what it showed). Say "No MCP tools used" when none were.
 3. **Data compatibility**: any Redis key, field, or stored format added or changed, and how old data is handled.
 4. **Verification**: the result of `npm run verify` and any additional checks you ran.
 

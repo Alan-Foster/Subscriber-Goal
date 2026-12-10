@@ -13,9 +13,12 @@ Explain any changed test expectation (AGENTS.md "Tests").
 ## Docs consulted
 
 <!--
-The Devvit doc page URLs behind each platform API used or changed, and the
-exact `devvit_search` queries you ran with what each answered.
-Or: "No Devvit APIs touched".
+The Devvit doc page URLs (0.15 versions where they exist) behind each
+platform API used or changed. Or: "No Devvit APIs touched".
+
+MCP tools used: each `devvit_search` query and what it answered, and each
+`devvit_logs` pull (subreddit, window, what it showed).
+Or: "No MCP tools used".
 -->
 
 ## Data compatibility
