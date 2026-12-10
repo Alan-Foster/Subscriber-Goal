@@ -48,7 +48,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "1.07": {
@@ -402,7 +402,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "6.06": {
@@ -420,7 +420,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: uses the known-post path when a recovered ID write commits before throwing",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "6.08": {
@@ -429,7 +429,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/faultInjection.test.ts: adopts a post Reddit accepted when the submit response was lost",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "7.01": {
@@ -633,7 +633,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "S9"
     },
     "9.07": {
@@ -642,7 +642,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: uses the known-post path when a recovered ID write commits before throwing",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "S9"
     },
     "9.08": {
@@ -650,7 +650,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S9-06"],
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts.",
       "by": "S9"
     },
@@ -900,7 +900,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers when saving the returned post ID fails",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "13.08": {
@@ -909,7 +909,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/faultInjection.test.ts: reconciles a lost submission response on the next scheduled tick without reposting",
-      "evidence": "src/server/core/createSubscriberGoal.ts:609",
+      "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4"
     },
     "13.09": {

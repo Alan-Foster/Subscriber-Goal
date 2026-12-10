@@ -647,7 +647,7 @@
     "entry": "creation retry / cron",
     "steps": [
       {
-        "at": "src/server/core/createSubscriberGoal.ts:recoverSubscriberGoalCreation",
+        "at": "src/server/core/createSubscriberGoalRecovery.ts:recoverSubscriberGoalCreation",
         "handoff": "redis_read"
       },
       {

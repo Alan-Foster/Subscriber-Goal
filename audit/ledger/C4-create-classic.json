@@ -435,7 +435,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
-      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
       "by": "W4"
     },
     "6.06": {
@@ -445,7 +445,7 @@
       "records": ["R-S9-11", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:654).",
+      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
       "by": "W4"
     },
     "6.07": {
@@ -656,7 +656,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
-      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
       "note": "The fallback is recovery of the submitted post; an unclear one is never reconciled after its draft expires.",
       "by": "S9"
     },
@@ -667,7 +667,7 @@
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:654).",
+      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
       "by": "S9"
     },
     "9.06": {
@@ -782,7 +782,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/createSubscriberGoal.test.ts: does not replace a known post when Reddit returns no object without confirming deletion",
-      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
       "by": "W4"
     },
     "11.01": {
@@ -969,7 +969,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",
-      "evidence": "src/server/core/createSubscriberGoal.ts:187",
+      "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
       "by": "W4"
     },
     "13.09": {
