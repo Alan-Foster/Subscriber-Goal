@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "A remove that arrives before the hub mapping is saved is marked done without mirroring",
   "current": "mirrorPostAction reads only the source-to-hub mapping. When a hub crosspost exists but its mapping is still pending (crosspost_reconciliation_pending with createdCrosspostId), a remove action finds no mapping, is marked processed (:48-67), and never runs again. Reconciliation later saves the mapping, and the hub crosspost stays live for a removed goal.",
-  "location": "src/server/crosspost/moderation.ts:48 mirrorPostAction; src/server/crosspost/pending.ts:423 reconcilePendingCrosspost",
+  "location": "src/server/crosspost/moderation.ts:48 mirrorPostAction; src/server/crosspost/pending.ts:393 reconcilePendingCrosspost",
   "evidence": "main 6eb8341. Deletes use a durable marker that reconciliation honours; removes and approves don't. The skip logs crosspost_attempt_skipped at info.",
   "outcome": "Not observed.",
   "required": "Before marking a missing-mapping action done, check the pending store for a createdCrosspostId for that source, and defer (leave unprocessed) while one exists.",

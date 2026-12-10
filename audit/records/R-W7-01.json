@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "A hub crosspost whose mapping never saved is dropped when the retry window ends",
   "current": "scheduleRetry removes any pending entry once its retry window (default 24 h from firstSeenMs) has passed, including entries in crosspost_reconciliation_pending that hold a createdCrosspostId. The hub crosspost then stays live with no source-to-hub mapping, so moderation mirroring and deletion replay can't find it.",
-  "location": "src/server/crosspost/pending.ts:714 scheduleRetry; src/server/crosspost/pending.ts:497 reconcilePendingCrosspost",
+  "location": "src/server/crosspost/pendingRetry.ts:58 scheduleRetry; src/server/crosspost/pending.ts:467 reconcilePendingCrosspost",
   "evidence": "main 6eb8341. The drop prints a warn crosspost_attempt_skipped with reason <reason>_retry_window_expired and the crosspostId (:788). No test expires a reconciliation entry.",
   "outcome": "Not observed.",
   "required": "Keep reconciliation entries (createdCrosspostId set) past the window, or write the mapping before dropping, and log error crosspost_reconciliation_abandoned with crosspostId and attempt count.",

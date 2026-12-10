@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
-      "evidence": "src/server/crosspost/pending.ts:573",
+      "evidence": "src/server/crosspost/pending.ts:543",
       "by": "W7"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "by": "W7"
     },
     "1.05": {
@@ -39,7 +39,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats seconds timestamps as valid and eligible for freshness checks",
-      "evidence": "src/server/crosspost/pending.ts:376",
+      "evidence": "src/server/crosspost/pending.ts:346",
       "by": "W7"
     },
     "1.06": {
@@ -64,7 +64,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips and processes when revision age is unknown",
-      "evidence": "src/server/crosspost/pending.ts:336",
+      "evidence": "src/server/crosspost/pending.ts:306",
       "by": "W7"
     },
     "2.01": {
@@ -164,7 +164,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.missing-source.test.ts: detects common missing/deleted variants",
-      "evidence": "src/server/crosspost/pending.ts:376",
+      "evidence": "src/server/crosspost/pending.ts:346",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips stale source posts older than freshness window",
-      "evidence": "src/server/crosspost/pending.ts:384",
+      "evidence": "src/server/crosspost/pending.ts:354",
       "by": "W7"
     },
     "4.02": {
@@ -235,7 +235,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pending.ts:823",
+      "evidence": "src/server/crosspost/pendingRetry.ts:167",
       "by": "W7"
     },
     "4.05": {
@@ -261,7 +261,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:772",
+      "evidence": "src/server/crosspost/pendingRetry.ts:116",
       "note": "Invalid retry settings fall back to defaults (ingestion.ts:40-73) without a line; the retry line prints the resulting next attempt.",
       "by": "W7"
     },
@@ -278,7 +278,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:251",
+      "evidence": "src/server/crosspost/pending.ts:221",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: backfills an existing crosspost mapping even if the source has since been removed",
-      "evidence": "src/server/crosspost/pending.ts:482",
+      "evidence": "src/server/crosspost/pending.ts:452",
       "by": "W7"
     },
     "5.01": {
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.missing-source.test.ts: detects common missing/deleted variants",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -307,7 +307,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -317,7 +317,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -327,7 +327,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: expires old mappings and removes orphans while keeping the cutoff boundary",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -351,7 +351,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.missing-source.test.ts: detects common missing/deleted variants",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -361,7 +361,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: removes oldest excess processed revisions by max-count threshold",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -371,7 +371,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -381,7 +381,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -421,7 +421,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:497",
+      "evidence": "src/server/crosspost/pending.ts:467",
       "by": "W7"
     },
     "6.06": {
@@ -430,7 +430,7 @@
       "output": "logged",
       "records": ["R-W7-01", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: expires retrying stale-source pending work after retry window",
-      "evidence": "src/server/crosspost/pending.ts:788",
+      "evidence": "src/server/crosspost/pendingRetry.ts:132",
       "by": "W7"
     },
     "6.07": {
@@ -439,7 +439,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:676",
+      "evidence": "src/server/crosspost/pending.ts:646",
       "by": "W7"
     },
     "6.08": {
@@ -456,7 +456,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -467,7 +467,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: rebuilds each page once, preserves a newer mapping, and folds in pending mirrors",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -477,7 +477,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: retries blind mapping writes once on a transaction conflict",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -487,7 +487,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -497,7 +497,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: rebuilds each page once, preserves a newer mapping, and folds in pending mirrors",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -507,7 +507,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: expires old mappings and removes orphans while keeping the cutoff boundary",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -524,7 +524,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -534,7 +534,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: uses one replay deletion for duplicate revisions and preserves the marker for a later mirror",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -571,7 +571,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: resumes a mapping scan before the next six-hour cleanup",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -581,7 +581,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/bookkeeping.test.ts: removes old processed revisions by age threshold",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -591,7 +591,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: enforces hourly cap using install history",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -601,7 +601,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.missing-source.test.ts: detects common missing/deleted variants",
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -621,7 +621,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/crosspost/pending.ts:573",
+      "evidence": "src/server/crosspost/pending.ts:543",
       "by": "S9"
     },
     "9.02": {
@@ -630,7 +630,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:573",
+      "evidence": "src/server/crosspost/pending.ts:543",
       "note": "'Target missing' is decided by a broad text match against any error. 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping.",
       "by": "S9"
     },
@@ -639,7 +639,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:772",
+      "evidence": "src/server/crosspost/pendingRetry.ts:116",
       "note": "Invalid retry settings fall back to defaults; the retry line prints the resulting next attempt.",
       "by": "S9"
     },
@@ -649,7 +649,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:676",
+      "evidence": "src/server/crosspost/pending.ts:646",
       "by": "S9"
     },
     "9.05": {
@@ -658,7 +658,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W7-01", "R-S9-20"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: expires retrying stale-source pending work after retry window",
-      "evidence": "src/server/crosspost/pending.ts:788",
+      "evidence": "src/server/crosspost/pendingRetry.ts:132",
       "by": "S9"
     },
     "9.06": {
@@ -667,7 +667,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:497",
+      "evidence": "src/server/crosspost/pending.ts:467",
       "by": "S9"
     },
     "9.07": {
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:676",
+      "evidence": "src/server/crosspost/pending.ts:646",
       "by": "S9"
     },
     "9.08": {
@@ -692,7 +692,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-02"],
-      "evidence": "src/server/crosspost/pending.ts:119",
+      "evidence": "src/server/crosspost/pending.ts:101",
       "note": "The hub duplicate scan reads the newest posts; a failed read counts as no duplicate. 03B (#339): a failed scan is unknown; the pending item is rescheduled (existing retry window) and a complete scan with a match is adopted.",
       "by": "W7",
       "test": "src/server/crosspost/pending.duplicateScan.test.ts: keeps the item pending and submits nothing when the scan fails"
@@ -712,7 +712,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pending.ts:823",
+      "evidence": "src/server/crosspost/pendingRetry.ts:167",
       "by": "W7"
     },
     "10.04": {
@@ -721,7 +721,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: backfills an existing crosspost mapping even if the source has since been removed",
-      "evidence": "src/server/crosspost/pending.ts:823",
+      "evidence": "src/server/crosspost/pendingRetry.ts:167",
       "note": "An unavailable source ends as source_post_unavailable (:222).",
       "by": "W7"
     },
@@ -738,7 +738,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
-      "evidence": "src/server/crosspost/pending.ts:251",
+      "evidence": "src/server/crosspost/pending.ts:221",
       "note": "A hub permission denial ends as target_policy_reject_or_denied.",
       "by": "W7"
     },
@@ -748,7 +748,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pending.ts:402",
+      "evidence": "src/server/crosspost/pending.ts:372",
       "note": "A failed app-account lookup is retried; no test injects that failure.",
       "by": "W7"
     },
@@ -758,7 +758,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: enforces hourly cap using install history",
-      "evidence": "src/server/crosspost/pending.ts:788",
+      "evidence": "src/server/crosspost/pendingRetry.ts:132",
       "by": "W7"
     },
     "10.09": {
@@ -774,7 +774,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:376",
+      "evidence": "src/server/crosspost/pending.ts:346",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -870,7 +870,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:652",
+      "evidence": "src/server/crosspost/pending.ts:622",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -949,7 +949,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:585",
+      "evidence": "src/server/crosspost/pending.ts:555",
       "note": "A new crosspost is not re-read; existing detection reconciles it later.",
       "by": "W7"
     },
@@ -959,7 +959,7 @@
       "output": "logged",
       "records": ["R-W7-01"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:430",
+      "evidence": "src/server/crosspost/pending.ts:400",
       "by": "W7"
     },
     "13.09": {
