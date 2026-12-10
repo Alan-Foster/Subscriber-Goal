@@ -196,7 +196,7 @@ describe("milestone notification campaign recovery", () => {
     await impl.hSet("subscriber_goals", { t3_goal_goal: "garbled" });
     getSubGoalData.mockResolvedValue({
       goal: 0,
-      completedTime: undefined,
+      completedTime: 0,
       subredditDisplayName: null,
       language: "en",
     });

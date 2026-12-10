@@ -8,7 +8,7 @@ const hoisted = vi.hoisted(() => ({
     getAppUser: vi.fn(),
     crosspost: vi.fn(),
   },
-  redis: undefined,
+  redis: undefined as RedisClient | undefined,
 }));
 
 vi.mock("@devvit/web/server", () => ({
@@ -42,9 +42,9 @@ function pendingItem(): PendingCrosspost {
     nextAttemptMs: nowMs - 1,
     attemptCount: 0,
     lastError: null,
-    status: "pending",
+    status: "queued_for_crosspost",
     revisionDateMs: nowMs - 1_000,
-  } as PendingCrosspost;
+  };
 }
 
 function run() {
