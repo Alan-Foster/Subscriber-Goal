@@ -1539,11 +1539,13 @@ describe("processDueAutoCreateNextGoals", () => {
     },
   );
 
-  it("skips due jobs whose source post is missing", async () => {
+  it("retires a missing source only after a fresh read shows author deletion (D13, #346)", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
-    hoisted.reddit.getPostById.mockRejectedValue(
-      Object.assign(new Error("post has been deleted"), { status: 404 }),
-    );
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(
+        Object.assign(new Error("post has been deleted"), { status: 404 }),
+      )
+      .mockResolvedValueOnce({ id: "t3_source", removedByCategory: "deleted" });
 
     await expect(
       processDueAutoCreateNextGoals({
@@ -1563,10 +1565,47 @@ describe("processDueAutoCreateNextGoals", () => {
     expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledWith(
       hoisted.redis,
       "t3_source",
-      "confirmed_missing_auto_successor_source",
+      "removedByCategory:deleted",
       expect.any(Number),
     );
   });
+
+  it.each([
+    ["S6", Object.assign(new Error("post not found"), { status: 404 })],
+    [
+      "S10",
+      Object.assign(new Error("5 NOT_FOUND: post t3_source has been deleted"), {
+        code: 5,
+      }),
+    ],
+  ])(
+    "pauses the source without a successor or retirement on an unconfirmed %s miss (D13, D26, #346)",
+    async (_shape, error) => {
+      hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+      hoisted.reddit.getPostById.mockRejectedValue(error);
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+
+      await expect(
+        processDueAutoCreateNextGoals({
+          ...mockClients,
+          appSettings: baseSettings,
+        }),
+      ).resolves.toMatchObject({ due: 1, created: 0, skipped: 1, failed: 0 });
+
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(hoisted.retireSubscriberGoalPost).not.toHaveBeenCalled();
+      expect(
+        hoisted.scheduleAutoCreateNextGoalReconciliation,
+      ).toHaveBeenCalledWith(hoisted.redis, "t3_source", expect.any(Number));
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /auto_create_goal_post_paused.*"postId":"t3_source".*"category":"recheck_(missing|unavailable)"/,
+        ),
+      );
+    },
+  );
 
   it.each(["unknown", "unhealthy"] as const)(
     "defers %s worker preflight before inventory and honors its backoff",

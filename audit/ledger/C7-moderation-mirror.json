@@ -277,7 +277,7 @@
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
       "evidence": "src/server/crosspost/moderation.ts:125",
-      "note": "Not-found text in the error ends the action and drops the mapping.",
+      "note": "Not-found text in the error ends the action and drops the mapping. 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping.",
       "by": "W7"
     },
     "4.10": {
@@ -592,13 +592,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
       "evidence": "src/server/crosspost/moderation.ts:143",
-      "by": "S9"
+      "by": "S9",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "9.03": {
       "tests": "partial",
@@ -732,7 +733,8 @@
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
       "evidence": "src/server/crosspost/moderation.ts:125",
-      "by": "W7"
+      "by": "W7",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "11.01": {
       "tests": "not_relevant",

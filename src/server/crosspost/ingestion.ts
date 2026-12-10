@@ -1,3 +1,4 @@
+import { classifyPostLookupError } from "../core/postRetirement";
 import { reddit, redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
@@ -179,8 +180,9 @@ async function replayDeletionMarkers(
     limit: pendingBatchSize,
   });
   for (const sourcePostId of dueDeletionMarkers) {
+    let mappedMirrorId: string | undefined;
     try {
-      const mappedMirrorId = await getCorrespondingPost(redis, sourcePostId);
+      mappedMirrorId = await getCorrespondingPost(redis, sourcePostId);
       if (!mappedMirrorId || !isLinkId(mappedMirrorId)) {
         if (mappedMirrorId) await removeCorrespondingPost(redis, sourcePostId);
         if (await isSourceCreateInFlight(redis, sourcePostId)) {
@@ -223,9 +225,11 @@ async function replayDeletionMarkers(
         },
         error,
       );
-      const message = toErrorMessage(error);
+      // R-S9-20: keep the marker and mapping unless the mirror itself is
+      // confirmed missing; S1/S10 and unrelated failures retry.
       if (
-        /not[\s-]?found|does not exist|deleted|no longer exists/i.test(message)
+        mappedMirrorId !== undefined &&
+        classifyPostLookupError(error, mappedMirrorId).status === "missing"
       ) {
         await removeCorrespondingPost(redis, sourcePostId);
         await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);

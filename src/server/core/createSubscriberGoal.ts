@@ -6,6 +6,10 @@ import { isCrosspostDispatchResult } from "../data/crosspostDispatchResult";
 import { parseStoredJson } from "../utils/runtimeValidation";
 import { isLinkId } from "../types";
 import type { HighlightResult } from "../utils/communityHighlights";
+import {
+  confirmPostDeleted,
+  isPostAbsenceCandidate,
+} from "./postDeletionConfirmation";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { translate } from "../../shared/i18n/catalog";
 import { ProhibitedSubredditError } from "../utils/subredditBlacklist";
@@ -21,7 +25,6 @@ import {
 import {
   getPostAvailability,
   PostTemporarilyUnavailableError,
-  isMissingPostError,
 } from "../utils/postStatus";
 import { getCurrentActorAuthority } from "../utils/actorAuthorization";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
@@ -116,11 +119,15 @@ async function recoverCompletedCreation(
     try {
       post = await reddit.getPostById(postId);
     } catch (error) {
-      if (!isMissingPostError(error, postId)) throw error;
+      if (!isPostAbsenceCandidate(error, postId)) throw error;
+      const confirmation = await confirmPostDeleted(reddit, postId);
+      if (!confirmation.confirmed) {
+        throw new PostTemporarilyUnavailableError(postId, confirmation.reason);
+      }
       return {
         status: "retired",
         postId,
-        reason: "creation_retry_post_missing",
+        reason: `creation_retry_removed:${confirmation.category}`,
       };
     }
     if (!post) throw new PostTemporarilyUnavailableError(postId);
@@ -653,11 +660,19 @@ async function recoverSubmittedPost(
       throw new PostTemporarilyUnavailableError(submittedPostId);
     }
   } catch (error) {
-    if (isMissingPostError(error, submittedPostId)) {
+    if (isPostAbsenceCandidate(error, submittedPostId)) {
+      // D13: keep the operation and post ID until a fresh read shows deletion.
+      const confirmation = await confirmPostDeleted(reddit, submittedPostId);
+      if (!confirmation.confirmed) {
+        throw new PostTemporarilyUnavailableError(
+          submittedPostId,
+          confirmation.reason,
+        );
+      }
       await retireSubscriberGoalPost(
         redis,
         submittedPostId,
-        "creation_retry_post_missing",
+        `creation_retry_removed:${confirmation.category}`,
       );
       const retired = createTerminalCreationResult("retired", submittedPostId);
       await persistTerminalCreationOutcome(redis, operationKey, retired);

@@ -195,3 +195,91 @@ test("G2 ignores a highlighted post from a different author without retiring it"
   await expectStoredState(post.id, false);
   expectNoSubmission();
 });
+
+// #346 (D13, D26, R-S9-19): a lookup miss is a candidate, never proof.
+test("keeps a registered goal as an unknown incumbent on an unconfirmed S10 miss, on replay too", async ({
+  subredditName,
+}) => {
+  const { post, findGoals, expectNoSubmission } = await createDiscoveryFixture(
+    subredditName,
+    false,
+  );
+  await registerSubscriberGoalPost(redis, post.id, post.createdAt);
+  const lookup = vi.spyOn(reddit, "getPostById").mockRejectedValue(
+    Object.assign(new Error(`5 NOT_FOUND: post ${post.id} has been deleted`), {
+      code: 5,
+    }),
+  );
+  const info = vi.spyOn(console, "info");
+
+  for (let run = 0; run < 2; run += 1) {
+    const result = await findGoals();
+    expect.soft(result.unknownPostIds).toEqual([post.id]);
+    expect.soft(result.candidates).toEqual([]);
+    expect.soft(result.stalePruned).toBe(0);
+    expect.soft(result.failed).toBe(0);
+    await expectStoredState(post.id, true);
+  }
+  // The first read plus one confirming read per run.
+  expect(lookup).toHaveBeenCalledTimes(4);
+  expect(info).toHaveBeenCalledWith(
+    expect.stringMatching(
+      /goal_discovery_post_unavailable.*"source":"registered".*"reason":"recheck_unavailable"/,
+    ),
+  );
+  expectNoSubmission();
+});
+
+test("retires a registered goal only when a fresh read shows author deletion (#346)", async ({
+  subredditName,
+}) => {
+  const { post, findGoals, expectNoSubmission } = await createDiscoveryFixture(
+    subredditName,
+    false,
+  );
+  await registerSubscriberGoalPost(redis, post.id, post.createdAt);
+  vi.spyOn(reddit, "getPostById")
+    .mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 404 }))
+    .mockResolvedValueOnce({ ...post, removedByCategory: "deleted" } as Post);
+
+  const result = await findGoals();
+
+  expect.soft(result.unknownPostIds).toEqual([]);
+  expect.soft(result.stalePruned).toBe(1);
+  expect
+    .soft(
+      JSON.parse(
+        (await redis.get(`${retiredSubscriberGoalKeyPrefix}:${post.id}`)) ??
+          "{}",
+      ),
+    )
+    .toMatchObject({ reason: "removedByCategory:deleted" });
+  expect(await getRegisteredSubscriberGoalPosts(redis)).toEqual([]);
+  expectNoSubmission();
+});
+
+test("finishes a retirement that stopped partway, keeping its first reason (R-W5-19, #346)", async ({
+  subredditName,
+}) => {
+  const { post, findGoals, expectNoSubmission } = await createDiscoveryFixture(
+    subredditName,
+    false,
+  );
+  await registerSubscriberGoalPost(redis, post.id, post.createdAt);
+  const tombstone = JSON.stringify({
+    reason: "app_menu_deletion",
+    retiredAt: 7,
+  });
+  await redis.set(`${retiredSubscriberGoalKeyPrefix}:${post.id}`, tombstone);
+  const lookup = vi.spyOn(reddit, "getPostById");
+
+  await findGoals();
+  await findGoals();
+
+  expect(lookup).not.toHaveBeenCalled();
+  expect(await getRegisteredSubscriberGoalPosts(redis)).toEqual([]);
+  expect(await redis.get(`${retiredSubscriberGoalKeyPrefix}:${post.id}`)).toBe(
+    tombstone,
+  );
+  expectNoSubmission();
+});

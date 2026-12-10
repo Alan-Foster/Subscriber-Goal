@@ -1,3 +1,4 @@
+import { classifyPostLookupError } from "../core/postRetirement";
 import { reddit, redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
@@ -22,6 +23,7 @@ export async function mirrorPostAction(
 ): Promise<void> {
   let terminal = false;
   let mirrored = false;
+  let mirrorTargetId: LinkId | undefined;
   try {
     if (postAction.action === "delete") {
       await storeCrosspostDeletionMarker(
@@ -83,6 +85,7 @@ export async function mirrorPostAction(
       await removeCorrespondingPost(redis, postAction.postId);
       terminal = true;
     } else {
+      mirrorTargetId = crosspostId;
       const crosspost = await getCrosspostOrSkip(
         appSettings,
         summary,
@@ -114,8 +117,10 @@ export async function mirrorPostAction(
     }
   } catch (e) {
     const errorText = e instanceof Error ? e.message : String(e);
+    // R-S9-11: only a missing answer for the mirror itself drops the mapping.
     const missingCrosspost =
-      /not[\s-]?found|does not exist|deleted|no longer exists/i.test(errorText);
+      mirrorTargetId !== undefined &&
+      classifyPostLookupError(e, mirrorTargetId).status === "missing";
     const permanentMirrorFailure = isPermanentMirrorError(errorText);
     if (missingCrosspost || permanentMirrorFailure) {
       terminal = true;

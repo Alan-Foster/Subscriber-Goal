@@ -84,7 +84,7 @@
         "server/triggers/appChanged.ts",
         "server/core/legacyGoalIdentity.ts",
         "server/data/storedGoalReadability.ts",
-        "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postRetirement}.ts",
+        "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement}.ts",
         "server/data/{subGoalData,updaterData}.ts",
         "server/jobs/{automaticGoalRetry,onboarding}.ts",
         "server/utils/{emergencyGoalRecovery,numberUtils}.ts"

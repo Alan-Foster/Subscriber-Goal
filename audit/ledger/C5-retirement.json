@@ -160,13 +160,13 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
-      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)",
       "evidence": "src/server/triggers/scheduler.ts:561",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion.",
       "by": "S3"
     },
     "3.06": {
@@ -421,8 +421,8 @@
       "output": "partial",
       "records": ["R-S9-11", "R-W6-01", "R-W5-19", "R-W5-20"],
       "by": "W5",
-      "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
-      "note": "Retirement is permanent; callers log it with console.info only."
+      "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
+      "note": "Retirement is permanent; callers log it with console.info only. 04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason."
     },
     "6.07": {
       "tests": "no_test",
@@ -509,13 +509,14 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W6-01"],
       "evidence": "src/server/core/postRetirement.ts:98",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason.",
+      "by": "S7",
+      "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)"
     },
     "7.09": {
       "tests": "partial",
@@ -633,13 +634,13 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-20"],
-      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
+      "test": "src/server/triggers/scheduler.test.ts: keeps a failure about %s retryable (#346)",
       "evidence": "src/server/core/postRetirement.ts:98",
-      "note": "No test uses the production gRPC 13 'post not found' shape.",
+      "note": "No test uses the production gRPC 13 'post not found' shape. 04A (#346): S1/S10 naming the post classify as unavailable, never missing; S3/S7/S11 and failures naming another post or key stay retryable.",
       "by": "S9"
     },
     "9.06": {
@@ -920,12 +921,14 @@
       "note": "Failures are collected and thrown; nothing re-checks the leftover keys later."
     },
     "13.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-19", "R-S3-03", "R-W6-01"],
       "by": "W5",
-      "evidence": "src/server/core/postRetirement.ts:178"
+      "evidence": "src/server/core/postRetirement.ts:178",
+      "test": "src/server/core/goalDiscovery.integration.test.ts: finishes a retirement that stopped partway, keeping its first reason (R-W5-19, #346)",
+      "note": "04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason."
     },
     "13.09": {
       "tests": "not_relevant",

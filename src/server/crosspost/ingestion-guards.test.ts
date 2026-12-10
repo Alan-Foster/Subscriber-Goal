@@ -1856,6 +1856,61 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     ).toBeUndefined();
   });
 
+  it.each([
+    [
+      "keeps the marker and mapping on S10",
+      "5 NOT_FOUND: post t3_marker_mirror has been deleted",
+      "t3_marker_mirror",
+    ],
+    [
+      "keeps the marker and mapping on unrelated not-found text",
+      "key not found",
+      "t3_marker_mirror",
+    ],
+    [
+      "completes when the mirror itself is missing",
+      "no post t3_marker_mirror",
+      undefined,
+    ],
+  ])(
+    "deletion marker replay %s (R-S9-20, #346)",
+    async (_label, failure, mapping) => {
+      mockContext.subredditName = "SubGoal";
+      safeGetWikiPageRevisionsMock.mockResolvedValue({
+        ok: true,
+        revisions: [],
+        durationMs: 1,
+      });
+      await redisMock.hSet(crosspostDeletionMarkersKey, {
+        t3_marker: JSON.stringify({
+          sourcePostId: "t3_marker",
+          firstRevisionId: "rev_marker",
+          recordedAtMs: 1,
+        }),
+      });
+      await redisMock.hSet(crosspostListKey, { t3_marker: "t3_marker_mirror" });
+      await redisMock.zAdd(crosspostDeletionDueKey, {
+        member: "t3_marker",
+        score: 1,
+      });
+      mockReddit.getPostById.mockRejectedValue(
+        Object.assign(new Error(failure), { code: 5 }),
+      );
+
+      await processCrosspostDispatchQueue(
+        baseSettings,
+        "scheduler_posts_updater",
+      );
+
+      expect(await redisMock.hGet(crosspostListKey, "t3_marker")).toBe(mapping);
+      if (mapping) {
+        expect(
+          await redisMock.hGet(crosspostDeletionMarkersKey, "t3_marker"),
+        ).toBeDefined();
+      }
+    },
+  );
+
   it("counts thrown dispatch failures and logs degradation at the threshold", async () => {
     mockContext.subredditName = "SubGoal";
     safeGetWikiPageRevisionsMock.mockResolvedValue({
@@ -1928,10 +1983,30 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       label: "deleted target",
       mapping: "t3_mirror",
       targetSubreddit: "SubGoal",
-      failure: "post not found",
+      failure: "no post t3_mirror",
       reason: "target_missing",
       lookupCalls: 1,
       processed: true,
+    },
+    // #346 (R-S9-11): text that doesn't name the mirror is not absence.
+    {
+      label: "unrelated not-found text",
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "post not found",
+      reason: "mirror_failed",
+      lookupCalls: 1,
+      processed: false,
+    },
+    // #346 (D13): S10 on the mirror means unavailable; keep the mapping.
+    {
+      label: "S10 on the mirror",
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "5 NOT_FOUND: post t3_mirror has been deleted",
+      reason: "mirror_failed",
+      lookupCalls: 1,
+      processed: false,
     },
     {
       label: "transient removal failure",

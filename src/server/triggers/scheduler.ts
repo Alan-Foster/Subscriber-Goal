@@ -13,7 +13,7 @@ import {
   queueUpdate,
   untrackPost,
 } from "../data/updaterData";
-import { isLinkId } from "../types";
+import { isLinkId, type LinkId } from "../types";
 import { applyTextFallback } from "../utils/textFallback";
 import { getAppSettings, type ServerAppSettings } from "../settings";
 import { isCrosspostAuthorityInstall } from "../crosspost/bookkeeping";
@@ -29,7 +29,6 @@ import {
   describePostRemovalEvidence,
   getPostAvailability,
   getPostUpdateRecheckKey,
-  isMissingPostError,
   temporarilyRemovedPostRecheckDelayMs,
 } from "../utils/postStatus";
 import { removeSubscriberGoalPost } from "../data/subscriberGoalPostRegistry";
@@ -41,7 +40,14 @@ import { dispatchScheduledJobs } from "../jobs/scheduled";
 import { jobRunnerBudgetMs } from "../jobs/runner";
 import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
-import { retireSubscriberGoalPost } from "../core/postRetirement";
+import {
+  classifyPostLookupError,
+  retireSubscriberGoalPost,
+} from "../core/postRetirement";
+import {
+  confirmPostDeleted,
+  isPostAbsenceCandidate,
+} from "../core/postDeletionConfirmation";
 import {
   clearPostOperationalState,
   getPostOperationalState,
@@ -597,16 +603,24 @@ async function updateQueuedPost(
 
     await queueUpdate(redis, postId, new Date());
   } catch (e) {
-    if (isLinkId(postId) && isMissingPostError(e, postId)) {
-      await queueConfirmedSourceDeletionCleanup(reddit, redis, appSettings, {
-        postId,
-        subredditId: subreddit.id,
-        subredditName: subreddit.name,
-      });
-      await retireSubscriberGoalPost(redis, postId, "confirmed_missing_post");
-      console.info(
-        `[updater] cleaned up inactive post: postId=${postId} reason=confirmed_missing_post`,
-      );
+    if (isLinkId(postId) && isPostAbsenceCandidate(e, postId)) {
+      try {
+        await handleQueuedPostAbsence(
+          postId,
+          subreddit,
+          appSettings,
+          e,
+          observedPost,
+        );
+      } catch (absenceError) {
+        logDiagnostic(
+          "error",
+          "scheduler_post_update_failed",
+          { workflow: "post_update", phase: "post_unavailable", postId },
+          absenceError,
+        );
+        fail(`post:${postId}`);
+      }
       return;
     }
     const streak = editingPost
@@ -630,6 +644,56 @@ async function updateQueuedPost(
     );
     fail(`post:${postId}`);
   }
+}
+
+/**
+ * D13 (R-W6-01, R-S9-19): a lookup or edit failure that names this post is a
+ * candidate, never proof. Retire only when a fresh read shows author deletion;
+ * otherwise pause with the capped recheck and keep every goal record.
+ */
+async function handleQueuedPostAbsence(
+  postId: LinkId,
+  subreddit: CurrentSubreddit,
+  appSettings: ServerAppSettings,
+  error: unknown,
+  observedPost: QueuedPost | undefined,
+): Promise<void> {
+  const lookupOutcome = classifyPostLookupError(error, postId).status;
+  const confirmation = await confirmPostDeleted(reddit, postId);
+  if (confirmation.confirmed) {
+    if (confirmation.category === "deleted") {
+      await queueConfirmedSourceDeletionCleanup(reddit, redis, appSettings, {
+        postId,
+        subredditId: subreddit.id,
+        subredditName: subreddit.name,
+      });
+    }
+    await retireSubscriberGoalPost(
+      redis,
+      postId,
+      `removedByCategory:${confirmation.category}`,
+    );
+    console.info(
+      `[updater] cleaned up inactive post: postId=${postId} reason=removedByCategory:${confirmation.category}`,
+    );
+    return;
+  }
+  const streak = await recordPostEditFailure(redis, postId);
+  logDiagnostic(
+    "warn",
+    "subscriber_goal_update_paused",
+    {
+      workflow: "post_update",
+      phase: "post_unavailable",
+      postId,
+      lookupOutcome,
+      reason: confirmation.reason,
+      ...streak,
+      ...(observedPost ? describePostRemovalEvidence(observedPost) : {}),
+      record: "R-W6-01",
+    },
+    error,
+  );
 }
 
 type QueuedPost = Awaited<ReturnType<typeof reddit.getPostById>>;

@@ -442,6 +442,56 @@ describe("durable source post deletion", () => {
     }
   });
 
+  it("keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)", async () => {
+    const redis = new TestRedis();
+    const prepared = await prepareSourcePostDeletionIntent(redis as never, {
+      ...input,
+      nowMs: 1_000,
+    });
+    const attempted = await recordSourceDeleteAttempt(
+      redis as never,
+      prepared,
+      { nowMs: 1_000 },
+    );
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: attempted.id,
+      score: 1_000,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const updateWikiPage = vi.fn();
+    try {
+      await processDueSourcePostDeletions(
+        {
+          getPostById: vi.fn(async () => {
+            throw Object.assign(
+              new Error(`5 NOT_FOUND: post ${input.postId} has been deleted`),
+              { code: 5 },
+            );
+          }),
+          updateWikiPage,
+        } as never,
+        redis as never,
+        settings,
+        { nowMs: 100_000_000 },
+      );
+
+      expect(updateWikiPage).not.toHaveBeenCalled();
+      await expect(
+        getSourcePostDeletionIntent(redis as never, attempted.id),
+      ).resolves.toMatchObject({ status: "verify_source", attemptCount: 1 });
+      const line = warn.mock.calls
+        .map((call) => String(call[0]))
+        .find((entry) =>
+          entry.includes('"source_post_deletion_retry_scheduled"'),
+        );
+      expect(line).toContain('"reason":"source_lookup_inconclusive"');
+      expect(line).toContain('"lookupOutcome":"unavailable"');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("keeps a live or ambiguously looked-up source from dispatching", async () => {
     const redis = new TestRedis();
     const prepared = await prepareSourcePostDeletionIntent(redis as never, {

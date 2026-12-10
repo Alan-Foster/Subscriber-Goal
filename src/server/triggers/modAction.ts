@@ -9,7 +9,7 @@ import {
 } from "../core/appAccountHealth";
 import { handleAppAccountModeratorAction } from "../core/appAccountRecovery";
 import { recordScheduledPostDisplacementCheck } from "../core/scheduledPostDisplacement";
-import { getPostUpdateRecheckKey } from "../utils/postStatus";
+import { resumePausedGoalUpdate } from "./postUpdateFailures";
 import {
   toNormalizedSubredditName,
   getCrosspostAuthoritySubreddit,
@@ -185,17 +185,5 @@ async function handleManagedPostModAction(
 }
 
 async function clearPostUpdateRecheck(postId: LinkId): Promise<void> {
-  try {
-    await redis.del(getPostUpdateRecheckKey(postId));
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "subscriber_goal_update_recheck_clear_failed",
-      {
-        workflow: "mod_action",
-        postId,
-      },
-      error,
-    );
-  }
+  await resumePausedGoalUpdate(redis, postId, "approvelink");
 }

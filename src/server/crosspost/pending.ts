@@ -1,3 +1,4 @@
+import { classifyPostLookupError } from "../core/postRetirement";
 import { getExponentialJobBackoffCap } from "../jobs/backoff";
 import { reddit, redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
@@ -41,10 +42,13 @@ const isPermanentCrosspostError = (errorMessage: string): boolean =>
     errorMessage,
   );
 
-export const isMissingSourcePostError = (errorMessage: string): boolean =>
-  /(no post\s+t3_|not[\s-]?found|does not exist|deleted|no longer exists)/i.test(
-    errorMessage,
-  );
+// R-S9-11/R-S9-20: only an answer that names this post and says it is gone
+// counts. S1/S10 mean "unavailable" (D13) and generic "not found" text can come
+// from Redis or another resource; both stay retryable.
+export const isMissingSourcePostError = (
+  error: unknown,
+  sourcePostId: string,
+): boolean => classifyPostLookupError(error, sourcePostId).status === "missing";
 
 const normalizeTimestampMs = (value: number): number =>
   // Devvit may return timestamps in either seconds or milliseconds.
@@ -266,7 +270,7 @@ async function processPendingCrosspost(
       "error",
     );
     const permanentFailure = isPermanentCrosspostError(errorMessage);
-    const missingSourcePost = isMissingSourcePostError(errorMessage);
+    const missingSourcePost = isMissingSourcePostError(e, pending.postId);
     if (
       permanentFailure ||
       sourceSubredditIsNsfwOrUnknown ||
