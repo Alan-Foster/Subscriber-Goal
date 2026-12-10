@@ -247,7 +247,9 @@ describe("retired subscriber stats log removal (#361)", () => {
       let allowed = 2;
 
       await expect(
-        removeRetiredSubscriberStatsLog(client(redis), () => allowed-- > 0),
+        removeRetiredSubscriberStatsLog(client(redis), () =>
+          allowed-- > 0 ? Infinity : 0,
+        ),
       ).resolves.toMatchObject({ status: "draining", removedMembers: 2_000 });
       expect(await redis.zCard(subscriberStatsKey)).toBe(1_000);
     });

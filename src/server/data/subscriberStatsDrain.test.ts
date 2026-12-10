@@ -3,6 +3,7 @@ import type { RedisClient } from "../types";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import {
   removeRetiredSubscriberStatsLog,
+  retiredLogFinishReserveMs,
   retiredLogMaxBatchesPerRun,
   subscriberStatsDrainStateKey,
 } from "./subscriberStatsRemoval";
@@ -93,19 +94,23 @@ describe("retired member-list drain across runs (#387 review)", () => {
 
     await removeRetiredSubscriberStatsLog(
       client(redis),
-      () => true,
+      () => Infinity,
       T0 + 1_000,
     );
     expect(await savedState(redis)).toMatchObject({ hashCursor: 9, runs: 1 });
     await removeRetiredSubscriberStatsLog(
       client(redis),
-      () => true,
+      () => Infinity,
       T0 + 2_000,
     );
     expect(await savedState(redis)).toMatchObject({ hashCursor: 18, runs: 2 });
 
     await expect(
-      removeRetiredSubscriberStatsLog(client(redis), () => true, T0 + 3_000),
+      removeRetiredSubscriberStatsLog(
+        client(redis),
+        () => Infinity,
+        T0 + 3_000,
+      ),
     ).resolves.toEqual({ status: "removed", keyCount: 1 });
 
     expect(redis.scanCursors).toEqual(
@@ -138,7 +143,7 @@ describe("retired member-list drain across runs (#387 review)", () => {
     ]);
     // Three commands: the set, one scan, one delete of 1,000 fields.
     let allowed = 3;
-    const threeCommands = () => allowed-- > 0;
+    const threeCommands = () => (allowed-- > 0 ? Infinity : 0);
 
     await removeRetiredSubscriberStatsLog(
       client(redis),
@@ -150,7 +155,11 @@ describe("retired member-list drain across runs (#387 review)", () => {
     expect(await savedState(redis)).toMatchObject({ hashCursor: 0 });
 
     await expect(
-      removeRetiredSubscriberStatsLog(client(redis), () => true, T0 + 2_000),
+      removeRetiredSubscriberStatsLog(
+        client(redis),
+        () => Infinity,
+        T0 + 2_000,
+      ),
     ).resolves.toMatchObject({ status: "removed" });
     expect(redis.scanCursors).toEqual([0, 0, 1]);
     expect(redis.hDelSizes).toEqual([1_000, 500, 5]);
@@ -174,6 +183,49 @@ describe("retired member-list drain across runs (#387 review)", () => {
     ).toBe(retiredLogMaxBatchesPerRun);
   });
 
+  it("keeps a reserve for the finishing calls when a delete crosses the cutoff", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const redis = new BucketScanRedis(2, (field) => Number(field.slice(4)));
+    await seedFields(redis, fieldNames(2));
+    // A fake clock: each Redis call spends time from the run.
+    let remaining = retiredLogFinishReserveMs + 1_700;
+    const starts: Array<{ call: string; remaining: number }> = [];
+    const cost: Record<string, number> = {
+      zRemRangeByRank: 500,
+      hScan: 500,
+      hDel: 1_500,
+    };
+    for (const call of ["exists", "hGet", "get", "set", "del"].concat(
+      Object.keys(cost),
+    )) {
+      const target = redis as unknown as Record<
+        string,
+        (...args: unknown[]) => Promise<unknown>
+      >;
+      const original = target[call]!.bind(redis);
+      target[call] = async (...args: unknown[]) => {
+        starts.push({ call, remaining });
+        remaining -= cost[call] ?? 100;
+        return original(...args);
+      };
+    }
+
+    await expect(
+      removeRetiredSubscriberStatsLog(client(redis), () => remaining, T0),
+    ).resolves.toMatchObject({ status: "draining" });
+
+    // The first delete starts above the reserve and ends below it.
+    const hDel = starts.find((entry) => entry.call === "hDel");
+    expect(hDel?.remaining).toBeGreaterThan(retiredLogFinishReserveMs);
+    expect(hDel!.remaining - cost.hDel!).toBeLessThan(
+      retiredLogFinishReserveMs,
+    );
+    // No drain command starts after that, and every call starts in time.
+    expect(starts.filter((entry) => entry.call in cost)).toHaveLength(3);
+    expect(starts.every((entry) => entry.remaining > 0)).toBe(true);
+    expect(await savedState(redis)).toMatchObject({ hashCursor: 1 });
+  });
+
   it("skips the final exists when the budget stops the run", async () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     const redis = new BucketScanRedis(1, () => 0);
@@ -181,7 +233,7 @@ describe("retired member-list drain across runs (#387 review)", () => {
     const exists = vi.spyOn(redis, "exists");
 
     await expect(
-      removeRetiredSubscriberStatsLog(client(redis), () => false, T0 + 1_000),
+      removeRetiredSubscriberStatsLog(client(redis), () => 0, T0 + 1_000),
     ).resolves.toMatchObject({ status: "draining" });
 
     expect(exists).toHaveBeenCalledOnce();
@@ -195,12 +247,12 @@ describe("retired member-list drain across runs (#387 review)", () => {
 
     await removeRetiredSubscriberStatsLog(
       client(redis),
-      () => true,
+      () => Infinity,
       T0 + 1_000,
     );
     await removeRetiredSubscriberStatsLog(
       client(redis),
-      () => true,
+      () => Infinity,
       T0 + 5_000,
     );
 

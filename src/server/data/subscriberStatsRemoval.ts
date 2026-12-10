@@ -19,6 +19,14 @@ export const retiredLogBatchSize = 1_000;
  * one run makes at most 16 Redis calls.
  */
 export const retiredLogMaxBatchesPerRun = 10;
+/**
+ * A drain command starts only while more than this much of the run remains.
+ * The rest is kept for the calls that finish a run (a final exists, the drain
+ * state write or delete) and for the job runner to save the next due time
+ * (#387 review). Like the repair flair checkpoint reserve, it is sized for a
+ * few Redis calls; production latency is not measured.
+ */
+export const retiredLogFinishReserveMs = 2_000;
 
 // New in #387. Holds the member-list scan cursor and the repeat count between
 // repair runs. Expires after 30 days and is deleted when the drain finishes.
@@ -66,7 +74,7 @@ async function readMigrationGap(
 // #387), and erasure reports partial until it is gone. Repeating is harmless.
 export async function removeRetiredSubscriberStatsLog(
   redis: RedisClient,
-  canContinue: () => boolean = () => true,
+  remainingMs: () => number = () => Number.POSITIVE_INFINITY,
   nowMs = Date.now(),
 ): Promise<SubscriberStatsRemovalResult> {
   const present = await redis.exists(...retiredLogKeys);
@@ -89,19 +97,20 @@ export async function removeRetiredSubscriberStatsLog(
     redis,
     gap,
     present,
-    canContinue,
+    remainingMs,
     nowMs,
   );
 }
 
 type CommandBudget = { take(): boolean; readonly used: number };
 
-/** Counts every drain command and checks the run budget before each one. */
-function createCommandBudget(canContinue: () => boolean): CommandBudget {
+/** Counts every drain command and checks the time left before each one. */
+function createCommandBudget(remainingMs: () => number): CommandBudget {
   let used = 0;
   return {
     take() {
-      if (used >= retiredLogMaxBatchesPerRun || !canContinue()) return false;
+      if (used >= retiredLogMaxBatchesPerRun) return false;
+      if (remainingMs() <= retiredLogFinishReserveMs) return false;
       used += 1;
       return true;
     },
@@ -203,11 +212,11 @@ async function drainRetiredSubscriberStatsLog(
   redis: RedisClient,
   reason: RetiredLogMigrationReason,
   present: number,
-  canContinue: () => boolean,
+  remainingMs: () => number,
   nowMs: number,
 ): Promise<SubscriberStatsRemovalResult> {
   const state = await readDrainState(redis, nowMs);
-  const budget = createCommandBudget(canContinue);
+  const budget = createCommandBudget(remainingMs);
   const set = await drainSortedSet(redis, budget);
   // The member list goes last: erasure reads it while the set holds entries.
   const list = set.drained

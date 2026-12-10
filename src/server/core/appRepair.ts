@@ -179,7 +179,7 @@ async function runRepairPhases(
   await runPhase("subscriber_stats_removal", async () => {
     const removal = await removeRetiredSubscriberStatsLog(
       redis,
-      budget.canStart,
+      budget.remainingMs,
       nowMs,
     );
     // A partial drain needs another run, even without the recurring check.
