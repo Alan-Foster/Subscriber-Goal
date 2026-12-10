@@ -21,6 +21,7 @@ import {
 } from "../core/communityGoalMutation";
 import {
   dispatchConfirmedSourceDeletion,
+  hasDispatchEvidence,
   prepareSourcePostDeletionIntent,
   recordSourceDeleteAcknowledged,
   recordSourceDeleteAttempt,
@@ -335,7 +336,27 @@ async function deleteGoalUnderLease(
     outcome.sourceDeletionConfirmed = true;
     return;
   }
-  if (intent.status === "dispatch_pending") {
+  if (intent.status === "dispatch_pending" && !hasDispatchEvidence(intent)) {
+    // #389: a pending record from before #380 may rest on a bare 404. Use this
+    // request's own lookup; a post that isn't deleted is deleted below.
+    if (post.removedByCategory === "deleted") {
+      intent = await recordSourceDeletionConfirmed(
+        redis,
+        intent,
+        "reddit_deleted",
+      );
+    } else {
+      logDiagnostic("info", "delete_goal_unverified_pending_intent", {
+        operationId,
+        workflow: "delete_goal",
+        phase: progress.phase,
+        postId,
+        intentId: intent.id,
+        reason: "no_saved_deletion_evidence",
+      });
+    }
+  }
+  if (intent.status === "dispatch_pending" && hasDispatchEvidence(intent)) {
     outcome.sourceDeletionConfirmed = true;
     await dispatchGoalCleanup(request, appSettings, intent, outcome);
     return;
@@ -382,7 +403,11 @@ async function deleteGoalUnderLease(
 
   progress.phase = "deletion_confirmation_persistence";
   try {
-    intent = await recordSourceDeletionConfirmed(redis, intent);
+    intent = await recordSourceDeletionConfirmed(
+      redis,
+      intent,
+      "route_deleted",
+    );
   } catch (error) {
     outcome.internalRecordsPending = true;
     // The preceding verify_source record remains indexed. Recovery can

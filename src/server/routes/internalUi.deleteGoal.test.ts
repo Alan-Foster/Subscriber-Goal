@@ -394,6 +394,83 @@ describe("internalUi deleteGoal routes", () => {
       });
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
     });
+
+    // #389: a dispatch_pending record written before #380 carries no evidence.
+    const seedLegacyPending = () => {
+      hoisted.redisHashes.set(
+        sourcePostDeletionIntentsKey,
+        new Map([
+          [
+            "t5_example:t3_post",
+            JSON.stringify({
+              id: "t5_example:t3_post",
+              postId: "t3_post",
+              subredditId: "t5_example",
+              subredditName: "ExampleSub",
+              status: "dispatch_pending",
+              createdAtMs: 1_000,
+              updatedAtMs: 1_000,
+              nextAttemptMs: 1_000,
+              attemptCount: 0,
+              deleteAttemptCount: 1,
+              lastError: null,
+            }),
+          ],
+        ]),
+      );
+    };
+
+    it("deletes a live post itself before dispatching a pre-#380 pending record", async () => {
+      seedLegacyPending();
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+      expect(hoisted.deletePost.mock.invocationCallOrder[0]).toBeLessThan(
+        hoisted.dispatchPostAction.mock.invocationCallOrder[0]!,
+      );
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "route_deleted",
+      });
+    });
+
+    it("does not report a pre-#380 pending record confirmed when the delete fails", async () => {
+      seedLegacyPending();
+      hoisted.deletePost.mockRejectedValueOnce(new Error("delete rejected"));
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const json = await submit();
+
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+      expect(json).not.toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: communityUrl }),
+      );
+      expect(storedIntent()).toMatchObject({ status: "verify_source" });
+    });
+
+    it("dispatches a pre-#380 pending record without deleting when Reddit marks it deleted", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById.mockResolvedValue({
+        id: "t3_post",
+        subredditId: "t5_example",
+        subredditName: "ExampleSub",
+        removedByCategory: "deleted",
+        delete: hoisted.deletePost,
+      });
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
   });
 
   it("makes no Reddit delete or wiki call when intent persistence is uncertain", async () => {
