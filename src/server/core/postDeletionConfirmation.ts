@@ -30,6 +30,7 @@ export async function confirmPostDeleted(
   try {
     post = await reddit.getPostById(postId);
   } catch (error) {
+    // diagnostic-allow-silent: the reason is returned and every caller logs it with the post ID.
     return {
       confirmed: false,
       reason: `recheck_${classifyPostLookupError(error, postId).status}`,
