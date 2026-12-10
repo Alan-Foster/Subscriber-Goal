@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "AutoGoal successor target comes from a single subscriber-count read",
   "current": "The successor's goal target comes from one numberOfSubscribers read; a stale or zero count produces a wrong target with no warning.",
-  "location": "src/server/core/autoCreateNextGoal.ts:534",
+  "location": "src/server/core/autoCreateNextGoalPrerequisites.ts:241",
   "areas": ["10.09", "4.07"],
   "paths": ["C5-autogoal-successor"],
   "evidence": "createSuccessor passes getDefaultSubscriberGoal(subreddit.numberOfSubscribers) directly.",
