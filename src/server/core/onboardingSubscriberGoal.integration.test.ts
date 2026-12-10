@@ -183,3 +183,36 @@ test("B defers when highlighted goal identity is unavailable and skips same-time
   expect(warnings()).toHaveLength(warningCount);
   await fixture.expectPreserved();
 });
+
+test("03A defers onboarding when Reddit returns no usable subscriber count", async () => {
+  const nowMs = Date.now();
+  const subreddit = await stubHarnessGaps([]);
+  Object.defineProperty(subreddit, "numberOfSubscribers", { value: NaN });
+  const submitCustomPost = vi.spyOn(reddit, "submitCustomPost");
+  const logged = (["log", "info", "warn"] as const).map((level) =>
+    vi.spyOn(console, level),
+  );
+  await saveDueOnboarding(nowMs);
+
+  await processDueOnboardingSubscriberGoal({
+    reddit,
+    redis,
+    appSettings,
+    nowMs,
+  });
+
+  const state = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+  expect(submitCustomPost).not.toHaveBeenCalled();
+  expect(state.status).toBe("pending");
+  expect(state.resultStatus).not.toBe("ineligible");
+  expect(Number(state.nextRunAt)).toBeGreaterThan(nowMs);
+  expect(
+    logged.some((spy) =>
+      spy.mock.calls.some(([line]) =>
+        String(line).includes(
+          '"reason":"eligibility_subscriber_count_unknown"',
+        ),
+      ),
+    ),
+  ).toBe(true);
+});

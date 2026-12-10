@@ -114,6 +114,8 @@ vi.mock("../data/subGoalData", () => ({
   subscriberGoalsKey: "subscriber_goals",
   postKindSuffix: "_post_kind",
   postHeightSuffix: "_post_height",
+  postGoalSuffix: "_goal",
+  postCompletedTimeSuffix: "_completed_time",
   cancelAllAutoCreateNextGoals: hoisted.cancelAllAutoCreateNextGoals,
   cancelAutoCreateNextGoal: hoisted.cancelAutoCreateNextGoal,
   checkCompletionStatus: hoisted.checkCompletionStatus,
@@ -558,6 +560,57 @@ describe("processDueAutoCreateNextGoals", () => {
       hoisted.redis,
       "t3_goal_75",
     );
+  });
+
+  it.each([Number.NaN, undefined, -1])(
+    "defers the successor instead of guessing a target from a %s subscriber count",
+    async (numberOfSubscribers) => {
+      hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+      hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_example",
+        name: "examplesub",
+        numberOfSubscribers,
+        type: "public",
+        nsfw: false,
+      });
+
+      await expect(
+        processDueAutoCreateNextGoals({
+          ...mockClients,
+          appSettings: baseSettings,
+          nowMs: 86_401_000,
+        }),
+      ).resolves.toMatchObject({ due: 1, created: 0, failed: 1 });
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
+      expect(hoisted.recordAutoCreateNextGoalFailure).not.toHaveBeenCalled();
+    },
+  );
+
+  it("defers instead of cancelling when the stored source goal is unreadable (R-W5-07)", async () => {
+    hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: undefined,
+      completedTime: 0,
+      language: "en",
+    });
+    hoisted.redisHashes.set(
+      "subscriber_goals",
+      new Map([
+        ["t3_source_goal", "not-a-goal"],
+        ["t3_source_completed_time", "1000"],
+      ]),
+    );
+
+    await expect(
+      processDueAutoCreateNextGoals({
+        ...mockClients,
+        appSettings: baseSettings,
+        nowMs: 86_401_000,
+      }),
+    ).resolves.toMatchObject({ due: 1, created: 0, skipped: 0, failed: 1 });
+    expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
   });
 
   it("creates the next milestone below the onboarding minimum and carries display settings forward", async () => {
