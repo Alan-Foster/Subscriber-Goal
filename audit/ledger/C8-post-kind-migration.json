@@ -594,13 +594,13 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/postKindMigration.test.ts: makes missing and deleted posts terminal without a mutation",
+      "test": "src/server/data/postKindMigration.test.ts: keeps the historical item due on an unconfirmed %s miss (D1, D13, #347)",
       "evidence": "src/server/data/postKindMigration.ts:128",
-      "note": "Uses isMissingPostError; no test uses a real production error shape. Retries are bounded by a 24-hour deadline.",
+      "note": "Uses isMissingPostError; no test uses a real production error shape. Retries are bounded by a 24-hour deadline. 04B (#347): a miss ends the historical item only on confirmed author deletion; otherwise it keeps the capped retry window (D1).",
       "by": "S9"
     },
     "9.06": {

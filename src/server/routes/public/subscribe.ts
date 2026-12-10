@@ -28,11 +28,10 @@ import {
   getSubscriberTrackingGeneration,
   persistAcceptedSubscriberTracking,
 } from "../../data/subscriberTracking";
+import { isLinkId } from "../../types";
 import { createOperationId, logDiagnostic } from "../../../shared/diagnostics";
-import {
-  getPostAvailability,
-  isMissingPostError,
-} from "../../utils/postStatus";
+import { isPostAbsenceCandidate } from "../../core/postDeletionConfirmation";
+import { getPostAvailability } from "../../utils/postStatus";
 import { getCurrentSubredditNsfw } from "../../utils/subredditSafety";
 import { recordStatisticsConfirmedJoin } from "../../data/statisticsAnalytics";
 import {
@@ -235,7 +234,23 @@ async function isJoinGoalUnavailable(
     }
     return !!goal && getPostAvailability(goal).status !== "active";
   } catch (error) {
-    if (isMissingPostError(error, goalPostId)) return true;
+    // D13 (#347): a miss naming this post (S1/S6/S10) is treated like a
+    // removed goal: Join is refused with the retryable "not available right
+    // now" message and nothing is stored. Other failures fail open.
+    if (isLinkId(goalPostId) && isPostAbsenceCandidate(error, goalPostId)) {
+      logDiagnostic(
+        "info",
+        "subscribe_post_unavailable",
+        {
+          workflow: "subscribe",
+          phase: "availability_check",
+          postId: goalPostId,
+          reason: "post_lookup_miss",
+        },
+        error,
+      );
+      return true;
+    }
     logDiagnostic(
       "info",
       "subscribe_post_availability_unknown",

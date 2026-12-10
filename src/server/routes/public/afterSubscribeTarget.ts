@@ -15,10 +15,8 @@ import { subscriberGoalPostKind } from "../../../shared/postKind";
 import { isSubredditBlacklisted } from "../../utils/subredditBlacklist";
 import { getRecentCommunityPostIds } from "../../data/ctaActivity";
 import { logDiagnostic } from "../../../shared/diagnostics";
-import {
-  getPostAvailability,
-  isMissingPostError,
-} from "../../utils/postStatus";
+import { isPostAbsenceCandidate } from "../../core/postDeletionConfirmation";
+import { getPostAvailability } from "../../utils/postStatus";
 import { isPrivateSubredditAccessError } from "../../utils/redditPermissionErrors";
 import {
   type CurrentSubreddit,
@@ -206,11 +204,23 @@ async function resolveDynamicPostDestination(
       );
       if (target) return { target, ...newestFallback };
     } catch (error) {
-      if (
-        isMissingPostError(error, candidateId) ||
-        isDynamicDestinationAccessDenied(error)
-      )
+      if (isDynamicDestinationAccessDenied(error)) continue;
+      // D13 (#347): a missing or unavailable candidate is skipped for this
+      // request only; nothing is stored, and the uncertainty is logged.
+      if (isPostAbsenceCandidate(error, candidateId)) {
+        logDiagnostic(
+          "info",
+          "dynamic_post_lookup_skipped",
+          {
+            workflow: "after_subscribe_target",
+            phase: "indexed_lookup",
+            postId: candidateId,
+            reason: "post_unavailable",
+          },
+          error,
+        );
         continue;
+      }
       logDiagnostic(
         "warn",
         "dynamic_post_lookup_failed",

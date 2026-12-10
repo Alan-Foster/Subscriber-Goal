@@ -642,13 +642,14 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-20", "R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
       "evidence": "src/server/crosspost/ingestion.ts:218",
-      "by": "S9"
+      "by": "S9",
+      "note": "04A/04B: only a missing answer naming the mirror completes the marker; S1/S10 and generic text retry."
     },
     "9.06": {
       "tests": "covered",

@@ -610,13 +610,13 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/utils/communityHighlights.test.ts: reports a write that threw after Reddit applied it from one listing read",
+      "test": "src/server/core/goalDiscovery.integration.test.ts: keeps a registered goal as an unknown incumbent on an unconfirmed S10 miss, on replay too",
       "evidence": "src/server/utils/communityHighlights.ts:227",
-      "note": "A write that threw is re-checked, but 'post is gone' uses a narrow classifier with no real-shape test.",
+      "note": "A write that threw is re-checked, but 'post is gone' uses a narrow classifier with no real-shape test. 04A/04B (#346, #347): an unconfirmed miss is an unknown incumbent (no replacement, D26) and is logged.",
       "by": "S9"
     },
     "9.03": {

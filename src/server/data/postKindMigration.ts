@@ -11,7 +11,11 @@ import type { RedditClient, RedisClient } from "../types";
 import { isLinkId } from "../types";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
 import { isArchivedPostMutationError } from "../utils/communityHighlights";
-import { getPostAvailability, isMissingPostError } from "../utils/postStatus";
+import { getPostAvailability } from "../utils/postStatus";
+import {
+  confirmPostDeleted,
+  isPostAbsenceCandidate,
+} from "../core/postDeletionConfirmation";
 import {
   getSubGoalData,
   postHeightSuffix,
@@ -242,18 +246,10 @@ async function migratePendingPostKinds(
         `${postId}${postHeightSuffix}`,
       ]);
       const data = await getSubGoalData(redis, postId);
-      const post = await reddit.getPostById(postId).catch((error: unknown) => {
-        if (isMissingPostError(error, postId)) return null;
-        throw error;
-      });
+      const post = await reddit.getPostById(postId);
       const availability = getPostAvailability(post);
-      if (post === null || availability.status === "terminal") {
-        await markTerminalPost(
-          redis,
-          postId,
-          availability.status === "terminal" ? "post_deleted" : "post_missing",
-          "post_lookup",
-        );
+      if (availability.status === "terminal") {
+        await markTerminalPost(redis, postId, "post_deleted", "post_lookup");
         summary.failed += 1;
         continue;
       }
@@ -314,6 +310,16 @@ async function migratePendingPostKinds(
       // A terminal write can succeed even when queue cleanup fails.
       if (await redis.hGet(postKindMigrationTerminalKey, postId)) throw error;
       summary.failed += 1;
+      // D13 (#347): a lookup miss ends the item only when a fresh read shows
+      // author deletion; otherwise it keeps the capped retry window (D1).
+      if (
+        isLinkId(postId) &&
+        isPostAbsenceCandidate(error, postId) &&
+        (await confirmPostDeleted(reddit, postId)).confirmed
+      ) {
+        await markTerminalPost(redis, postId, "post_deleted", "post_lookup");
+        continue;
+      }
       await schedulePostKindMigrationRetry(redis, postId, error);
     }
   }

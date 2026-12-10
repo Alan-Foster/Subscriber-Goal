@@ -650,7 +650,7 @@
       "records": ["R-S7-03", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
       "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "A transaction conflict is a temporary failure but is never retried; the request returns 503.",
+      "note": "A transaction conflict is a temporary failure but is never retried; the request returns 503. 04B (#347): a lookup miss naming the goal (S1/S6/S10) refuses Join as not available right now, like a removed goal; nothing stored (publicApi.test.ts: refuses Join as not available right now on a %s miss, storing nothing (D13, #347)).",
       "by": "S9"
     },
     "9.06": {

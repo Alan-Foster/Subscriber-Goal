@@ -566,7 +566,8 @@
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
       "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
-      "by": "S9"
+      "by": "S9",
+      "note": "04B (#347): a missing or unavailable indexed candidate is skipped with an info log instead of silently or by failing the request (publicApi.test.ts: skips an indexed %s miss with a log and still opens the next post (D13, #347))."
     },
     "9.03": {
       "tests": "covered",

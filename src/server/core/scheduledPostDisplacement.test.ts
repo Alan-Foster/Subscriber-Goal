@@ -368,4 +368,42 @@ describe("scheduled post displacement", () => {
     expect(getLog).toHaveBeenCalledOnce();
     expect(checks.has(postId)).toBe(false);
   });
+
+  it.each([
+    ["S6", Object.assign(new Error("Not Found"), { status: 404 })],
+    [
+      "S10",
+      Object.assign(new Error(`5 NOT_FOUND: post ${postId} has been deleted`), {
+        code: 5,
+      }),
+    ],
+  ])(
+    "logs a skipped re-pin with a reason on a %s miss, without retiring (D13, #347)",
+    async (_shape, error) => {
+      const { run, post, reddit, checks } = fixture();
+      reddit.getPostById.mockRejectedValueOnce(error);
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      try {
+        await run(15);
+        expect(post.highlight).not.toHaveBeenCalled();
+        expect(checks.has(postId)).toBe(false);
+        expect(info).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /scheduled_post_displacement_repin_skipped.*"reason":"post_unavailable"/,
+          ),
+        );
+        expect(warn).not.toHaveBeenCalledWith(
+          expect.stringContaining("scheduled_post_displacement_check_failed"),
+        );
+      } finally {
+        info.mockRestore();
+        warn.mockRestore();
+      }
+    },
+  );
 });

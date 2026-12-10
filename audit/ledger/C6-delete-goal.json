@@ -172,13 +172,13 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-03"],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps the staged intent due for verification after %s on delete (guard, #347)",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:83",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 04B (#347): guard: a lost or S10 delete response keeps the staged verify_source intent due; no cleanup, no retirement.",
       "by": "S3"
     },
     "3.06": {
