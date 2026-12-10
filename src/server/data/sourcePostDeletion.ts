@@ -44,6 +44,11 @@ export type SourcePostDeletionIntent = {
    * hasDispatchEvidence: an absent or unknown value is unverified.
    */
   confirmedBy?: SourceDeletionEvidence | undefined;
+  /**
+   * The status a record had when its retries ran out (#389 review). Absent on
+   * records that exhausted before this field existed: their origin is unknown.
+   */
+  exhaustedFromStatus?: SourcePostDeletionStatus | undefined;
   lastError: string | null;
   dispatchedAtMs?: number;
 };

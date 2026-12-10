@@ -26,6 +26,7 @@ import {
   recordSourceDeleteAcknowledged,
   recordSourceDeleteAttempt,
   recordSourceDeletionConfirmed,
+  requiresLookupOnlyRecovery,
   reverifySourceDeletion,
 } from "../core/sourcePostDeletion";
 import type { LinkId } from "../types";
@@ -337,10 +338,10 @@ async function deleteGoalUnderLease(
     outcome.sourceDeletionConfirmed = true;
     return;
   }
-  if (intent.status === "dispatch_pending" && !hasDispatchEvidence(intent)) {
-    // #389: a pending record from before #380 may rest on a bare 404, and an
-    // earlier delete may have reached Reddit. Recovery is lookup-only: a fresh
-    // lookup under this lease, never another delete. Inconclusive defers.
+  if (requiresLookupOnlyRecovery(intent)) {
+    // #389: an earlier delete may have reached Reddit without saved evidence.
+    // A fresh lookup under this lease, never another delete. Inconclusive
+    // defers, including after the retries ran out.
     const verified = await reverifySourceDeletion(reddit, redis, intent);
     if (!verified) {
       logDiagnostic("info", "delete_goal_unverified_pending_intent", {

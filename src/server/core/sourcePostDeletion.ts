@@ -234,6 +234,9 @@ async function reschedule(
   await saveSourcePostDeletionIntent(redis, {
     ...intent,
     status: retry.exhausted ? "terminal_failed" : intent.status,
+    ...(retry.exhausted && intent.status !== "terminal_failed"
+      ? { exhaustedFromStatus: intent.status }
+      : {}),
     updatedAtMs: nowMs,
     nextAttemptMs:
       nowMs +
@@ -355,6 +358,24 @@ async function confirmSourceDeleted(
     return undefined;
   }
   return "acknowledged";
+}
+
+/**
+ * #389: recovery for these records is lookup-only, never another delete. A
+ * pending record without evidence may predate #380 and rest on a bare 404
+ * after a delete that reached Reddit. An exhausted record keeps that risk
+ * unless it is known to have exhausted from verify_source; one that exhausted
+ * before exhaustedFromStatus existed has an unknown origin.
+ */
+export function requiresLookupOnlyRecovery(
+  intent: SourcePostDeletionIntent,
+): boolean {
+  if (intent.status === "dispatch_pending") return !hasDispatchEvidence(intent);
+  return (
+    intent.status === "terminal_failed" &&
+    intent.deleteAttemptCount > 0 &&
+    intent.exhaustedFromStatus !== "verify_source"
+  );
 }
 
 /**

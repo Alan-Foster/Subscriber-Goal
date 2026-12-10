@@ -396,7 +396,7 @@ describe("internalUi deleteGoal routes", () => {
     });
 
     // #389: a dispatch_pending record written before #380 carries no evidence.
-    const seedLegacyPending = () => {
+    const seedLegacyPending = (overrides: Record<string, unknown> = {}) => {
       hoisted.redisHashes.set(
         sourcePostDeletionIntentsKey,
         new Map([
@@ -414,6 +414,7 @@ describe("internalUi deleteGoal routes", () => {
               attemptCount: 0,
               deleteAttemptCount: 1,
               lastError: null,
+              ...overrides,
             }),
           ],
         ]),
@@ -485,6 +486,73 @@ describe("internalUi deleteGoal routes", () => {
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
       expect(storedIntent()).toMatchObject({ status: "dispatch_pending" });
       expect(storedIntent()).not.toHaveProperty("confirmedBy");
+    });
+
+    it("stays lookup-only after verification exhausts, on the next submit too", async () => {
+      // One attempt short of the cap, so this submit's failed lookup exhausts.
+      seedLegacyPending({ attemptCount: 19 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+      expect(storedIntent()).toMatchObject({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+      });
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(storedIntent()).toMatchObject({ status: "terminal_failed" });
+    });
+
+    it("dispatches an exhausted pre-#380 record once a fresh lookup shows it deleted", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+        attemptCount: 20,
+      });
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue(deletedPost);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
+
+    it("treats an exhausted record of unknown origin as lookup-only", async () => {
+      // Exhausted before exhaustedFromStatus existed.
+      seedLegacyPending({ status: "terminal_failed", attemptCount: 20 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("still deletes a live post for a record that exhausted while verifying", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "verify_source",
+        attemptCount: 20,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
     });
 
     it("dispatches a pre-#380 pending record without deleting when Reddit marks it deleted", async () => {
