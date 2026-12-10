@@ -25,6 +25,36 @@ function isTransactionConflict(error: unknown): boolean {
   );
 }
 
+/**
+ * Runs EXEC and reports a WATCH conflict as an empty result.
+ *
+ * Devvit 0.15.7 throws `2 UNKNOWN: redis: transaction failed` when a watched
+ * key changed, instead of returning an empty result. Callers written for the
+ * empty-result contract (retry loop, named conflict error or `false`) keep
+ * their designed lost-race handling. Other errors are rethrown unchanged.
+ */
+export async function execWatchedTransaction<Result>(tx: {
+  exec(): Promise<Result[]>;
+  discard(): Promise<unknown>;
+}): Promise<Result[]> {
+  try {
+    return await tx.exec();
+  } catch (error) {
+    if (!isTransactionConflict(error)) throw error;
+    try {
+      await tx.discard();
+    } catch (cleanupError) {
+      logDiagnostic(
+        "warn",
+        "watched_transaction_cleanup_failed",
+        { workflow: "redis" },
+        cleanupError,
+      );
+    }
+    return [];
+  }
+}
+
 function isSuccessfulExecution(result: unknown): boolean {
   return Array.isArray(result) && result.length > 0;
 }

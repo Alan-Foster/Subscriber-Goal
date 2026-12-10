@@ -13,6 +13,7 @@ import {
 } from "./recentSubscriberOrder";
 import { invalidateSubscriberTracking } from "./subscriberTracking";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 const pageSize = 500;
 const maxPagesPerRequest = 16;
@@ -105,7 +106,7 @@ async function eraseOrderPage(
       } else if (progress) {
         await tx.del(progressKey);
       }
-      if ((await tx.exec()).length > 0) return page.cursor;
+      if ((await execWatchedTransaction(tx)).length > 0) return page.cursor;
     } catch (error) {
       await closeFailedTransaction(tx, inMulti);
       throw error;
@@ -214,7 +215,7 @@ export async function pruneRetiredRecentSubscriber(
       await tx.multi();
       inMulti = true;
       await writeIndexUpdates(tx, index);
-      if ((await tx.exec()).length > 0) return;
+      if ((await execWatchedTransaction(tx)).length > 0) return;
     } catch (error) {
       await closeFailedTransaction(tx, inMulti);
       throw error;

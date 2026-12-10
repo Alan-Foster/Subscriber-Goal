@@ -38,6 +38,7 @@ export {
   subscriberTrackingQueueKey,
   subscriberTrackingUsernameToUserIdKey,
 } from "./subscriberTrackingKeys";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export type PendingSubscriberTracking = {
   operationId: string;
@@ -324,7 +325,7 @@ export async function persistAcceptedSubscriberTracking(
     if (storedGeneration) {
       await tx.set(generationKey, storedGeneration, generationExpiration());
     }
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     if (result.length > 0) return { operation, created };
   }
   throw new Error("subscriber_tracking_persistence_conflict");
@@ -395,7 +396,7 @@ export async function applySubscriberTracking(
     await tx.hSet(subscriberTrackingPendingByOperationKey, {
       [operation.operationId]: encode(completed),
     });
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     if (result.length === 0)
       throw new Error("subscriber_tracking_apply_conflict");
     return "obsolete";
@@ -551,7 +552,7 @@ async function commitSubscriberTracking(
   await tx.hSet(subscriberTrackingPendingByOperationKey, {
     [operation.operationId]: encode(completed),
   });
-  const result = await tx.exec();
+  const result = await execWatchedTransaction(tx);
   if (result.length === 0)
     throw new Error("subscriber_tracking_apply_conflict");
   return "applied";
@@ -601,7 +602,7 @@ export async function cleanupSubscriberTracking(
   ) {
     await tx.hDel(subscriberTrackingUsernameToUserIdKey, [normalized]);
   }
-  const result = await tx.exec();
+  const result = await execWatchedTransaction(tx);
   return result.length > 0;
 }
 
@@ -637,7 +638,7 @@ async function removeUnusableQueueEntry(
     }
     await tx.multi();
     await tx.zRem(subscriberTrackingQueueKey, [operationId]);
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     if (result.length > 0) return true;
   }
   throw new Error("subscriber_tracking_unusable_cleanup_conflict");
@@ -684,7 +685,7 @@ async function rescheduleSubscriberTracking(
     });
     if (generation)
       await tx.set(generationKey, generation, generationExpiration());
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     if (result.length > 0) return "rescheduled";
   }
   throw new Error("subscriber_tracking_reschedule_conflict");
@@ -908,7 +909,7 @@ async function writeErasureFence(
       await tx.hDel(subscriberTrackingPendingByOperationKey, [operationId]);
       await tx.zRem(subscriberTrackingQueueKey, [operationId]);
     }
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     if (result.length > 0) return;
   }
   throw new Error("subscriber_tracking_invalidation_conflict");
@@ -958,7 +959,7 @@ async function clearPendingUsernameOwnership(
       }
       await tx.multi();
       await tx.hDel(subscriberTrackingUsernameToUserIdKey, [field]);
-      const result = await tx.exec();
+      const result = await execWatchedTransaction(tx);
       if (result.length > 0) break;
       if (retry === 2)
         throw new Error("subscriber_tracking_username_cleanup_conflict");

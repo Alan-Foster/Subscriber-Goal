@@ -89,7 +89,10 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
           write = () => writeString(name, value, options?.expiration);
         },
         exec: async () => {
-          if (!write || getString(key) !== owner) return [];
+          if (!write) return [];
+          // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
+          if (getString(key) !== owner)
+            throw new Error("2 UNKNOWN: redis: transaction failed");
           write();
           return ["OK"];
         },

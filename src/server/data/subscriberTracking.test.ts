@@ -27,6 +27,7 @@ import {
   recentSubscriberPostsByUsernameKey,
 } from "./subGoalData";
 import { parseRecentSubscriberOrder } from "./recentSubscriberOrder";
+import { pruneRetiredRecentSubscriber } from "./recentSubscriberErasure";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 
 type Entry = { member: string; score: number };
@@ -191,7 +192,8 @@ class MemoryTransaction {
         ([key, version]) => (this.redis.versions.get(key) ?? 0) !== version,
       )
     ) {
-      return [];
+      // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
+      throw new Error("2 UNKNOWN: redis: transaction failed");
     }
     const results: unknown[] = [];
     for (const action of this.queued) results.push(await action());
@@ -580,6 +582,27 @@ describe("durable subscriber tracking", () => {
     await expect(applySubscriberTracking(client(redis), old)).resolves.toBe(
       "invalidated",
     );
+  });
+
+  it("retries a retired-post index prune after a WATCH conflict", async () => {
+    const redis = new MemoryRedis();
+    await redis.hSet(subscriberGoalsKey, { t3_old_recent_subscriber: "Alice" });
+    await redis.hSet(recentSubscriberPostsByUsernameKey, {
+      alice: JSON.stringify(["t3_old", "t3_keep"]),
+    });
+    redis.beforeExec = async () => {
+      await redis.hSet(subscriberGoalsKey, { t3_new_recent_subscriber: "Bob" });
+    };
+
+    await expect(
+      pruneRetiredRecentSubscriber(client(redis), "t3_old"),
+    ).resolves.toBeUndefined();
+    expect(await redis.hGet(recentSubscriberPostsByUsernameKey, "alice")).toBe(
+      JSON.stringify(["t3_keep"]),
+    );
+    expect(
+      await redis.hGet(subscriberGoalsKey, "t3_new_recent_subscriber"),
+    ).toBe("Bob");
   });
 
   it("retries display transaction conflicts and preserves another ID with the same name", async () => {

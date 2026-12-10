@@ -1,4 +1,5 @@
 import type { RedisClient } from "../types";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const appAccountRecoveryStateKey = "app_account_recovery_v1_state";
 
@@ -61,7 +62,7 @@ export async function updateRecoveryState(
     await tx.multi();
     inMulti = true;
     await tx.hSet(appAccountRecoveryStateKey, fields);
-    return (await tx.exec()).length > 0;
+    return (await execWatchedTransaction(tx)).length > 0;
   } catch (error) {
     if (inMulti) await tx.discard();
     else await tx.unwatch();

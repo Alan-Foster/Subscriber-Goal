@@ -1,5 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const crosspostListKey = "crosspostList";
 export const crosspostListByTimeKey = "crosspostListByTime";
@@ -36,7 +37,7 @@ export async function updateCrosspostMappings(
     await tx.multi();
     inMulti = true;
     await write(tx);
-    const result = await tx.exec();
+    const result = await execWatchedTransaction(tx);
     closed = true;
     if (result.length === 0) throw new CrosspostMappingConflict();
   } catch (error) {

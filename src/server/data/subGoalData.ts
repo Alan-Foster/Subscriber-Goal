@@ -55,6 +55,7 @@ import {
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { boundedLockTtlMs, perPostLockTtlMs } from "../utils/lockTtl";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const subscriberGoalsKey = "subscriber_goals";
 export const postGoalSuffix = "_goal";
@@ -233,7 +234,7 @@ export async function addRecentSubscriberPostIndex(
       await tx.hSet(recentSubscriberPostsByUsernameKey, {
         [normalized]: stringifyPostIdList([...existing, postId]),
       });
-      const result = await tx.exec();
+      const result = await execWatchedTransaction(tx);
       if (result.length > 0) return;
       if (retry === 2)
         throw new Error("recent_subscriber_index_update_conflict");
@@ -1309,7 +1310,7 @@ export async function eraseFromRecentSubscribers(
       } else {
         await tx.hDel(recentSubscriberPostsByUsernameKey, [normalized]);
       }
-      const result = await tx.exec();
+      const result = await execWatchedTransaction(tx);
       if (result.length > 0) break;
       if (retry === 2) throw new Error("recent_subscriber_erasure_conflict");
     }
