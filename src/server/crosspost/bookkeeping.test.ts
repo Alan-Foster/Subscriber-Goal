@@ -424,7 +424,12 @@ it("retries blind mapping writes once on a transaction conflict", async () => {
   const redis = new InMemoryRedis();
   const client = redis as unknown as RedisClient;
   const tx = await redis.watch();
-  const conflicted = { ...tx, exec: async () => [] };
+  const conflicted = {
+    ...tx,
+    exec: async () => {
+      throw new Error("2 UNKNOWN: redis: transaction failed");
+    },
+  };
   const watch = vi.spyOn(redis, "watch").mockResolvedValueOnce(conflicted);
   await storeCorrespondingPost(client, "t3_source", "t3_mirror");
   expect(watch).toHaveBeenCalledTimes(2);

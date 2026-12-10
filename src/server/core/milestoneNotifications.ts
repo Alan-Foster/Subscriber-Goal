@@ -12,6 +12,7 @@ import {
   isRecord,
   parseStoredJson,
 } from "../utils/runtimeValidation";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const MILESTONE_NOTIFICATION_DELIVERY_ENABLED = false;
 export const milestoneNotificationBatchSize = 200;
@@ -260,7 +261,7 @@ async function replaceState(
   await tx.set(key, JSON.stringify(next), {
     expiration: stateExpiration(next.job),
   });
-  return (await tx.exec()).length > 0;
+  return (await execWatchedTransaction(tx)).length > 0;
 }
 
 async function claimPage(
@@ -353,7 +354,7 @@ async function saveDecision(
         member: key,
         score: next.nextRecoveryAt ?? now,
       });
-    if ((await tx.exec()).length > 0) return true;
+    if ((await execWatchedTransaction(tx)).length > 0) return true;
   }
   return false;
 }
@@ -832,7 +833,7 @@ async function markContinuationScheduled(
       { expiration: stateExpiration(state.job) },
     );
     await tx.zRem(milestoneNotificationRecoveryKey, [key]);
-    if ((await tx.exec()).length) return;
+    if ((await execWatchedTransaction(tx)).length) return;
   }
 }
 
@@ -975,7 +976,7 @@ async function rescheduleRecovery(
     { expiration: stateExpiration(state.job) },
   );
   await tx.zAdd(milestoneNotificationRecoveryKey, { member: key, score: next });
-  await tx.exec();
+  await execWatchedTransaction(tx);
 }
 
 async function terminalRecovery(
@@ -1003,5 +1004,5 @@ async function terminalRecovery(
     { expiration: stateExpiration(state.job) },
   );
   await tx.zRem(milestoneNotificationRecoveryKey, [key]);
-  await tx.exec();
+  await execWatchedTransaction(tx);
 }

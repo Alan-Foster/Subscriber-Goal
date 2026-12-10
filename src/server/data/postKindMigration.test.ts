@@ -46,7 +46,9 @@ class TestRedis {
         commands.push(() => this.zAdd(set, entry));
       },
       exec: async () => {
-        if (this.values.get(key) !== watchedValue) return [];
+        // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
+        if (this.values.get(key) !== watchedValue)
+          throw new Error("2 UNKNOWN: redis: transaction failed");
         return Promise.all(commands.map((command) => command()));
       },
     };
@@ -233,6 +235,35 @@ describe("post kind compatibility migration", () => {
     expect(await redis.hGet(postKindMigrationStateKey, "status")).toBe(
       "complete",
     );
+  });
+
+  it("reports a retry-scheduling WATCH conflict as the queue-changed error", async () => {
+    const redis = new TestRedis();
+    vi.spyOn(Date, "now").mockReturnValue(startTime);
+    await redis.hSet(subscriberGoalsKey, { t3_retry_goal: "100" });
+    const reddit = {
+      getPostById: vi.fn().mockRejectedValue(new Error("temporary")),
+    };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await initializePostKindMigration(asRedis(redis), ["t3_retry"]);
+    const [queued] = await redis.zRange(postKindMigrationQueueKey, 0, 0);
+    const watch = redis.watch.bind(redis);
+    vi.spyOn(redis, "watch").mockImplementationOnce(async (key) => ({
+      ...(await watch(key)),
+      exec: async () => {
+        throw new Error("2 UNKNOWN: redis: transaction failed");
+      },
+    }));
+
+    await expect(
+      processPostKindMigrationBatch(reddit as never, asRedis(redis)),
+    ).rejects.toThrow(
+      "Post-kind migration queue changed while scheduling a retry.",
+    );
+    expect(await redis.hGetAll("post_kind_migration_v1_attempts")).toEqual({});
+    await expect(
+      redis.zRange(postKindMigrationQueueKey, 0, -1),
+    ).resolves.toEqual([queued]);
   });
 
   it("doubles the retry delay and requires a failed attempt at the 24-hour deadline", async () => {

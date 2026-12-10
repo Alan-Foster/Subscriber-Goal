@@ -47,6 +47,7 @@ import {
   AUTOMATIC_ONBOARDING_ENABLED,
   type OnboardingSubscriberGoalState,
 } from "./onboardingSubscriberGoal";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const goalHealthThrottleKey = "goal_health_check_v1";
 const hourMs = 60 * 60 * 1000;
@@ -193,7 +194,7 @@ async function claimHealthCheck(
       await tx.discard();
       return;
     }
-    if ((await tx.exec()).length > 0) return claimed;
+    if ((await execWatchedTransaction(tx)).length > 0) return claimed;
   } catch (error) {
     try {
       await (started ? tx.discard() : tx.unwatch());

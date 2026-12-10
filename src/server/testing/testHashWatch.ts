@@ -63,8 +63,9 @@ export async function watchTestHash(
     },
     exec: async () => {
       await beforeExec?.();
+      // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
       if (JSON.stringify(await redis.hGetAll(key)) !== snapshot) {
-        return [];
+        throw new Error("2 UNKNOWN: redis: transaction failed");
       }
       const results = [];
       for (const command of commands) results.push(await command());

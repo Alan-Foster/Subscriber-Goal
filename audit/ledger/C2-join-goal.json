@@ -473,13 +473,13 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
       "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 02A (#336): the subscriber-tracking fake now throws the Devvit 0.15.7 WATCH conflict (S2) instead of returning []; this test and the retired-post prune test fail on 1ae48fa and pass with execWatchedTransaction.",
       "by": "S7"
     },
     "7.04": {

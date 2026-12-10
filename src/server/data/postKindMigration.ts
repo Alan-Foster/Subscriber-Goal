@@ -19,6 +19,7 @@ import {
   subscriberGoalsKey,
 } from "./subGoalData";
 import { withRedisLock } from "../utils/redisOwnedLock";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 export const postKindMigrationStateKey = "post_kind_migration_v1_state";
 export const postKindMigrationQueueKey = "post_kind_migration_v1_queue";
@@ -176,7 +177,7 @@ async function schedulePostKindMigrationRetry(
       member: postId,
       score: retryAt,
     });
-    const result = await transaction.exec();
+    const result = await execWatchedTransaction(transaction);
     if (result.length === 0) {
       throw new Error(
         "Post-kind migration queue changed while scheduling a retry.",

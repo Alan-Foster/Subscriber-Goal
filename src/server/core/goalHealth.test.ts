@@ -361,7 +361,9 @@ describe("goal health check", () => {
     const watch = redis.watch.bind(redis);
     vi.spyOn(redis, "watch").mockImplementationOnce(async (...keys) => ({
       ...(await watch(...keys)),
-      exec: async () => [],
+      exec: async () => {
+        throw new Error("2 UNKNOWN: redis: transaction failed");
+      },
     }));
     await run();
     expect(getCurrentSubreddit).not.toHaveBeenCalled();

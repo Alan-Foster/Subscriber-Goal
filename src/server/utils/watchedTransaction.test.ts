@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
-import { runWatchedTransaction } from "./watchedTransaction";
+import {
+  execWatchedTransaction,
+  runWatchedTransaction,
+} from "./watchedTransaction";
 
 const conflict = () => new Error("2 UNKNOWN: redis: transaction failed");
 
@@ -68,5 +71,50 @@ describe("runWatchedTransaction", () => {
     ).rejects.toThrow("ECONNRESET");
     expect(watches).toBe(1);
     expect(await impl.get("state")).toBeUndefined();
+  });
+});
+
+describe("execWatchedTransaction", () => {
+  const tx = (exec: () => Promise<unknown[]>) => ({
+    exec: vi.fn(exec),
+    discard: vi.fn(async () => undefined),
+  });
+
+  it("returns the EXEC result when the transaction commits", async () => {
+    const committed = tx(async () => ["OK"]);
+    await expect(execWatchedTransaction(committed)).resolves.toEqual(["OK"]);
+    expect(committed.discard).not.toHaveBeenCalled();
+  });
+
+  it("reports a thrown WATCH conflict as an empty result", async () => {
+    const conflicted = tx(async () => {
+      throw conflict();
+    });
+    await expect(execWatchedTransaction(conflicted)).resolves.toEqual([]);
+    expect(conflicted.exec).toHaveBeenCalledOnce();
+    expect(conflicted.discard).toHaveBeenCalledOnce();
+  });
+
+  it("still reports the conflict when discard fails", async () => {
+    const conflicted = {
+      exec: async () => {
+        throw conflict();
+      },
+      discard: async () => {
+        throw new Error("no transaction");
+      },
+    };
+    await expect(execWatchedTransaction(conflicted)).resolves.toEqual([]);
+  });
+
+  it("rethrows other errors without retrying or discarding", async () => {
+    const failed = tx(async () => {
+      throw new Error("13 INTERNAL: upstream unavailable");
+    });
+    await expect(execWatchedTransaction(failed)).rejects.toThrow(
+      "upstream unavailable",
+    );
+    expect(failed.exec).toHaveBeenCalledOnce();
+    expect(failed.discard).not.toHaveBeenCalled();
   });
 });

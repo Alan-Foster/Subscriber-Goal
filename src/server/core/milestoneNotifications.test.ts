@@ -97,7 +97,8 @@ class StateRedisHarness {
             ([key, version]) => (this.versions.get(key) ?? 0) !== version,
           )
         )
-          return [];
+          // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
+          throw new Error("2 UNKNOWN: redis: transaction failed");
         const results = [];
         for (const command of commands) results.push(await command());
         return results;

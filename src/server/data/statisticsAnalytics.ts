@@ -6,6 +6,7 @@ import type {
   StatisticsResponse,
 } from "../../shared/types/api";
 import type { RedisClient } from "../types";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 
 const hourMs = 3_600_000;
 const retentionHours = 720;
@@ -123,7 +124,7 @@ async function claim(
       await transaction.multi();
       multiStarted = true;
       await transaction.set(key, token, { expiration });
-      if ((await transaction.exec()).length > 0) return true;
+      if ((await execWatchedTransaction(transaction)).length > 0) return true;
     } catch (error) {
       try {
         await (multiStarted ? transaction.discard() : transaction.unwatch());
