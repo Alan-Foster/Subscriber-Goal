@@ -40,6 +40,7 @@ import {
 import { updateJobRecord } from "../jobs/queue";
 import { cleanupScheduledJobs } from "./schedulerJobCleanup";
 import { resumeDeferredLifecycleOnboarding } from "./appRepairLifecycleOnboarding";
+import { removeRetiredSubscriberStatsLog } from "../data/subscriberStatsRemoval";
 
 export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
@@ -172,6 +173,9 @@ async function runRepairPhases(
 
   await runPhase("activity_backfill", () =>
     ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name),
+  );
+  await runPhase("subscriber_stats_removal", () =>
+    removeRetiredSubscriberStatsLog(redis),
   );
 
   if (getDeferredLifecycleOnboarding(state)) {

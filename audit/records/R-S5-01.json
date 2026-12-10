@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "Per-subscriber records are kept forever, with no retention or size check",
   "current": "Every subscriber the app has ever tracked keeps entries in subscriber_stats, subscriber_stats_by_user_id, subscriber_status_by_user_id and the username-to-user-id index, plus the recent-subscriber index by username. None has a TTL; they are removed only when someone asks for erasure.",
-  "location": "src/server/data/subscriberStatsKeys.ts:1; src/server/data/subscriberTracking.ts:349 (writes subscriber_stats_by_user_id); src/server/data/recentSubscribers.ts:16 (recent_subscriber_posts_by_username)",
+  "location": "src/server/data/subscriberStatsKeys.ts:1; src/server/data/subscriberTracking.ts:332 (writes subscriber_stats_by_user_id); src/server/data/recentSubscribers.ts:16 (recent_subscriber_posts_by_username)",
   "areas": ["5.04", "5.07", "12.07", "6.06"],
   "paths": [
     "C2-join-goal",

@@ -31,9 +31,21 @@ export class InMemoryRedis {
     return keys.map((key) => this.values.get(key) ?? null);
   }
 
-  async del(key: string): Promise<void> {
-    this.values.delete(key);
-    this.hashes.delete(key);
+  async del(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.values.delete(key);
+      this.hashes.delete(key);
+      this.sortedSets.delete(key);
+    }
+  }
+
+  async exists(...keys: string[]): Promise<number> {
+    return keys.filter(
+      (key) =>
+        this.values.has(key) ||
+        this.hashes.has(key) ||
+        this.sortedSets.has(key),
+    ).length;
   }
 
   async expire(): Promise<void> {}

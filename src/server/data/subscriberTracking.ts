@@ -7,8 +7,6 @@ import {
 } from "./subGoalData";
 import {
   subscriberStatsByUserIdKey,
-  subscriberStatsKey,
-  subscriberStatsLegacyMembersByUserIdKey,
   subscriberStatsUsernameToUserIdKey,
   subscriberStatusByUserIdKey,
 } from "./subscriberStatsKeys";
@@ -211,7 +209,6 @@ export async function applySubscriberTracking(
     subscriberTrackingPendingByUserKey,
     subscriberTrackingPendingByOperationKey,
     subscriberStatsByUserIdKey,
-    subscriberStatsLegacyMembersByUserIdKey,
     recentSubscriberPostsByUsernameKey,
     subscriberGoalsKey,
     retiredKey,
@@ -264,18 +261,6 @@ export async function applySubscriberTracking(
     return "obsolete";
   }
 
-  const member = legacyMember(operation);
-  const legacyMembers = [
-    ...new Set([
-      ...parseList(
-        await redis.hGet(
-          subscriberStatsLegacyMembersByUserIdKey,
-          operation.userId,
-        ),
-      ),
-      member,
-    ]),
-  ];
   const recent = await planRecentSubscriberUpdate(
     redis,
     operation,
@@ -289,8 +274,6 @@ export async function applySubscriberTracking(
     current,
     existingStats,
     normalized,
-    member,
-    legacyMembers,
     recent,
   });
 }
@@ -357,16 +340,12 @@ async function commitSubscriberTracking(
     current,
     existingStats,
     normalized,
-    member,
-    legacyMembers,
     recent,
   }: {
     operation: PendingSubscriberTracking;
     current: PendingSubscriberTracking;
     existingStats: string | undefined;
     normalized: string;
-    member: string;
-    legacyMembers: string[];
     recent: Awaited<ReturnType<typeof planRecentSubscriberUpdate>>;
   },
 ): Promise<"applied"> {
@@ -380,13 +359,6 @@ async function commitSubscriberTracking(
   await tx.hSet(subscriberStatusByUserIdKey, { [operation.userId]: "1" });
   await tx.hSet(subscriberStatsUsernameToUserIdKey, {
     [normalized]: operation.userId,
-  });
-  await tx.hSet(subscriberStatsLegacyMembersByUserIdKey, {
-    [operation.userId]: JSON.stringify(legacyMembers),
-  });
-  await tx.zAdd(subscriberStatsKey, {
-    member,
-    score: operation.timestamp,
   });
   const {
     shouldUpdateRecentSubscriber,
