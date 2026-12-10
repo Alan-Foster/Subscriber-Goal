@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Onboarding warning skips silently when the community lease is busy",
   "current": "processDueOnboardingReminder returns notDue() when the community-wide lease is busy, with no log, so a repeatedly starved warning looks the same as one that isn't due.",
-  "location": "src/server/core/onboardingWarning.ts:463",
+  "location": "src/server/core/onboardingWarning.ts:432",
   "areas": ["7.04", "13.06", "4.02", "13.01", "13.09", "9.06"],
   "paths": ["C5-onboarding-warning"],
   "evidence": "`if (error instanceof CommunityGoalMutationInProgressError) return notDue();` — same pattern as R-W5-03 for the onboarding goal.",

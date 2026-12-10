@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "Onboarding warning pause, lock-busy skip, prerequisite defer and exhaustion print nothing",
   "current": "The warning path mirrors R-W5-10: automation-off pauses, a busy onboarding lock, and deferWarningPrerequisite (reschedule or end as retry_exhausted after 48 h) write no diagnostic. The lease-busy skip is R-S9-18.",
-  "location": "src/server/core/onboardingWarning.ts:436; src/server/core/onboardingWarning.ts:541; src/server/core/onboardingWarning.ts:657; src/server/core/onboardingWarning.ts:943",
+  "location": "src/server/core/onboardingWarning.ts:391; src/server/core/onboardingWarning.ts:496; src/server/core/onboardingWarning.ts:612; src/server/core/onboardingWarning.ts:898",
   "areas": [
     "4.01",
     "4.02",

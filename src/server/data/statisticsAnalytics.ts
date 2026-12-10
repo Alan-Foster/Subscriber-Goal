@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
 import type {
-  StatisticsComparableValue,
   StatisticsCoverage,
   StatisticsCoveragePeriod,
   StatisticsResponse,
@@ -8,12 +7,24 @@ import type {
 import type { RedisClient } from "../types";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
 
+import {
+  bitCount,
+  bitmapBits,
+  compareStatisticsValues,
+  difference,
+  empty,
+  estimate,
+  hash32,
+  intersection,
+  round,
+  union,
+} from "./statisticsMath";
+
+export { compareStatisticsValues } from "./statisticsMath";
 const hourMs = 3_600_000;
 const retentionHours = 720;
 const retentionSeconds = 2_592_000;
 const dedupeWindowHours = 48;
-const bitmapBits = 16_384;
-const bitmapBytes = bitmapBits / 8;
 type EventType = "load" | "join_click" | "join_confirmed" | "cta";
 type SessionKind =
   | "all"
@@ -48,15 +59,6 @@ const coverageKey = (family: CoverageFamily) =>
     ? "statistics:v3:coverage:ctr-invariants"
     : `statistics:v2:coverage:${family}`;
 
-function hash32(value: string, seed = 0x811c9dc5): number {
-  let hash = seed >>> 0;
-  for (let index = 0; index < value.length; index += 1)
-    hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193);
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b);
-  hash ^= hash >>> 13;
-  return hash >>> 0;
-}
 const labelId = (label: string) =>
   hash32(`cta-label:${label}`).toString(16).padStart(8, "0");
 const sessionMember = (identity: string, postId: string) =>
@@ -315,87 +317,6 @@ const parseCount = (value: string | undefined) => {
 };
 const sumField = (rows: Record<string, string>[], field: string) =>
   rows.reduce((sum, row) => sum + parseCount(row[field]), 0);
-const empty = (): Uint8Array => new Uint8Array(bitmapBytes);
-function union(buffers: Array<Buffer | Uint8Array | undefined>): Uint8Array {
-  const result = empty();
-  for (const buffer of buffers)
-    if (buffer)
-      for (
-        let index = 0;
-        index < Math.min(result.length, buffer.length);
-        index += 1
-      )
-        result[index] = result[index]! | buffer[index]!;
-  return result;
-}
-function intersection(left: Uint8Array, right: Uint8Array): Uint8Array {
-  const result = empty();
-  for (let index = 0; index < result.length; index += 1)
-    result[index] = left[index]! & right[index]!;
-  return result;
-}
-function difference(left: Uint8Array, right: Uint8Array): Uint8Array {
-  const result = empty();
-  for (let index = 0; index < result.length; index += 1)
-    result[index] = left[index]! & ~right[index]!;
-  return result;
-}
-function bitCount(bitmap: Uint8Array): number {
-  let count = 0;
-  for (const byte of bitmap) {
-    let value = byte;
-    while (value > 0) {
-      value &= value - 1;
-      count += 1;
-    }
-  }
-  return count;
-}
-function estimate(bitmap: Uint8Array): number | null {
-  const occupied = bitCount(bitmap);
-  return occupied === 0
-    ? 0
-    : occupied >= bitmapBits
-      ? null
-      : Math.round(-bitmapBits * Math.log(1 - occupied / bitmapBits));
-}
-const round = (value: number) => Math.round(value * 100) / 100;
-
-export function compareStatisticsValues(
-  value: number | null,
-  previousValue: number | null,
-  comparisonAvailable = true,
-): StatisticsComparableValue {
-  if (value === null || previousValue === null || !comparisonAvailable)
-    return {
-      value,
-      previousValue,
-      absoluteChange: null,
-      percentChange: null,
-      comparisonStatus: "unavailable",
-    };
-  const absoluteChange = round(value - previousValue);
-  const percentChange =
-    previousValue === 0
-      ? value === 0
-        ? 0
-        : null
-      : round((absoluteChange / previousValue) * 100);
-  return {
-    value: round(value),
-    previousValue: round(previousValue),
-    absoluteChange,
-    percentChange,
-    comparisonStatus:
-      previousValue === 0 && value > 0
-        ? "new"
-        : absoluteChange > 0
-          ? "increase"
-          : absoluteChange < 0
-            ? "decrease"
-            : "unchanged",
-  };
-}
 const rate = (numerator: number | null, denominator: number | null) =>
   numerator !== null && denominator !== null && denominator > 0
     ? round((numerator / denominator) * 100)
