@@ -26,6 +26,7 @@ import {
   recordSourceDeleteAcknowledged,
   recordSourceDeleteAttempt,
   recordSourceDeletionConfirmed,
+  reverifySourceDeletion,
 } from "../core/sourcePostDeletion";
 import type { LinkId } from "../types";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -337,15 +338,11 @@ async function deleteGoalUnderLease(
     return;
   }
   if (intent.status === "dispatch_pending" && !hasDispatchEvidence(intent)) {
-    // #389: a pending record from before #380 may rest on a bare 404. Use this
-    // request's own lookup; a post that isn't deleted is deleted below.
-    if (post.removedByCategory === "deleted") {
-      intent = await recordSourceDeletionConfirmed(
-        redis,
-        intent,
-        "reddit_deleted",
-      );
-    } else {
+    // #389: a pending record from before #380 may rest on a bare 404, and an
+    // earlier delete may have reached Reddit. Recovery is lookup-only: a fresh
+    // lookup under this lease, never another delete. Inconclusive defers.
+    const verified = await reverifySourceDeletion(reddit, redis, intent);
+    if (!verified) {
       logDiagnostic("info", "delete_goal_unverified_pending_intent", {
         operationId,
         workflow: "delete_goal",
@@ -354,7 +351,10 @@ async function deleteGoalUnderLease(
         intentId: intent.id,
         reason: "no_saved_deletion_evidence",
       });
+      outcome.concurrentDeleteUncertain = true;
+      return;
     }
+    intent = verified;
   }
   if (intent.status === "dispatch_pending" && hasDispatchEvidence(intent)) {
     outcome.sourceDeletionConfirmed = true;

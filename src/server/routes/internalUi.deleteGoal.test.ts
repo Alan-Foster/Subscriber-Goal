@@ -420,47 +420,76 @@ describe("internalUi deleteGoal routes", () => {
       );
     };
 
-    it("deletes a live post itself before dispatching a pre-#380 pending record", async () => {
+    const livePost = {
+      id: "t3_post",
+      subredditId: "t5_example",
+      subredditName: "ExampleSub",
+      removedByCategory: undefined,
+      delete: hoisted.deletePost,
+    };
+    const deletedPost = { ...livePost, removedByCategory: "deleted" };
+
+    // Recovery is lookup-only: an earlier delete may have reached Reddit
+    // without saving evidence, so the route must never delete again here.
+    it("defers a pre-#380 pending record on a live post without deleting", async () => {
       seedLegacyPending();
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
       vi.spyOn(console, "info").mockImplementation(() => undefined);
-
-      await submit();
-
-      expect(hoisted.deletePost).toHaveBeenCalledOnce();
-      expect(hoisted.deletePost.mock.invocationCallOrder[0]).toBeLessThan(
-        hoisted.dispatchPostAction.mock.invocationCallOrder[0]!,
-      );
-      expect(storedIntent()).toMatchObject({
-        status: "dispatched",
-        confirmedBy: "route_deleted",
-      });
-    });
-
-    it("does not report a pre-#380 pending record confirmed when the delete fails", async () => {
-      seedLegacyPending();
-      hoisted.deletePost.mockRejectedValueOnce(new Error("delete rejected"));
-      vi.spyOn(console, "info").mockImplementation(() => undefined);
-      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
       const json = await submit();
 
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
       expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
       expect(json).not.toHaveBeenCalledWith(
         expect.objectContaining({ navigateTo: communityUrl }),
       );
-      expect(storedIntent()).toMatchObject({ status: "verify_source" });
+      expect(storedIntent()).toMatchObject({
+        status: "dispatch_pending",
+        attemptCount: 1,
+        lastError: "source_still_live",
+      });
+      expect(storedIntent()).not.toHaveProperty("confirmedBy");
+    });
+
+    it("re-reads the post under the lease instead of trusting a stale live snapshot", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue(deletedPost);
+
+      await submit();
+
+      expect(hoisted.reddit.getPostById.mock.calls.length).toBeGreaterThan(1);
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
+
+    it("defers a pre-#380 pending record when the fresh lookup fails", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockRejectedValue(new Error("reddit unavailable"));
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(storedIntent()).toMatchObject({ status: "dispatch_pending" });
+      expect(storedIntent()).not.toHaveProperty("confirmedBy");
     });
 
     it("dispatches a pre-#380 pending record without deleting when Reddit marks it deleted", async () => {
       seedLegacyPending();
-      hoisted.reddit.getPostById.mockResolvedValue({
-        id: "t3_post",
-        subredditId: "t5_example",
-        subredditName: "ExampleSub",
-        removedByCategory: "deleted",
-        delete: hoisted.deletePost,
-      });
+      hoisted.reddit.getPostById.mockResolvedValue(deletedPost);
 
       await submit();
 

@@ -357,6 +357,23 @@ async function confirmSourceDeleted(
   return "acknowledged";
 }
 
+/**
+ * Verification only, never another Reddit delete (#389). A fresh lookup must
+ * show positive deletion evidence, which is saved before any dispatch so a
+ * later dispatch failure keeps it. Any other outcome reschedules (and logs)
+ * under the retry cap and returns undefined. Call it under the mutation lease.
+ */
+export async function reverifySourceDeletion(
+  reddit: RedditClient,
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs = Date.now(),
+): Promise<SourcePostDeletionIntent | undefined> {
+  const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
+  if (!evidence) return undefined;
+  return recordSourceDeletionConfirmed(redis, intent, evidence, nowMs);
+}
+
 async function processOneDueIntent(
   reddit: RedditClient,
   redis: RedisClient,
@@ -382,21 +399,14 @@ async function processOneDueIntent(
         intent.status !== "dispatch_pending" ||
         !hasDispatchEvidence(intent)
       ) {
-        // Verification only, never another Reddit delete. A pending record
-        // without evidence predates #380 and is re-verified here (#389).
-        const evidence = await confirmSourceDeleted(
+        const verified = await reverifySourceDeletion(
           reddit,
           redis,
           intent,
           nowMs,
         );
-        if (!evidence) return;
-        confirmed = await recordSourceDeletionConfirmed(
-          redis,
-          intent,
-          evidence,
-          nowMs,
-        );
+        if (!verified) return;
+        confirmed = verified;
       }
       try {
         await dispatchConfirmedSourceDeletion(
