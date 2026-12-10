@@ -1381,6 +1381,18 @@
       "placeholders": {},
       "protectedTokens": []
     },
+    "moderator.data.legacyPending": {
+      "description": "Moderator workflow: erasure ran, but older subscriber records are still being cleared",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.data.selfLegacyPending": {
+      "description": "Self erasure ran, but older subscriber records are still being cleared",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
     "moderator.data.availableErased": {
       "description": "Moderator workflow: Data available Erased",
       "policy": "fallback",
@@ -2457,6 +2469,8 @@
         "moderator.data.detailsRequired": "User details were not provided. Please enter a username, user ID, or both.",
         "moderator.data.identityWarning": "Some Subscriber Goal data was removed. To finish, try again with the user’s Reddit account ID.",
         "moderator.data.partial": "Some Subscriber Goal data was removed. To finish, try again with the user’s Reddit account ID.",
+        "moderator.data.legacyPending": "Some Subscriber Goal data was removed. Older subscriber records are still being cleared, so some of this user’s data may remain. Try again in an hour.",
+        "moderator.data.selfLegacyPending": "Some of your Subscriber Goal data was removed. Older subscriber records are still being cleared, so some of your data may remain. Try again in an hour.",
         "moderator.data.availableErased": "Some Subscriber Goal data was removed. {warning}",
         "moderator.data.eraseSuccess": "User data has been erased successfully.",
         "moderator.data.eraseFailed": "User data could not be fully erased. Please try again with the user ID.",

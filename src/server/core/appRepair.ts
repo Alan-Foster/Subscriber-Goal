@@ -117,6 +117,7 @@ type RepairSubreddit = Awaited<ReturnType<RedditClient["getCurrentSubreddit"]>>;
 type RepairProgress = {
   failures: string[];
   highlightDeferred: boolean;
+  retiredLogDraining: boolean;
   budgetDeferred: boolean;
 };
 type RepairBudget = {
@@ -165,6 +166,7 @@ async function runRepairPhases(
   const progress: RepairProgress = {
     failures: [],
     highlightDeferred: false,
+    retiredLogDraining: false,
     budgetDeferred: false,
   };
   const runPhase = createRepairPhaseRunner(progress, budget.canStart);
@@ -174,9 +176,14 @@ async function runRepairPhases(
   await runPhase("activity_backfill", () =>
     ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name),
   );
-  await runPhase("subscriber_stats_removal", () =>
-    removeRetiredSubscriberStatsLog(redis),
-  );
+  await runPhase("subscriber_stats_removal", async () => {
+    const removal = await removeRetiredSubscriberStatsLog(
+      redis,
+      budget.canStart,
+    );
+    // A partial drain needs another run, even without the recurring check.
+    if (removal.status === "draining") progress.retiredLogDraining = true;
+  });
 
   if (getDeferredLifecycleOnboarding(state)) {
     await runPhase(
@@ -258,7 +265,7 @@ async function runRepairPhases(
   if (progress.budgetDeferred) return deferRepairForBudget(nowMs);
   if (progress.failures.length > 0)
     return { status: "retry" as const, message: progress.failures.join(" | ") };
-  if (progress.highlightDeferred)
+  if (progress.highlightDeferred || progress.retiredLogDraining)
     return {
       status: "defer" as const,
       nextRunAt: nowMs + repairBackoff.baseMs,

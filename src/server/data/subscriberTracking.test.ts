@@ -71,6 +71,15 @@ class MemoryRedis {
     this.expirations.delete(key);
     this.changed(key);
   }
+  // Erasure checks whether the retired subscriber log is gone (#387).
+  async exists(...keys: string[]): Promise<number> {
+    return keys.filter(
+      (key) =>
+        this.strings.has(key) ||
+        (this.hashes.get(key)?.size ?? 0) > 0 ||
+        (this.sorted.get(key)?.size ?? 0) > 0,
+    ).length;
+  }
   async hMGet(key: string, fields: string[]): Promise<(string | null)[]> {
     return fields.map((field) => this.hashes.get(key)?.get(field) ?? null);
   }
