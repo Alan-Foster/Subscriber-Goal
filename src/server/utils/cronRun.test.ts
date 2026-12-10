@@ -69,12 +69,13 @@ function createRedis() {
       hGet: queue("hGet"),
       expire: queue("expire"),
       exec: vi.fn(async () => {
+        // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
         if (control.forcedConflicts > 0) {
           control.forcedConflicts -= 1;
-          return [];
+          throw new Error("2 UNKNOWN: redis: transaction failed");
         }
         if (watched.some(([key, v]) => (versions.get(key) ?? 0) !== v))
-          return [];
+          throw new Error("2 UNKNOWN: redis: transaction failed");
         return queued.map((op) => op());
       }),
     };

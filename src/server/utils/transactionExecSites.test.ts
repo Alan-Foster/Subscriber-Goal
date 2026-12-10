@@ -7,7 +7,6 @@ describe("transaction EXEC call sites", () => {
   // through execWatchedTransaction or runWatchedTransaction (#226).
   const allowed = new Map([
     ["utils/watchedTransaction.ts", "the shared helpers"],
-    ["utils/cronRun.ts", "sweep 02B converts commitFailureHistory"],
     ["utils/redisOwnedLock.ts", "lock release must not retry (guarded)"],
   ]);
 

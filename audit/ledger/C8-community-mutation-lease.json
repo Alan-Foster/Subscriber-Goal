@@ -672,14 +672,14 @@
       "note": "The lease only serializes callers; this area belongs to the work done under it."
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
       "by": "W8",
-      "test": "src/server/utils/redisOwnedLock.test.ts: returns false when EXEC returns no results and the successor keeps the lease",
+      "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
       "evidence": "src/server/utils/redisOwnedLock.ts:41",
-      "note": "Release assumes EXEC returns []; production throws (#226). The release failure is logged by releaseRedisLock."
+      "note": "02B (#337): the test now throws the Devvit 0.15.7 WATCH conflict (S2) and asserts EXEC runs once with no retry, the successor keeps the lease, and the transaction is discarded. withRedisLock logs the thrown release failure (\"logs a release failure and preserves the work result or error\")."
     },
     "11.01": {
       "tests": "not_relevant",

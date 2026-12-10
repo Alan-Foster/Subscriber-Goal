@@ -704,14 +704,14 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
       "by": "W8",
-      "test": "src/server/jobs/queue.test.ts",
+      "test": "src/server/jobs/queue.test.ts: retries a thrown conflict and preserves a concurrent field update",
       "evidence": "src/server/jobs/runner.ts:118",
-      "note": "updateJobRecord assumes a conflict returns []; production throws (#226). The throw is logged as job_runner_job_failed."
+      "note": "updateJobRecord has used runWatchedTransaction since #317, which retries a thrown S2 conflict. 02B (#337) re-checked: the thrown-conflict test covers retry with a fresh read that keeps the concurrent field."
     },
     "11.01": {
       "tests": "not_relevant",
