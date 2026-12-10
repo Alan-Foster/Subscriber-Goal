@@ -83,6 +83,7 @@
       "selectors": [
         "server/triggers/appChanged.ts",
         "server/core/legacyGoalIdentity.ts",
+        "server/data/storedGoalReadability.ts",
         "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postRetirement}.ts",
         "server/data/{subGoalData,updaterData}.ts",
         "server/jobs/{automaticGoalRetry,onboarding}.ts",
@@ -109,6 +110,7 @@
       "selectors": [
         "server/crosspost/**",
         "server/core/milestoneNotifications.ts",
+        "server/core/milestoneNotificationDefer.ts",
         "server/data/crosspost*.ts",
         "server/jobs/milestoneNotificationRecovery.ts",
         "server/settings.ts",
