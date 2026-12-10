@@ -44,6 +44,10 @@ import {
 import { registerSubscriberGoalPost } from "./subscriberGoalPostRegistry";
 import { maybeScheduleMilestoneNotification } from "../core/milestoneNotifications";
 import {
+  logCompletionLeaseWait,
+  logGoalCompleted,
+} from "./completionDiagnostics";
+import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
   type CommunityGoalMutationLease,
@@ -856,11 +860,17 @@ export async function checkCompletionStatus(
         new Promise<void>((resolve) =>
           globalThis.setTimeout(resolve, delayMs),
         ));
+    let waitedMs = 0;
     for (let attempt = 0; attempt < 20; attempt += 1) {
       const latest = await getSubGoalData(redis, postId);
-      if (latest.completedTime) return latest.completedTime;
+      if (latest.completedTime) {
+        logCompletionLeaseWait(postId, waitedMs, "completed_by_other");
+        return latest.completedTime;
+      }
       await wait(25 * (attempt + 1));
+      waitedMs += 25 * (attempt + 1);
     }
+    logCompletionLeaseWait(postId, waitedMs, "gave_up");
     throw error;
   }
 }
@@ -929,6 +939,11 @@ async function checkCompletionStatusUnderLease(
         ? options.automaticSuccessorSuppression
         : null;
     await setSubGoalData(redis, postId, lockedSubGoalData);
+    logGoalCompleted(
+      postId,
+      lockedSubGoalData.goal,
+      lockedSubGoalData.completedTime,
+    );
     if (isLinkId(postId)) {
       try {
         await (

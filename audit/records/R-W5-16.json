@@ -1,14 +1,14 @@
 {
   "id": "R-W5-16",
   "type": "problem",
-  "confidence": "suspected",
+  "confidence": "confirmed",
   "title": "Completion check holds a subscribe request about 5 s when the community lease is busy, and never logs the completion",
   "current": "If the community-wide lease is held, checkCompletionStatus polls the goal 20 times with growing waits (25 ms to 500 ms, about 5.25 s total) inside the subscribe, refresh or updater request, then throws. Nothing is logged during the wait. A successful completion (completedTime set) prints no info line either.",
   "location": "src/server/data/subGoalData.ts:856; src/server/data/subGoalData.ts:928",
   "areas": ["1.06", "13.01", "13.03", "13.06"],
   "paths": ["C5-completion-detection"],
-  "evidence": "main e8de3ce. The wait loop at :856 has no log; the caller logs only the final error (subscribe.ts:217). setSubGoalData at :928 is followed by milestone and successor scheduling, which log only on failure.",
-  "outcome": "Not observed. The 2026-12 playtest lag spikes had fast handlers (97-266 ms), so this was not the cause there.",
+  "evidence": "main e8de3ce. The wait loop at :856 has no log; the caller logs only the final error (subscribe.ts:217). setSubGoalData at :928 is followed by milestone and successor scheduling, which log only on failure. 05A (#348): confirmed. The wait and the completion were unlogged; both are now logged (completion_waiting_for_lease, goal_completed). The bounded wait itself is unchanged.",
+  "outcome": "Fixed in 05A (#348).",
   "investigate": [
     "How often does a subscribe that completes a goal meet a busy lease (posts-updater holds it)?",
     "Add info goal_completed {postId, goal, subscribers} and info completion_waiting_for_lease {waitedMs}."

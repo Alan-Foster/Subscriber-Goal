@@ -190,6 +190,64 @@ describe("highlight failure notifications", () => {
     expect(client.modMail.createModNotification).toHaveBeenCalledOnce();
   });
 
+  it.each(["incident", "permission"] as const)(
+    "logs a busy %s notice lock apart from a duplicate and keeps the incident due (#348)",
+    async (kind) => {
+      const redis = new IncidentRedis();
+      const client = reddit();
+      const postId = "t3_goal" as const;
+      const lockKey =
+        kind === "incident"
+          ? "highlight_failure_incident_v1:t3_goal:lock"
+          : "highlight_permission_incident_v1:lock";
+      await redis.set(lockKey, "other-run");
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const params = {
+        ...baseNotification,
+        redis: redis as never,
+        reddit: client as never,
+        postId,
+        result:
+          kind === "incident"
+            ? result(postId)
+            : {
+                ...result(postId),
+                issues: [
+                  {
+                    category: "permission" as const,
+                    message: "permission denied",
+                    postId,
+                  },
+                ],
+              },
+        nowMs: 1_000,
+      };
+      try {
+        await expect(notifyHighlightFailureIncident(params)).resolves.toBe(
+          "skipped_duplicate",
+        );
+        expect(client.modMail.createModNotification).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          expect.stringMatching(
+            new RegExp(
+              `highlight_failure_notice_skipped.*"kind":"${kind}".*"reason":"lock_busy"`,
+            ),
+          ),
+        );
+        expect(await redis.get(lockKey)).toBe("other-run");
+
+        await redis.del(lockKey);
+        await expect(notifyHighlightFailureIncident(params)).resolves.toBe(
+          "sent",
+        );
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
   it("clears replaced and resolved active incidents", async () => {
     const redis = new IncidentRedis();
     const client = reddit();

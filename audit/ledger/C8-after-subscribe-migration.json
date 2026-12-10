@@ -447,12 +447,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy item lock logs migration_record_skipped and leaves the item queued.",
+      "by": "S7",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it"
     },
     "7.05": {
       "tests": "partial",
@@ -465,13 +466,14 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a failing item is retried with a repeat count and first-seen time, then ends as retry_exhausted after 24 hours, keeping its stored action (D2).",
+      "by": "S7",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "7.07": {
       "tests": "no_test",
@@ -561,13 +563,14 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): a permanently failing item no longer keeps the migration running forever.",
+      "by": "S8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "9.01": {
       "tests": "covered",

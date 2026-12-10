@@ -41,7 +41,26 @@ export async function notifyHighlightPermissionIncident(
     },
     { nowMs },
   );
-  return lock.acquired ? lock.result : "skipped_duplicate";
+  if (lock.acquired) return lock.result;
+  logHighlightNoticeLockBusy("permission");
+  return "skipped_duplicate";
+}
+
+// #348 (R-S7-02): a busy notice lock is reported as skipped_duplicate to the
+// caller, as before; this line tells it apart from a real duplicate. The
+// incident and its retry time are untouched, so the holder or the next
+// attempt sends the notice.
+function logHighlightNoticeLockBusy(
+  kind: "permission" | "incident",
+  postId?: string,
+): void {
+  logDiagnostic("info", "highlight_failure_notice_skipped", {
+    workflow: "highlight_failure_notification",
+    phase: "lock",
+    kind,
+    ...(postId ? { postId } : {}),
+    reason: "lock_busy",
+  });
 }
 
 export type HighlightNotificationOutcome =
@@ -334,7 +353,10 @@ export async function notifyHighlightFailureIncident({
     highlightIncidentLockMs,
     { nowMs },
   );
-  if (!token) return "skipped_duplicate";
+  if (!token) {
+    logHighlightNoticeLockBusy("incident", postId);
+    return "skipped_duplicate";
+  }
 
   try {
     const latest = await redis.hGetAll(key);

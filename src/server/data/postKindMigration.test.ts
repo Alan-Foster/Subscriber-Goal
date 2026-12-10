@@ -406,6 +406,33 @@ describe("post kind compatibility migration", () => {
     },
   );
 
+  it("logs a busy batch lock and keeps the due item and the other owner's lock (#348)", async () => {
+    const redis = new TestRedis();
+    const reddit = { getPostById: vi.fn() };
+    await initializePostKindMigration(asRedis(redis), ["t3_due"]);
+    await redis.set("post_kind_migration_v1_lock", "other-run");
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      await expect(
+        processPostKindMigrationBatch(reddit as never, asRedis(redis)),
+      ).resolves.toMatchObject({ scanned: 0 });
+      expect(reddit.getPostById).not.toHaveBeenCalled();
+      expect(await redis.get("post_kind_migration_v1_lock")).toBe("other-run");
+      expect(
+        (await redis.zRange(postKindMigrationQueueKey, 0, -1)).map(
+          ({ member }) => member,
+        ),
+      ).toEqual(["t3_due"]);
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /migration_batch_skipped.*"workflow":"post_kind_migration".*"reason":"lock_busy"/,
+        ),
+      );
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("finishes queue cleanup for a record whose terminal write already committed", async () => {
     const redis = new TestRedis();
     const postId = "t3_missing";

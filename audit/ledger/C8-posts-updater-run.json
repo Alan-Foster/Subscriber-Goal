@@ -440,13 +440,13 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/triggers/scheduler.test.ts: defers runner work when earlier scheduler work spends the budget",
+      "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
       "evidence": "src/server/utils/cronRun.ts:103",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): queued post updates stop at the run deadline and log the deferred count; the rest run first next minute (R-S7-07).",
       "by": "S7"
     },
     "7.07": {

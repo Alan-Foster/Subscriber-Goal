@@ -587,11 +587,16 @@ export async function processAppAccountRecovery({
     { nowMs, token: `${incidentToken}:${crypto.randomUUID()}` },
   );
   if (!lockToken) {
+    // #348 (R-S7-02): contention is normal; the incident stays due.
+    logAppAccountRecoveryDeferred(incidentToken, "lock_busy");
     return { status: "locked", incidentToken };
   }
 
   try {
-    if (canStart && !canStart()) return { status: "not_due", incidentToken };
+    if (canStart && !canStart()) {
+      logAppAccountRecoveryDeferred(incidentToken, "budget_exhausted");
+      return { status: "not_due", incidentToken };
+    }
     return await recoverAppAccount({
       reddit,
       redis,
@@ -603,6 +608,18 @@ export async function processAppAccountRecovery({
   } finally {
     await releaseRedisLock(redis, appAccountRecoveryLockKey, lockToken);
   }
+}
+
+function logAppAccountRecoveryDeferred(
+  incidentToken: string,
+  reason: "lock_busy" | "budget_exhausted",
+): void {
+  logDiagnostic("info", "app_account_recovery_deferred", {
+    workflow: "app_account_recovery",
+    phase: "claim",
+    incidentToken,
+    reason,
+  });
 }
 
 async function recoverAppAccount(

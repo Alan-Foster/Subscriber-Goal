@@ -497,13 +497,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-01"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: revalidates a manual actor after acquiring the operation lock",
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy community lease makes a moderator's form wait up to 4 s instead of failing at once (R-S7-01, confirmed and fixed); automatic creation still defers at once.",
       "by": "S7"
     },
     "7.05": {
@@ -602,13 +602,13 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-01"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: revalidates a manual actor after acquiring the operation lock",
+      "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): the actor is revalidated after the wait.",
       "by": "S8"
     },
     "8.08": {
@@ -763,7 +763,7 @@
       "output": "logged",
       "records": ["R-W4-02"],
       "evidence": "src/server/routes/internalUi.createGoal.ts:505",
-      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held.",
+      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's.",
       "by": "W4"
     },
     "10.09": {
@@ -921,11 +921,13 @@
       "by": "W4"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
-      "by": "W4"
+      "by": "W4",
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
+      "note": "05A (#348): a busy operation lock logs goal_creation_operation_busy."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -935,12 +937,13 @@
       "by": "W4"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
-      "note": "Busy-lock and expired-form outcomes are visible only in the info [timing] line.",
-      "by": "W4"
+      "note": "Busy-lock and expired-form outcomes are visible only in the info [timing] line. 05A (#348): the busy operation lock is named in an info line, not only in the [timing] line (R-W4-01).",
+      "by": "W4",
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails"
     },
     "13.06": {
       "tests": "partial",

@@ -576,6 +576,65 @@ describe("app account recovery", () => {
     expect(reddit.getModerators).not.toHaveBeenCalled();
   });
 
+  it.each(["lock_busy", "budget_exhausted"] as const)(
+    "logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)",
+    async (reason) => {
+      moderatorResponses = [[moderator()]];
+      const token = await scheduleAppAccountRecovery({
+        redis: redis as never,
+        scheduler,
+        reason: "upgrade",
+        subredditName: "ExampleSub",
+        nowMs: 0,
+        dueAtMs: 0,
+      });
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      if (reason === "lock_busy") {
+        await redis.set(appAccountRecoveryLockKey, "another-worker");
+      }
+      const before = await redis.hGetAll(appAccountRecoveryStateKey);
+      try {
+        await expect(
+          processAppAccountRecovery({
+            reddit: reddit as never,
+            redis: redis as never,
+            scheduler,
+            incidentToken: token,
+            nowMs: 0,
+            ...(reason === "budget_exhausted" ? { canStart: () => false } : {}),
+          }),
+        ).resolves.toMatchObject({
+          status: reason === "lock_busy" ? "locked" : "not_due",
+        });
+        expect(info).toHaveBeenCalledWith(
+          expect.stringMatching(
+            new RegExp(`app_account_recovery_deferred.*"reason":"${reason}"`),
+          ),
+        );
+        expect(await redis.hGetAll(appAccountRecoveryStateKey)).toEqual(before);
+        if (reason === "lock_busy") {
+          expect(await redis.get(appAccountRecoveryLockKey)).toBe(
+            "another-worker",
+          );
+          await redis.del(appAccountRecoveryLockKey);
+        }
+        await expect(
+          processAppAccountRecovery({
+            reddit: reddit as never,
+            redis: redis as never,
+            scheduler,
+            incidentToken: token,
+            nowMs: 0,
+          }),
+        ).resolves.toMatchObject({ status: "healthy" });
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
   it("accepts a valid invitation and verifies membership and permissions", async () => {
     moderatorResponses = [[], [moderator()]];
     const acceptInvite = vi.fn().mockResolvedValue(undefined);

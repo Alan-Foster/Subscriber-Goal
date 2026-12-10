@@ -364,12 +364,31 @@ describe("CTA activity storage", () => {
       getNewPosts: vi.fn(() => ({ all: async () => [] })),
     };
 
-    await Promise.all([
-      ensureCommunityPostActivityBackfill(reddit as never, redis, "ExampleSub"),
-      ensureCommunityPostActivityBackfill(reddit as never, redis, "ExampleSub"),
-    ]);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      await Promise.all([
+        ensureCommunityPostActivityBackfill(
+          reddit as never,
+          redis,
+          "ExampleSub",
+        ),
+        ensureCommunityPostActivityBackfill(
+          reddit as never,
+          redis,
+          "ExampleSub",
+        ),
+      ]);
 
-    expect(reddit.getNewPosts).toHaveBeenCalledOnce();
+      expect(reddit.getNewPosts).toHaveBeenCalledOnce();
+      // #348 (R-S7-02): the losing request says why it did nothing.
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /community_post_activity_backfill_skipped.*"reason":"lock_busy"/,
+        ),
+      );
+    } finally {
+      info.mockRestore();
+    }
   });
 
   it("backfills recent posts once and shares trigger deduplication", async () => {

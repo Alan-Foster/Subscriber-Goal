@@ -59,7 +59,10 @@ import {
   recoverEmergencySubscriberGoal,
 } from "../utils/emergencyGoalRecovery";
 import { ctaOnlyPostKind, subscribeOnlyPostKind } from "../../shared/postKind";
-import { withCommunityGoalMutationLease } from "../core/communityGoalMutation";
+import {
+  CommunityGoalMutationInProgressError,
+  withCommunityGoalMutationLease,
+} from "../core/communityGoalMutation";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTracking";
 import { queueConfirmedSourceDeletionCleanup } from "../core/sourcePostDeletion";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
@@ -138,6 +141,17 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
   try {
     await prepareCompletedUpdateCleanup(postId);
   } catch (error) {
+    // #348: a busy community lease is normal contention. The completed post
+    // stays queued and the next run retries the cleanup.
+    if (error instanceof CommunityGoalMutationInProgressError) {
+      logDiagnostic("info", "scheduler_post_update_deferred", {
+        workflow: "post_update",
+        phase: "auto_successor_repair",
+        postId,
+        reason: "lock_busy",
+      });
+      return false;
+    }
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
@@ -435,6 +449,7 @@ async function runMaintenanceMigrations(
 async function updateQueuedPosts(
   appSettings: ServerAppSettings,
   initialSubreddit: CurrentSubreddit | null,
+  deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   let subreddit = initialSubreddit;
@@ -458,7 +473,21 @@ async function updateQueuedPosts(
   }
   console.log(`Updating ${postIds.length} posts`);
 
+  // #348 (R-S7-07): stop at the run's deadline. The queue is ordered by last
+  // update, and each updated post is re-queued with the current time, so the
+  // posts left over run first next minute.
+  let attempted = 0;
   for (const postId of postIds) {
+    if (Date.now() >= deadlineMs) {
+      logDiagnostic("info", "scheduler_post_updates_deferred", {
+        workflow: "post_update",
+        reason: "budget_exhausted",
+        attempted,
+        deferred: postIds.length - attempted,
+      });
+      return;
+    }
+    attempted += 1;
     await updateQueuedPost(postId, subreddit, appSettings, fail);
   }
 }
@@ -822,7 +851,7 @@ export async function onPostsUpdaterJob(): Promise<void> {
   }
 
   await run.action("queued_post_updates", (fail) =>
-    updateQueuedPosts(appSettings, subreddit, fail),
+    updateQueuedPosts(appSettings, subreddit, jobDeadlineMs, fail),
   );
   await run.action("goal_health", (fail) =>
     runGoalHealthCheck({

@@ -85,7 +85,7 @@
         "server/core/legacyGoalIdentity.ts",
         "server/data/storedGoalReadability.ts",
         "server/core/{onboarding*,autoCreateNextGoal,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement}.ts",
-        "server/data/{subGoalData,updaterData}.ts",
+        "server/data/{completionDiagnostics,subGoalData,updaterData}.ts",
         "server/jobs/{automaticGoalRetry,onboarding}.ts",
         "server/utils/{emergencyGoalRecovery,numberUtils}.ts"
       ]
@@ -130,7 +130,7 @@
         "server/jobs/{backoff,queue,record,runner,scheduled}.ts",
         "server/core/communityGoalMutation.ts",
         "server/core/communityGoalLeaseDiagnostics.ts",
-        "server/data/{legacyAfterSubscribeActionMigration,postKindMigration}.ts",
+        "server/data/{legacyAfterSubscribeActionMigration,legacyAfterSubscribeActionMigrationRetry,postKindMigration}.ts",
         "server/utils/{actorAuthorization,cronRun,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget,watchedTransaction}.ts",
         "shared/{contentPolicy,diagnostics,postKind,routes}.ts",
         "shared/{types,i18n}/**"

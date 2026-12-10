@@ -438,12 +438,13 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy batch lock keeps the other owner's lock and the due items.",
+      "by": "S7",
+      "test": "src/server/data/postKindMigration.test.ts: logs a busy batch lock and keeps the due item and the other owner's lock (#348)"
     },
     "7.05": {
       "tests": "not_relevant",
@@ -854,12 +855,13 @@
       "note": "Not part of the post-kind migration's behavior."
     },
     "13.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "silent",
       "records": ["R-S7-02"],
       "by": "W8",
-      "note": "A busy migration lock returns an empty summary with no log."
+      "note": "A busy migration lock returns an empty summary with no log. 05A (#348): a busy batch lock now logs migration_batch_skipped (R-S7-02).",
+      "test": "src/server/data/postKindMigration.test.ts: logs a busy batch lock and keeps the due item and the other owner's lock (#348)"
     },
     "13.07": {
       "tests": "not_relevant",

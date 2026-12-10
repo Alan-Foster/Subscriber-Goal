@@ -1,3 +1,4 @@
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultAppSettings } from "../settings";
 import { highlightManagementStateKey } from "../data/highlightManagement";
@@ -384,6 +385,64 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(hoisted.getSubscriberGoalCandidatePostIds).not.toHaveBeenCalled();
     expect(hoisted.createGoalPost).not.toHaveBeenCalled();
     expect(hoisted.registerNewSubGoalPost).not.toHaveBeenCalled();
+  });
+
+  // #348 (R-S7-01): a moderator's create form waits briefly on a busy
+  // community lease, like Delete; automatic creation defers at once.
+  it.each([
+    ["released during the wait", true],
+    ["still held after the wait", false],
+  ])(
+    "waits up to 4 s for a manual creation when the lease is %s (#348)",
+    async (_label, released) => {
+      vi.useFakeTimers();
+      try {
+        hoisted.redisValues.set(communityGoalMutationLockKey, "posts-updater");
+        hoisted.reddit.getModerators.mockReturnValue({
+          all: vi.fn(async () => []),
+        });
+        const request = createGoal({
+          operationId: "manual-v2:t5_example:t2_mod:busy",
+          manualActorUserId: "t2_mod",
+        });
+        const settled = request.catch((error: unknown) => error);
+        await vi.advanceTimersByTimeAsync(750);
+        if (released) hoisted.redisValues.delete(communityGoalMutationLockKey);
+        await vi.advanceTimersByTimeAsync(4_000);
+        const error = (await settled) as { name?: string };
+
+        // Past the lease, the revoked actor is rejected; still busy, it defers.
+        expect(error.name).toBe(
+          released
+            ? "SubscriberGoalActorAuthorizationError"
+            : "SubscriberGoalCreationInProgressError",
+        );
+        expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+        if (!released) {
+          expect(hoisted.redisValues.get(communityGoalMutationLockKey)).toBe(
+            "posts-updater",
+          );
+          expect(hoisted.redisHashes.size).toBe(0);
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("defers an automatic creation on a busy lease without waiting (#348)", async () => {
+    hoisted.redisValues.set(communityGoalMutationLockKey, "posts-updater");
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    try {
+      await expect(
+        createGoal({ operationId: "auto:t3_source" }),
+      ).rejects.toMatchObject({
+        name: "SubscriberGoalCreationInProgressError",
+      });
+      expect(timer).not.toHaveBeenCalled();
+    } finally {
+      timer.mockRestore();
+    }
   });
 
   it("revalidates a manual actor after acquiring the operation lock", async () => {
@@ -1223,11 +1282,22 @@ describe("createSubscriberGoal highlight handling", () => {
       "another-request",
     );
 
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     await expect(
       createGoal({ operationId: "manual:test" }),
     ).rejects.toMatchObject({ name: "SubscriberGoalCreationInProgressError" });
 
     expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    // #348 (R-W4-01): the busy lock is named, and its owner is untouched.
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_creation_operation_busy.*"operationId":"manual:test".*"reason":"lock_busy"/,
+      ),
+    );
+    expect(
+      hoisted.redisValues.get("subscriber_goal_creation_v1:manual:test:lock"),
+    ).toBe("another-request");
+    info.mockRestore();
   });
 
   it("blocks retries when a Reddit submission outcome is unknown", async () => {
