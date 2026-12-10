@@ -318,13 +318,13 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
       "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes.",
       "by": "S5"
     },
     "5.06": {

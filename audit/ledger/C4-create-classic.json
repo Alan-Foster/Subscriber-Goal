@@ -338,13 +338,13 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: blocks blacklisted %s posts before creation side effects",
+      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): a failed read is cached as an error, not as an empty blacklist.",
       "by": "S5"
     },
     "5.06": {
@@ -641,13 +641,13 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: normalizes a stale %s draft when creating a goal with nsfw=%s",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps interactive creation open while the blacklist is unreadable",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "The subreddit blacklist check fails open when the list can't be loaded.",
+      "note": "The subreddit blacklist check fails open when the list can't be loaded. 03A (#338): interactive creation still fails open by decision; automated creation defers (\"defers automated creation while the blacklist is unreadable\").",
       "by": "S9"
     },
     "9.04": {

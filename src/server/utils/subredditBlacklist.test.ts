@@ -125,10 +125,10 @@ describe("subreddit blacklist", () => {
   });
 
   it.each([
-    ["a listed subreddit", JSON.stringify([{ name: "rape" }]), "blacklisted"],
-    ["a valid empty list", "[]", "allowed"],
-    ["malformed JSON", "not-json", "unknown"],
-  ] as const)("reports %s as %s", async (_label, content, status) => {
+    ["a listed subreddit", "blacklisted", JSON.stringify([{ name: "rape" }])],
+    ["a valid empty list", "allowed", "[]"],
+    ["malformed JSON", "unknown", "not-json"],
+  ] as const)("reports %s as %s", async (_label, status, content) => {
     const reddit = createReddit({ content });
     await expect(
       getSubredditBlacklistStatus(reddit as never, "rape", {

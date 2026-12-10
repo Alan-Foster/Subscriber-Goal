@@ -325,13 +325,13 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/core/onboardingLifecycle.test.ts: seeds and resumes legacy successor recovery around a protected Tiny post",
+      "test": "src/server/utils/subredditBlacklist.test.ts: never stores an unreadable list as a valid empty one",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): automated onboarding creation defers while the blacklist is unreadable.",
       "by": "S5"
     },
     "5.06": {
@@ -640,13 +640,14 @@
       "by": "S9"
     },
     "9.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04"],
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
-      "note": "When discovery finds no goal, onboarding creates one; an incomplete search looks the same as none.",
-      "by": "S9"
+      "note": "When discovery finds no goal, onboarding creates one; an incomplete search looks the same as none. 03A (#338): an unreadable highlighted post now defers onboarding (lifecycle and #324 job path). A failed search listing is not yet separated from an empty one.",
+      "by": "S9",
+      "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
     },
     "9.05": {
       "tests": "partial",
