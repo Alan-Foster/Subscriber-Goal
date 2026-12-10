@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "1.04": {
@@ -240,7 +240,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records insufficient permissions without trying invitation acceptance",
-      "evidence": "src/server/core/appAccountRecovery.ts:807",
+      "evidence": "src/server/core/appAccountModeratorEvents.ts:363",
       "by": "W6"
     },
     "4.06": {
@@ -256,7 +256,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
-      "evidence": "src/server/core/appAccountRecovery.ts:864",
+      "evidence": "src/server/core/appAccountRecovery.ts:570",
       "by": "W6"
     },
     "4.08": {
@@ -272,7 +272,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: accepts a private invitation and retries only propagation verification",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "4.10": {
@@ -595,7 +595,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "S9"
     },
     "9.02": {
@@ -604,7 +604,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "S9"
     },
     "9.03": {
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
-      "evidence": "src/server/core/appAccountRecovery.ts:864",
+      "evidence": "src/server/core/appAccountRecovery.ts:570",
       "by": "S9"
     },
     "9.04": {
@@ -658,7 +658,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "S9"
     },
     "10.01": {
@@ -688,7 +688,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records a private subreddit with no valid invitation as terminally missing",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "10.05": {
@@ -704,7 +704,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records insufficient permissions without trying invitation acceptance",
-      "evidence": "src/server/core/appAccountRecovery.ts:807",
+      "evidence": "src/server/core/appAccountModeratorEvents.ts:363",
       "by": "W6"
     },
     "10.07": {
@@ -713,7 +713,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: accepts a valid invitation and verifies membership and permissions",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "10.08": {
@@ -722,7 +722,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "10.09": {
@@ -738,7 +738,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records a structured rejection as missing without retrying",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "11.01": {
@@ -906,7 +906,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
-      "evidence": "src/server/core/appAccountRecovery.ts:679",
+      "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "W6"
     },
     "13.08": {

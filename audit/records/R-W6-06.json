@@ -3,7 +3,7 @@
   "type": "log_gap",
   "title": "App-account recovery job outcomes are returned to the scheduler but never printed",
   "current": "processAppAccountRecovery returns stale, not_due, locked, pending (retry scheduled), healthy, missing, insufficient_permissions, acceptance_failed or verification_failed. The job route sends the result as JSON and logs only thrown errors. A retry being scheduled, a lock collision and the terminal failure states write no diagnostic.",
-  "location": "src/server/core/appAccountRecovery.ts:573; src/server/core/appAccountRecovery.ts:590; src/server/core/appAccountRecovery.ts:972; src/server/core/appAccountRecovery.ts:1001; src/server/routes/internalSystem.ts:198",
+  "location": "src/server/core/appAccountRecovery.ts:305; src/server/core/appAccountRecovery.ts:323; src/server/core/appAccountRecovery.ts:659; src/server/core/appAccountRecovery.ts:688; src/server/routes/internalSystem.ts:198",
   "evidence": "main e5ff078. Logged today: invite acceptance failures (:679), permission lookup failures (:807), removal PM failures (:864), route errors (internalSystem.ts:201). A malformed payload returns 400 with no log (:184).",
   "required": "One info app_account_recovery_job_result {status, attempts, nextRunAt?} per run, at warn for acceptance_failed, verification_failed and missing.",
   "investigate": [
