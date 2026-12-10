@@ -21,7 +21,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "by": "W4"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores and validates the post-kind-specific follow-up stage",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "by": "W4"
     },
     "1.05": {
@@ -48,7 +48,7 @@
       "output": "logged",
       "records": ["R-W4-01"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "by": "W4"
     },
     "1.07": {
@@ -89,7 +89,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392"
     },
     "2.04": {
       "tests": "not_relevant",
@@ -105,7 +105,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392"
     },
     "2.06": {
       "tests": "not_relevant",
@@ -128,7 +128,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392"
     },
     "2.09": {
       "tests": "not_relevant",
@@ -294,7 +294,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -311,7 +311,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: stores and validates the post-kind-specific follow-up stage",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -363,7 +363,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -431,7 +431,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: successful cleanup removes only its attempt while a newer draft survives",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:582",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:226",
       "by": "W4"
     },
     "7.01": {
@@ -439,7 +439,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -450,7 +450,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: successful cleanup removes only its attempt while a newer draft survives",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -466,7 +466,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -500,7 +500,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: reuses one attempt ID when the initial setup form is double-submitted",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -573,7 +573,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:424",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "by": "S9"
     },
     "9.02": {
@@ -635,7 +635,7 @@
       "output": "logged",
       "records": ["R-S9-06"],
       "evidence": "src/server/core/createSubscriberGoal.ts:609",
-      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts (internalUi.createGoal.ts:758).",
+      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts (internalUi.createGoalFollowUp.ts:353).",
       "by": "S9"
     },
     "10.01": {

@@ -4,7 +4,7 @@
   "confidence": "suspected",
   "title": "An unclear manual submission is never reconciled once its 30-minute draft expires",
   "current": "When the submit response is lost, the operation is saved as submission_unknown and reconciled only when the moderator resubmits the same draft (createSubscriberGoal.ts:591). Drafts expire after 30 minutes (createGoalDraft.ts:18), but reconciliation waits 1, 5, 15, 30, 60 and 120 minutes (subscriberGoalCreationModel.ts:119). After expiry, recoverSubscriberGoalCreation only reports unknown (:305) and goal health reads only auto-next and onboarding operations (goalHealth.ts:620). A post Reddit did create stays live and unregistered.",
-  "location": "src/server/core/createSubscriberGoal.ts:591; src/server/routes/internalUi.createGoal.ts:787; src/server/core/goalHealth.ts:614",
+  "location": "src/server/core/createSubscriberGoal.ts:591; src/server/routes/internalUi.createGoalFollowUp.ts:338; src/server/core/goalHealth.ts:614",
   "evidence": "main 5321b73. The moderator sees errors.create.outcomeUnknownExpired, which tells them to check recent posts.",
   "outcome": "Not observed.",
   "required": "Index manual submission_unknown operations and reconcile them from a background job on the existing schedule, or extend the draft for unresolved attempts.",

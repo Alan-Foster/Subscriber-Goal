@@ -4,7 +4,7 @@
   "confidence": "confirmed",
   "title": "Recovered creation always says a goal was created, even for Action Button or Tiny posts",
   "current": "When a follow-up form's draft has expired but the creation is recovered as complete, the success toast always uses the 'goal' label.",
-  "location": "src/server/routes/internalUi.createGoal.ts:757 (respondToMissingFollowUpDraft)",
+  "location": "src/server/routes/internalUi.createGoalFollowUp.ts:330 (respondToMissingFollowUpDraft)",
   "areas": ["9.08", "11.04"],
   "paths": ["C4-create-follow-up", "C4-submission-recovery"],
   "evidence": "The toast passes translate(language, 'moderator.create.goalLabel') regardless of the recovered post's kind; the normal path chooses between the goal and CTA labels.",

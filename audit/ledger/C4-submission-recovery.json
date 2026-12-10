@@ -218,7 +218,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "4.04": {
@@ -372,7 +372,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: blocks retries when a Reddit submission outcome is unknown",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "6.02": {
@@ -862,7 +862,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps submission ambiguity typed when its bookkeeping write fails",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:505",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "W4"
     },
     "13.03": {
