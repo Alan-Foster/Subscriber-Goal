@@ -466,7 +466,7 @@
         "handoff": "internal"
       },
       {
-        "at": "src/server/data/statisticsAnalytics.ts:getStatisticsReport",
+        "at": "src/server/data/statisticsReport.ts:getStatisticsReport",
         "handoff": "redis_read"
       }
     ],

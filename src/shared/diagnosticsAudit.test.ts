@@ -214,7 +214,7 @@ describe("production error diagnostics", () => {
     // baseline below is existing code, assessed by the S5 sweep (#241).
     const baseline: Record<string, number> = {
       "src/server/core/automaticGoalRetry.ts": 1,
-      "src/server/data/statisticsAnalytics.ts": 1,
+      "src/server/data/statisticsReport.ts": 1,
       "src/server/data/recentSubscribers.ts": 1,
       "src/server/data/subscriberTracking.ts": 1,
       "src/server/triggers/postsUpdaterQueuedPosts.ts": 1,
