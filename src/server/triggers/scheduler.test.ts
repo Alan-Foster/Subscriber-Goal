@@ -228,13 +228,32 @@ describe("queued post edit error classification", () => {
       13,
       `13 INTERNAL: failed to fetch existing post ${postId} from runtime db: post not found`,
     ],
-  ])("keeps %s retryable", (_shape, code, message) => {
+  ])(
+    "classifies %s as unavailable, never missing (D13, #346)",
+    (_shape, code, message) => {
+      const error = Object.assign(new Error(message), { code });
+
+      expect(classifyPostLookupError(error, postId)).toEqual({
+        status: "unavailable",
+        reason: message,
+      });
+    },
+  );
+
+  it.each([
+    ["another post", 5, "5 NOT_FOUND: post t3_other has been deleted"],
+    ["a Redis key", 5, "5 NOT_FOUND: key subscriber_goals not found"],
+    ["S3", undefined, "transaction not found"],
+    ["S7", 13, "13 INTERNAL: upstream unavailable"],
+    [
+      "S11",
+      2,
+      'Post "https://plugins.devvit.net/LinksAndComments/Info": read tcp reset',
+    ],
+  ])("keeps a failure about %s retryable (#346)", (_shape, code, message) => {
     const error = Object.assign(new Error(message), { code });
 
-    expect(classifyPostLookupError(error, postId)).toEqual({
-      status: "retryable",
-      reason: message,
-    });
+    expect(classifyPostLookupError(error, postId).status).toBe("retryable");
   });
 });
 
@@ -602,6 +621,9 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     const errorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
     return {
       values,
       expirations,
@@ -609,8 +631,9 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       advance: (ms: number) => {
         clock += ms;
       },
-      logs: (event = "scheduler_post_update_failed") =>
-        errorSpy.mock.calls
+      // D13 (#346): an S1/S10 edit failure is a pause, logged as a warning.
+      logs: (event = "subscriber_goal_update_paused") =>
+        [...errorSpy.mock.calls, ...warnSpy.mock.calls]
           .map(([line]) => String(line))
           .filter(
             (line) =>
@@ -639,7 +662,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
   ] as const;
 
   it.each(queuedEditErrors)(
-    "card #309 proven fixture logs a failed %s edit and keeps the post",
+    "card #309 proven fixture pauses on a failed %s edit and keeps the post (D13, #346)",
     async (_shape, error) => {
       const fixture = queuedEditFixture();
       hoisted.applyTextFallback.mockRejectedValue(error);
@@ -681,8 +704,10 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(fixture.values.get(queuedEditFailureKey)).toBe(
         JSON.stringify({ count: 1, firstFailedMs }),
       );
+      // #346: the streak lasts 7 days past its next recheck, so a long pause
+      // can't lose its count and first-seen time between checks.
       expect(fixture.expirations.get(queuedEditFailureKey)).toEqual(
-        new Date(firstFailedMs + 7 * day),
+        new Date(firstFailedMs + 2 * minute + 7 * day),
       );
       hoisted.applyTextFallback.mockResolvedValue(undefined);
       fixture.advance(minute);
@@ -797,8 +822,8 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "13 INTERNAL: failed to fetch existing post t3_gone from runtime db: post not found",
       ),
     );
-    const errorSpy = vi
-      .spyOn(console, "error")
+    const warnSpy = vi
+      .spyOn(console, "warn")
       .mockImplementation(() => undefined);
 
     await expect(onPostsUpdaterJob()).resolves.toBeUndefined();
@@ -808,15 +833,16 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       "t3_gone",
       expect.anything(),
     );
-    const line = errorSpy.mock.calls
+    // #346: the same evidence now rides on the pause line (D13).
+    const line = warnSpy.mock.calls
       .map((call) => String(call[0]))
-      .find((entry) => entry.includes('"scheduler_post_update_failed"'));
+      .find((entry) => entry.includes('"subscriber_goal_update_paused"'));
     expect(line).toContain('"postId":"t3_gone"');
     expect(line).toContain('"removedByCategory":"none"');
     expect(line).toContain('"authorDeleted":true');
     expect(line).toContain('"record":"R-W6-01"');
     expect(line).toContain("post not found");
-    errorSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 
   it.each([
@@ -1363,12 +1389,17 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     );
   });
 
-  it("cleans up missing posts returned as deleted/not-found errors", async () => {
+  it("retires a missing post only after a fresh read shows author deletion (D13, #346)", async () => {
     hoisted.context.subredditName = "CorporateGifts";
     hoisted.getQueuedUpdates.mockResolvedValue(["t3_missing"]);
-    hoisted.reddit.getPostById.mockRejectedValue(
-      Object.assign(new Error("post not found"), { status: 404 }),
-    );
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(
+        Object.assign(new Error("post not found"), { status: 404 }),
+      )
+      .mockResolvedValueOnce({
+        id: "t3_missing",
+        removedByCategory: "deleted",
+      });
 
     await onPostsUpdaterJob();
 
@@ -1395,6 +1426,29 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       "t3_missing",
     );
     expect(hoisted.queueUpdate).not.toHaveBeenCalled();
+  });
+
+  it("pauses instead of retiring when a 404 lookup is not confirmed (R-S9-19, #346)", async () => {
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_missing"]);
+    hoisted.reddit.getPostById.mockRejectedValue(
+      Object.assign(new Error("post not found"), { status: 404 }),
+    );
+
+    await onPostsUpdaterJob();
+
+    expect(hoisted.cancelUpdates).not.toHaveBeenCalled();
+    expect(hoisted.untrackPost).not.toHaveBeenCalled();
+    expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
+    expect(hoisted.queueConfirmedSourceDeletionCleanup).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /subscriber_goal_update_paused.*"postId":"t3_missing".*"lookupOutcome":"missing".*"reason":"recheck_missing".*"count":1/,
+      ),
+    );
   });
 
   it("keeps transient post lookup errors queued for retry", async () => {

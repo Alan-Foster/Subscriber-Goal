@@ -273,8 +273,9 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: retries an unknown subreddit type even when NSFW is confirmed",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:322"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: pauses the source without a successor or retirement on an unconfirmed %s miss (D13, D26, #346)",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:322",
+      "note": "04A (#346): an unconfirmed source miss pauses the source (no successor, D26); retirement needs a fresh read showing author deletion."
     },
     "4.10": {
       "tests": "partial",
@@ -619,13 +620,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: reschedules a failed automatic creation",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: pauses the source without a successor or retirement on an unconfirmed %s miss (D13, D26, #346)",
       "evidence": "src/server/core/autoCreateNextGoal.ts:204",
-      "by": "S9"
+      "by": "S9",
+      "note": "04A (#346): an unconfirmed source miss pauses the source (no successor, D26); retirement needs a fresh read showing author deletion."
     },
     "9.03": {
       "tests": "partial",

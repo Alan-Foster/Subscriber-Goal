@@ -26,6 +26,9 @@ export const retiredSubscriberGoalTtlSeconds = 30 * 24 * 60 * 60;
 export type PostLookupOutcome =
   | { status: "found" }
   | { status: "missing"; reason: string }
+  // S1/S10 (audit/error-shapes.md): Reddit names this post but the answer may
+  // be a filtered or removed post. Per D13 it is never proof of deletion.
+  | { status: "unavailable"; reason: string }
   | { status: "retryable"; reason: string };
 
 export function classifyPostLookupError(
@@ -65,7 +68,27 @@ export function classifyPostLookupError(
   ) {
     return { status: "missing", reason: message };
   }
+  if (escapedPostId && isPostSpecificUnavailableError(record?.code, message, escapedPostId)) {
+    return { status: "unavailable", reason: message };
+  }
   return { status: "retryable", reason: message };
+}
+
+// S10: `5 NOT_FOUND: post t3_… has been deleted` with numeric gRPC code 5.
+// S1: `13 INTERNAL: failed to fetch existing post t3_… from runtime db: post not found`.
+// Both must name this post, so an unrelated lookup can't pause or retire it.
+function isPostSpecificUnavailableError(
+  code: unknown,
+  message: string,
+  escapedPostId: string,
+): boolean {
+  if (!new RegExp(`\\b${escapedPostId}\\b`, "i").test(message)) return false;
+  return (
+    code === 5 ||
+    /^\s*5 NOT_FOUND\b/i.test(message) ||
+    /\bhas been deleted\b/i.test(message) ||
+    /\bpost not found\b/i.test(message)
+  );
 }
 
 export async function isSubscriberGoalPostRetired(
@@ -103,9 +126,12 @@ export async function retireSubscriberGoalPost(
     }
   };
 
+  // A replay keeps the first retirement's reason and time.
+  const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+  const existingTombstone = await redis.get(tombstoneKey);
   await redis.set(
-    `${retiredSubscriberGoalKeyPrefix}:${postId}`,
-    JSON.stringify({ reason, retiredAt: nowMs }),
+    tombstoneKey,
+    existingTombstone ?? JSON.stringify({ reason, retiredAt: nowMs }),
     { expiration: new Date(nowMs + retiredSubscriberGoalTtlSeconds * 1000) },
   );
   await attempt("registry", () => removeSubscriberGoalPost(redis, postId));
@@ -176,5 +202,34 @@ export async function retireSubscriberGoalPost(
   }
   if (failures.length > 0) {
     throw new Error(`Post retirement incomplete: ${failures.join(", ")}`);
+  }
+  logDiagnostic("info", "subscriber_goal_retired", {
+    workflow: "post_retirement",
+    postId,
+    reason,
+    replay: existingTombstone !== undefined,
+  });
+}
+
+/**
+ * Finishes a retirement that stopped partway (R-W5-19). The tombstone exists,
+ * but the post is still listed somewhere, so nothing else would clean it up.
+ * Every phase is idempotent. Failures are logged and left for the next run.
+ */
+export async function resumeIncompleteRetirement(
+  redis: RedisClient,
+  postId: LinkId,
+  source: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  try {
+    await retireSubscriberGoalPost(redis, postId, "retirement_replay", nowMs);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "subscriber_goal_retirement_replay_failed",
+      { workflow: "post_retirement", postId, source, record: "R-W5-19" },
+      error,
+    );
   }
 }

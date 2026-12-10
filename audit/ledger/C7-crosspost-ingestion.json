@@ -276,9 +276,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
       "evidence": "src/server/crosspost/wikiRevisions.ts:86",
-      "by": "W7"
+      "by": "W7",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "4.10": {
       "tests": "covered",
@@ -615,14 +616,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
       "evidence": "src/server/crosspost/ingestion.ts:218",
       "by": "S9",
-      "note": "The delete-marker catch treats any 'not found' text as a missing mirror, including Redis errors from the same try (audit/error-shapes.md)."
+      "note": "The delete-marker catch treats any 'not found' text as a missing mirror, including Redis errors from the same try (audit/error-shapes.md). 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "9.03": {
       "tests": "partial",
@@ -755,9 +756,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
       "evidence": "src/server/crosspost/wikiRevisions.ts:69",
-      "by": "W7"
+      "by": "W7",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "11.01": {
       "tests": "not_relevant",

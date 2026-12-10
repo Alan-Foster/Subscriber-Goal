@@ -493,6 +493,62 @@ describe("createSubscriberGoal highlight handling", () => {
 
   it.each(
     ["post_submitted", "complete"].flatMap((status) =>
+      [
+        ["404", { status: 404 }],
+        [
+          "S10",
+          Object.assign(
+            new Error("5 NOT_FOUND: post t3_terminal has been deleted"),
+            {
+              code: 5,
+            },
+          ),
+        ],
+      ].map(([shape, error]) => ({ status, shape, error })),
+    ),
+  )(
+    "keeps a $status operation on an unconfirmed $shape miss (D13, #346)",
+    async ({ status, error }) => {
+      const retirement = await import("./postRetirement");
+      const retire = vi
+        .spyOn(retirement, "retireSubscriberGoalPost")
+        .mockResolvedValue(undefined);
+      try {
+        const operationId = "auto-next:t3_terminal";
+        const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+        hoisted.redisHashes.set(
+          operationKey,
+          new Map([
+            ["status", status],
+            ["postId", "t3_terminal"],
+            ["submissionMarker", "marker"],
+          ]),
+        );
+        hoisted.reddit.getPostById.mockRejectedValue(error);
+        await expect(
+          createGoal({ operationId, automaticPermissionCheck: true }),
+        ).rejects.toMatchObject({
+          name: "PostTemporarilyUnavailableError",
+          postId: "t3_terminal",
+        });
+        expect(retire).not.toHaveBeenCalled();
+        // A post_submitted retry claims the operation first; either way it
+        // stays resumable, never retired.
+        expect(hoisted.redisHashes.get(operationKey)?.get("status")).not.toBe(
+          "retired",
+        );
+        expect(hoisted.redisHashes.get(operationKey)?.get("postId")).toBe(
+          "t3_terminal",
+        );
+        expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      } finally {
+        retire.mockRestore();
+      }
+    },
+  );
+
+  it.each(
+    ["post_submitted", "complete"].flatMap((status) =>
       ["deleted", "author", "404", "410"].map((category) => ({
         status,
         category,
@@ -518,9 +574,10 @@ describe("createSubscriberGoal highlight handling", () => {
           ]),
         );
         if (category === "404" || category === "410") {
-          hoisted.reddit.getPostById.mockRejectedValue({
-            status: Number(category),
-          });
+          // D13 (#346): the miss retires only after a fresh read confirms it.
+          hoisted.reddit.getPostById
+            .mockRejectedValueOnce({ status: Number(category) })
+            .mockResolvedValueOnce({ ...post, removedByCategory: "deleted" });
         } else {
           hoisted.reddit.getPostById.mockResolvedValue(post);
         }
@@ -531,7 +588,7 @@ describe("createSubscriberGoal highlight handling", () => {
           hoisted.redis,
           post.id,
           category === "404" || category === "410"
-            ? "creation_retry_post_missing"
+            ? "creation_retry_removed:deleted"
             : `creation_retry_removed:${category}`,
         );
         expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(

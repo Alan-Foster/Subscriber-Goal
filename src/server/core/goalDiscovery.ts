@@ -18,7 +18,11 @@ import {
   getRegisteredSubscriberGoalPosts,
   registerSubscriberGoalPost,
 } from "../data/subscriberGoalPostRegistry";
-import { getPostAvailability, isMissingPostError } from "../utils/postStatus";
+import { getPostAvailability } from "../utils/postStatus";
+import {
+  confirmPostDeleted,
+  isPostAbsenceCandidate,
+} from "./postDeletionConfirmation";
 import type { HighlightResult } from "../utils/communityHighlights";
 import { getPersistedSubscriberGoalPostIds } from "../data/subscriberGoalCandidates";
 import {
@@ -28,6 +32,7 @@ import {
 } from "./goalPostData";
 import {
   isSubscriberGoalPostRetired,
+  resumeIncompleteRetirement,
   retireSubscriberGoalPost,
 } from "./postRetirement";
 
@@ -230,7 +235,15 @@ export async function findValidSubscriberGoals(
     ["queued", queued],
     ["persisted", persisted],
   ];
-  const discovery = { reddit, redis, nowMs, diagnostics, seen, inspect };
+  const discovery = {
+    reddit,
+    redis,
+    nowMs,
+    diagnostics,
+    seen,
+    inspect,
+    unknownPostIds,
+  };
   await inspectKnownGoalPosts(discovery, knownSources);
   await inspectHighlightedGoalPosts(discovery, highlightedPosts);
   if (includeRecovery)
@@ -244,6 +257,7 @@ type DiscoveryPass = {
   nowMs: number;
   diagnostics: OnboardingDetectionDiagnostics;
   seen: Set<string>;
+  unknownPostIds: LinkId[];
   inspect: (
     post: CandidatePost,
     source: OnboardingExistingSource,
@@ -353,13 +367,21 @@ function createGoalInspector({
 }
 
 async function inspectKnownGoalPosts(
-  { reddit, redis, nowMs, diagnostics, seen, inspect }: DiscoveryPass,
+  pass: DiscoveryPass,
   knownSources: [OnboardingExistingSource, string[]][],
 ): Promise<void> {
+  const { reddit, redis, nowMs, diagnostics, seen, inspect } = pass;
   for (const [source, postIds] of knownSources) {
     for (const postId of postIds) {
       if (seen.has(postId) || !isLinkId(postId)) continue;
       incrementInspected(diagnostics, source);
+      // R-W5-19: a tombstoned post still listed here is an incomplete
+      // retirement. Finish it instead of reading the post again.
+      if (await isSubscriberGoalPostRetired(redis, postId)) {
+        seen.add(postId);
+        await resumeIncompleteRetirement(redis, postId, source, nowMs);
+        continue;
+      }
       try {
         const fetched = (await reddit.getPostById(postId)) as
           CandidatePost | undefined;
@@ -370,15 +392,8 @@ async function inspectKnownGoalPosts(
         }
         await inspect(fetched, source, true);
       } catch (error) {
-        if (isMissingPostError(error, postId)) {
-          seen.add(postId);
-          await retireSubscriberGoalPost(
-            redis,
-            postId,
-            "confirmed_missing",
-            nowMs,
-          );
-          diagnostics.stalePruned += 1;
+        if (isPostAbsenceCandidate(error, postId)) {
+          await handleCandidateAbsence(pass, postId, source, error);
           continue;
         }
         diagnostics.failed += 1;
@@ -389,8 +404,46 @@ async function inspectKnownGoalPosts(
   }
 }
 
+/**
+ * D13/D26 (R-S9-19): a miss is a candidate. Retire only when a fresh read
+ * shows author deletion; otherwise the post is an unknown incumbent, so the
+ * caller defers instead of creating a replacement.
+ */
+async function handleCandidateAbsence(
+  { reddit, redis, nowMs, diagnostics, seen, unknownPostIds }: DiscoveryPass,
+  postId: LinkId,
+  source: OnboardingExistingSource,
+  error: unknown,
+): Promise<void> {
+  seen.add(postId);
+  const confirmation = await confirmPostDeleted(reddit, postId);
+  if (confirmation.confirmed) {
+    await retireSubscriberGoalPost(
+      redis,
+      postId,
+      `removedByCategory:${confirmation.category}`,
+      nowMs,
+    );
+    diagnostics.stalePruned += 1;
+    return;
+  }
+  unknownPostIds.push(postId);
+  logDiagnostic(
+    "info",
+    "goal_discovery_post_unavailable",
+    {
+      workflow: "goal_discovery",
+      postId,
+      source,
+      reason: confirmation.reason,
+      record: "R-S9-19",
+    },
+    error,
+  );
+}
+
 async function inspectHighlightedGoalPosts(
-  { reddit, redis, nowMs, diagnostics, seen, inspect }: DiscoveryPass,
+  pass: DiscoveryPass,
   highlightedPosts: Awaited<
     ReturnType<
       Awaited<
@@ -399,6 +452,7 @@ async function inspectHighlightedGoalPosts(
     >
   >,
 ): Promise<void> {
+  const { reddit, diagnostics, seen, inspect } = pass;
   for (const { postId } of highlightedPosts) {
     if (seen.has(postId)) continue;
     try {
@@ -408,14 +462,8 @@ async function inspectHighlightedGoalPosts(
         false,
       );
     } catch (error) {
-      if (isMissingPostError(error, postId) && isLinkId(postId)) {
-        await retireSubscriberGoalPost(
-          redis,
-          postId,
-          "confirmed_missing_highlight",
-          nowMs,
-        );
-        diagnostics.stalePruned += 1;
+      if (isLinkId(postId) && isPostAbsenceCandidate(error, postId)) {
+        await handleCandidateAbsence(pass, postId, "highlighted", error);
       } else {
         diagnostics.failed += 1;
         attachDetectionDiagnostics(error, diagnostics);

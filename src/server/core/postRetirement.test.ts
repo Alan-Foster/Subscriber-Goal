@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { watchTestHash } from "../testing/testHashWatch";
 import {
   autoCreateNextGoalExhaustedKey,
@@ -20,7 +20,9 @@ import {
 import {
   classifyPostLookupError,
   isSubscriberGoalPostRetired,
+  resumeIncompleteRetirement,
   retireSubscriberGoalPost,
+  retiredSubscriberGoalKeyPrefix,
 } from "./postRetirement";
 
 class TestRedis {
@@ -177,6 +179,100 @@ describe("subscriber goal post retirement", () => {
     expect(redis.hashes.get(appRepairStateKey)?.get("status")).toBe("pending");
     for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
       expect(redis.sortedSets.get(key)?.has(postId)).toBe(false);
+    }
+  });
+
+  it("keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)", async () => {
+    const redis = new TestRedis();
+    const postId = "t3_partial" as const;
+    for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
+      redis.sortedSets.set(key, new Set([postId]));
+    }
+    const logs: string[] = [];
+    for (const level of ["info", "warn"] as const) {
+      vi.spyOn(console, level).mockImplementation((line: unknown) => {
+        logs.push(String(line));
+      });
+    }
+    const zRem = redis.zRem.bind(redis);
+    const failRegistry = vi
+      .spyOn(redis, "zRem")
+      .mockImplementation(async (key: string, members: string[]) => {
+        if (key === subscriberGoalPostRegistryKey) {
+          throw new Error("transaction not found");
+        }
+        await zRem(key, members);
+      });
+    try {
+      await expect(
+        retireSubscriberGoalPost(
+          redis as never,
+          postId,
+          "app_menu_deletion",
+          100,
+        ),
+      ).rejects.toThrow("Post retirement incomplete: registry");
+      // The queue entry is gone, so only the tombstone and the registry
+      // entry are left for discovery to find and finish.
+      expect(redis.sortedSets.get(updatesKey)?.has(postId)).toBe(false);
+      expect(
+        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
+      ).toBe(true);
+      expect(
+        logs.some((line) => line.includes('"subscriber_goal_retired"')),
+      ).toBe(false);
+
+      failRegistry.mockImplementation(zRem);
+      await resumeIncompleteRetirement(
+        redis as never,
+        postId,
+        "registered",
+        500,
+      );
+      await resumeIncompleteRetirement(
+        redis as never,
+        postId,
+        "registered",
+        600,
+      );
+
+      expect(
+        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
+      ).toBe(false);
+      expect(
+        JSON.parse(
+          redis.values.get(`${retiredSubscriberGoalKeyPrefix}:${postId}`) ??
+            "{}",
+        ),
+      ).toEqual({ reason: "app_menu_deletion", retiredAt: 100 });
+      const retired = logs.filter((line) =>
+        line.includes('"subscriber_goal_retired"'),
+      );
+      expect(retired).toHaveLength(2);
+      expect(retired[0]).toContain('"replay":true');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("logs a replay that fails again and leaves it for the next pass (#346)", async () => {
+    const redis = new TestRedis();
+    const postId = "t3_stuck" as const;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(redis, "zRem").mockRejectedValue(
+      new Error("transaction not found"),
+    );
+    try {
+      await expect(
+        resumeIncompleteRetirement(redis as never, postId, "tracked", 100),
+      ).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /subscriber_goal_retirement_replay_failed.*"postId":"t3_stuck".*"source":"tracked"/,
+        ),
+      );
+    } finally {
+      vi.restoreAllMocks();
     }
   });
 });

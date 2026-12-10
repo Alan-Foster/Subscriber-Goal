@@ -160,13 +160,13 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
-      "test": "src/server/core/sourcePostDeletion.test.ts: reconciles a lost delete response without issuing another delete",
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): guard: S1/S10 at verification stays inconclusive and retries under the existing cap.",
       "by": "S3"
     },
     "3.06": {
@@ -620,13 +620,13 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-01", "R-S9-20"],
-      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
+      "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
       "evidence": "src/server/core/sourcePostDeletion.ts:208",
-      "note": "No test uses the production gRPC 13 'post not found' shape.",
+      "note": "No test uses the production gRPC 13 'post not found' shape. 04A (#346): guard: S1/S10 at verification stays inconclusive and retries under the existing cap.",
       "by": "S9"
     },
     "9.06": {

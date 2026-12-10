@@ -273,13 +273,14 @@
       "by": "W7"
     },
     "4.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/pending.missing-source.test.ts: does not classify transient/network failures as missing-source",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
       "evidence": "src/server/crosspost/pending.ts:251",
-      "by": "W7"
+      "by": "W7",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "4.10": {
       "tests": "covered",
@@ -624,13 +625,13 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
       "evidence": "src/server/crosspost/pending.ts:573",
-      "note": "'Target missing' is decided by a broad text match against any error.",
+      "note": "'Target missing' is decided by a broad text match against any error. 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping.",
       "by": "S9"
     },
     "9.03": {
@@ -772,9 +773,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: treats seconds timestamps as valid and eligible for freshness checks",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
       "evidence": "src/server/crosspost/pending.ts:376",
-      "by": "W7"
+      "by": "W7",
+      "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
     "11.01": {
       "tests": "not_relevant",

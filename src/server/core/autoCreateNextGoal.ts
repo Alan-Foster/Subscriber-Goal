@@ -34,7 +34,6 @@ import {
   getPostAvailability,
   PostTemporarilyUnavailableError,
   temporarilyRemovedPostRecheckDelayMs,
-  isMissingPostError,
 } from "../utils/postStatus";
 import { isLinkId } from "../types";
 import {
@@ -42,6 +41,10 @@ import {
   notifyHighlightFailure,
   notifyHighlightFailureIncident,
 } from "../utils/highlightFailureNotifications";
+import {
+  confirmPostDeleted,
+  isPostAbsenceCandidate,
+} from "./postDeletionConfirmation";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { isCrosspostEligible } from "../utils/subredditSafety";
 import {
@@ -407,20 +410,30 @@ async function checkSourcePostAvailability(
       return false;
     }
   } catch (sourcePostError) {
-    if (isMissingPostError(sourcePostError, sourcePostId)) {
-      summary.skipped += 1;
-      await retireSubscriberGoalPost(
-        redis,
-        sourcePostId,
-        "confirmed_missing_auto_successor_source",
-        nowMs,
-      );
-      console.info(
-        `[autoCreateNextGoal] skipping inactive source post: sourcePostId=${sourcePostId} reason=missing_post`,
-      );
-      return false;
+    if (!isPostAbsenceCandidate(sourcePostError, sourcePostId)) {
+      throw sourcePostError;
     }
-    throw sourcePostError;
+    // D13/D26: a candidate miss pauses the source; no successor, no retirement
+    // until a fresh read shows author deletion.
+    const confirmation = await confirmPostDeleted(reddit, sourcePostId);
+    if (!confirmation.confirmed) {
+      // pauseRemovedSource logs the reason as the category.
+      throw new PostTemporarilyUnavailableError(
+        sourcePostId,
+        confirmation.reason,
+      );
+    }
+    summary.skipped += 1;
+    await retireSubscriberGoalPost(
+      redis,
+      sourcePostId,
+      `removedByCategory:${confirmation.category}`,
+      nowMs,
+    );
+    console.info(
+      `[autoCreateNextGoal] skipping inactive source post: sourcePostId=${sourcePostId} reason=removedByCategory:${confirmation.category}`,
+    );
+    return false;
   }
   return true;
 }
