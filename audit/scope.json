@@ -70,7 +70,7 @@
       "selectors": [
         "server/routes/internalUi.createGoal*.ts",
         "server/routes/internalUi.common.ts",
-        "server/core/{createSubscriberGoal,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,post}.ts",
+        "server/core/{createSubscriberGoal,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,storedHighlightResult,post}.ts",
         "server/data/createGoalDraft.ts",
         "server/jobs/submissionReconciliation.ts",
         "server/utils/{developerCommands,textFallback}.ts"

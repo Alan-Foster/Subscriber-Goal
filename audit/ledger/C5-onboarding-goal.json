@@ -22,7 +22,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Reddit failures in creation reach handleOnboardingCreationFailure. The #310 onboardingSubscriberGoal.integration.test.ts cases also verify a failed developer-data read warns and defers before submission."
     },
     "1.04": {
@@ -32,7 +32,7 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:386",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:264",
       "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed."
     },
     "1.05": {
@@ -66,7 +66,7 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: migrates legacy v1 JSON work",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:386"
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:264"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -230,7 +230,7 @@
       "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:158",
       "note": "The ineligible terminal is logged only at info."
     },
     "4.05": {
@@ -260,7 +260,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: falls back to English when the subreddit language is unsupported",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:499"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -291,7 +291,7 @@
       "output": "logged",
       "records": ["R-W5-02"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: exhausts missing permissions after the 48-hour window at %s",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -301,7 +301,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: persists one upgrade stagger without redrawing it",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -311,7 +311,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingLifecycle.test.ts: preserves inventory and pending work during %s removal, then restores the same goal",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -321,7 +321,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps a known removed creation pending beyond 48 hours without losing its operation",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -331,7 +331,7 @@
       "output": "logged",
       "records": ["R-S5-02"],
       "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): automated onboarding creation defers while the blacklist is unreadable. #344: onboarding uses the last known list, or allows; it no longer defers on an unreadable blacklist.",
       "by": "S5"
     },
@@ -348,7 +348,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps installs non-runnable until the warning succeeds",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -358,7 +358,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -368,7 +368,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a moderator-authored tracked goal",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -378,7 +378,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -389,7 +389,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: arms creation from the actual successful modmail time",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
     },
     "6.02": {
       "tests": "covered",
@@ -398,7 +398,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:499"
     },
     "6.03": {
       "tests": "not_relevant",
@@ -452,7 +452,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -463,7 +463,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: allows only one overlapping automatic creation",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -473,7 +473,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: allows only one overlapping automatic creation",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -492,7 +492,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: suppresses creation when a goal appears after the initial duplicate check",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -502,7 +502,7 @@
       "output": "logged",
       "records": ["R-W5-05"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -528,7 +528,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -556,7 +556,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not remap or cancel onboarding follow-up work for a superseded retry",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -566,7 +566,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -576,7 +576,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: keeps installs non-runnable until the warning succeeds",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -586,7 +586,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses a separate due time for ambiguous submission reconciliation",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -596,7 +596,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not remap or cancel onboarding follow-up work for a superseded retry",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -616,7 +616,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "The allow-silent catch at :736 hands off to a failure handler that logs.",
       "by": "S9"
     },
@@ -626,7 +626,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "isPermanentOnboardingError has no test with a real production error shape.",
       "by": "S9"
     },
@@ -636,7 +636,7 @@
       "output": "logged",
       "records": ["R-S5-02", "R-W5-02", "R-W5-11"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: falls back to English when the subreddit language is unsupported",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1198",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:499",
       "note": "The subreddit blacklist check fails open when the list can't be loaded.",
       "by": "S9"
     },
@@ -645,7 +645,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04"],
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "When discovery finds no goal, onboarding creates one; an incomplete search looks the same as none. 03A (#338): an unreadable highlighted post now defers onboarding (lifecycle and #324 job path). A failed search listing is not yet separated from an empty one.",
       "by": "S9",
       "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
@@ -707,7 +707,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses the latest NSFW status for the action and crosspost flag",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
     },
     "10.04": {
       "tests": "partial",
@@ -716,7 +716,7 @@
       "records": ["R-W5-01", "R-W5-11", "R-S5-02"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a restricted NSFW subreddit",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
     },
     "10.05": {
       "tests": "covered",
@@ -725,7 +725,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates a created but unhighlighted goal without retrying",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "10.06": {
       "tests": "partial",
@@ -752,7 +752,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules a bounded retry after a transient failure",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "10.09": {
       "tests": "partial",
@@ -761,7 +761,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: skips a community that drops to 39 subscribers after its warning",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:857"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
     },
     "10.10": {
       "tests": "partial",
@@ -855,7 +855,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: persists one upgrade stagger without redrawing it",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -864,7 +864,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -881,7 +881,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses the latest NSFW status for the action and crosspost flag",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343",
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Feature flags are code constants, identical in playtest and production.",
       "by": "S12"
     },
@@ -944,7 +944,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates a created but unhighlighted goal without retrying",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:1343"
+      "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "13.08": {
       "tests": "partial",

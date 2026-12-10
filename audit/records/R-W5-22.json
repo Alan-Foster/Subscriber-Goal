@@ -3,7 +3,7 @@
   "type": "test_gap",
   "title": "No test feeds onboarding eligibility a zero, missing or stale subscriber count",
   "current": "getOnboardingEligibility treats !(numberOfSubscribers >= 1000) as ineligible, and checkOnboardingCreationEligibility saves that as the terminal complete / ineligible. The eligibility tests use real counts above and below the threshold. None passes 0, undefined or NaN, so nothing pins down what a bad platform read does to onboarding.",
-  "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingSubscriberGoal.ts:891",
+  "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingGoalCreation.ts:192",
   "areas": ["4.04"],
   "paths": ["C5-onboarding-goal"],
   "evidence": "audit/onboarding-gates.md row 9 (traced on main at 5f5c534). The problem itself is R-W5-01.",

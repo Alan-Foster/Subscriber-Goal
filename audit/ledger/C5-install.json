@@ -440,7 +440,7 @@
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "note": "markOnboardingSubscriberGoalIneligible prints only console.info (onboardingSubscriberGoal.ts:552)."
+      "note": "markOnboardingSubscriberGoalIneligible prints only console.info (onboardingGoalMarks.ts:92)."
     },
     "6.07": {
       "tests": "covered",
