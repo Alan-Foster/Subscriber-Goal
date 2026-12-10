@@ -1,4 +1,6 @@
+import type { redis } from "@devvit/web/server";
 import type { MilestoneNotificationJob } from "../../shared/types/api";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
 import { isLinkId, type LinkId } from "../types";
 import {
   isOptionalString,
@@ -7,6 +9,7 @@ import {
 } from "../utils/runtimeValidation";
 
 export const milestoneNotificationBatchSize = 200;
+
 export const milestoneNotificationDailyLimit = 25_000;
 
 export type Recipient = {
@@ -14,6 +17,7 @@ export type Recipient = {
   link: LinkId;
   data: Record<string, string>;
 };
+
 const pagePhases = [
   "claimed",
   "prepared",
@@ -25,6 +29,7 @@ const pagePhases = [
   "terminal",
   "unresolved",
 ] as const;
+
 export type PagePhase = (typeof pagePhases)[number];
 
 export type MilestoneNotificationPageState = {
@@ -131,4 +136,163 @@ function isMilestoneNotificationPageState(
       value.continuation === "scheduled" ||
       value.continuation === "terminal")
   );
+}
+
+export const milestoneNotificationStateRetentionMs = 14 * 86_400_000;
+
+export const milestoneNotificationClaimMs = 60_000;
+
+export const milestoneNotificationRecoveryKey =
+  "milestone_notification_continuations_v2";
+
+export type StateRedis = Pick<
+  typeof redis,
+  "get" | "set" | "watch" | "zAdd" | "zRange" | "zRem"
+>;
+
+// Local Redis is installation-scoped, making installation an implicit identity component.
+export const milestoneNotificationPageKey = (
+  job: MilestoneNotificationJob,
+): string =>
+  `milestone_notification_page_v2:${job.postId}:${job.completedTime}:${encodeURIComponent(job.cursor)}`;
+
+export const stateExpiration = (job: MilestoneNotificationJob): Date =>
+  new Date(job.completedTime + milestoneNotificationStateRetentionMs);
+
+async function replaceState(
+  client: StateRedis,
+  key: string,
+  expected: string | undefined,
+  next: MilestoneNotificationPageState,
+): Promise<boolean> {
+  const tx = await client.watch(key);
+  if ((await client.get(key)) !== expected) {
+    await tx.discard();
+    return false;
+  }
+  await tx.multi();
+  await tx.set(key, JSON.stringify(next), {
+    expiration: stateExpiration(next.job),
+  });
+  return (await execWatchedTransaction(tx)).length > 0;
+}
+
+export async function claimPage(
+  client: StateRedis,
+  job: MilestoneNotificationJob,
+  now: number,
+): Promise<
+  { key: string; state: MilestoneNotificationPageState } | "invalid" | undefined
+> {
+  const key = milestoneNotificationPageKey(job);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const raw = await client.get(key);
+    const old = parseState(raw);
+    if (raw && !old) return "invalid";
+    if (old && old.job.attemptedRecipients !== job.attemptedRecipients)
+      return undefined;
+    // Prepared work and a known debit are safe to resume. Uncertain debit,
+    // refund, and send boundaries are deliberately never claimable again.
+    if (
+      old &&
+      (!(["claimed", "prepared", "funded"] as PagePhase[]).includes(
+        old.phase,
+      ) ||
+        (old.claimUntil ?? 0) > now)
+    )
+      return undefined;
+    const state: MilestoneNotificationPageState = old
+      ? {
+          ...old,
+          owner: crypto.randomUUID(),
+          claimUntil: now + milestoneNotificationClaimMs,
+          updatedAt: now,
+        }
+      : {
+          version: 2,
+          job,
+          phase: "claimed",
+          owner: crypto.randomUUID(),
+          claimUntil: now + milestoneNotificationClaimMs,
+          updatedAt: now,
+        };
+    if (await replaceState(client, key, raw, state)) return { key, state };
+  }
+  throw new Error("Could not claim milestone notification page.");
+}
+
+export async function ownedTransition(
+  client: StateRedis,
+  key: string,
+  owner: string,
+  now: number,
+  update: (
+    state: MilestoneNotificationPageState,
+  ) => MilestoneNotificationPageState,
+): Promise<MilestoneNotificationPageState | undefined> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const raw = await client.get(key);
+    const old = parseState(raw);
+    if (!old || old.owner !== owner || (old.claimUntil ?? 0) <= now)
+      return undefined;
+    const next = update(old);
+    if (await replaceState(client, key, raw, next)) return next;
+  }
+  return undefined;
+}
+
+export async function saveDecision(
+  client: StateRedis,
+  key: string,
+  owner: string,
+  now: number,
+  next: MilestoneNotificationPageState,
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const raw = await client.get(key);
+    const old = parseState(raw);
+    if (!old || old.owner !== owner || (old.claimUntil ?? 0) <= now)
+      return false;
+    const tx = await client.watch(key);
+    if ((await client.get(key)) !== raw) {
+      await tx.discard();
+      continue;
+    }
+    await tx.multi();
+    await tx.set(key, JSON.stringify(next), {
+      expiration: stateExpiration(next.job),
+    });
+    if (next.child)
+      await tx.zAdd(milestoneNotificationRecoveryKey, {
+        member: key,
+        score: next.nextRecoveryAt ?? now,
+      });
+    if ((await execWatchedTransaction(tx)).length > 0) return true;
+  }
+  return false;
+}
+
+export async function markContinuationScheduled(
+  client: StateRedis,
+  key: string,
+  now: number,
+): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const raw = await client.get(key);
+    const state = parseState(raw);
+    if (!state?.child || state.continuation !== "pending") return;
+    const tx = await client.watch(key);
+    if ((await client.get(key)) !== raw) {
+      await tx.discard();
+      continue;
+    }
+    await tx.multi();
+    await tx.set(
+      key,
+      JSON.stringify({ ...state, continuation: "scheduled", updatedAt: now }),
+      { expiration: stateExpiration(state.job) },
+    );
+    await tx.zRem(milestoneNotificationRecoveryKey, [key]);
+    if ((await execWatchedTransaction(tx)).length) return;
+  }
 }

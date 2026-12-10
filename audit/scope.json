@@ -110,7 +110,7 @@
       "selectors": [
         "server/crosspost/**",
         "server/core/milestoneNotifications.ts",
-        "server/core/{milestoneNotificationDefer,milestoneNotificationState}.ts",
+        "server/core/{milestoneNotificationCampaign,milestoneNotificationDefer,milestoneNotificationRecovery,milestoneNotificationState}.ts",
         "server/data/crosspost*.ts",
         "server/jobs/milestoneNotificationRecovery.ts",
         "server/settings.ts",

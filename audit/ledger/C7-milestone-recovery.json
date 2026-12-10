@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "note": "getCurrentSubreddit failure is caught per item.",
       "by": "W7"
     },
@@ -31,7 +31,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "by": "W7"
     },
     "1.05": {
@@ -47,7 +47,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "W7"
     },
     "1.07": {
@@ -284,7 +284,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: does not enqueue or continue for an empty final page",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -301,7 +301,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -310,7 +310,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -341,7 +341,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -357,7 +357,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -400,7 +400,7 @@
       "output": "partial",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "note": "The warn has no attempt count; backoff is capped at the campaign deadline.",
       "by": "W7"
     },
@@ -419,7 +419,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "W7"
     },
     "6.08": {
@@ -436,7 +436,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -447,7 +447,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -463,7 +463,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -473,7 +473,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -500,7 +500,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -510,7 +510,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -539,7 +539,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -548,7 +548,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -558,7 +558,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -575,7 +575,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -595,7 +595,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "S9"
     },
     "9.02": {
@@ -604,7 +604,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "S9"
     },
     "9.03": {
@@ -645,7 +645,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "S9"
     },
     "9.08": {
@@ -714,7 +714,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "note": "A runJob limit error backs off to the deadline.",
       "by": "W7"
     },
@@ -824,7 +824,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -841,7 +841,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:830",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:128",
       "note": "Feature flags are code constants, identical in playtest and production.",
       "by": "S12"
     },
@@ -915,7 +915,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:767",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:70",
       "by": "W7"
     },
     "13.09": {
