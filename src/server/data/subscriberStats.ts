@@ -106,6 +106,7 @@ const deleteSubscriberIndexes = async (
   redis: RedisClient,
   userId: string,
   usernames: string[],
+  deadlineMs: number,
 ): Promise<void> => {
   // #382: one MULTI/EXEC, so a retry finds either every lookup field or none.
   // A retry by user ID reads the usernames from the by-ID record, and a retry
@@ -137,6 +138,11 @@ const deleteSubscriberIndexes = async (
       },
     }),
     exhaustedError: () => new Error("subscriber_index_cleanup_conflict"),
+    // Every attempt, including a retry after a WATCH conflict, starts only
+    // before the deadline. A last recent-subscriber step can also run past
+    // its reserve; the first attempt catches that too.
+    beforeAttempt: () =>
+      assertSubscriberErasureTime(deadlineMs, "subscriber_indexes"),
   });
 };
 
@@ -252,10 +258,7 @@ export async function untrackSubscriberById(
   }
   // The lookup indexes go last, so an erasure that times out before this
   // point is found and finished by the next submission.
-  // A last recent-subscriber step can run past its reserve; the deletes must
-  // not start after the deadline (#382).
-  assertSubscriberErasureTime(deadlineMs, "subscriber_indexes");
-  await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
+  await deleteSubscriberIndexes(redis, userId, usernamesToDelete, deadlineMs);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
   if (legacyLogPending) {
     logLegacyLogPending();

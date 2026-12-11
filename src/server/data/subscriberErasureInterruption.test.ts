@@ -21,6 +21,7 @@ import {
 } from "./subGoalData";
 import { postRecentSubscriberSuffix } from "./subGoalStorage";
 import { eraseSubscriberOrdersById } from "./recentSubscriberErasure";
+import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import {
   recentOrderPageReserveMs,
   recentPostStepReserveMs,
@@ -334,6 +335,42 @@ describe("subscriber erasure budget (#382)", () => {
     ).rejects.toMatchObject({ phase: "subscriber_indexes" });
 
     expect(await redis.hGet(subscriberStatusByUserIdKey, "t2_u")).toBe("1");
+    expect(await redis.hGet(subscriberStatsUsernameToUserIdKey, "alice")).toBe(
+      "t2_u",
+    );
+  });
+
+  it("does not retry the final index deletes after a conflict past the deadline", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    const redis = new FakeRedisImpl();
+    await redis.hSet(subscriberStatsByUserIdKey, {
+      t2_u: "t2_u:Alice:100:1000",
+    });
+    await redis.hSet(subscriberStatsUsernameToUserIdKey, { alice: "t2_u" });
+    const deadline = Date.now() + subscriberErasureBudgetMs;
+    const indexWatchKey = subscriberTrackingGenerationKey("t2_u");
+    let indexAttempts = 0;
+    const watch = redis.watch.bind(redis);
+    vi.spyOn(redis, "watch").mockImplementation(async (...keys) => {
+      const tx = await watch(...keys);
+      // Only the final index transaction watches the generation key alone.
+      if (keys.length === 1 && keys[0] === indexWatchKey) {
+        indexAttempts += 1;
+        tx.exec = async () => {
+          vi.setSystemTime(deadline + 1);
+          throw conflict();
+        };
+      }
+      return tx;
+    });
+
+    await expect(
+      untrackSubscriberById(client(redis), "t2_u", undefined, deadline),
+    ).rejects.toMatchObject({ phase: "subscriber_indexes" });
+
+    expect(indexAttempts).toBe(1);
+    expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_u")).toBeDefined();
     expect(await redis.hGet(subscriberStatsUsernameToUserIdKey, "alice")).toBe(
       "t2_u",
     );

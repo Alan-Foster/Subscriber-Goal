@@ -72,6 +72,40 @@ describe("runWatchedTransaction", () => {
     expect(watches).toBe(1);
     expect(await impl.get("state")).toBeUndefined();
   });
+
+  it("runs beforeAttempt before every WATCH and stops when it throws", async () => {
+    const impl = new FakeRedisImpl();
+    const events: string[] = [];
+    const originalWatch = impl.watch.bind(impl);
+    impl.watch = async (...keys: string[]) => {
+      events.push("watch");
+      const tx = await originalWatch(...keys);
+      return { ...tx, exec: async () => [] as unknown[] };
+    };
+    let checks = 0;
+
+    await expect(
+      runWatchedTransaction({
+        redis: impl as unknown as RedisClient,
+        keys: ["state"],
+        attempts: 3,
+        prepare: () => ({
+          result: "done",
+          write: async (tx) => {
+            await tx.set("state", "bad");
+          },
+        }),
+        exhaustedError: () => new Error("exhausted"),
+        beforeAttempt: () => {
+          checks += 1;
+          events.push("check");
+          if (checks === 2) throw new Error("out of time");
+        },
+      }),
+    ).rejects.toThrow("out of time");
+    expect(events).toEqual(["check", "watch", "check"]);
+    expect(await impl.get("state")).toBeUndefined();
+  });
 });
 
 describe("execWatchedTransaction", () => {

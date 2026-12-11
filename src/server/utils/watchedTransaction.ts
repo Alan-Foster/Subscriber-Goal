@@ -16,6 +16,8 @@ type WatchedTransactionOptions<Result> = {
     | WatchedTransactionUpdate<Result>
     | Promise<WatchedTransactionUpdate<Result>>;
   exhaustedError: () => Error;
+  /** Runs before every attempt's WATCH, including retries; throw to stop. */
+  beforeAttempt?: () => void;
 };
 
 function isTransactionConflict(error: unknown): boolean {
@@ -65,8 +67,10 @@ export async function runWatchedTransaction<Result>({
   attempts,
   prepare,
   exhaustedError,
+  beforeAttempt,
 }: WatchedTransactionOptions<Result>): Promise<Result> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    beforeAttempt?.();
     const tx = await redis.watch(...keys);
     let inMulti = false;
     try {
