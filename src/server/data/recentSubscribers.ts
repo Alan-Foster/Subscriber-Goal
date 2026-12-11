@@ -16,6 +16,11 @@ import {
   postRecentSubscriberSuffix,
   postRecentSubscriberOrderSuffix,
 } from "./subGoalStorage";
+import {
+  planOrderIndexMove,
+  recentSubscriberOrderPostsByUserIdKey,
+  writeOrderIndexUpdates,
+} from "./recentSubscriberOrderIndex";
 
 export const recentSubscriberPostsByUsernameKey =
   "recent_subscriber_posts_by_username";
@@ -165,6 +170,7 @@ export async function eraseFromRecentSubscribers(
       const tx = await redis.watch(
         subscriberGoalsKey,
         recentSubscriberPostsByUsernameKey,
+        recentSubscriberOrderPostsByUserIdKey,
       );
       const subscriberField = `${postId}${postRecentSubscriberSuffix}`;
       const orderField = `${postId}${postRecentSubscriberOrderSuffix}`;
@@ -190,8 +196,15 @@ export async function eraseFromRecentSubscribers(
       const nextIndex = parsePostIdList(currentIndexRaw).filter(
         (indexedPostId) => indexedPostId !== postId,
       );
+      const scrubbed = value?.toLowerCase() === normalized;
+      // A scrubbed entry no longer names its user, so the post also leaves
+      // that user's order index (#382).
+      const orderIndex =
+        scrubbed && order?.userId
+          ? await planOrderIndexMove(redis, postId, undefined, order.userId)
+          : new Map<string, string[]>();
       await tx.multi();
-      if (value?.toLowerCase() === normalized) {
+      if (scrubbed) {
         await tx.hSet(subscriberGoalsKey, {
           [subscriberField]: "",
           ...(order?.userId
@@ -199,6 +212,7 @@ export async function eraseFromRecentSubscribers(
             : {}),
         });
       }
+      await writeOrderIndexUpdates(tx, orderIndex);
       if (nextIndex.length > 0) {
         await tx.hSet(recentSubscriberPostsByUsernameKey, {
           [normalized]: stringifyPostIdList(nextIndex),
@@ -221,6 +235,7 @@ async function eraseRecentSubscriberFieldsWithoutWatch(
 ): Promise<void> {
   const keysToUpdate: Record<string, string> = {};
   const preservedPostIds: string[] = [];
+  const scrubbedOrders: { postId: string; userId: string }[] = [];
   for (const postId of indexedPostIds) {
     const key = `${postId}${postRecentSubscriberSuffix}`;
     const value = await redis.hGet(subscriberGoalsKey, key);
@@ -242,13 +257,21 @@ async function eraseRecentSubscriberFieldsWithoutWatch(
     }
     if (value?.toLowerCase() === normalized) {
       keysToUpdate[key] = "";
-      if (order?.userId)
+      if (order?.userId) {
         keysToUpdate[orderField] = scrubRecentSubscriberOrder(order);
+        scrubbedOrders.push({ postId, userId: order.userId });
+      }
     }
   }
   if (Object.keys(keysToUpdate).length > 0) {
     await redis.hSet(subscriberGoalsKey, keysToUpdate);
   }
+  // After the scrub, so a stop in between never leaves an entry unindexed.
+  for (const { postId, userId: owner } of scrubbedOrders)
+    await writeOrderIndexUpdates(
+      redis,
+      await planOrderIndexMove(redis, postId, undefined, owner),
+    );
   if (preservedPostIds.length > 0) {
     await redis.hSet(recentSubscriberPostsByUsernameKey, {
       [normalized]: stringifyPostIdList(preservedPostIds),

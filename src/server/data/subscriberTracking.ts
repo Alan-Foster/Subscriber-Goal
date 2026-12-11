@@ -35,6 +35,11 @@ export {
   subscriberTrackingUsernameToUserIdKey,
 } from "./subscriberTrackingKeys";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
+import {
+  planOrderIndexMove,
+  recentSubscriberOrderPostsByUserIdKey,
+  writeOrderIndexUpdates,
+} from "./recentSubscriberOrderIndex";
 
 import {
   decode,
@@ -212,6 +217,7 @@ export async function applySubscriberTracking(
     recentSubscriberPostsByUsernameKey,
     subscriberGoalsKey,
     retiredKey,
+    recentSubscriberOrderPostsByUserIdKey,
   );
   const [
     currentGeneration,
@@ -323,11 +329,22 @@ async function planRecentSubscriberUpdate(
       );
     }
   }
+  // The order entry names this user, so it is indexed by user ID in the same
+  // transaction, and the post leaves the replaced owner's list (#382).
+  const orderIndexUpdates = shouldUpdateRecentSubscriber
+    ? await planOrderIndexMove(
+        redis,
+        operation.postId,
+        operation.userId,
+        storedRecentOrder?.userId,
+      )
+    : new Map<string, string[]>();
   return {
     shouldUpdateRecentSubscriber,
     nextRecentSubscriber,
     operationOrder,
     recentIndexUpdates,
+    orderIndexUpdates,
   };
 }
 
@@ -365,6 +382,7 @@ async function commitSubscriberTracking(
     nextRecentSubscriber,
     operationOrder,
     recentIndexUpdates,
+    orderIndexUpdates,
   } = recent;
   if (shouldUpdateRecentSubscriber) {
     await tx.hSet(subscriberGoalsKey, {
@@ -382,6 +400,7 @@ async function commitSubscriberTracking(
         await tx.hDel(recentSubscriberPostsByUsernameKey, [affectedUsername]);
       }
     }
+    await writeOrderIndexUpdates(tx, orderIndexUpdates);
   }
   await tx.hSet(subscriberTrackingPendingByOperationKey, {
     [operation.operationId]: encode(completed),
