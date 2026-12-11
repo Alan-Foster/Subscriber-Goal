@@ -1,7 +1,11 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import { getJobRetry } from "../jobs/backoff";
-import { isSubscriberGoalPostRetired } from "../core/postRetirement";
-import { queueUpdate } from "../data/updaterData";
+import {
+  isSubscriberGoalPostRetired,
+  retiredSubscriberGoalKeyPrefix,
+} from "../core/postRetirement";
+import { updatesKey } from "../data/updaterData";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 import type { RedisClient } from "../types";
 import { getPostUpdateRecheckKey } from "../utils/postStatus";
 
@@ -142,6 +146,62 @@ function logFailureStreakTransition(
   }
 }
 
+// Attempts per watched write; a conflict means another run changed the key.
+const resumeTransactionAttempts = 3;
+
+/**
+ * #395: re-queues the post unless it is retired. Retirement writes its marker
+ * before it removes the queue entry, so watching the marker means a post
+ * retired during this write is never put back. Returns whether it's retired.
+ */
+async function queueResumedPostUnlessRetired(
+  redis: RedisClient,
+  postId: string,
+): Promise<boolean> {
+  return runWatchedTransaction({
+    redis,
+    keys: [`${retiredSubscriberGoalKeyPrefix}:${postId}`],
+    attempts: resumeTransactionAttempts,
+    prepare: async () =>
+      (await isSubscriberGoalPostRetired(redis, postId))
+        ? { result: true }
+        : {
+            result: false,
+            write: async (tx) => {
+              await tx.zAdd(updatesKey, { member: postId, score: Date.now() });
+            },
+          },
+    exhaustedError: () => new Error("resume_queue_conflict"),
+  });
+}
+
+/**
+ * #395: deletes the streak only if it's still the one this approval read. A
+ * failure the updater records meanwhile is a new pause, and is kept.
+ */
+async function clearResumedStreak(
+  redis: RedisClient,
+  postId: string,
+  previous: string,
+): Promise<boolean> {
+  const key = failureKey(postId);
+  return runWatchedTransaction({
+    redis,
+    keys: [key],
+    attempts: resumeTransactionAttempts,
+    prepare: async () =>
+      (await redis.get(key)) === previous
+        ? {
+            result: true,
+            write: async (tx) => {
+              await tx.del(key);
+            },
+          }
+        : { result: false },
+    exhaustedError: () => new Error("resume_streak_conflict"),
+  });
+}
+
 /**
  * D13: an approvelink on a paused goal resumes it, even after the pause is
  * exhausted. Clears the recheck gate, re-queues the update, then clears the
@@ -164,14 +224,17 @@ export async function resumePausedGoalUpdate(
     phase = "clear_recheck";
     await redis.del(getPostUpdateRecheckKey(postId));
     if (raw === undefined) return;
-    phase = "retirement_check";
-    const retired = await isSubscriberGoalPostRetired(redis, postId);
-    if (!retired) {
-      phase = "queue_update";
-      await queueUpdate(redis, postId, new Date());
-    }
+    phase = "queue_update";
+    const retired = await queueResumedPostUnlessRetired(redis, postId);
     phase = "clear_streak";
-    await redis.del(failureKey(postId));
+    const cleared = await clearResumedStreak(redis, postId, raw);
+    if (!cleared) {
+      logDiagnostic("info", "subscriber_goal_update_resume_streak_kept", {
+        workflow: "post_update",
+        postId,
+        reason: "streak_changed",
+      });
+    }
     if (retired) {
       logDiagnostic("info", "subscriber_goal_update_resume_skipped", {
         workflow: "post_update",
