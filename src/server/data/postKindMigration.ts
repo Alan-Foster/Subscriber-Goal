@@ -90,6 +90,8 @@ export async function processPostKindMigrationBatch(
   reddit: RedditClient,
   redis: RedisClient,
   batchSize = 10,
+  // #398: checked before each record; false leaves the rest queued.
+  canStartRecord: () => boolean = () => true,
 ): Promise<PostKindMigrationSummary> {
   const [version, status] = await redis.hMGet(postKindMigrationStateKey, [
     "version",
@@ -102,7 +104,7 @@ export async function processPostKindMigrationBatch(
     redis,
     postKindMigrationLockKey,
     postKindMigrationLockTtlMs,
-    () => migratePendingPostKinds(reddit, redis, batchSize),
+    () => migratePendingPostKinds(reddit, redis, batchSize, canStartRecord),
     {
       releaseDiagnostic: {
         event: "migration_lock_release_failed",
@@ -220,6 +222,7 @@ async function migratePendingPostKinds(
   reddit: RedditClient,
   redis: RedisClient,
   batchSize: number,
+  canStartRecord: () => boolean,
 ): Promise<PostKindMigrationSummary> {
   const summary = emptySummary();
   const now = Date.now();
@@ -233,6 +236,15 @@ async function migratePendingPostKinds(
   // milliseconds, so untried records stay ahead of delayed retries.
   for (const { member: postId, score } of pending) {
     if (score > now) break;
+    if (!canStartRecord()) {
+      logDiagnostic("info", "migration_batch_deferred", {
+        workflow: "post_kind_migration",
+        phase: "record",
+        reason: "budget_exhausted",
+        scanned: summary.scanned,
+      });
+      break;
+    }
     summary.scanned += 1;
     if (await redis.hGet(postKindMigrationTerminalKey, postId)) {
       await removePendingPost(redis, postId);

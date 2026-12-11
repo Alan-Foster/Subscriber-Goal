@@ -214,11 +214,13 @@ async function runCrosspostDispatch(
   }
 }
 
-// #398: each maintenance step starts only before the run's deadline. The
-// deadline is jobRunnerBudgetMs (20 s) into the run, which leaves 10 s of the
-// 30-second limit for a step already started; each step is one bounded batch.
+// #398: a maintenance step starts only while a batch reserve remains before
+// the run's deadline. The post-kind batch also checks the deadline before each
+// record, since each record can make a Reddit lookup.
+export const maintenanceBatchReserveMs = 5_000;
+
 function maintenanceStepAllowed(workflow: string, deadlineMs: number): boolean {
-  if (Date.now() < deadlineMs) return true;
+  if (Date.now() < deadlineMs - maintenanceBatchReserveMs) return true;
   logDiagnostic("info", "scheduler_maintenance_step_skipped", {
     workflow,
     reason: "budget_exhausted",
@@ -264,7 +266,12 @@ async function runMaintenanceMigrations(
     deadlineMs,
     fail,
     async () => ({
-      summary: await processPostKindMigrationBatch(reddit, redis),
+      summary: await processPostKindMigrationBatch(
+        reddit,
+        redis,
+        undefined,
+        () => Date.now() < deadlineMs,
+      ),
     }),
   );
   await runMaintenanceStep(
