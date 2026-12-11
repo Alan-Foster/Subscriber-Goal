@@ -555,4 +555,35 @@ describe("post kind compatibility migration", () => {
     expect(reddit.getPostById).toHaveBeenCalledOnce();
     expect(post.mergePostData).toHaveBeenCalledOnce();
   });
+
+  it("starts no record once the caller's deadline check fails, and leaves the rest queued (#398)", async () => {
+    const redis = new TestRedis();
+    await redis.hSet(subscriberGoalsKey, {
+      t3_one_goal: "100",
+      t3_two_goal: "200",
+    });
+    const post = { mergePostData: vi.fn(), setCustomPostStyles: vi.fn() };
+    const reddit = { getPostById: vi.fn().mockResolvedValue(post) };
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    await initializePostKindMigration(asRedis(redis), ["t3_one", "t3_two"]);
+    let records = 0;
+
+    const summary = await processPostKindMigrationBatch(
+      reddit as never,
+      asRedis(redis),
+      10,
+      () => records++ < 1,
+    );
+
+    expect(summary.scanned).toBe(1);
+    expect(reddit.getPostById).toHaveBeenCalledOnce();
+    expect([
+      ...(redis.sortedSets.get(postKindMigrationQueueKey)?.keys() ?? []),
+    ]).toEqual(["t3_two"]);
+    expect(info.mock.calls.map(([line]) => String(line))).toContainEqual(
+      expect.stringMatching(
+        /migration_batch_deferred.*"workflow":"post_kind_migration".*"reason":"budget_exhausted"/,
+      ),
+    );
+  });
 });

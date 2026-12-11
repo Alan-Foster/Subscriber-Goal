@@ -9,7 +9,7 @@ import {
 } from "../data/subGoalData";
 import {
   cancelUpdates,
-  getQueuedUpdates,
+  getQueuedUpdatesPage,
   queueUpdate,
   untrackPost,
 } from "../data/updaterData";
@@ -178,18 +178,68 @@ async function cleanupInactivePost(
   );
 }
 
+// Posts read per page. Each read is one bounded zRange (#398).
+export const queuedUpdatePageSize = 50;
+
+type QueuePageCursor = { minScore: number; offset: number };
+
+// #398: the next read starts at the last score read, not at a count of
+// members, so a post removed from the queue mid-run can't shift unread posts
+// past the next page. Posts already read are filtered by `seen`. The offset
+// only steps over a full page that shares one score (posts queued in the same
+// millisecond).
+function advanceQueueCursor(
+  cursor: QueuePageCursor,
+  page: Array<{ score: number }>,
+): void {
+  const lastScore = page[page.length - 1]!.score;
+  if (lastScore === cursor.minScore) {
+    cursor.offset += page.length;
+    return;
+  }
+  cursor.minScore = lastScore;
+  cursor.offset = 0;
+}
+
+function logQueuedUpdatesDeferred(attempted: number, deferred?: number): void {
+  logDiagnostic("info", "scheduler_post_updates_deferred", {
+    workflow: "post_update",
+    reason: "budget_exhausted",
+    attempted,
+    // Posts already read but not reached; the rest of the queue is unread.
+    ...(deferred === undefined ? {} : { deferred }),
+  });
+}
+
 export async function updateQueuedPosts(
   appSettings: ServerAppSettings,
   initialSubreddit: CurrentSubreddit | null,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
-  let subreddit = initialSubreddit;
-  const postIds = await getQueuedUpdates(redis);
-  if (!postIds.length) {
+  // #398: no queue read or subreddit lookup starts after the deadline.
+  if (Date.now() >= deadlineMs) {
+    logQueuedUpdatesDeferred(0);
     return;
   }
+  // Only posts queued before this run are read; an updated post is re-queued
+  // with a later score, so it leaves the range and isn't read again.
+  const queuedBeforeMs = Date.now();
+  const cursor: QueuePageCursor = { minScore: 0, offset: 0 };
+  const readPage = () =>
+    getQueuedUpdatesPage(redis, {
+      ...cursor,
+      maxScore: queuedBeforeMs,
+      count: queuedUpdatePageSize,
+    });
+  const page = await readPage();
+  if (!page.length) return;
+  let subreddit = initialSubreddit;
   if (!subreddit) {
+    if (Date.now() >= deadlineMs) {
+      logQueuedUpdatesDeferred(0, page.length);
+      return;
+    }
     try {
       subreddit = await reddit.getCurrentSubreddit();
     } catch (error) {
@@ -203,24 +253,47 @@ export async function updateQueuedPosts(
       return;
     }
   }
-  console.log(`Updating ${postIds.length} posts`);
+  console.log(`Updating queued posts (first page: ${page.length})`);
+  await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
+    updateQueuedPost(postId, subreddit, appSettings, fail),
+  );
+}
 
-  // #348 (R-S7-07): stop at the run's deadline. The queue is ordered by last
-  // update, and each updated post is re-queued with the current time, so the
-  // posts left over run first next minute.
+// #348 (R-S7-07): stop at the run's deadline. The queue is ordered by last
+// update, and each updated post is re-queued with the current time, so the
+// posts left over run first next minute. A post that isn't updated (paused,
+// skipped, failed) keeps its place; `seen` skips it on later reads.
+async function updateQueuedPages(
+  firstPage: Array<{ member: string; score: number }>,
+  cursor: QueuePageCursor,
+  readPage: () => Promise<Array<{ member: string; score: number }>>,
+  deadlineMs: number,
+  update: (postId: string) => Promise<void>,
+): Promise<void> {
+  const seen = new Set<string>();
   let attempted = 0;
-  for (const postId of postIds) {
+  let page = firstPage;
+  while (page.length > 0) {
+    const fresh = page
+      .map(({ member }) => member)
+      .filter((postId) => !seen.has(postId));
+    for (const [index, postId] of fresh.entries()) {
+      if (Date.now() >= deadlineMs) {
+        logQueuedUpdatesDeferred(attempted, fresh.length - index);
+        return;
+      }
+      seen.add(postId);
+      attempted += 1;
+      await update(postId);
+    }
+    // A short page was the end of the range; nothing can join it mid-run.
+    if (page.length < queuedUpdatePageSize) return;
     if (Date.now() >= deadlineMs) {
-      logDiagnostic("info", "scheduler_post_updates_deferred", {
-        workflow: "post_update",
-        reason: "budget_exhausted",
-        attempted,
-        deferred: postIds.length - attempted,
-      });
+      logQueuedUpdatesDeferred(attempted);
       return;
     }
-    attempted += 1;
-    await updateQueuedPost(postId, subreddit, appSettings, fail);
+    advanceQueueCursor(cursor, page);
+    page = await readPage();
   }
 }
 

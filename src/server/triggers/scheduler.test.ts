@@ -147,9 +147,24 @@ vi.mock("../data/subGoalData", () => ({
   repairAutoCreateNextGoal: hoisted.repairAutoCreateNextGoal,
 }));
 
+const queueScores = new Map<string, number>();
+
 vi.mock("../data/updaterData", () => ({
   cancelUpdates: hoisted.cancelUpdates,
   getQueuedUpdates: hoisted.getQueuedUpdates,
+  // The updater reads pages by score (#398); tests set the queue in order.
+  // Each post keeps the score it had when first seen, as in Redis.
+  getQueuedUpdatesPage: async (
+    _redis: unknown,
+    range: { minScore: number; offset: number; count: number },
+  ) =>
+    (((await hoisted.getQueuedUpdates()) as string[] | undefined) ?? [])
+      .map((member) => {
+        if (!queueScores.has(member)) queueScores.set(member, queueScores.size);
+        return { member, score: queueScores.get(member)! };
+      })
+      .filter(({ score }) => score >= range.minScore)
+      .slice(range.offset, range.offset + range.count),
   queueUpdate: hoisted.queueUpdate,
   untrackPost: hoisted.untrackPost,
 }));
@@ -285,6 +300,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     hoisted.processDueOnboardingSubscriberGoal.mockReset();
     hoisted.processDueOnboardingReminder.mockReset();
     hoisted.getQueuedUpdates.mockReset();
+    queueScores.clear();
     hoisted.queueUpdate.mockReset();
     hoisted.cancelUpdates.mockReset();
     hoisted.untrackPost.mockReset();
@@ -1864,5 +1880,275 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
 
     expect(hoisted.repairAutoCreateNextGoal).not.toHaveBeenCalled();
     expect(hoisted.cancelUpdates).toHaveBeenCalledOnce();
+  });
+
+  it("starts no maintenance step after the run's deadline, and logs each skip (#398)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    const startedAt = Date.now();
+    let now = startedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    // An earlier step uses the whole budget.
+    hoisted.resolveAppAccountHealthGate.mockImplementationOnce(async () => {
+      now = startedAt + 20_000;
+      return { healthy: true };
+    });
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(hoisted.processPostKindMigrationBatch).not.toHaveBeenCalled();
+    expect(
+      hoisted.processLegacyAfterSubscribeActionMigrationBatch,
+    ).not.toHaveBeenCalled();
+    const lines = infoSpy.mock.calls.map(([line]) => String(line));
+    expect(
+      lines.some((line) => line.includes("step=subscriber_tracking_repair")),
+    ).toBe(false);
+    for (const workflow of [
+      "post_kind_migration",
+      "after_subscribe_action_migration",
+      "subscriber_tracking_repair",
+    ]) {
+      expect(lines).toContainEqual(
+        expect.stringMatching(
+          new RegExp(
+            `scheduler_maintenance_step_skipped.*"workflow":"${workflow}".*"reason":"budget_exhausted"`,
+          ),
+        ),
+      );
+    }
+  });
+
+  it("reads the update queue in bounded pages and reaches posts behind paused ones (#398)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const queue = Array.from({ length: 120 }, (_, i) => `t3_p${i}`);
+    hoisted.getQueuedUpdates.mockResolvedValue(queue);
+    // Every post is paused, so none is re-queued and all keep their place.
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : key.startsWith("subscriber_goal_update_recheck_v1:")
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+    const updaterData = await import("../data/updaterData");
+    const read = vi.spyOn(updaterData, "getQueuedUpdatesPage");
+    await onPostsUpdaterJob();
+    const counts = read.mock.calls.map((call) => call[1].count);
+
+    expect(counts.length).toBeGreaterThan(1);
+    expect(counts.every((count) => count === 50)).toBe(true);
+    const skipped = new Set(
+      vi
+        .mocked(console.info)
+        .mock.calls.map(([line]) => String(line))
+        .filter((line) => line.includes("recheck_not_due"))
+        .map((line) => /"postId":"(t3_p\d+)"/.exec(line)?.[1]),
+    );
+    expect(skipped.size).toBe(120);
+  });
+
+  it("updates each queued post once while updated posts leave the read range (#398)", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    // Re-queuing gives a post a later score, outside this run's range; the
+    // page mock drops it the same way.
+    const queue = Array.from({ length: 70 }, (_, i) => `t3_a${i}`);
+    hoisted.getQueuedUpdates.mockImplementation(async () => [...queue]);
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        queue.splice(queue.indexOf(postId), 1);
+      },
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+
+    await onPostsUpdaterJob();
+
+    const updated = hoisted.applyTextFallback.mock.calls.map(
+      ([post]) => (post as { id: string }).id,
+    );
+    expect(updated).toHaveLength(70);
+    expect(new Set(updated).size).toBe(70);
+    expect(queue).toEqual([]);
+  });
+
+  it("skips paused posts at the front instead of rereading them for each later post (#398)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const paused = Array.from({ length: 49 }, (_, i) => `t3_p${i}`);
+    const active = Array.from({ length: 30 }, (_, i) => `t3_a${i}`);
+    const queue = [...paused, ...active];
+    hoisted.getQueuedUpdates.mockImplementation(async () => [...queue]);
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        queue.splice(queue.indexOf(postId), 1);
+      },
+    );
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : /^subscriber_goal_update_recheck_v1:t3_p/.test(key)
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+    const updaterData = await import("../data/updaterData");
+    const read = vi.spyOn(updaterData, "getQueuedUpdatesPage");
+
+    await onPostsUpdaterJob();
+
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(30);
+    // Without skipping the front, each active post would need its own read.
+    expect(read.mock.calls.length).toBeLessThanOrEqual(4);
+  });
+
+  it("starts no maintenance step without the batch reserve left (#398)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    const startedAt = Date.now();
+    let now = startedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    // An earlier step leaves 1 ms before the deadline.
+    hoisted.resolveAppAccountHealthGate.mockImplementationOnce(async () => {
+      now = startedAt + 20_000 - 1;
+      return { healthy: true };
+    });
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(hoisted.processPostKindMigrationBatch).not.toHaveBeenCalled();
+    expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+      expect.stringMatching(
+        /scheduler_maintenance_step_skipped.*"workflow":"post_kind_migration".*"reason":"budget_exhausted"/,
+      ),
+    );
+  });
+
+  it("gives the post-kind batch a per-record check against the run's deadline (#398)", async () => {
+    const startedAt = Date.now();
+    let now = startedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    let canStartRecord: (() => boolean) | undefined;
+    hoisted.processPostKindMigrationBatch.mockImplementationOnce(
+      async (_reddit: unknown, _redis: unknown, _size: unknown, check) => {
+        canStartRecord = check as () => boolean;
+        return {};
+      },
+    );
+    try {
+      await onPostsUpdaterJob();
+      expect(canStartRecord?.()).toBe(true);
+      now = startedAt + 20_000;
+      expect(canStartRecord?.()).toBe(false);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("reads no queue page after the run's deadline and logs the deferral (#398)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    const startedAt = Date.now();
+    let now = startedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_waiting"]);
+    hoisted.resolveAppAccountHealthGate.mockImplementationOnce(async () => {
+      now = startedAt + 20_000;
+      return { healthy: true };
+    });
+    const updaterData = await import("../data/updaterData");
+    const read = vi.spyOn(updaterData, "getQueuedUpdatesPage");
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(read).not.toHaveBeenCalled();
+    expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+      expect.stringMatching(
+        /scheduler_post_updates_deferred.*"reason":"budget_exhausted".*"attempted":0/,
+      ),
+    );
+  });
+
+  it("reaches every queued post when read posts leave the queue mid-run (#398)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const queue = Array.from({ length: 120 }, (_, i) => `t3_p${i}`);
+    // All paused. Before the third read, another run removes ten posts this
+    // run already read, ahead of the unread ones.
+    let reads = 0;
+    hoisted.getQueuedUpdates.mockImplementation(async () => {
+      reads += 1;
+      if (reads === 3) queue.splice(0, 10);
+      return [...queue];
+    });
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : key.startsWith("subscriber_goal_update_recheck_v1:")
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+
+    await onPostsUpdaterJob();
+
+    const skipped = new Set(
+      vi
+        .mocked(console.info)
+        .mock.calls.map(([line]) => String(line))
+        .filter((line) => line.includes("recheck_not_due"))
+        .map((line) => /"postId":"(t3_p\d+)"/.exec(line)?.[1]),
+    );
+    expect(skipped.size).toBe(120);
+  });
+
+  it("starts no subreddit lookup once the first page read reaches the deadline (#398)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    const deadlineMs = Date.now() + 1_000;
+    let now = deadlineMs - 1;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.getQueuedUpdates.mockImplementation(async () => {
+      now = deadlineMs;
+      return ["t3_waiting"];
+    });
+    const { updateQueuedPosts } = await import("./postsUpdaterQueuedPosts");
+    try {
+      await updateQueuedPosts({} as never, null, deadlineMs);
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(hoisted.reddit.getCurrentSubreddit).not.toHaveBeenCalled();
+    expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+      expect.stringMatching(
+        /scheduler_post_updates_deferred.*"attempted":0.*"deferred":1/,
+      ),
+    );
   });
 });

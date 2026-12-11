@@ -214,67 +214,92 @@ async function runCrosspostDispatch(
   }
 }
 
+// #398: a maintenance step starts only while a batch reserve remains before
+// the run's deadline. The post-kind batch also checks the deadline before each
+// record, since each record can make a Reddit lookup.
+export const maintenanceBatchReserveMs = 5_000;
+
+function maintenanceStepAllowed(workflow: string, deadlineMs: number): boolean {
+  if (Date.now() < deadlineMs - maintenanceBatchReserveMs) return true;
+  logDiagnostic("info", "scheduler_maintenance_step_skipped", {
+    workflow,
+    reason: "budget_exhausted",
+  });
+  return false;
+}
+
+type MaintenanceStepResult = { summary: unknown } | { skipped: string };
+
+async function runMaintenanceStep(
+  step: { workflow: string; label: string },
+  deadlineMs: number,
+  fail: CronFailureReporter,
+  run: () => Promise<MaintenanceStepResult>,
+): Promise<void> {
+  if (!maintenanceStepAllowed(step.workflow, deadlineMs)) return;
+  const stepStartedAt = Date.now();
+  try {
+    const result = await run();
+    console.info(
+      "skipped" in result
+        ? `[posts-updater] step=${step.label} skipped=${result.skipped}`
+        : `[posts-updater] step=${step.label} ms=${Date.now() - stepStartedAt} ${JSON.stringify(result.summary)}`,
+    );
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "scheduler_task_failed",
+      { workflow: step.workflow },
+      error,
+    );
+    fail(step.workflow);
+  }
+}
+
 async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
+  deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
-  let stepStartedAt = Date.now();
-  try {
-    const summary = await processPostKindMigrationBatch(reddit, redis);
-    console.info(
-      `[posts-updater] step=post_kind_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
-    );
-  } catch (error) {
-    logDiagnostic(
-      "error",
-      "scheduler_task_failed",
-      { workflow: "post_kind_migration" },
-      error,
-    );
-    fail("post_kind_migration");
-  }
-  stepStartedAt = Date.now();
-  try {
-    if (subreddit) {
-      const summary = await processLegacyAfterSubscribeActionMigrationBatch(
+  await runMaintenanceStep(
+    { workflow: "post_kind_migration", label: "post_kind_migration" },
+    deadlineMs,
+    fail,
+    async () => ({
+      summary: await processPostKindMigrationBatch(
+        reddit,
         redis,
-        {
-          name: subreddit.name,
-          type: subreddit.type,
-        },
-      );
-      console.info(
-        `[posts-updater] step=after_subscribe_migration ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
-      );
-    } else {
-      console.info(
-        `[posts-updater] step=after_subscribe_migration skipped=subreddit_unavailable`,
-      );
-    }
-  } catch (error) {
-    logDiagnostic(
-      "error",
-      "scheduler_task_failed",
-      { workflow: "after_subscribe_action_migration" },
-      error,
-    );
-    fail("after_subscribe_action_migration");
-  }
-  stepStartedAt = Date.now();
-  try {
-    const summary = await processSubscriberTrackingRepairs(redis);
-    console.info(
-      `[posts-updater] step=subscriber_tracking_repair ms=${Date.now() - stepStartedAt} ${JSON.stringify(summary)}`,
-    );
-  } catch (error) {
-    logDiagnostic(
-      "error",
-      "scheduler_task_failed",
-      { workflow: "subscriber_tracking_repair" },
-      error,
-    );
-    fail("subscriber_tracking_repair");
-  }
+        undefined,
+        () => Date.now() < deadlineMs,
+      ),
+    }),
+  );
+  await runMaintenanceStep(
+    {
+      workflow: "after_subscribe_action_migration",
+      label: "after_subscribe_migration",
+    },
+    deadlineMs,
+    fail,
+    async () =>
+      subreddit
+        ? {
+            summary: await processLegacyAfterSubscribeActionMigrationBatch(
+              redis,
+              { name: subreddit.name, type: subreddit.type },
+            ),
+          }
+        : { skipped: "subreddit_unavailable" },
+  );
+  await runMaintenanceStep(
+    {
+      workflow: "subscriber_tracking_repair",
+      label: "subscriber_tracking_repair",
+    },
+    deadlineMs,
+    fail,
+    async () => ({ summary: await processSubscriberTrackingRepairs(redis) }),
+  );
 }
 
 export async function onPostsUpdaterJob(): Promise<void> {
@@ -320,7 +345,7 @@ export async function onPostsUpdaterJob(): Promise<void> {
     ),
   );
   await run.action("maintenance_migrations", (fail) =>
-    runMaintenanceMigrations(subreddit, fail),
+    runMaintenanceMigrations(subreddit, jobDeadlineMs, fail),
   );
   await run.action("onboarding", (fail) =>
     dispatchOnboardingJob({

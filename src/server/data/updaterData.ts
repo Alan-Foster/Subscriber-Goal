@@ -53,6 +53,28 @@ export async function getQueuedUpdates(redis: RedisClient): Promise<string[]> {
   return zRangeResult.map((result) => result.member);
 }
 
+/**
+ * #398: one page of the update queue, oldest first, limited to posts queued
+ * at or before `maxScore` (scores are epoch milliseconds). The posts updater
+ * reads pages instead of the whole queue.
+ */
+export type QueuedUpdatesPageRange = {
+  minScore: number;
+  maxScore: number;
+  offset: number;
+  count: number;
+};
+
+export async function getQueuedUpdatesPage(
+  redis: RedisClient,
+  { minScore, maxScore, offset, count }: QueuedUpdatesPageRange,
+): Promise<Array<{ member: string; score: number }>> {
+  return await redis.zRange(updatesKey, minScore, maxScore, {
+    by: "score",
+    limit: { offset, count },
+  });
+}
+
 export async function queueUpdate(
   redis: RedisClient,
   postId: string,
