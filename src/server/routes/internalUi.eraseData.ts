@@ -193,7 +193,12 @@ function registerEraseDataFormRoute(router: Router): void {
           );
           legacyLogPending = result.reason === "legacy_log_pending";
           if (result.status === "partial" && !legacyLogPending) {
-            await eraseFromRecentSubscribers(redis, resolvedUsername);
+            await eraseFromRecentSubscribers(
+              redis,
+              resolvedUsername,
+              undefined,
+              deadlineMs,
+            );
             res.json({
               showToast: translate(language, "moderator.data.partial"),
             });
@@ -291,6 +296,7 @@ function registerEraseMyDataFormRoute(router: Router): void {
             redis,
             currentUsername,
             currentUserId,
+            deadlineMs,
           );
         } else {
           // Detection only (R-S9-05): success is still reported without the

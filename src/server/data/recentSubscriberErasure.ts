@@ -14,7 +14,11 @@ import {
 import { invalidateSubscriberTracking } from "./subscriberTracking";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
-import { SubscriberErasureTimeoutError } from "./subscriberErasureDeadline";
+import {
+  assertSubscriberErasureTime,
+  recentOrderPageReserveMs,
+  SubscriberErasureTimeoutError,
+} from "./subscriberErasureDeadline";
 
 const pageSize = 500;
 const maxPagesPerRequest = 16;
@@ -45,10 +49,12 @@ export async function eraseSubscriberOrdersById(
   let cursor = saved ? Number(saved) : 0;
   for (
     let page = 0;
-    page < maxPagesPerRequest && Date.now() < deadline;
+    // A page starts only while a whole page still fits (#382).
+    page < maxPagesPerRequest &&
+    deadline - Date.now() > recentOrderPageReserveMs;
     page += 1
   ) {
-    cursor = await eraseOrderPage(redis, userId, generation, cursor);
+    cursor = await eraseOrderPage(redis, userId, generation, cursor, deadline);
     if (cursor === 0) return;
   }
   // The next submission resumes this generation. A partial sweep must not
@@ -61,10 +67,18 @@ async function eraseOrderPage(
   userId: string,
   generation: string,
   cursor: number,
+  deadlineMs: number,
 ): Promise<number> {
   const generationKey = subscriberTrackingGenerationKey(userId);
   const progressKey = cursorKey(generation);
   for (let retry = 0; retry < 3; retry += 1) {
+    // A WATCH conflict restarts the whole page, so every attempt needs a
+    // whole page's time (#382).
+    assertSubscriberErasureTime(
+      deadlineMs,
+      "recent_subscriber_orders",
+      recentOrderPageReserveMs,
+    );
     const tx = await redis.watch(
       subscriberGoalsKey,
       recentSubscriberPostsByUsernameKey,

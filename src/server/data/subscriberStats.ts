@@ -9,6 +9,8 @@ import { eraseSubscriberOrdersById } from "./recentSubscriberErasure";
 import {
   assertSubscriberErasureTime,
   subscriberErasureBudgetMs,
+  subscriberErasureFinishReserveMs,
+  subscriberErasureIndexReserveMs,
 } from "./subscriberErasureDeadline";
 import {
   subscriberStatsKey,
@@ -18,6 +20,8 @@ import {
   subscriberStatsLegacyMembersByUserIdKey,
 } from "./subscriberStatsKeys";
 import { retiredSubscriberLogMayHoldUnindexedMembers } from "./subscriberStatsRemoval";
+import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export {
   subscriberStatsKey,
@@ -102,10 +106,13 @@ const deleteSubscriberIndexes = async (
   redis: RedisClient,
   userId: string,
   usernames: string[],
+  deadlineMs: number,
 ): Promise<void> => {
-  await redis.hDel(subscriberStatsByUserIdKey, [userId]);
-  await redis.hDel(subscriberStatusByUserIdKey, [userId]);
-  await redis.hDel(subscriberStatsLegacyMembersByUserIdKey, [userId]);
+  // #382: one MULTI/EXEC, so a retry finds either every lookup field or none.
+  // A retry by user ID reads the usernames from the by-ID record, and a retry
+  // by username needs the username index; deleting them in separate calls
+  // lost one or the other. Only this user's generation key is watched: the
+  // hashes change on every subscribe and would conflict on busy communities.
   const normalizedUsernames = [
     ...new Set(
       usernames
@@ -113,15 +120,31 @@ const deleteSubscriberIndexes = async (
         .filter((username) => username.length > 0),
     ),
   ];
-  if (normalizedUsernames.length > 0) {
-    await redis.hDel(subscriberStatsUsernameToUserIdKey, [
-      ...normalizedUsernames,
-    ]);
-  }
+  await runWatchedTransaction({
+    redis,
+    keys: [subscriberTrackingGenerationKey(userId)],
+    attempts: 3,
+    prepare: () => ({
+      result: undefined,
+      write: async (tx) => {
+        await tx.hDel(subscriberStatsByUserIdKey, [userId]);
+        await tx.hDel(subscriberStatusByUserIdKey, [userId]);
+        await tx.hDel(subscriberStatsLegacyMembersByUserIdKey, [userId]);
+        if (normalizedUsernames.length > 0)
+          await tx.hDel(
+            subscriberStatsUsernameToUserIdKey,
+            normalizedUsernames,
+          );
+      },
+    }),
+    exhaustedError: () => new Error("subscriber_index_cleanup_conflict"),
+    // Every attempt, including a retry after a WATCH conflict, starts only
+    // before the deadline. A last recent-subscriber step can also run past
+    // its reserve; the first attempt catches that too.
+    beforeAttempt: () =>
+      assertSubscriberErasureTime(deadlineMs, "subscriber_indexes"),
+  });
 };
-
-// Time kept for the keyed steps after the recent-subscriber order sweep.
-const subscriberErasureFinishReserveMs = 1_000;
 
 export type SubscriberErasureResult = {
   status: "complete" | "partial";
@@ -226,13 +249,16 @@ export async function untrackSubscriberById(
       .map((member) => parseSubscriberMember(member)?.username)
       .filter((username): username is string => Boolean(username)),
   ];
+  // Each step keeps the index-delete reserve, so the deletes below never start
+  // in time a slow step already used (#382).
+  const recentDeadlineMs = deadlineMs - subscriberErasureIndexReserveMs;
   for (const username of usernamesToDelete) {
-    assertSubscriberErasureTime(deadlineMs, "recent_subscribers");
-    await eraseFromRecentSubscribers(redis, username, userId);
+    assertSubscriberErasureTime(recentDeadlineMs, "recent_subscribers");
+    await eraseFromRecentSubscribers(redis, username, userId, recentDeadlineMs);
   }
   // The lookup indexes go last, so an erasure that times out before this
   // point is found and finished by the next submission.
-  await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
+  await deleteSubscriberIndexes(redis, userId, usernamesToDelete, deadlineMs);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
   if (legacyLogPending) {
     logLegacyLogPending();

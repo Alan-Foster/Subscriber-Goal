@@ -8,6 +8,10 @@ import {
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
+  assertSubscriberErasureTime,
+  recentPostStepReserveMs,
+} from "./subscriberErasureDeadline";
+import {
   subscriberGoalsKey,
   postRecentSubscriberSuffix,
   postRecentSubscriberOrderSuffix,
@@ -131,6 +135,7 @@ export async function eraseFromRecentSubscribers(
   redis: RedisClient,
   username: string,
   userId?: string,
+  deadlineMs?: number,
 ): Promise<void> {
   const normalized = username.trim().toLowerCase();
   const indexedPostIds = parsePostIdList(
@@ -147,6 +152,16 @@ export async function eraseFromRecentSubscribers(
   }
   for (const postId of indexedPostIds) {
     for (let retry = 0; retry < 3; retry += 1) {
+      // Each post is its own transaction, and the index keeps the posts not
+      // yet reached, so a stop here is finished by the next submission. Every
+      // attempt, including a retry after a WATCH conflict, needs a whole
+      // step's time before the deadline (#382).
+      if (deadlineMs !== undefined)
+        assertSubscriberErasureTime(
+          deadlineMs,
+          "recent_subscribers",
+          recentPostStepReserveMs,
+        );
       const tx = await redis.watch(
         subscriberGoalsKey,
         recentSubscriberPostsByUsernameKey,
