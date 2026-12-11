@@ -221,14 +221,18 @@ export async function updateQueuedPosts(
   // update, and each updated post is re-queued with the current time, so the
   // posts left over run first next minute.
   // A post that isn't updated (paused, skipped, failed) keeps its place, so
-  // the next read returns it again; `seen` skips it. A page of only seen
-  // posts moves the offset past them.
+  // the next read returns it again; `seen` skips it. Seen posts at the start
+  // of a page move the offset past them, so paused posts at the front of the
+  // queue aren't read again for every post behind them.
   const seen = new Set<string>();
   let offset = 0;
   let attempted = 0;
   while (page.length > 0) {
-    const fresh = page.filter((postId) => !seen.has(postId));
-    if (fresh.length === 0) offset += page.length;
+    let leadingSeen = 0;
+    while (leadingSeen < page.length && seen.has(page[leadingSeen]!))
+      leadingSeen += 1;
+    offset += leadingSeen;
+    const fresh = page.slice(leadingSeen).filter((postId) => !seen.has(postId));
     for (const [index, postId] of fresh.entries()) {
       if (Date.now() >= deadlineMs) {
         logDiagnostic("info", "scheduler_post_updates_deferred", {

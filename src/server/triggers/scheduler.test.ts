@@ -1976,4 +1976,38 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(new Set(updated).size).toBe(70);
     expect(queue).toEqual([]);
   });
+
+  it("skips paused posts at the front instead of rereading them for each later post (#398)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const paused = Array.from({ length: 49 }, (_, i) => `t3_p${i}`);
+    const active = Array.from({ length: 30 }, (_, i) => `t3_a${i}`);
+    const queue = [...paused, ...active];
+    hoisted.getQueuedUpdates.mockImplementation(async () => [...queue]);
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        queue.splice(queue.indexOf(postId), 1);
+      },
+    );
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : /^subscriber_goal_update_recheck_v1:t3_p/.test(key)
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+    const updaterData = await import("../data/updaterData");
+    const read = vi.spyOn(updaterData, "getQueuedUpdatesPage");
+
+    await onPostsUpdaterJob();
+
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(30);
+    // Without skipping the front, each active post would need its own read.
+    expect(read.mock.calls.length).toBeLessThanOrEqual(4);
+  });
 });
