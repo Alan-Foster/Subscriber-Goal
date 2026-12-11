@@ -189,9 +189,9 @@ async function runRepairPhases(
     if (removal.status === "draining") progress.retiredLogDraining = true;
   });
   // The drain stops at its time reserve, which is kept for the runner to save
-  // the next run. Later phases must not spend it.
-  if (progress.retiredLogDraining && drainReachedTimeReserve(budget))
-    return deferRepairForBudget(nowMs);
+  // the next run. Later phases must not spend it, whether the drain finished
+  // or not: its last command can cross the cutoff and still finish the drain.
+  if (drainReachedTimeReserve(budget)) return deferRepairForBudget(nowMs);
 
   if (getDeferredLifecycleOnboarding(state)) {
     await runPhase(

@@ -1057,6 +1057,44 @@ describe("scheduled app repair", () => {
       expect(await redis.zCard(subscriberStatsKey)).toBe(500);
     });
 
+    it("defers without starting later phases when the drain finishes inside its time reserve", async () => {
+      await seedRetiredLog(2_500);
+      await scheduleAppRepair(redis as never, 100, 0);
+      let clock = 100;
+      // The last drain command starts above the reserve and ends inside it.
+      const hDel = redis.hDel.bind(redis);
+      vi.spyOn(redis, "hDel").mockImplementation(
+        async (...args: Parameters<typeof redis.hDel>) => {
+          const removed = await hDel(...args);
+          clock += 2_000;
+          return removed;
+        },
+      );
+
+      await processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        now: () => clock,
+        deadlineMs: 100 + retiredLogFinishReserveMs + 1_500,
+      });
+
+      expect(
+        await redis.exists(
+          subscriberStatsKey,
+          subscriberStatsLegacyMembersByUserIdKey,
+        ),
+      ).toBe(0);
+      expect(hoisted.getSubscriberGoalCandidatePostIds).not.toHaveBeenCalled();
+      expect(hoisted.getTrackedPosts).not.toHaveBeenCalled();
+      expect(
+        hoisted.ensureExistingSubscriberGoalHighlighted,
+      ).not.toHaveBeenCalled();
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+      });
+    });
+
     it("retries after a failure between draining the set and the member list", async () => {
       await seedRetiredLog(1_500);
       await scheduleAppRepair(redis as never, 100, 0);
