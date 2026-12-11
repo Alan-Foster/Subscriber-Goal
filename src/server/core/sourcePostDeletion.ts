@@ -11,6 +11,8 @@ import {
   saveSourcePostDeletionIntent,
   sourcePostDeletionIntentId,
   sourcePostDeletionDueKey,
+  sourceDeletionEvidenceValues,
+  type SourceDeletionEvidence,
   type SourcePostDeletionIntent,
 } from "../data/sourcePostDeletion";
 import { classifyPostLookupError } from "./postRetirement";
@@ -99,14 +101,29 @@ export async function recordSourceDeleteAcknowledged(
   });
 }
 
+/** Only a known evidence value saved on the record counts (#389). */
+export function hasDispatchEvidence(intent: SourcePostDeletionIntent): boolean {
+  const value: unknown = intent.confirmedBy;
+  return (sourceDeletionEvidenceValues as readonly unknown[]).includes(value);
+}
+
+export class SourceDeletionEvidenceMissingError extends Error {
+  constructor(postId: string) {
+    super(`Source deletion for ${postId} has no saved deletion evidence.`);
+    this.name = "SourceDeletionEvidenceMissingError";
+  }
+}
+
 export async function recordSourceDeletionConfirmed(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
+  confirmedBy: SourceDeletionEvidence,
   nowMs = Date.now(),
 ): Promise<SourcePostDeletionIntent> {
   return saveSourcePostDeletionIntent(redis, {
     ...intent,
     status: "dispatch_pending",
+    confirmedBy,
     deleteLeaseToken: undefined,
     updatedAtMs: nowMs,
     nextAttemptMs: nowMs,
@@ -122,6 +139,11 @@ export async function dispatchConfirmedSourceDeletion(
   nowMs = Date.now(),
 ): Promise<SourcePostDeletionIntent> {
   if (intent.status === "dispatched") return intent;
+  // #389: every dispatch path passes through here, so a record without saved
+  // evidence (one written before #380) can never reach the hub action.
+  if (!hasDispatchEvidence(intent)) {
+    throw new SourceDeletionEvidenceMissingError(intent.postId);
+  }
   if (
     intent.subredditName.toLowerCase() !==
     appSettings.promoSubreddit.toLowerCase()
@@ -158,8 +180,18 @@ export async function queueConfirmedSourceDeletionCleanup(
         nowMs,
       });
       if (intent.status === "dispatched") return "dispatched";
-      if (intent.status !== "dispatch_pending") {
-        intent = await recordSourceDeletionConfirmed(redis, intent, nowMs);
+      // Callers act only on a fresh removedByCategory "deleted" read, so that
+      // evidence is saved even on a pending record that lacks it (#389).
+      if (
+        intent.status !== "dispatch_pending" ||
+        !hasDispatchEvidence(intent)
+      ) {
+        intent = await recordSourceDeletionConfirmed(
+          redis,
+          intent,
+          "reddit_deleted",
+          nowMs,
+        );
       }
       try {
         await dispatchConfirmedSourceDeletion(
@@ -202,6 +234,9 @@ async function reschedule(
   await saveSourcePostDeletionIntent(redis, {
     ...intent,
     status: retry.exhausted ? "terminal_failed" : intent.status,
+    ...(retry.exhausted && intent.status !== "terminal_failed"
+      ? { exhaustedFromStatus: intent.status }
+      : {}),
     updatedAtMs: nowMs,
     nextAttemptMs:
       nowMs +
@@ -282,19 +317,19 @@ async function confirmSourceDeleted(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
   nowMs: number,
-): Promise<boolean> {
+): Promise<SourceDeletionEvidence | undefined> {
   const lookup = await lookUpSourcePost(reddit, intent.postId);
   if (lookup.found) {
     const { post } = lookup;
     if (
       (post as { removedByCategory?: unknown }).removedByCategory === "deleted"
     ) {
-      return true;
+      return "reddit_deleted";
     }
     await reschedule(redis, intent, "source_still_live", nowMs, {
       context: describePostRemovalEvidence(post),
     });
-    return false;
+    return undefined;
   }
   const outcome = classifyPostLookupError(lookup.error, intent.postId);
   if (outcome.status !== "missing") {
@@ -307,7 +342,7 @@ async function confirmSourceDeleted(
       nowMs,
       { cause: lookup.error, context: { lookupOutcome: outcome.status } },
     );
-    return false;
+    return undefined;
   }
   if (!hasDeleteAcknowledgement(intent)) {
     // The attempt may never have reached Reddit, and a removed or filtered
@@ -320,9 +355,46 @@ async function confirmSourceDeleted(
           intent.deleteAcknowledgedAtMs === undefined ? "absent" : "invalid",
       },
     });
-    return false;
+    return undefined;
   }
-  return true;
+  return "acknowledged";
+}
+
+/**
+ * #389: recovery for these records is lookup-only, never another delete. A
+ * pending record without evidence may predate #380 and rest on a bare 404
+ * after a delete that reached Reddit. An exhausted record keeps that risk when
+ * it exhausted from dispatch_pending, even with no recorded delete attempt:
+ * the pre-#380 worker could save dispatch_pending from ready_to_delete without
+ * counting one. A record that exhausted before exhaustedFromStatus existed has
+ * an unknown origin, so it is lookup-only too. Otherwise a record with a
+ * recorded attempt stays lookup-only unless it exhausted from verify_source.
+ */
+export function requiresLookupOnlyRecovery(
+  intent: SourcePostDeletionIntent,
+): boolean {
+  if (intent.status === "dispatch_pending") return !hasDispatchEvidence(intent);
+  if (intent.status !== "terminal_failed") return false;
+  const from = intent.exhaustedFromStatus;
+  if (from === undefined || from === "dispatch_pending") return true;
+  return intent.deleteAttemptCount > 0 && from !== "verify_source";
+}
+
+/**
+ * Verification only, never another Reddit delete (#389). A fresh lookup must
+ * show positive deletion evidence, which is saved before any dispatch so a
+ * later dispatch failure keeps it. Any other outcome reschedules (and logs)
+ * under the retry cap and returns undefined. Call it under the mutation lease.
+ */
+export async function reverifySourceDeletion(
+  reddit: RedditClient,
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs = Date.now(),
+): Promise<SourcePostDeletionIntent | undefined> {
+  const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
+  if (!evidence) return undefined;
+  return recordSourceDeletionConfirmed(redis, intent, evidence, nowMs);
 }
 
 async function processOneDueIntent(
@@ -345,34 +417,20 @@ async function processOneDueIntent(
       ) {
         return;
       }
-      if (intent.status === "dispatch_pending") {
-        try {
-          await dispatchConfirmedSourceDeletion(
-            reddit,
-            redis,
-            appSettings,
-            intent,
-            nowMs,
-          );
-        } catch (error) {
-          logDiagnostic(
-            "warn",
-            "source_post_deletion_dispatch_retry_scheduled",
-            { workflow: "source_post_deletion", postId: intent.postId },
-            error,
-          );
-          await reschedule(redis, intent, error, nowMs);
-        }
-        return;
+      let confirmed = intent;
+      if (
+        intent.status !== "dispatch_pending" ||
+        !hasDispatchEvidence(intent)
+      ) {
+        const verified = await reverifySourceDeletion(
+          reddit,
+          redis,
+          intent,
+          nowMs,
+        );
+        if (!verified) return;
+        confirmed = verified;
       }
-
-      if (!(await confirmSourceDeleted(reddit, redis, intent, nowMs))) return;
-
-      const confirmed = await recordSourceDeletionConfirmed(
-        redis,
-        intent,
-        nowMs,
-      );
       try {
         await dispatchConfirmedSourceDeletion(
           reddit,

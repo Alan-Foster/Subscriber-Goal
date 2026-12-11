@@ -539,6 +539,7 @@ describe("durable source post deletion", () => {
     const confirmed = await recordSourceDeletionConfirmed(
       redis as never,
       prepared,
+      "reddit_deleted",
       1_000,
     );
     const reddit = {

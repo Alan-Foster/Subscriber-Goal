@@ -11,6 +11,20 @@ export type SourcePostDeletionStatus =
   | "dispatched"
   | "terminal_failed";
 
+/**
+ * The positive evidence that moved an intent to dispatch_pending (#389).
+ * - `reddit_deleted`: Reddit returned the post with removedByCategory "deleted".
+ * - `acknowledged`: the post read as missing after an acknowledged delete.
+ * - `route_deleted`: the moderator route's post.delete() resolved.
+ */
+export const sourceDeletionEvidenceValues = [
+  "reddit_deleted",
+  "acknowledged",
+  "route_deleted",
+] as const;
+export type SourceDeletionEvidence =
+  (typeof sourceDeletionEvidenceValues)[number];
+
 export type SourcePostDeletionIntent = {
   id: string;
   postId: LinkId;
@@ -25,6 +39,16 @@ export type SourcePostDeletionIntent = {
   deleteLeaseToken?: string | undefined;
   /** Set only after Reddit resolved post.delete() for this intent (#379). */
   deleteAcknowledgedAtMs?: number | undefined;
+  /**
+   * Absent on records written before #389. Read it only through
+   * hasDispatchEvidence: an absent or unknown value is unverified.
+   */
+  confirmedBy?: SourceDeletionEvidence | undefined;
+  /**
+   * The status a record had when its retries ran out (#389 review). Absent on
+   * records that exhausted before this field existed: their origin is unknown.
+   */
+  exhaustedFromStatus?: SourcePostDeletionStatus | undefined;
   lastError: string | null;
   dispatchedAtMs?: number;
 };

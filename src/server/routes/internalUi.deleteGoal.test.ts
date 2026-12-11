@@ -394,6 +394,231 @@ describe("internalUi deleteGoal routes", () => {
       });
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
     });
+
+    // #389: a dispatch_pending record written before #380 carries no evidence.
+    const seedLegacyPending = (overrides: Record<string, unknown> = {}) => {
+      hoisted.redisHashes.set(
+        sourcePostDeletionIntentsKey,
+        new Map([
+          [
+            "t5_example:t3_post",
+            JSON.stringify({
+              id: "t5_example:t3_post",
+              postId: "t3_post",
+              subredditId: "t5_example",
+              subredditName: "ExampleSub",
+              status: "dispatch_pending",
+              createdAtMs: 1_000,
+              updatedAtMs: 1_000,
+              nextAttemptMs: 1_000,
+              attemptCount: 0,
+              deleteAttemptCount: 1,
+              lastError: null,
+              ...overrides,
+            }),
+          ],
+        ]),
+      );
+    };
+
+    const livePost = {
+      id: "t3_post",
+      subredditId: "t5_example",
+      subredditName: "ExampleSub",
+      removedByCategory: undefined,
+      delete: hoisted.deletePost,
+    };
+    const deletedPost = { ...livePost, removedByCategory: "deleted" };
+
+    // Recovery is lookup-only: an earlier delete may have reached Reddit
+    // without saving evidence, so the route must never delete again here.
+    it("defers a pre-#380 pending record on a live post without deleting", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      const json = await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+      expect(json).not.toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: communityUrl }),
+      );
+      expect(storedIntent()).toMatchObject({
+        status: "dispatch_pending",
+        attemptCount: 1,
+        lastError: "source_still_live",
+      });
+      expect(storedIntent()).not.toHaveProperty("confirmedBy");
+    });
+
+    it("re-reads the post under the lease instead of trusting a stale live snapshot", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue(deletedPost);
+
+      await submit();
+
+      expect(hoisted.reddit.getPostById.mock.calls.length).toBeGreaterThan(1);
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
+
+    it("defers a pre-#380 pending record when the fresh lookup fails", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockRejectedValue(new Error("reddit unavailable"));
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(storedIntent()).toMatchObject({ status: "dispatch_pending" });
+      expect(storedIntent()).not.toHaveProperty("confirmedBy");
+    });
+
+    it("stays lookup-only after verification exhausts, on the next submit too", async () => {
+      // One attempt short of the cap, so this submit's failed lookup exhausts.
+      seedLegacyPending({ attemptCount: 19 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+      expect(storedIntent()).toMatchObject({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+      });
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(storedIntent()).toMatchObject({ status: "terminal_failed" });
+    });
+
+    it("dispatches an exhausted pre-#380 record once a fresh lookup shows it deleted", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+        attemptCount: 20,
+      });
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue(deletedPost);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
+
+    it("treats an exhausted record of unknown origin as lookup-only", async () => {
+      // Exhausted before exhaustedFromStatus existed.
+      seedLegacyPending({ status: "terminal_failed", attemptCount: 20 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    // The pre-#380 worker could save dispatch_pending without counting a delete.
+    it("stays lookup-only after a zero-attempt pending record exhausts", async () => {
+      seedLegacyPending({ attemptCount: 19, deleteAttemptCount: 0 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+      expect(storedIntent()).toMatchObject({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+        deleteAttemptCount: 0,
+      });
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("treats a zero-attempt exhausted record of unknown origin as lookup-only", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        attemptCount: 20,
+        deleteAttemptCount: 0,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("still deletes a live post for a record that exhausted before any delete", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "ready_to_delete",
+        attemptCount: 20,
+        deleteAttemptCount: 0,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+    });
+
+    it("still deletes a live post for a record that exhausted while verifying", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "verify_source",
+        attemptCount: 20,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+    });
+
+    it("dispatches a pre-#380 pending record without deleting when Reddit marks it deleted", async () => {
+      seedLegacyPending();
+      hoisted.reddit.getPostById.mockResolvedValue(deletedPost);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).toHaveBeenCalledOnce();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+    });
   });
 
   it("makes no Reddit delete or wiki call when intent persistence is uncertain", async () => {

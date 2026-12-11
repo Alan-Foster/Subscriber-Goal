@@ -21,10 +21,13 @@ import {
 } from "../core/communityGoalMutation";
 import {
   dispatchConfirmedSourceDeletion,
+  hasDispatchEvidence,
   prepareSourcePostDeletionIntent,
   recordSourceDeleteAcknowledged,
   recordSourceDeleteAttempt,
   recordSourceDeletionConfirmed,
+  requiresLookupOnlyRecovery,
+  reverifySourceDeletion,
 } from "../core/sourcePostDeletion";
 import type { LinkId } from "../types";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -335,7 +338,26 @@ async function deleteGoalUnderLease(
     outcome.sourceDeletionConfirmed = true;
     return;
   }
-  if (intent.status === "dispatch_pending") {
+  if (requiresLookupOnlyRecovery(intent)) {
+    // #389: an earlier delete may have reached Reddit without saved evidence.
+    // A fresh lookup under this lease, never another delete. Inconclusive
+    // defers, including after the retries ran out.
+    const verified = await reverifySourceDeletion(reddit, redis, intent);
+    if (!verified) {
+      logDiagnostic("info", "delete_goal_unverified_pending_intent", {
+        operationId,
+        workflow: "delete_goal",
+        phase: progress.phase,
+        postId,
+        intentId: intent.id,
+        reason: "no_saved_deletion_evidence",
+      });
+      outcome.concurrentDeleteUncertain = true;
+      return;
+    }
+    intent = verified;
+  }
+  if (intent.status === "dispatch_pending" && hasDispatchEvidence(intent)) {
     outcome.sourceDeletionConfirmed = true;
     await dispatchGoalCleanup(request, appSettings, intent, outcome);
     return;
@@ -382,7 +404,11 @@ async function deleteGoalUnderLease(
 
   progress.phase = "deletion_confirmation_persistence";
   try {
-    intent = await recordSourceDeletionConfirmed(redis, intent);
+    intent = await recordSourceDeletionConfirmed(
+      redis,
+      intent,
+      "route_deleted",
+    );
   } catch (error) {
     outcome.internalRecordsPending = true;
     // The preceding verify_source record remains indexed. Recovery can
