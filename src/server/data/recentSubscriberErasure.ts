@@ -19,10 +19,14 @@ import {
   recentOrderPageReserveMs,
   SubscriberErasureTimeoutError,
 } from "./subscriberErasureDeadline";
+import { recentSubscriberOrderPostsByUserIdKey } from "./recentSubscriberOrderIndex";
+import { isRecentSubscriberOrderBackfillComplete } from "./recentSubscriberOrderBackfill";
 
 const pageSize = 500;
 const maxPagesPerRequest = 16;
 const sweepBudgetMs = 4_000;
+/** Indexed posts scrubbed per transaction (#382). */
+const indexedBatchSize = 25;
 const cursorLifetimeMs = 60 * 60 * 1000;
 
 type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
@@ -46,6 +50,22 @@ export async function eraseSubscriberOrdersById(
       ? current
       : await invalidateSubscriberTracking(redis, userId, usernames);
   const deadline = Math.min(Date.now() + sweepBudgetMs, deadlineMs);
+  // Keyed lookup first (#382). The scan below is still needed until the
+  // backfill has indexed every entry written before the index existed.
+  await eraseIndexedOrders(redis, userId, generation, deadline);
+  if (await isRecentSubscriberOrderBackfillComplete(redis)) return;
+  await sweepOrders(redis, userId, generation, saved, deadline);
+  // The backfill may have indexed an entry for this user during the scan.
+  await eraseIndexedOrders(redis, userId, generation, deadline);
+}
+
+async function sweepOrders(
+  redis: RedisClient,
+  userId: string,
+  generation: string,
+  saved: string | undefined,
+  deadline: number,
+): Promise<void> {
   let cursor = saved ? Number(saved) : 0;
   for (
     let page = 0;
@@ -60,6 +80,111 @@ export async function eraseSubscriberOrdersById(
   // The next submission resumes this generation. A partial sweep must not
   // produce a success toast or delete the user's lookup indexes.
   throw new SubscriberErasureTimeoutError("recent_subscriber_orders");
+}
+
+async function eraseIndexedOrders(
+  redis: RedisClient,
+  userId: string,
+  generation: string,
+  deadline: number,
+): Promise<void> {
+  for (let batch = 0; batch < maxPagesPerRequest; batch += 1) {
+    if (!(await eraseIndexedBatch(redis, userId, generation, deadline))) return;
+  }
+  // The index keeps the posts not yet reached, so the next submission
+  // continues from them.
+  throw new SubscriberErasureTimeoutError("recent_subscriber_orders");
+}
+
+/** Scrubs the first indexed posts; returns whether unread posts remain. */
+async function eraseIndexedBatch(
+  redis: RedisClient,
+  userId: string,
+  generation: string,
+  deadline: number,
+): Promise<boolean> {
+  const generationKey = subscriberTrackingGenerationKey(userId);
+  for (let retry = 0; retry < 3; retry += 1) {
+    assertSubscriberErasureTime(
+      deadline,
+      "recent_subscriber_orders",
+      recentOrderPageReserveMs,
+    );
+    const tx = await redis.watch(
+      subscriberGoalsKey,
+      recentSubscriberPostsByUsernameKey,
+      generationKey,
+      recentSubscriberOrderPostsByUserIdKey,
+    );
+    let inMulti = false;
+    try {
+      const [current, indexedRaw] = await Promise.all([
+        redis.get(generationKey),
+        redis.hGet(recentSubscriberOrderPostsByUserIdKey, userId),
+      ]);
+      if (current !== generation)
+        throw new Error("recent_subscriber_erasure_sweep_superseded");
+      if (indexedRaw === undefined) {
+        await tx.unwatch();
+        return false;
+      }
+      const indexed = parsePostIdList(indexedRaw);
+      const batch = indexed.slice(0, indexedBatchSize);
+      const rows = await readOrderRows(redis, batch);
+      const { fields, removals } = await planOrderPage(
+        redis,
+        rows,
+        userId,
+        generation,
+      );
+      const index = await readIndexUpdates(redis, removals);
+      // An entry written under this erasure's own generation is a new
+      // subscription, which the scan also keeps, so it stays indexed.
+      const kept = rows
+        .flatMap(({ field, value }) =>
+          parseRecentSubscriberOrder(value)?.userId === userId
+            ? [field.slice(0, -postRecentSubscriberOrderSuffix.length)]
+            : [],
+        )
+        .filter(
+          (postId) => !fields[`${postId}${postRecentSubscriberOrderSuffix}`],
+        );
+      const rest = [...indexed.slice(indexedBatchSize), ...kept];
+      await tx.multi();
+      inMulti = true;
+      if (Object.keys(fields).length > 0)
+        await tx.hSet(subscriberGoalsKey, fields);
+      await writeIndexUpdates(tx, index);
+      if (rest.length > 0)
+        await tx.hSet(recentSubscriberOrderPostsByUserIdKey, {
+          [userId]: stringifyPostIdList(rest),
+        });
+      else await tx.hDel(recentSubscriberOrderPostsByUserIdKey, [userId]);
+      if ((await execWatchedTransaction(tx)).length > 0)
+        return indexed.length > indexedBatchSize;
+    } catch (error) {
+      await closeFailedTransaction(tx, inMulti);
+      throw error;
+    }
+  }
+  throw new Error("recent_subscriber_erasure_conflict");
+}
+
+/** The indexed posts' order entries. A post with none left is dropped. */
+async function readOrderRows(
+  redis: RedisClient,
+  postIds: string[],
+): Promise<{ field: string; value: string }[]> {
+  const fields = postIds.map(
+    (postId) => `${postId}${postRecentSubscriberOrderSuffix}`,
+  );
+  const values = await Promise.all(
+    fields.map((field) => redis.hGet(subscriberGoalsKey, field)),
+  );
+  return fields.flatMap((field, i) => {
+    const value = values[i];
+    return value === undefined ? [] : [{ field, value }];
+  });
 }
 
 async function eraseOrderPage(
