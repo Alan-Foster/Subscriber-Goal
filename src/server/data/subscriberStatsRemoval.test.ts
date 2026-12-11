@@ -3,6 +3,9 @@ import type { RedisClient } from "../types";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import {
   removeRetiredSubscriberStatsLog,
+  retiredLogBatchSize,
+  retiredLogMaxBatchesPerRun,
+  retiredSubscriberLogMayHoldUnindexedMembers,
   subscriberStatsMigrationStateKey,
   subscriberStatsMigrationVersion,
 } from "./subscriberStatsRemoval";
@@ -139,24 +142,37 @@ describe("retired subscriber stats log removal (#361)", () => {
     });
   });
 
+  // #387 (maintainer decision): without confirmed completion some entries may
+  // never have been indexed. The log is drained in bounded chunks, never read.
   describe("without confirmed migration completion", () => {
-    it("keeps a legacy-only member and logs the deferral when the migration state is missing", async () => {
+    const seedManyLegacyMembers = async (
+      redis: FakeRedisImpl,
+      count: number,
+    ) => {
+      for (let index = 0; index < count; index += 1) {
+        await redis.zAdd(subscriberStatsKey, {
+          member: `t2_m${index}:User${index}:1`,
+          score: index,
+        });
+      }
+    };
+
+    it("drains a legacy-only member when the migration state is missing", async () => {
       const redis = new FakeRedisImpl();
       await seedIndexedSubscriber(redis);
       await seedLegacyOnlySubscriber(redis);
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
       await expect(
         removeRetiredSubscriberStatsLog(client(redis)),
-      ).resolves.toEqual({
-        status: "deferred",
-        reason: "migration_state_missing",
-      });
+      ).resolves.toEqual({ status: "removed", keyCount: 2 });
 
-      expect(await redis.zScore(subscriberStatsKey, "t2_old:Bob:50")).toBe(500);
-      expect(await retiredKeyCount(redis)).toBe(2);
-      expect(deferralLog(warn)).toContain("subscriber_stats_removal_deferred");
-      expect(deferralLog(warn)).toContain("migration_state_missing");
+      expect(await redis.zScore(subscriberStatsKey, "t2_old:Bob:50")).toBe(
+        undefined,
+      );
+      expect(await retiredKeyCount(redis)).toBe(0);
+      await expectReadKeysKept(redis);
+      expect(deferralLog(info)).toContain("reason=migration_state_missing");
     });
 
     it.each([
@@ -164,7 +180,7 @@ describe("retired subscriber stats log removal (#361)", () => {
       ["initialized but never run", { status: "pending", cursor: "0" }],
       ["with no status", { cursor: "0" }],
     ])(
-      "keeps the log when the migration was %s",
+      "drains the log when the migration was %s",
       async (_label, fields: Record<string, string>) => {
         const redis = new FakeRedisImpl();
         await seedIndexedSubscriber(redis);
@@ -173,58 +189,182 @@ describe("retired subscriber stats log removal (#361)", () => {
           version: subscriberStatsMigrationVersion,
           ...fields,
         });
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        vi.spyOn(console, "info").mockImplementation(() => {});
 
         await expect(
           removeRetiredSubscriberStatsLog(client(redis)),
-        ).resolves.toEqual({
-          status: "deferred",
-          reason: "migration_not_complete",
-        });
-
-        expect(await redis.zScore(subscriberStatsKey, "t2_old:Bob:50")).toBe(
-          500,
-        );
-        expect(await retiredKeyCount(redis)).toBe(2);
-        expect(deferralLog(warn)).toContain("migration_not_complete");
+        ).resolves.toEqual({ status: "removed", keyCount: 2 });
+        expect(await retiredKeyCount(redis)).toBe(0);
       },
     );
 
-    it("keeps the log when a different migration version reports complete", async () => {
+    it("drains without reading the log, a bounded chunk per command", async () => {
       const redis = new FakeRedisImpl();
-      await seedLegacyOnlySubscriber(redis);
-      await setMigrationState(redis, {
-        version: "user_id_hash_v0",
-        status: "complete",
-      });
-      vi.spyOn(console, "warn").mockImplementation(() => {});
+      await seedManyLegacyMembers(redis, 2_500);
+      await seedIndexedSubscriber(redis);
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const zRange = vi.spyOn(redis, "zRange");
+      const zRemRangeByRank = vi.spyOn(redis, "zRemRangeByRank");
 
-      await expect(
-        removeRetiredSubscriberStatsLog(client(redis)),
-      ).resolves.toEqual({
-        status: "deferred",
-        reason: "migration_not_complete",
-      });
-      expect(await redis.zScore(subscriberStatsKey, "t2_old:Bob:50")).toBe(500);
+      await removeRetiredSubscriberStatsLog(client(redis));
+
+      // The fake's own zRemRangeByRank uses zRange internally; no other read.
+      expect(zRange).toHaveBeenCalledTimes(zRemRangeByRank.mock.calls.length);
+      for (const call of zRemRangeByRank.mock.calls) {
+        expect(call).toEqual([subscriberStatsKey, 0, retiredLogBatchSize - 1]);
+      }
+      expect(await retiredKeyCount(redis)).toBe(0);
     });
 
-    it("deletes on a later run once the migration state reads complete", async () => {
+    it("stops at the per-run cap and finishes on later runs", async () => {
       const redis = new FakeRedisImpl();
+      const total = retiredLogBatchSize * retiredLogMaxBatchesPerRun + 1_500;
+      await seedManyLegacyMembers(redis, total);
       await seedIndexedSubscriber(redis);
-      await setMigrationState(redis, {
-        version: subscriberStatsMigrationVersion,
-        status: "running",
-      });
-      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
       await expect(
         removeRetiredSubscriberStatsLog(client(redis)),
-      ).resolves.toMatchObject({ status: "deferred" });
-      await markMigrationComplete(redis);
+      ).resolves.toMatchObject({
+        status: "draining",
+        removedMembers: retiredLogBatchSize * retiredLogMaxBatchesPerRun,
+        removedFields: 0,
+      });
+      expect(await redis.zCard(subscriberStatsKey)).toBe(1_501);
+      expect(deferralLog(info)).toContain("subscriber_stats_drain_progress");
+
       await expect(
         removeRetiredSubscriberStatsLog(client(redis)),
       ).resolves.toEqual({ status: "removed", keyCount: 2 });
       expect(await retiredKeyCount(redis)).toBe(0);
+      await expectReadKeysKept(redis);
+    });
+
+    it("stops when the run budget ends", async () => {
+      const redis = new FakeRedisImpl();
+      await seedManyLegacyMembers(redis, 3_000);
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      let allowed = 2;
+
+      await expect(
+        removeRetiredSubscriberStatsLog(client(redis), () =>
+          allowed-- > 0 ? Infinity : 0,
+        ),
+      ).resolves.toMatchObject({ status: "draining", removedMembers: 2_000 });
+      expect(await redis.zCard(subscriberStatsKey)).toBe(1_000);
+    });
+
+    it("removes the keys once when two runs overlap", async () => {
+      const redis = new FakeRedisImpl();
+      await seedManyLegacyMembers(redis, 1_500);
+      await seedIndexedSubscriber(redis);
+      vi.spyOn(console, "info").mockImplementation(() => {});
+
+      await Promise.all([
+        removeRetiredSubscriberStatsLog(client(redis)),
+        removeRetiredSubscriberStatsLog(client(redis)),
+      ]);
+
+      expect(await retiredKeyCount(redis)).toBe(0);
+      await expectReadKeysKept(redis);
+    });
+
+    it("surfaces a failed chunk and finishes on the retry", async () => {
+      const redis = new FakeRedisImpl();
+      await seedManyLegacyMembers(redis, 1_500);
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      vi.spyOn(redis, "zRemRangeByRank").mockRejectedValueOnce(
+        new Error("redis unavailable"),
+      );
+
+      await expect(
+        removeRetiredSubscriberStatsLog(client(redis)),
+      ).rejects.toThrow("redis unavailable");
+      expect(await redis.zCard(subscriberStatsKey)).toBe(1_500);
+
+      await expect(
+        removeRetiredSubscriberStatsLog(client(redis)),
+      ).resolves.toEqual({ status: "removed", keyCount: 1 });
+    });
+
+    it("keeps the member list until the set is drained, and finishes it after a failure", async () => {
+      const redis = new FakeRedisImpl();
+      await seedIndexedSubscriber(redis);
+      await seedLegacyOnlySubscriber(redis);
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      vi.spyOn(redis, "hDel").mockRejectedValueOnce(
+        new Error("redis unavailable"),
+      );
+
+      await expect(
+        removeRetiredSubscriberStatsLog(client(redis)),
+      ).rejects.toThrow("redis unavailable");
+      expect(await redis.zCard(subscriberStatsKey)).toBe(0);
+      expect(await retiredKeyCount(redis)).toBe(1);
+      await expect(
+        retiredSubscriberLogMayHoldUnindexedMembers(client(redis)),
+      ).resolves.toBe(true);
+
+      await expect(
+        removeRetiredSubscriberStatsLog(client(redis)),
+      ).resolves.toEqual({ status: "removed", keyCount: 1 });
+      expect(await retiredKeyCount(redis)).toBe(0);
+    });
+  });
+
+  describe("erasure completeness check (#387)", () => {
+    it("is clear once both retired keys are gone", async () => {
+      const redis = new FakeRedisImpl();
+      await expect(
+        retiredSubscriberLogMayHoldUnindexedMembers(client(redis)),
+      ).resolves.toBe(false);
+    });
+
+    it("is clear while the log remains on a completed migration", async () => {
+      const redis = new FakeRedisImpl();
+      await seedIndexedSubscriber(redis);
+      await markMigrationComplete(redis);
+      await expect(
+        retiredSubscriberLogMayHoldUnindexedMembers(client(redis)),
+      ).resolves.toBe(false);
+    });
+
+    it.each([
+      ["missing", {}],
+      [
+        "running",
+        { version: subscriberStatsMigrationVersion, status: "running" },
+      ],
+      [
+        "a wrong version marked complete",
+        { version: "user_id_hash_v0", status: "complete" },
+      ],
+    ])(
+      "is not clear while the log remains and the state is %s",
+      async (_label, fields: Record<string, string>) => {
+        const redis = new FakeRedisImpl();
+        await seedLegacyOnlySubscriber(redis);
+        if (Object.keys(fields).length > 0)
+          await setMigrationState(redis, fields);
+        await expect(
+          retiredSubscriberLogMayHoldUnindexedMembers(client(redis)),
+        ).resolves.toBe(true);
+      },
+    );
+
+    it("is not clear when the check itself fails", async () => {
+      const redis = new FakeRedisImpl();
+      await seedLegacyOnlySubscriber(redis);
+      await markMigrationComplete(redis);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(redis, "hGet").mockRejectedValueOnce(new Error("redis down"));
+
+      await expect(
+        retiredSubscriberLogMayHoldUnindexedMembers(client(redis)),
+      ).resolves.toBe(true);
+      expect(deferralLog(warn)).toContain(
+        "subscriber_stats_retired_log_check_failed",
+      );
     });
   });
 });

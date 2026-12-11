@@ -18,6 +18,11 @@ import {
   untrackSubscriberById,
   untrackSubscriberByUsername,
 } from "./subscriberStats";
+import {
+  removeRetiredSubscriberStatsLog,
+  subscriberStatsMigrationStateKey,
+  subscriberStatsMigrationVersion,
+} from "./subscriberStatsRemoval";
 
 type ZEntry = { member: string; score: number };
 
@@ -111,6 +116,15 @@ class InMemoryRedis {
     }
   }
 
+  async exists(...keys: string[]): Promise<number> {
+    return keys.filter(
+      (key) =>
+        this.strings.has(key) ||
+        (this.hashes.get(key)?.size ?? 0) > 0 ||
+        (this.sortedSets.get(key)?.size ?? 0) > 0,
+    ).length;
+  }
+
   async hLen(key: string): Promise<number> {
     return this.hashes.get(key)?.size ?? 0;
   }
@@ -173,6 +187,28 @@ class InMemoryRedis {
     }
   }
 
+  // Used by the retired-log drain (#387).
+  async zRemRangeByRank(
+    key: string,
+    start: number,
+    stop: number,
+  ): Promise<number> {
+    const ranked = this.sortedEntries(key).slice(start, stop + 1);
+    await this.zRem(
+      key,
+      ranked.map((entry) => entry.member),
+    );
+    return ranked.length;
+  }
+
+  async del(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.strings.delete(key);
+      this.hashes.delete(key);
+      this.sortedSets.delete(key);
+    }
+  }
+
   private sortedEntries(key: string): ZEntry[] {
     const current = this.sortedSets.get(key) ?? new Map<string, number>();
     return [...current.entries()]
@@ -184,8 +220,14 @@ class InMemoryRedis {
 describe("subscriberStats direct lookup", () => {
   let redis: InMemoryRedis;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     redis = new InMemoryRedis();
+    // These cases model an install whose index migration completed; the
+    // incomplete case is covered in "erasure before the retired log is gone".
+    await redis.hSet(subscriberStatsMigrationStateKey, {
+      version: subscriberStatsMigrationVersion,
+      status: "complete",
+    });
   });
 
   it("returns indexed stats from the user-id hash", async () => {
@@ -328,7 +370,7 @@ describe("subscriberStats direct lookup", () => {
   });
 
   it("erases an old-format subscriber with only a legacy member entry", async () => {
-    // The retired user_id_hash_v1 migration indexed every stored member.
+    // This install completed the retired user_id_hash_v1 migration.
     await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
       t2_legacy: JSON.stringify(["t2_legacy:TestUser:100"]),
     });
@@ -369,7 +411,11 @@ describe("subscriberStats direct lookup", () => {
         redis as unknown as Parameters<typeof untrackSubscriberByUsername>[0],
         "MissingUser",
       ),
-    ).resolves.toEqual({ status: "partial", userIds: [] });
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: [],
+      reason: "user_not_found",
+    });
     expect(redis.zRangeCalls).toBe(0);
   });
 
@@ -536,5 +582,181 @@ describe("subscriberStats direct lookup", () => {
     expect(
       await redis.hGet(subscriberStatsUsernameToUserIdKey, "testuser"),
     ).toBeUndefined();
+  });
+});
+
+// #387: on an install whose index migration never completed, the retired log
+// may hold entries no index points to, so erasure cannot report success.
+describe("erasure before the retired log is gone (#387)", () => {
+  let redis: InMemoryRedis;
+  const asClient = () =>
+    redis as unknown as Parameters<typeof untrackSubscriberById>[0];
+
+  beforeEach(async () => {
+    redis = new InMemoryRedis();
+    await redis.hSet(subscriberStatsByUserIdKey, {
+      t2_user: "t2_user:TestUser:124:1000",
+    });
+    await redis.hSet(subscriberStatsUsernameToUserIdKey, {
+      testuser: "t2_user",
+    });
+    // A member written before the per-user index existed, never backfilled.
+    await redis.zAdd(subscriberStatsKey, {
+      member: "t2_user:OldName:50",
+      score: 500,
+    });
+  });
+
+  it.each([
+    ["missing", {}],
+    [
+      "running",
+      { version: subscriberStatsMigrationVersion, status: "running" },
+    ],
+    [
+      "a wrong version marked complete",
+      { version: "user_id_hash_v0", status: "complete" },
+    ],
+  ])(
+    "reports partial by user id while the state is %s",
+    async (_label, fields: Record<string, string>) => {
+      if (Object.keys(fields).length > 0) {
+        await redis.hSet(subscriberStatsMigrationStateKey, fields);
+      }
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+
+      await expect(
+        untrackSubscriberById(asClient(), "t2_user"),
+      ).resolves.toEqual({
+        status: "partial",
+        userIds: ["t2_user"],
+        reason: "legacy_log_pending",
+      });
+      expect(
+        warn.mock.calls.some((call) =>
+          String(call[0]).includes("subscriber_erasure_legacy_log_pending"),
+        ),
+      ).toBe(true);
+      // The keyed erasure still ran.
+      expect(
+        await redis.hGet(subscriberStatsByUserIdKey, "t2_user"),
+      ).toBeUndefined();
+    },
+  );
+
+  it("reports partial when the completeness check fails", async () => {
+    await redis.hSet(subscriberStatsMigrationStateKey, {
+      version: subscriberStatsMigrationVersion,
+      status: "complete",
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const exists = vi
+      .spyOn(redis, "exists")
+      .mockRejectedValueOnce(new Error("redis down"));
+    onTestFinished(() => exists.mockRestore());
+
+    await expect(
+      untrackSubscriberById(asClient(), "t2_user"),
+    ).resolves.toMatchObject({
+      status: "partial",
+      reason: "legacy_log_pending",
+    });
+  });
+
+  it("reports complete once the retired log is gone", async () => {
+    await redis.zRem(subscriberStatsKey, ["t2_user:OldName:50"]);
+
+    await expect(untrackSubscriberById(asClient(), "t2_user")).resolves.toEqual(
+      {
+        status: "complete",
+        userIds: ["t2_user"],
+      },
+    );
+  });
+
+  it("keeps a nested partial result on the username fallback", async () => {
+    await redis.hDel(subscriberStatsUsernameToUserIdKey, ["testuser"]);
+    // Found through the recent-subscriber username index (#357).
+    await redis.hSet(recentSubscriberPostsByUsernameKey, {
+      testuser: JSON.stringify(["t3_post"]),
+    });
+    await redis.hSet(subscriberGoalsKey, {
+      t3_post_recent_subscriber: "TestUser",
+      t3_post_recent_subscriber_order_v1: JSON.stringify({
+        timestamp: 1000,
+        operationId: "op",
+        userId: "t2_user",
+        erasureGeneration: "g",
+      }),
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    await expect(
+      untrackSubscriberByUsername(asClient(), "TestUser"),
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: ["t2_user"],
+      reason: "legacy_log_pending",
+    });
+  });
+
+  it("reports the retired log, not a missing user, when a username has no index", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    await expect(
+      untrackSubscriberByUsername(asClient(), "OldName"),
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: [],
+      reason: "legacy_log_pending",
+    });
+    expect(
+      warn.mock.calls.some((call) =>
+        String(call[0]).includes("subscriber_erasure_legacy_log_pending"),
+      ),
+    ).toBe(true);
+  });
+
+  it("stays partial through a failed drain and completes once the log is gone", async () => {
+    for (let index = 0; index < 1_500; index += 1) {
+      await redis.zAdd(subscriberStatsKey, {
+        member: `t2_m${index}:User${index}:1`,
+        score: index,
+      });
+    }
+    await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+      t2_m0: JSON.stringify(["t2_m0:User0:1"]),
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    const erase = () => untrackSubscriberById(asClient(), "t2_user");
+
+    await expect(erase()).resolves.toMatchObject({ status: "partial" });
+
+    const zRemRangeByRank = vi
+      .spyOn(redis, "zRemRangeByRank")
+      .mockRejectedValueOnce(new Error("redis down"));
+    onTestFinished(() => zRemRangeByRank.mockRestore());
+    await expect(removeRetiredSubscriberStatsLog(asClient())).rejects.toThrow(
+      "redis down",
+    );
+    await expect(erase()).resolves.toMatchObject({
+      status: "partial",
+      reason: "legacy_log_pending",
+    });
+
+    await expect(
+      removeRetiredSubscriberStatsLog(asClient()),
+    ).resolves.toMatchObject({ status: "removed" });
+    await expect(erase()).resolves.toEqual({
+      status: "complete",
+      userIds: ["t2_user"],
+    });
   });
 });

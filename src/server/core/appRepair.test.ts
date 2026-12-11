@@ -60,6 +60,15 @@ import { scheduleHighlightRepair } from "../data/highlightRepair";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import { dueJobsKey } from "../jobs/queue";
+import {
+  subscriberStatsKey,
+  subscriberStatsLegacyMembersByUserIdKey,
+} from "../data/subscriberStatsKeys";
+import {
+  retiredLogBatchSize,
+  retiredLogFinishReserveMs,
+  retiredLogMaxBatchesPerRun,
+} from "../data/subscriberStatsRemoval";
 
 class TestRedis {
   private readonly queue = new FakeRedisImpl();
@@ -67,6 +76,8 @@ class TestRedis {
   zAdd = this.queue.zAdd.bind(this.queue);
   zRem = this.queue.zRem.bind(this.queue);
   zRange = this.queue.zRange.bind(this.queue);
+  zCard = this.queue.zCard.bind(this.queue);
+  zRemRangeByRank = this.queue.zRemRangeByRank.bind(this.queue);
 
   values = new Map<string, string>();
   hashes = new Map<string, Map<string, string>>();
@@ -83,8 +94,32 @@ class TestRedis {
     this.values.set(key, value);
   }
   async exists(...keys: string[]): Promise<number> {
-    return keys.filter((key) => this.values.has(key) || this.hashes.has(key))
-      .length;
+    let count = 0;
+    for (const key of keys) {
+      if (this.values.has(key) || (this.hashes.get(key)?.size ?? 0) > 0) {
+        count += 1;
+      } else {
+        count += await this.queue.exists(key);
+      }
+    }
+    return count;
+  }
+  async hScan(key: string): Promise<{
+    cursor: number;
+    fieldValues: { field: string; value: string }[];
+  }> {
+    return {
+      cursor: 0,
+      fieldValues: [...(this.hashes.get(key) ?? [])].map(([field, value]) => ({
+        field,
+        value,
+      })),
+    };
+  }
+  async hDel(key: string, fields: string[]): Promise<void> {
+    const hash = this.hashes.get(key);
+    for (const field of fields) hash?.delete(field);
+    if (hash?.size === 0) this.hashes.delete(key);
   }
   async del(key: string): Promise<void> {
     this.values.delete(key);
@@ -924,6 +959,164 @@ describe("scheduled app repair", () => {
       status: "complete",
       recurring: "false",
       lastError: "",
+    });
+  });
+
+  // #387: on an install whose index migration never completed, the retired
+  // log drains in bounded chunks. A partial drain must schedule another run
+  // even when the recurring highlight check is off.
+  describe("draining the retired subscriber log (#387)", () => {
+    const seedRetiredLog = async (members: number) => {
+      for (let index = 0; index < members; index += 1) {
+        await redis.zAdd(subscriberStatsKey, {
+          member: `t2_m${index}:User${index}:1`,
+          score: index,
+        });
+      }
+      await redis.hSet(subscriberStatsLegacyMembersByUserIdKey, {
+        t2_m0: JSON.stringify(["t2_m0:User0:1"]),
+      });
+    };
+    const run = (nowMs: number) =>
+      processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs,
+      });
+
+    beforeEach(() => {
+      // No eligible goal, so the recurring highlight check stays off.
+      hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValue({
+        status: "missing",
+      });
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+    });
+
+    it("schedules another run after a partial drain and finishes on it", async () => {
+      const total = retiredLogBatchSize * retiredLogMaxBatchesPerRun + 2_500;
+      await seedRetiredLog(total);
+      await scheduleAppRepair(redis as never, 100, 0);
+
+      await run(100);
+
+      expect(await redis.zCard(subscriberStatsKey)).toBe(2_500);
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+        nextRunAt: String(100 + 300_000),
+      });
+      expect(await redis.zScore(dueJobsKey, "app_repair")).toBe(100 + 300_000);
+
+      await expect(run(100 + 300_000)).resolves.toBe("complete");
+
+      expect(
+        await redis.exists(
+          subscriberStatsKey,
+          subscriberStatsLegacyMembersByUserIdKey,
+        ),
+      ).toBe(0);
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "complete",
+        recurring: "false",
+      });
+    });
+
+    // The drain's time reserve is for saving the next run, so app repair
+    // must stop there instead of starting discovery or other phases.
+    it("defers without starting later phases once the drain reaches its time reserve", async () => {
+      await seedRetiredLog(retiredLogBatchSize * 3 + 500);
+      await scheduleAppRepair(redis as never, 100, 0);
+      let clock = 100;
+      const zRemRangeByRank = redis.zRemRangeByRank.bind(redis);
+      vi.spyOn(redis, "zRemRangeByRank").mockImplementation(
+        async (...args: Parameters<typeof redis.zRemRangeByRank>) => {
+          const removed = await zRemRangeByRank(...args);
+          clock += 1_000;
+          return removed;
+        },
+      );
+
+      await processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        now: () => clock,
+        deadlineMs: 100 + retiredLogFinishReserveMs + 2_500,
+      });
+
+      // Three commands fit above the reserve; the fourth would not.
+      expect(redis.zRemRangeByRank).toHaveBeenCalledTimes(3);
+      expect(hoisted.getSubscriberGoalCandidatePostIds).not.toHaveBeenCalled();
+      expect(hoisted.getTrackedPosts).not.toHaveBeenCalled();
+      expect(
+        hoisted.ensureExistingSubscriberGoalHighlighted,
+      ).not.toHaveBeenCalled();
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+      });
+      expect(await redis.zCard(subscriberStatsKey)).toBe(500);
+    });
+
+    it("defers without starting later phases when the drain finishes inside its time reserve", async () => {
+      await seedRetiredLog(2_500);
+      await scheduleAppRepair(redis as never, 100, 0);
+      let clock = 100;
+      // The last drain command starts above the reserve and ends inside it.
+      const hDel = redis.hDel.bind(redis);
+      vi.spyOn(redis, "hDel").mockImplementation(
+        async (...args: Parameters<typeof redis.hDel>) => {
+          const removed = await hDel(...args);
+          clock += 2_000;
+          return removed;
+        },
+      );
+
+      await processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        now: () => clock,
+        deadlineMs: 100 + retiredLogFinishReserveMs + 1_500,
+      });
+
+      expect(
+        await redis.exists(
+          subscriberStatsKey,
+          subscriberStatsLegacyMembersByUserIdKey,
+        ),
+      ).toBe(0);
+      expect(hoisted.getSubscriberGoalCandidatePostIds).not.toHaveBeenCalled();
+      expect(hoisted.getTrackedPosts).not.toHaveBeenCalled();
+      expect(
+        hoisted.ensureExistingSubscriberGoalHighlighted,
+      ).not.toHaveBeenCalled();
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+      });
+    });
+
+    it("retries after a failure between draining the set and the member list", async () => {
+      await seedRetiredLog(1_500);
+      await scheduleAppRepair(redis as never, 100, 0);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const hDel = vi
+        .spyOn(redis, "hDel")
+        .mockRejectedValueOnce(new Error("redis unavailable"));
+
+      await expect(run(100)).resolves.toBe("retry");
+      expect(await redis.zCard(subscriberStatsKey)).toBe(0);
+      expect(await redis.exists(subscriberStatsLegacyMembersByUserIdKey)).toBe(
+        1,
+      );
+      const state = await redis.hGetAll(appRepairStateKey);
+      expect(state).toMatchObject({ status: "pending", attempts: "1" });
+
+      hDel.mockRestore();
+      await expect(run(Number(state.nextRunAt))).resolves.toBe("complete");
+      expect(await redis.exists(subscriberStatsLegacyMembersByUserIdKey)).toBe(
+        0,
+      );
     });
   });
 

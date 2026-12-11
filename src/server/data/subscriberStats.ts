@@ -17,6 +17,7 @@ import {
   subscriberStatsUsernameToUserIdKey,
   subscriberStatsLegacyMembersByUserIdKey,
 } from "./subscriberStatsKeys";
+import { retiredSubscriberLogMayHoldUnindexedMembers } from "./subscriberStatsRemoval";
 
 export {
   subscriberStatsKey,
@@ -125,6 +126,8 @@ const subscriberErasureFinishReserveMs = 1_000;
 export type SubscriberErasureResult = {
   status: "complete" | "partial";
   userIds: string[];
+  /** Why the result is partial: no indexed user, or the retired log remains. */
+  reason?: "user_not_found" | "legacy_log_pending";
 };
 
 export async function getSubscriberStats(
@@ -161,6 +164,14 @@ export async function isTrackedSubscriber(
   return subscriberStats !== undefined;
 }
 
+function logLegacyLogPending(): void {
+  logDiagnostic("warn", "subscriber_erasure_legacy_log_pending", {
+    workflow: "subscriber_erasure",
+    phase: "retired_log_check",
+    reason: "legacy_log_pending",
+  });
+}
+
 export async function untrackSubscriberById(
   redis: RedisClient,
   userId: string,
@@ -168,8 +179,12 @@ export async function untrackSubscriberById(
   deadlineMs = Date.now() + subscriberErasureBudgetMs,
 ): Promise<SubscriberErasureResult> {
   // Keyed lookups only (#357): the user's members come from the per-user
-  // indexes, never from a scan of every subscriber. The user_id_hash_v1
-  // migration indexed every earlier record before it was retired (f82c0e0).
+  // indexes, never from a scan of every subscriber. On installs where the
+  // retired user_id_hash_v1 migration never finished, some log entries were
+  // never indexed; the result is then partial until repair drains the log.
+  // Checked first, so its reads fall inside the erasure deadline checks below.
+  const legacyLogPending =
+    await retiredSubscriberLogMayHoldUnindexedMembers(redis);
   const indexedRecord = await redis.hGet(subscriberStatsByUserIdKey, userId);
   const parsed = indexedRecord
     ? parseSubscriberMember(indexedRecord)
@@ -219,6 +234,14 @@ export async function untrackSubscriberById(
   // point is found and finished by the next submission.
   await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
+  if (legacyLogPending) {
+    logLegacyLogPending();
+    return {
+      status: "partial",
+      userIds: [userId],
+      reason: "legacy_log_pending",
+    };
+  }
   return { status: "complete", userIds: [userId] };
 }
 
@@ -243,10 +266,29 @@ export async function untrackSubscriberByUsername(
     username,
   );
   if (matchingUserIds.length === 0) {
-    return { status: "partial", userIds: [] };
+    // The user may exist only in the retired log, which no index covers.
+    if (await retiredSubscriberLogMayHoldUnindexedMembers(redis)) {
+      logLegacyLogPending();
+      return { status: "partial", userIds: [], reason: "legacy_log_pending" };
+    }
+    return { status: "partial", userIds: [], reason: "user_not_found" };
   }
+  // A nested partial result must not be lost (#387 review).
+  let legacyLogPending = false;
   for (const matchingUserId of matchingUserIds) {
-    await untrackSubscriberById(redis, matchingUserId, username, deadlineMs);
+    const result = await untrackSubscriberById(
+      redis,
+      matchingUserId,
+      username,
+      deadlineMs,
+    );
+    if (result.status === "partial") legacyLogPending = true;
   }
-  return { status: "complete", userIds: matchingUserIds };
+  return legacyLogPending
+    ? {
+        status: "partial",
+        userIds: matchingUserIds,
+        reason: "legacy_log_pending",
+      }
+    : { status: "complete", userIds: matchingUserIds };
 }

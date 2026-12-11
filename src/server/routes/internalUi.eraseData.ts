@@ -168,13 +168,15 @@ function registerEraseDataFormRoute(router: Router): void {
             resolvedUsername,
           );
         }
+        let legacyLogPending = false;
         if (resolvedUserId) {
-          await untrackSubscriberById(
+          const result = await untrackSubscriberById(
             redis,
             resolvedUserId,
             resolvedUsername,
             deadlineMs,
           );
+          legacyLogPending = result.reason === "legacy_log_pending";
           // Detection only (R-S9-04): this branch never runs the username-based
           // recent-subscriber cleanup.
           logDiagnostic("info", "erase_user_recent_cleanup_not_run", {
@@ -189,13 +191,22 @@ function registerEraseDataFormRoute(router: Router): void {
             resolvedUsername,
             deadlineMs,
           );
-          if (result.status === "partial") {
+          legacyLogPending = result.reason === "legacy_log_pending";
+          if (result.status === "partial" && !legacyLogPending) {
             await eraseFromRecentSubscribers(redis, resolvedUsername);
             res.json({
               showToast: translate(language, "moderator.data.partial"),
             });
             return;
           }
+        }
+
+        if (legacyLogPending) {
+          // #387: never report success while unindexed log entries may remain.
+          res.json({
+            showToast: translate(language, "moderator.data.legacyPending"),
+          });
+          return;
         }
 
         if (identityLookupWarning) {
@@ -268,7 +279,7 @@ function registerEraseMyDataFormRoute(router: Router): void {
         }
 
         phase = "subscriber_untracking";
-        await untrackSubscriberById(
+        const erasure = await untrackSubscriberById(
           redis,
           currentUserId,
           currentUsername,
@@ -295,7 +306,12 @@ function registerEraseMyDataFormRoute(router: Router): void {
 
         phase = "response_completion";
         res.json({
-          showToast: translate(language, "moderator.data.selfSuccess"),
+          showToast: translate(
+            language,
+            erasure.reason === "legacy_log_pending"
+              ? "moderator.data.selfLegacyPending"
+              : "moderator.data.selfSuccess",
+          ),
         });
       } catch (error) {
         if (error instanceof SubscriberErasureTimeoutError) {

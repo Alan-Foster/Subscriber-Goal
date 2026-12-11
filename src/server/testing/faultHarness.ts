@@ -278,10 +278,17 @@ export class FakeRedisImpl {
   }
 
   async exists(...keys: string[]): Promise<number> {
-    return keys
-      .flat()
-      .filter((k) => this.live(k) || this.hashes.has(k) || this.zsets.has(k))
-      .length;
+    return (
+      keys
+        .flat()
+        // Redis drops a hash or sorted set once its last member is removed.
+        .filter(
+          (k) =>
+            this.live(k) ||
+            (this.hashes.get(k)?.size ?? 0) > 0 ||
+            (this.zsets.get(k)?.size ?? 0) > 0,
+        ).length
+    );
   }
 
   bitmapExpiresAt = new Map<string, number>();
@@ -389,6 +396,19 @@ export class FakeRedisImpl {
     let removed = 0;
     for (const member of members) if (zset?.delete(member)) removed += 1;
     return removed;
+  }
+
+  /** Removes members by rank (0-based, inclusive), lowest score first. */
+  async zRemRangeByRank(
+    key: string,
+    start: number,
+    stop: number,
+  ): Promise<number> {
+    const ranked = await this.zRange(key, start, stop);
+    const zset = this.zsets.get(key);
+    for (const { member } of ranked) zset?.delete(member);
+    if (zset?.size === 0) this.zsets.delete(key);
+    return ranked.length;
   }
 
   async zScore(key: string, member: string): Promise<number | undefined> {

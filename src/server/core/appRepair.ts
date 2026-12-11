@@ -40,7 +40,10 @@ import {
 import { updateJobRecord } from "../jobs/queue";
 import { cleanupScheduledJobs } from "./schedulerJobCleanup";
 import { resumeDeferredLifecycleOnboarding } from "./appRepairLifecycleOnboarding";
-import { removeRetiredSubscriberStatsLog } from "../data/subscriberStatsRemoval";
+import {
+  removeRetiredSubscriberStatsLog,
+  retiredLogFinishReserveMs,
+} from "../data/subscriberStatsRemoval";
 
 export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
@@ -117,6 +120,7 @@ type RepairSubreddit = Awaited<ReturnType<RedditClient["getCurrentSubreddit"]>>;
 type RepairProgress = {
   failures: string[];
   highlightDeferred: boolean;
+  retiredLogDraining: boolean;
   budgetDeferred: boolean;
 };
 type RepairBudget = {
@@ -165,6 +169,7 @@ async function runRepairPhases(
   const progress: RepairProgress = {
     failures: [],
     highlightDeferred: false,
+    retiredLogDraining: false,
     budgetDeferred: false,
   };
   const runPhase = createRepairPhaseRunner(progress, budget.canStart);
@@ -174,9 +179,19 @@ async function runRepairPhases(
   await runPhase("activity_backfill", () =>
     ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name),
   );
-  await runPhase("subscriber_stats_removal", () =>
-    removeRetiredSubscriberStatsLog(redis),
-  );
+  await runPhase("subscriber_stats_removal", async () => {
+    const removal = await removeRetiredSubscriberStatsLog(
+      redis,
+      budget.remainingMs,
+      nowMs,
+    );
+    // A partial drain needs another run, even without the recurring check.
+    if (removal.status === "draining") progress.retiredLogDraining = true;
+  });
+  // The drain stops at its time reserve, which is kept for the runner to save
+  // the next run. Later phases must not spend it, whether the drain finished
+  // or not: its last command can cross the cutoff and still finish the drain.
+  if (drainReachedTimeReserve(budget)) return deferRepairForBudget(nowMs);
 
   if (getDeferredLifecycleOnboarding(state)) {
     await runPhase(
@@ -258,7 +273,7 @@ async function runRepairPhases(
   if (progress.budgetDeferred) return deferRepairForBudget(nowMs);
   if (progress.failures.length > 0)
     return { status: "retry" as const, message: progress.failures.join(" | ") };
-  if (progress.highlightDeferred)
+  if (progress.highlightDeferred || progress.retiredLogDraining)
     return {
       status: "defer" as const,
       nextRunAt: nowMs + repairBackoff.baseMs,
@@ -273,6 +288,10 @@ async function runRepairPhases(
       targetPostId: "",
     },
   };
+}
+
+function drainReachedTimeReserve(budget: RepairBudget) {
+  return budget.remainingMs() <= retiredLogFinishReserveMs;
 }
 
 function deferRepairForBudget(nowMs: number) {

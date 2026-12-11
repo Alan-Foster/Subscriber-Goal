@@ -308,6 +308,75 @@ describe("internalUi eraseData routes", () => {
     info.mockRestore();
   });
 
+  describe("while the retired subscriber log may hold unindexed entries (#387)", () => {
+    const legacyPending = {
+      status: "partial",
+      userIds: ["t2_user"],
+      reason: "legacy_log_pending",
+    };
+
+    it("does not report self-erasure success", async () => {
+      hoisted.untrackSubscriberById.mockResolvedValue({
+        ...legacyPending,
+        userIds: ["t2_mod"],
+      });
+      const json = vi.fn();
+
+      await createRouteHarness().get(internalRoutes.forms.eraseMyData)?.(
+        { body: { confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledTimes(1);
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining(
+          "Older subscriber records are still being cleared",
+        ),
+      });
+    });
+
+    it("does not report moderator erasure by user ID as successful", async () => {
+      hoisted.reddit.getUserById.mockResolvedValue({
+        id: "t2_user",
+        username: "OtherUser",
+      });
+      hoisted.untrackSubscriberById.mockResolvedValue(legacyPending);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      const json = vi.fn();
+
+      await createRouteHarness().get(internalRoutes.forms.eraseData)?.(
+        { body: { userId: "user", confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledTimes(1);
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining(
+          "Older subscriber records are still being cleared",
+        ),
+      });
+    });
+
+    it("does not report moderator erasure by username as successful", async () => {
+      hoisted.untrackSubscriberByUsername.mockResolvedValue(legacyPending);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const json = vi.fn();
+
+      await createRouteHarness().get(internalRoutes.forms.eraseData)?.(
+        { body: { username: "OtherUser", confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(hoisted.untrackSubscriberByUsername).toHaveBeenCalled();
+      expect(json).toHaveBeenCalledTimes(1);
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining(
+          "Older subscriber records are still being cleared",
+        ),
+      });
+    });
+  });
+
   it("responds once after moderator erasure continues past an identity lookup failure", async () => {
     hoisted.reddit.getUserById.mockRejectedValue(
       new Error("identity service unavailable"),
