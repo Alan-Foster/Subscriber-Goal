@@ -541,6 +541,57 @@ describe("internalUi deleteGoal routes", () => {
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
     });
 
+    // The pre-#380 worker could save dispatch_pending without counting a delete.
+    it("stays lookup-only after a zero-attempt pending record exhausts", async () => {
+      seedLegacyPending({ attemptCount: 19, deleteAttemptCount: 0 });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+      expect(storedIntent()).toMatchObject({
+        status: "terminal_failed",
+        exhaustedFromStatus: "dispatch_pending",
+        deleteAttemptCount: 0,
+      });
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("treats a zero-attempt exhausted record of unknown origin as lookup-only", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        attemptCount: 20,
+        deleteAttemptCount: 0,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).not.toHaveBeenCalled();
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    });
+
+    it("still deletes a live post for a record that exhausted before any delete", async () => {
+      seedLegacyPending({
+        status: "terminal_failed",
+        exhaustedFromStatus: "ready_to_delete",
+        attemptCount: 20,
+        deleteAttemptCount: 0,
+      });
+      hoisted.reddit.getPostById.mockResolvedValue(livePost);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      await submit();
+
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+    });
+
     it("still deletes a live post for a record that exhausted while verifying", async () => {
       seedLegacyPending({
         status: "terminal_failed",

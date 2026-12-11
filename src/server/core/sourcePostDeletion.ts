@@ -363,19 +363,21 @@ async function confirmSourceDeleted(
 /**
  * #389: recovery for these records is lookup-only, never another delete. A
  * pending record without evidence may predate #380 and rest on a bare 404
- * after a delete that reached Reddit. An exhausted record keeps that risk
- * unless it is known to have exhausted from verify_source; one that exhausted
- * before exhaustedFromStatus existed has an unknown origin.
+ * after a delete that reached Reddit. An exhausted record keeps that risk when
+ * it exhausted from dispatch_pending, even with no recorded delete attempt:
+ * the pre-#380 worker could save dispatch_pending from ready_to_delete without
+ * counting one. A record that exhausted before exhaustedFromStatus existed has
+ * an unknown origin, so it is lookup-only too. Otherwise a record with a
+ * recorded attempt stays lookup-only unless it exhausted from verify_source.
  */
 export function requiresLookupOnlyRecovery(
   intent: SourcePostDeletionIntent,
 ): boolean {
   if (intent.status === "dispatch_pending") return !hasDispatchEvidence(intent);
-  return (
-    intent.status === "terminal_failed" &&
-    intent.deleteAttemptCount > 0 &&
-    intent.exhaustedFromStatus !== "verify_source"
-  );
+  if (intent.status !== "terminal_failed") return false;
+  const from = intent.exhaustedFromStatus;
+  if (from === undefined || from === "dispatch_pending") return true;
+  return intent.deleteAttemptCount > 0 && from !== "verify_source";
 }
 
 /**
