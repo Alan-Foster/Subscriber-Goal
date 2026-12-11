@@ -1,6 +1,7 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { resolveAppAccountHealthGate } from "../jobs/appAccountHealth";
 import { dueJobsKey } from "../jobs/queue";
+import { highlightPermissionIncidentKey } from "../utils/highlightFailureNotifications";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { appAccountRecoveryStateKey } from "./appAccountRecoveryState";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,13 +80,14 @@ describe("app account health", () => {
     };
   });
 
-  const check = () =>
+  const check = (notify = true) =>
     checkAppAccountHealth({
       reddit: reddit as never,
       redis: redis as never,
       subredditName: "ExampleSub",
       subredditId: "t5_example",
       nowMs: 100,
+      notify,
     });
 
   const tick = (nowMs: number, deadlineMs?: number) =>
@@ -136,6 +138,67 @@ describe("app account health", () => {
     expect(reddit.modMail.createModNotification).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["sent", "failed"])(
+    "keeps a busy highlight notice pending when the lock holder later %s",
+    async (holderOutcome) => {
+      permissions = [];
+      await rememberAppInstaller(redis as never, "InstallingMod");
+      const lockKey = `${highlightPermissionIncidentKey}:lock`;
+      await redis.set(lockKey, "other-run");
+
+      await expect(check()).resolves.toMatchObject({ notification: "busy" });
+      await expect(
+        redis.hGetAll(appAccountHealthStateKey),
+      ).resolves.toMatchObject({
+        notification: "notifying",
+      });
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+      expect(reddit.sendPrivateMessage).not.toHaveBeenCalled();
+      await expect(redis.get(lockKey)).resolves.toBe("other-run");
+
+      await expect(check(false)).resolves.toMatchObject({
+        notification: "not_needed",
+      });
+      await expect(
+        redis.hGetAll(appAccountHealthStateKey),
+      ).resolves.toMatchObject({ notification: "notifying" });
+
+      if (holderOutcome === "sent") {
+        await redis.set(highlightPermissionIncidentKey, "other-run");
+      }
+      await redis.del(lockKey);
+      const retry = await redis.hGetAll(appAccountHealthRetryStateKey);
+      expect(retry.status).toBe("pending");
+      await expect(tick(Number(retry.nextRunAt))).resolves.toMatchObject({
+        notification: holderOutcome === "sent" ? "deduplicated" : "modmail",
+      });
+      expect(reddit.modMail.createModNotification).toHaveBeenCalledTimes(
+        holderOutcome === "sent" ? 0 : 1,
+      );
+    },
+  );
+
+  it("preserves delivery recorded during a non-notifying health check", async () => {
+    permissions = [];
+    await redis.hSet(appAccountHealthStateKey, {
+      status: "unhealthy",
+      notification: "notifying",
+    });
+    const write = redis.hSet.bind(redis);
+    vi.spyOn(redis, "hSet").mockImplementation(async (key, fields) => {
+      if (key === appAccountHealthStateKey) {
+        await write(key, { notification: "installer_dm" });
+      }
+      await write(key, fields);
+    });
+
+    await check(false);
+
+    await expect(
+      redis.hGetAll(appAccountHealthStateKey),
+    ).resolves.toMatchObject({ notification: "installer_dm" });
+  });
+
   it("falls back to the stored installer when modmail fails", async () => {
     permissions = [];
     await rememberAppInstaller(redis as never, "InstallingMod");
@@ -173,7 +236,10 @@ describe("app account health", () => {
     releaseNotification();
 
     await expect(first).resolves.toMatchObject({ notification: "modmail" });
-    expect(second).toMatchObject({ notification: "deduplicated" });
+    expect(second).toMatchObject({ notification: "busy" });
+    await expect(check()).resolves.toMatchObject({
+      notification: "deduplicated",
+    });
     expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
   });
 

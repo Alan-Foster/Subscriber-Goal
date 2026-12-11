@@ -184,14 +184,14 @@ describe("highlight failure notifications", () => {
       });
     await expect(
       Promise.all([notify("t3_first"), notify("t3_second")]),
-    ).resolves.toEqual(["sent", "skipped_duplicate"]);
+    ).resolves.toEqual(["sent", "busy"]);
     await expect(notify("t3_third")).resolves.toBe("skipped_duplicate");
     await expect(notify("t3_first")).resolves.toBe("skipped_duplicate");
     expect(client.modMail.createModNotification).toHaveBeenCalledOnce();
   });
 
   it.each(["incident", "permission"] as const)(
-    "logs a busy %s notice lock apart from a duplicate and keeps the incident due (#348)",
+    "returns busy for a held %s notice lock and keeps the incident due",
     async (kind) => {
       const redis = new IncidentRedis();
       const client = reddit();
@@ -226,7 +226,7 @@ describe("highlight failure notifications", () => {
       };
       try {
         await expect(notifyHighlightFailureIncident(params)).resolves.toBe(
-          "skipped_duplicate",
+          "busy",
         );
         expect(client.modMail.createModNotification).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
@@ -242,6 +242,10 @@ describe("highlight failure notifications", () => {
         await expect(notifyHighlightFailureIncident(params)).resolves.toBe(
           "sent",
         );
+        await expect(notifyHighlightFailureIncident(params)).resolves.toBe(
+          "skipped_duplicate",
+        );
+        expect(client.modMail.createModNotification).toHaveBeenCalledOnce();
       } finally {
         info.mockRestore();
       }

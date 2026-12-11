@@ -212,6 +212,19 @@ describe("existing goal highlight ensurance", () => {
         notifyOnFailure: true,
         reconciliationContext: "repair",
       });
+    const lockKey = "highlight_permission_incident_v1:lock";
+    await redis.set(lockKey, "other-run");
+    await expect(run(nowMs)).resolves.toMatchObject({
+      notificationOutcome: "busy",
+      failureCategories: ["permission"],
+    });
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    await expect(redis.hGetAll(appRepairStateKey)).resolves.toMatchObject({
+      status: "pending",
+      reason: "highlight_reconciliation_degraded",
+    });
+
+    await redis.del(lockKey);
     await expect(run(nowMs)).resolves.toMatchObject({
       notificationOutcome: "sent",
       failureCategories: ["permission"],
@@ -916,19 +929,30 @@ describe("existing goal highlight ensurance", () => {
       t3_contradiction_goal: "3000",
     });
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await ensureExistingSubscriberGoalHighlighted({
+    const run = (attempt: number) =>
+      ensureExistingSubscriberGoalHighlighted({
         reddit: reddit as never,
         redis: redis as never,
         nowMs: nowMs + attempt * 5 * 60 * 1000,
         notifyOnFailure: true,
         reconciliationContext: "repair",
       });
-    }
+    await run(0);
+    await run(1);
+    const lockKey = `highlight_failure_incident_v1:${active.id}:lock`;
+    await redis.set(lockKey, "other-run");
+    await expect(run(2)).resolves.toMatchObject({
+      notificationOutcome: "busy",
+    });
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
 
     await expect(
       redis.hGetAll(highlightContradictionKey),
     ).resolves.toMatchObject({ postId: active.id, consecutiveCount: "3" });
+    await redis.del(lockKey);
+    await expect(run(3)).resolves.toMatchObject({
+      notificationOutcome: "sent",
+    });
     expect(active.highlight).not.toHaveBeenCalled();
     expect(active.unhighlight).not.toHaveBeenCalled();
     expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();

@@ -433,6 +433,7 @@ async function reportDegradedSuccessorHighlight(
   if (
     highlightResult.issues.some(({ category }) => category === "permission")
   ) {
+    // Creation already queued highlight repair. A busy notice stays due there.
     await notifyHighlightFailureIncident({
       ...notification,
       redis,
