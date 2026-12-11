@@ -2159,6 +2159,16 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       processed: false,
     },
     {
+      label: "subreddit-context error during lookup",
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "Only allowed inside the current subreddit",
+      failureAt: "lookup",
+      reason: "mirror_failed",
+      lookupCalls: 1,
+      processed: false,
+    },
+    {
       label: "generic lookup 404",
       mapping: "t3_mirror",
       targetSubreddit: "SubGoal",
@@ -2179,6 +2189,16 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       reason: "mirror_failed",
       lookupCalls: 1,
       processed: false,
+    })),
+    ...(["remove", "approve"] as const).map((action) => ({
+      label: `subreddit-context error from mirror ${action}`,
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "Only allowed inside the current subreddit",
+      action,
+      reason: "terminal_context_error",
+      lookupCalls: 1,
+      processed: true,
     })),
     {
       label: "transient removal failure",
@@ -2253,7 +2273,7 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         processed ? sourceId : undefined,
       );
       expect(await redisMock.hGet(crosspostListKey, sourceId)).toBe(
-        processed ? undefined : mapping,
+        processed && reason !== "terminal_context_error" ? undefined : mapping,
       );
       expect(loggedEvents).toContainEqual(
         expect.objectContaining({
@@ -2261,6 +2281,16 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
           revisionId,
         }),
       );
+
+      if (reason === "terminal_context_error") {
+        await expect(
+          processCrosspostDispatchQueue(
+            baseSettings,
+            "scheduler_posts_updater",
+          ),
+        ).resolves.toMatchObject({ actionsMirrored: 0, actionsFailed: 0 });
+        expect(mutate).toHaveBeenCalledOnce();
+      }
 
       if (status === 404 && failureAt !== "lookup") {
         mutate.mockResolvedValue(undefined);

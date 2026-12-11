@@ -6,8 +6,8 @@ import {
   storeProcessedRevision,
   storeCrosspostDeletionMarker,
 } from "../data/crosspostData";
-import { logCrosspostEvent } from "../utils/crosspostLogs";
-import { isLinkId, type LinkId } from "../types";
+import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
+import { isLinkId, type LinkId, type RedditClient } from "../types";
 import { type CrosspostIngestionSummary } from "./summary";
 import { type PostActionEvent } from "./wikiRevisions";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -85,9 +85,26 @@ export async function mirrorPostAction(
         crosspostId,
       );
       if (crosspost) {
-        if (postAction.action === "remove") await crosspost.remove(false);
-        else await crosspost.approve();
-        mirrored = true;
+        const outcome = await applyMirrorModeration(
+          crosspost,
+          postAction.action,
+        );
+        mirrored = outcome.status === "mirrored";
+        if (outcome.status === "terminal_context_error") {
+          summary.crosspostsSkipped += 1;
+          logCrosspostEvent(
+            {
+              event: "crosspost_attempt_skipped",
+              sourcePostId: postAction.postId,
+              targetSubreddit: appSettings.promoSubreddit,
+              crosspostId,
+              reason: `action_${postAction.action}_terminal_context_error`,
+              revisionId: postAction.revisionId,
+              errorMessage: outcome.errorMessage,
+            },
+            "warn",
+          );
+        }
       }
     }
     await storeProcessedRevision(
@@ -109,8 +126,7 @@ export async function mirrorPostAction(
         `[crosspost] mirrored action and marked processed: revisionId=${postAction.revisionId} action=${postAction.action} sourcePostId=${postAction.postId} crosspostId=${crosspostId}`,
       );
     }
-  } catch (e) {
-    const errorText = e instanceof Error ? e.message : String(e);
+  } catch (error) {
     summary.actionsFailed += 1;
     logCrosspostEvent(
       {
@@ -119,12 +135,31 @@ export async function mirrorPostAction(
         targetSubreddit: appSettings.promoSubreddit,
         reason: `action_${postAction.action}_mirror_failed`,
         revisionId: postAction.revisionId,
-        errorMessage: errorText,
+        errorMessage: toErrorMessage(error),
       },
       "error",
     );
   }
 }
+
+async function applyMirrorModeration(
+  post: Awaited<ReturnType<RedditClient["getPostById"]>>,
+  action: "remove" | "approve",
+) {
+  try {
+    if (action === "remove") await post.remove(false);
+    else await post.approve();
+    return { status: "mirrored" } as const;
+  } catch (error) {
+    const errorMessage = toErrorMessage(error);
+    // Preserve the existing terminal handling for a mutation rejected in this context.
+    if (/only allowed inside (the )?current subreddit/i.test(errorMessage)) {
+      return { status: "terminal_context_error", errorMessage } as const;
+    }
+    throw error;
+  }
+}
+
 async function getCrosspostOrSkip(
   appSettings: ServerAppSettings,
   summary: CrosspostIngestionSummary,
