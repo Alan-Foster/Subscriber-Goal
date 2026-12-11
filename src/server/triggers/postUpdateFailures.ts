@@ -144,13 +144,14 @@ function logFailureStreakTransition(
 
 /**
  * D13: an approvelink on a paused goal resumes it, even after the pause is
- * exhausted. Re-queues the update, then clears the recheck gate and failure
- * streak. A retired post is not re-queued.
+ * exhausted. Clears the recheck gate, re-queues the update, then clears the
+ * failure streak. A retired post is not re-queued.
  *
  * #395: the streak is the only record that the post was paused, so it's
- * deleted last. If a step fails, the streak stays and a replayed trigger or
- * the next approval finishes the resume. Queuing twice is harmless: zAdd only
- * moves the post's score.
+ * deleted last. If a later step fails, the streak stays and a replayed trigger
+ * or the next approval finishes the resume. The gate is cleared first: a
+ * paused post normally stays in the queue, so once the gate is gone it
+ * updates even if re-queuing fails. Clearing and queuing twice are harmless.
  */
 export async function resumePausedGoalUpdate(
   redis: RedisClient,
@@ -160,19 +161,15 @@ export async function resumePausedGoalUpdate(
   let phase = "read_streak";
   try {
     const raw = await redis.get(failureKey(postId));
-    if (raw === undefined) {
-      phase = "clear_recheck";
-      await redis.del(getPostUpdateRecheckKey(postId));
-      return;
-    }
+    phase = "clear_recheck";
+    await redis.del(getPostUpdateRecheckKey(postId));
+    if (raw === undefined) return;
     phase = "retirement_check";
     const retired = await isSubscriberGoalPostRetired(redis, postId);
     if (!retired) {
       phase = "queue_update";
       await queueUpdate(redis, postId, new Date());
     }
-    phase = "clear_recheck";
-    await redis.del(getPostUpdateRecheckKey(postId));
     phase = "clear_streak";
     await redis.del(failureKey(postId));
     if (retired) {

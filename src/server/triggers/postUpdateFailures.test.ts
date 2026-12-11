@@ -232,6 +232,8 @@ describe("resuming a paused goal on approvelink (D13, #346)", () => {
 
     expect(fixture.memory.queue.has(postId)).toBe(false);
     expect(fixture.memory.values.has(failureKey)).toBe(true);
+    // A paused post normally stays queued; with the gate gone it updates.
+    expect(fixture.memory.values.has(recheckKey)).toBe(false);
     expect(
       fixture.logs("subscriber_goal_update_recheck_clear_failed")[0],
     ).toContain('"phase":"queue_update"');
@@ -244,7 +246,7 @@ describe("resuming a paused goal on approvelink (D13, #346)", () => {
     expect(fixture.logs("subscriber_goal_update_resumed")).toHaveLength(1);
   });
 
-  it("keeps the pause when clearing the recheck fails after queuing (#395)", async () => {
+  it("keeps the pause when clearing the recheck fails (#395)", async () => {
     const fixture = setup();
     pause(fixture);
     vi.spyOn(fixture.memory, "del").mockRejectedValueOnce(
@@ -253,11 +255,14 @@ describe("resuming a paused goal on approvelink (D13, #346)", () => {
 
     await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
 
-    expect(fixture.memory.queue.has(postId)).toBe(true);
     expect(fixture.memory.values.has(failureKey)).toBe(true);
+    expect(
+      fixture.logs("subscriber_goal_update_recheck_clear_failed")[0],
+    ).toContain('"phase":"clear_recheck"');
 
     await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
 
+    expect(fixture.memory.queue.has(postId)).toBe(true);
     expect(fixture.memory.values.has(failureKey)).toBe(false);
     expect(fixture.memory.values.has(recheckKey)).toBe(false);
   });
