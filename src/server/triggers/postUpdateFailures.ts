@@ -144,20 +144,38 @@ function logFailureStreakTransition(
 
 /**
  * D13: an approvelink on a paused goal resumes it, even after the pause is
- * exhausted. Clears the recheck gate and failure streak, then re-queues the
- * update. A retired post is not re-queued.
+ * exhausted. Re-queues the update, then clears the recheck gate and failure
+ * streak. A retired post is not re-queued.
+ *
+ * #395: the streak is the only record that the post was paused, so it's
+ * deleted last. If a step fails, the streak stays and a replayed trigger or
+ * the next approval finishes the resume. Queuing twice is harmless: zAdd only
+ * moves the post's score.
  */
 export async function resumePausedGoalUpdate(
   redis: RedisClient,
   postId: string,
   reason: string,
 ): Promise<void> {
+  let phase = "read_streak";
   try {
     const raw = await redis.get(failureKey(postId));
+    if (raw === undefined) {
+      phase = "clear_recheck";
+      await redis.del(getPostUpdateRecheckKey(postId));
+      return;
+    }
+    phase = "retirement_check";
+    const retired = await isSubscriberGoalPostRetired(redis, postId);
+    if (!retired) {
+      phase = "queue_update";
+      await queueUpdate(redis, postId, new Date());
+    }
+    phase = "clear_recheck";
     await redis.del(getPostUpdateRecheckKey(postId));
-    if (raw === undefined) return;
+    phase = "clear_streak";
     await redis.del(failureKey(postId));
-    if (await isSubscriberGoalPostRetired(redis, postId)) {
+    if (retired) {
       logDiagnostic("info", "subscriber_goal_update_resume_skipped", {
         workflow: "post_update",
         postId,
@@ -165,7 +183,6 @@ export async function resumePausedGoalUpdate(
       });
       return;
     }
-    await queueUpdate(redis, postId, new Date());
     logDiagnostic("info", "subscriber_goal_update_resumed", {
       workflow: "post_update",
       postId,
@@ -176,7 +193,7 @@ export async function resumePausedGoalUpdate(
     logDiagnostic(
       "warn",
       "subscriber_goal_update_recheck_clear_failed",
-      { workflow: "mod_action", postId, reason },
+      { workflow: "mod_action", phase, postId, reason },
       error,
     );
   }

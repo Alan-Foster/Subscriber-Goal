@@ -213,6 +213,102 @@ describe("resuming a paused goal on approvelink (D13, #346)", () => {
     );
   });
 
+  const pause = (fixture: ReturnType<typeof setup>) => {
+    fixture.memory.values.set(
+      failureKey,
+      JSON.stringify({ count: 3, firstFailedMs: 1 }),
+    );
+    fixture.memory.values.set(recheckKey, String(fixture.now() + day));
+  };
+
+  it("keeps the pause when re-queuing fails, so the next approval resumes it (#395)", async () => {
+    const fixture = setup();
+    pause(fixture);
+    vi.spyOn(fixture.memory, "zAdd").mockRejectedValueOnce(
+      new Error("13 INTERNAL: upstream unavailable"),
+    );
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.queue.has(postId)).toBe(false);
+    expect(fixture.memory.values.has(failureKey)).toBe(true);
+    expect(
+      fixture.logs("subscriber_goal_update_recheck_clear_failed")[0],
+    ).toContain('"phase":"queue_update"');
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.queue.has(postId)).toBe(true);
+    expect(fixture.memory.values.has(failureKey)).toBe(false);
+    expect(fixture.memory.values.has(recheckKey)).toBe(false);
+    expect(fixture.logs("subscriber_goal_update_resumed")).toHaveLength(1);
+  });
+
+  it("keeps the pause when clearing the recheck fails after queuing (#395)", async () => {
+    const fixture = setup();
+    pause(fixture);
+    vi.spyOn(fixture.memory, "del").mockRejectedValueOnce(
+      new Error("13 INTERNAL: upstream unavailable"),
+    );
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.queue.has(postId)).toBe(true);
+    expect(fixture.memory.values.has(failureKey)).toBe(true);
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.values.has(failureKey)).toBe(false);
+    expect(fixture.memory.values.has(recheckKey)).toBe(false);
+  });
+
+  it("resumes once when the approval is replayed (#395)", async () => {
+    const fixture = setup();
+    pause(fixture);
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.queue.has(postId)).toBe(true);
+    expect(fixture.memory.values.has(failureKey)).toBe(false);
+    expect(fixture.logs("subscriber_goal_update_resumed")).toHaveLength(1);
+    expect(fixture.logs("subscriber_goal_update_recheck_clear_failed")).toEqual(
+      [],
+    );
+  });
+
+  it("resumes the post when two approvals run at once (#395)", async () => {
+    const fixture = setup();
+    pause(fixture);
+
+    await Promise.all([
+      resumePausedGoalUpdate(fixture.redis, postId, "approvelink"),
+      resumePausedGoalUpdate(fixture.redis, postId, "approvelink"),
+    ]);
+
+    expect(fixture.memory.queue.has(postId)).toBe(true);
+    expect(fixture.memory.values.has(failureKey)).toBe(false);
+    expect(fixture.memory.values.has(recheckKey)).toBe(false);
+    expect(fixture.logs("subscriber_goal_update_recheck_clear_failed")).toEqual(
+      [],
+    );
+  });
+
+  it("clears a retired post's pause without queuing it (#395)", async () => {
+    const fixture = setup();
+    pause(fixture);
+    fixture.memory.values.set(
+      `${retiredSubscriberGoalKeyPrefix}:${postId}`,
+      "{}",
+    );
+
+    await resumePausedGoalUpdate(fixture.redis, postId, "approvelink");
+
+    expect(fixture.memory.queue.size).toBe(0);
+    expect(fixture.memory.values.has(failureKey)).toBe(false);
+    expect(fixture.memory.values.has(recheckKey)).toBe(false);
+  });
+
   it("logs a failed resume and leaves it for the next approval", async () => {
     const fixture = setup();
     vi.spyOn(fixture.memory, "get").mockRejectedValueOnce(
