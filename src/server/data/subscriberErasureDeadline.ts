@@ -10,6 +10,8 @@ export const subscriberErasureBudgetMs = 5_000;
 export const subscriberErasureFinishReserveMs = 1_000;
 /** One order-sweep page: an hScan, two hMGet reads and a transaction. */
 export const recentOrderPageReserveMs = 750;
+/** One per-post recent-subscriber transaction attempt. */
+export const recentPostStepReserveMs = 250;
 /** The final index deletes, kept after the per-post recent cleanup. */
 export const subscriberErasureIndexReserveMs = 250;
 

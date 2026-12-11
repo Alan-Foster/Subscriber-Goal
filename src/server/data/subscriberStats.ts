@@ -20,6 +20,8 @@ import {
   subscriberStatsLegacyMembersByUserIdKey,
 } from "./subscriberStatsKeys";
 import { retiredSubscriberLogMayHoldUnindexedMembers } from "./subscriberStatsRemoval";
+import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export {
   subscriberStatsKey,
@@ -105,9 +107,11 @@ const deleteSubscriberIndexes = async (
   userId: string,
   usernames: string[],
 ): Promise<void> => {
-  // #382: the username index goes first. The by-ID record and the legacy
-  // member list name these usernames, so a request that dies partway leaves
-  // them for the retry to read and finish from.
+  // #382: one MULTI/EXEC, so a retry finds either every lookup field or none.
+  // A retry by user ID reads the usernames from the by-ID record, and a retry
+  // by username needs the username index; deleting them in separate calls
+  // lost one or the other. Only this user's generation key is watched: the
+  // hashes change on every subscribe and would conflict on busy communities.
   const normalizedUsernames = [
     ...new Set(
       usernames
@@ -115,14 +119,25 @@ const deleteSubscriberIndexes = async (
         .filter((username) => username.length > 0),
     ),
   ];
-  if (normalizedUsernames.length > 0) {
-    await redis.hDel(subscriberStatsUsernameToUserIdKey, [
-      ...normalizedUsernames,
-    ]);
-  }
-  await redis.hDel(subscriberStatusByUserIdKey, [userId]);
-  await redis.hDel(subscriberStatsLegacyMembersByUserIdKey, [userId]);
-  await redis.hDel(subscriberStatsByUserIdKey, [userId]);
+  await runWatchedTransaction({
+    redis,
+    keys: [subscriberTrackingGenerationKey(userId)],
+    attempts: 3,
+    prepare: () => ({
+      result: undefined,
+      write: async (tx) => {
+        await tx.hDel(subscriberStatsByUserIdKey, [userId]);
+        await tx.hDel(subscriberStatusByUserIdKey, [userId]);
+        await tx.hDel(subscriberStatsLegacyMembersByUserIdKey, [userId]);
+        if (normalizedUsernames.length > 0)
+          await tx.hDel(
+            subscriberStatsUsernameToUserIdKey,
+            normalizedUsernames,
+          );
+      },
+    }),
+    exhaustedError: () => new Error("subscriber_index_cleanup_conflict"),
+  });
 };
 
 export type SubscriberErasureResult = {
@@ -237,6 +252,9 @@ export async function untrackSubscriberById(
   }
   // The lookup indexes go last, so an erasure that times out before this
   // point is found and finished by the next submission.
+  // A last recent-subscriber step can run past its reserve; the deletes must
+  // not start after the deadline (#382).
+  assertSubscriberErasureTime(deadlineMs, "subscriber_indexes");
   await deleteSubscriberIndexes(redis, userId, usernamesToDelete);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
   if (legacyLogPending) {
