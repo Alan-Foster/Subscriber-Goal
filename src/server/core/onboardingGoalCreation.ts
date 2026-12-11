@@ -503,6 +503,7 @@ async function recordOnboardingCreation(
   }
   if (highlightResult.issues.length > 0) {
     try {
+      // Creation already queued highlight repair for the outstanding issue.
       await notifyHighlightFailureIncident({
         reddit,
         redis,

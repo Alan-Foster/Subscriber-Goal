@@ -146,6 +146,7 @@ export async function highlightExistingGoal({
         nowMs,
       })
     : "not_requested";
+  // The degraded highlight remains eligible for repair while the notice is busy.
   return { highlightResult, notificationOutcome };
 }
 

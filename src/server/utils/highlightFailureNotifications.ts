@@ -25,7 +25,7 @@ export async function notifyHighlightPermissionIncident(
   redis: RedisClient,
   send: () => Promise<"sent" | "failed">,
   nowMs = Date.now(),
-): Promise<"sent" | "failed" | "skipped_duplicate"> {
+): Promise<Exclude<HighlightNotificationOutcome, "not_requested">> {
   const key = highlightPermissionIncidentKey;
   if (await redis.get(key)) return "skipped_duplicate";
   const lockKey = `${key}:lock`;
@@ -43,13 +43,9 @@ export async function notifyHighlightPermissionIncident(
   );
   if (lock.acquired) return lock.result;
   logHighlightNoticeLockBusy("permission");
-  return "skipped_duplicate";
+  return "busy";
 }
 
-// #348 (R-S7-02): a busy notice lock is reported as skipped_duplicate to the
-// caller, as before; this line tells it apart from a real duplicate. The
-// incident and its retry time are untouched, so the holder or the next
-// attempt sends the notice.
 function logHighlightNoticeLockBusy(
   kind: "permission" | "incident",
   postId?: string,
@@ -64,7 +60,7 @@ function logHighlightNoticeLockBusy(
 }
 
 export type HighlightNotificationOutcome =
-  "sent" | "failed" | "skipped_duplicate" | "not_requested";
+  "sent" | "failed" | "skipped_duplicate" | "busy" | "not_requested";
 
 type HighlightFailureNotificationParams = {
   reddit: RedditClient;
@@ -355,7 +351,7 @@ export async function notifyHighlightFailureIncident({
   );
   if (!token) {
     logHighlightNoticeLockBusy("incident", postId);
-    return "skipped_duplicate";
+    return "busy";
   }
 
   try {

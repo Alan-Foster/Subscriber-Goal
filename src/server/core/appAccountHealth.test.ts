@@ -1,6 +1,7 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { resolveAppAccountHealthGate } from "../jobs/appAccountHealth";
 import { dueJobsKey } from "../jobs/queue";
+import { highlightPermissionIncidentKey } from "../utils/highlightFailureNotifications";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { appAccountRecoveryStateKey } from "./appAccountRecoveryState";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -135,6 +136,37 @@ describe("app account health", () => {
     await check();
     expect(reddit.modMail.createModNotification).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["sent", "failed"])(
+    "keeps a busy highlight notice pending when the lock holder later %s",
+    async (holderOutcome) => {
+      permissions = [];
+      await rememberAppInstaller(redis as never, "InstallingMod");
+      const lockKey = `${highlightPermissionIncidentKey}:lock`;
+      await redis.set(lockKey, "other-run");
+
+      await expect(check()).resolves.toMatchObject({ notification: "busy" });
+      await expect(
+        redis.hGetAll(appAccountHealthStateKey),
+      ).resolves.toMatchObject({
+        notification: "notifying",
+      });
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+      expect(reddit.sendPrivateMessage).not.toHaveBeenCalled();
+      await expect(redis.get(lockKey)).resolves.toBe("other-run");
+
+      if (holderOutcome === "sent") {
+        await redis.set(highlightPermissionIncidentKey, "other-run");
+      }
+      await redis.del(lockKey);
+      await expect(check()).resolves.toMatchObject({
+        notification: holderOutcome === "sent" ? "deduplicated" : "modmail",
+      });
+      expect(reddit.modMail.createModNotification).toHaveBeenCalledTimes(
+        holderOutcome === "sent" ? 0 : 1,
+      );
+    },
+  );
 
   it("falls back to the stored installer when modmail fails", async () => {
     permissions = [];

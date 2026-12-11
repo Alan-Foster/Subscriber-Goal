@@ -42,7 +42,12 @@ export type AppAccountHealthResult = {
   appUsername?: string;
   permissions: string[];
   notification:
-    "not_needed" | "deduplicated" | "modmail" | "installer_dm" | "failed";
+    | "not_needed"
+    | "deduplicated"
+    | "modmail"
+    | "installer_dm"
+    | "failed"
+    | "busy";
 };
 
 export async function rememberAppInstaller(
@@ -312,7 +317,9 @@ async function recordHealthIncident(
   const fingerprint = "missing_posts";
   const previous = await redis.hGetAll(appAccountHealthStateKey);
   const duplicateIncident =
-    previous.status === "unhealthy" && previous.notification !== "not_needed";
+    previous.status === "unhealthy" &&
+    previous.notification !== "not_needed" &&
+    previous.notification !== "notifying";
   let notification: AppAccountHealthResult["notification"] = notify
     ? "failed"
     : "not_needed";
@@ -339,7 +346,8 @@ async function recordHealthIncident(
     duplicateIncident ||
     !notify ||
     current.incidentToken === notificationLockToken;
-  if (mayFinalize)
+  // Leave the existing notifying state for the next health retry on contention.
+  if (mayFinalize && notification !== "busy")
     await redis.hSet(appAccountHealthStateKey, {
       status: "unhealthy",
       checkedAt: String(nowMs),
@@ -393,8 +401,9 @@ async function sendHealthIncidentNotification({
         },
         nowMs,
       );
-      notification =
-        outcome === "skipped_duplicate" ? "deduplicated" : "modmail";
+      if (outcome === "busy") return "busy";
+      if (outcome === "skipped_duplicate") return "deduplicated";
+      if (outcome === "sent") return "modmail";
     } catch (error) {
       logDiagnostic(
         "warn",

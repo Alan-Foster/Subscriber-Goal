@@ -102,6 +102,7 @@ export async function checkCanonicalHighlightContradiction({
         nowMs,
       });
     }
+    // Keep the scheduled repair due and pass contention through to the caller.
     return { highlightResult: result, notificationOutcome };
   }
 
