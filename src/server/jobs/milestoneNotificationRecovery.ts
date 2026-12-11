@@ -25,8 +25,8 @@ async function nextContinuationDeadline(redis: RedisClient) {
 }
 
 async function indexContinuations(redis: RedisClient): Promise<void> {
-  // The continuation index is still written atomically with the parent page.
-  // The runner claims one batch without modifying those saved page decisions.
+  // Continuations and deferred pages publish their due entry with their state.
+  // The runner claims one batch without modifying those records.
   const sourceDueAt = await nextContinuationDeadline(redis);
   const indexedAt = await redis.zScore(dueJobsKey, recoveryJob.id);
   if (sourceDueAt === indexedAt) return;
@@ -55,6 +55,7 @@ export function createMilestoneNotificationRecoveryJob(
     RecoveryOptions,
     "schedulerClient" | "getCampaign" | "deliveryEnabled"
   >,
+  fail: CronFailureReporter = ignoreCronFailure,
 ) {
   return defineDueJob({
     storage: recoveryJob,
@@ -69,6 +70,7 @@ export function createMilestoneNotificationRecoveryJob(
         now: () => startedAt,
         canStart,
       });
+      if (summary.failed) fail("milestone_notification_recovery");
       logDiagnostic("info", "milestone_notification_recovery_summary", {
         workflow: "milestone_notification_recovery",
         ...summary,
@@ -97,25 +99,29 @@ export async function dispatchMilestoneNotificationRecovery(
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   if (!MILESTONE_NOTIFICATION_DELIVERY_ENABLED) return;
-  const job = createMilestoneNotificationRecoveryJob(redis, {
-    schedulerClient,
-    getCampaign: async ({ postId, completedTime }) => {
-      const goal = await getSubGoalData(redis, postId);
-      // Unreadable is unknown, not "campaign gone": the recovery retry runs
-      // instead of ending the campaign (03B, R-W7-11).
-      if (await hasUnreadableStoredGoal(redis, postId, goal))
-        throw new Error("Milestone goal state could not be read.");
-      if (goal.completedTime !== completedTime || goal.goal <= 0) return;
-      const community = await reddit.getCurrentSubreddit();
-      return {
-        postId,
-        completedTime,
-        subredditName: goal.subredditDisplayName ?? community.name,
-        goal: goal.goal,
-        language: goal.language,
-      };
+  const job = createMilestoneNotificationRecoveryJob(
+    redis,
+    {
+      schedulerClient,
+      getCampaign: async ({ postId, completedTime }) => {
+        const goal = await getSubGoalData(redis, postId);
+        // Unreadable is unknown, not "campaign gone": the recovery retry runs
+        // instead of ending the campaign (03B, R-W7-11).
+        if (await hasUnreadableStoredGoal(redis, postId, goal))
+          throw new Error("Milestone goal state could not be read.");
+        if (goal.completedTime !== completedTime || goal.goal <= 0) return;
+        const community = await reddit.getCurrentSubreddit();
+        return {
+          postId,
+          completedTime,
+          subredditName: goal.subredditDisplayName ?? community.name,
+          goal: goal.goal,
+          language: goal.language,
+        };
+      },
     },
-  });
+    fail,
+  );
   try {
     await dispatchDueJobs(redis, [job], { deadlineMs });
   } catch (error) {

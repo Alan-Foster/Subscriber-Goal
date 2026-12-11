@@ -11,6 +11,8 @@ import {
   type MilestoneNotificationPageState,
 } from "./milestoneNotifications";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
+import { deferMilestoneNotificationPage } from "./milestoneNotificationDefer";
+import type { SchedulerClient } from "./milestoneNotificationCampaign";
 
 const { getSubGoalData, observeCampaign } = vi.hoisted(() => ({
   getSubGoalData:
@@ -163,6 +165,59 @@ describe("milestone notification campaign recovery", () => {
     },
   );
 
+  it("dispatches a deferred page via the posts updater after direct scheduling fails", async () => {
+    const now = Date.now();
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const job: MilestoneNotificationJob = {
+      campaign: "milestone-completed",
+      postId: "t3_goal",
+      completedTime: now - 10_000,
+      cursor: "next",
+      attemptedRecipients: 100,
+    };
+    const runJob = vi
+      .fn<SchedulerClient["runJob"]>()
+      .mockRejectedValueOnce(new Error("scheduler unavailable"))
+      .mockResolvedValue("scheduled-job");
+    await expect(
+      deferMilestoneNotificationPage(job, "campaign_read_failed", {
+        redis,
+        schedulerClient: { runJob },
+        now: now - 5000,
+      }),
+    ).resolves.toEqual({ status: "failed" });
+    getSubGoalData.mockResolvedValue({
+      goal: 200,
+      completedTime: job.completedTime,
+      subredditDisplayName: "ExampleSub",
+      language: "en",
+    });
+    const reddit = {
+      getCurrentSubreddit: vi.fn(async () => ({ name: "ExampleSub" })),
+    } as unknown as RedditClient;
+
+    await dispatchMilestoneNotificationRecovery(
+      reddit,
+      redis,
+      { runJob },
+      now + 20_000,
+    );
+    await dispatchMilestoneNotificationRecovery(
+      reddit,
+      redis,
+      { runJob },
+      now + 20_000,
+    );
+
+    expect(runJob).toHaveBeenCalledTimes(2);
+    expect(runJob).toHaveBeenLastCalledWith({
+      name: milestoneNotificationJobName,
+      data: job,
+      runAt: expect.any(Date),
+    });
+  });
+
   it("keeps the campaign pending when the stored goal is present but unreadable", async () => {
     const now = Date.now();
     const impl = new FakeRedisImpl();
@@ -202,15 +257,20 @@ describe("milestone notification campaign recovery", () => {
     });
     const runJob = vi.fn<() => Promise<string>>();
     const warn = vi.spyOn(console, "warn");
+    const fail = vi.fn();
 
     await dispatchMilestoneNotificationRecovery(
       { getCurrentSubreddit: vi.fn() } as unknown as RedditClient,
       redis,
       { runJob },
       now + 20_000,
+      fail,
     );
 
     expect(runJob).not.toHaveBeenCalled();
+    expect(fail).toHaveBeenCalledExactlyOnceWith(
+      "milestone_notification_recovery",
+    );
     const saved = JSON.parse(
       (await impl.get(key))!,
     ) as MilestoneNotificationPageState;

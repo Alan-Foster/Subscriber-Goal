@@ -19,6 +19,7 @@ export type Recipient = {
 };
 
 const pagePhases = [
+  "deferred",
   "claimed",
   "prepared",
   "debit_started",
@@ -156,6 +157,25 @@ export const milestoneNotificationPageKey = (
 ): string =>
   `milestone_notification_page_v2:${job.postId}:${job.completedTime}:${encodeURIComponent(job.cursor)}`;
 
+// Deferred jobs have a separate recovery record so the delivery page and its
+// own pending continuation keep their original keys.
+const deferredPageKeyPrefix = "milestone_notification_deferred_page_v1:";
+export const deferredMilestonePageKey = (
+  job: MilestoneNotificationJob,
+): string => deferredPageKeyPrefix + milestoneNotificationPageKey(job);
+export const isDeferredMilestonePageKey = (key: string): boolean =>
+  key.startsWith(deferredPageKeyPrefix);
+
+export const milestoneNotificationPageDeferKeyPrefix =
+  "milestone_notification_page_defer_v1";
+export const milestoneNotificationPageDeferMaxAttempts = 12;
+export const milestonePageDeferralCounterKey = (
+  job: MilestoneNotificationJob,
+): string =>
+  milestoneNotificationPageDeferKeyPrefix +
+  ":" +
+  milestoneNotificationPageKey(job);
+
 export const stateExpiration = (job: MilestoneNotificationJob): Date =>
   new Date(job.completedTime + milestoneNotificationStateRetentionMs);
 
@@ -272,15 +292,35 @@ export async function saveDecision(
   return false;
 }
 
+export async function saveDeferredMilestonePage(
+  client: StateRedis,
+  key: string,
+  state: MilestoneNotificationPageState,
+): Promise<void> {
+  const tx = await client.watch();
+  await tx.multi();
+  await tx.set(key, JSON.stringify(state), {
+    expiration: stateExpiration(state.job),
+  });
+  await tx.zAdd(milestoneNotificationRecoveryKey, {
+    member: key,
+    score: state.nextRecoveryAt ?? state.updatedAt,
+  });
+  if (!(await execWatchedTransaction(tx)).length)
+    throw new Error("Milestone deferral recovery record was not written.");
+}
+
 export async function markContinuationScheduled(
   client: StateRedis,
   key: string,
   now: number,
+  deferredOwner?: string,
 ): Promise<void> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const raw = await client.get(key);
     const state = parseState(raw);
     if (!state?.child || state.continuation !== "pending") return;
+    if (deferredOwner !== undefined && state.owner !== deferredOwner) return;
     const tx = await client.watch(key);
     if ((await client.get(key)) !== raw) {
       await tx.discard();

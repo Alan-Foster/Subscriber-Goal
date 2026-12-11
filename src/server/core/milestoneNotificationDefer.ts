@@ -2,20 +2,31 @@ import type { scheduler } from "@devvit/web/server";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { MilestoneNotificationJob } from "../../shared/types/api";
 import { getJobRetry } from "../jobs/backoff";
-import type { RedisClient } from "../types";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   milestoneNotificationDeadline,
   milestoneNotificationJobName,
-  milestoneNotificationPageKey,
-  milestoneNotificationStateRetentionMs,
+} from "./milestoneNotificationCampaign";
+import {
   milestoneRecoveryBackoff,
-} from "./milestoneNotifications";
+  rescheduleRecovery,
+  terminalRecovery,
+} from "./milestoneNotificationRecovery";
+import {
+  deferredMilestonePageKey,
+  markContinuationScheduled,
+  milestoneNotificationPageDeferMaxAttempts,
+  milestoneNotificationStateRetentionMs,
+  milestonePageDeferralCounterKey,
+  saveDeferredMilestonePage,
+  type MilestoneNotificationPageState,
+  type StateRedis,
+} from "./milestoneNotificationState";
 
-// Per-page deferral counter. Expires with the page state it belongs to.
-export const milestoneNotificationPageDeferKeyPrefix =
-  "milestone_notification_page_defer_v1";
-export const milestoneNotificationPageDeferMaxAttempts = 12;
+export {
+  milestoneNotificationPageDeferKeyPrefix,
+  milestoneNotificationPageDeferMaxAttempts,
+} from "./milestoneNotificationState";
 
 export type MilestonePageDeferral =
   | { status: "deferred"; attempts: number; nextRunAt: number }
@@ -23,10 +34,8 @@ export type MilestonePageDeferral =
   | { status: "failed" };
 
 /**
- * Runs the same page again later when its goal or campaign couldn't be read.
- * A scheduled page has left the recovery index, so rejecting it would end the
- * campaign on an unknown answer (03B, R-W7-11). Capped by attempts and by the
- * campaign deadline; the exhausted state is logged.
+ * Saves the page before counting or scheduling the deferral so the updater
+ * can recover it if either step fails or the request stops in between.
  */
 export async function deferMilestoneNotificationPage(
   job: MilestoneNotificationJob,
@@ -36,7 +45,7 @@ export async function deferMilestoneNotificationPage(
     schedulerClient,
     now,
   }: {
-    redis: Pick<RedisClient, "watch">;
+    redis: StateRedis;
     schedulerClient: Pick<typeof scheduler, "runJob">;
     now: number;
   },
@@ -48,10 +57,24 @@ export async function deferMilestoneNotificationPage(
     reason,
     record: "R-W7-11",
   };
+  const deadline = milestoneNotificationDeadline(job.completedTime);
+  const key = deferredMilestonePageKey(job);
+  const fallbackAt = now + milestoneRecoveryBackoff.baseMs;
+  const state: MilestoneNotificationPageState = {
+    version: 2,
+    phase: "deferred",
+    job,
+    child: job,
+    owner: crypto.randomUUID(),
+    continuation: "pending",
+    updatedAt: now,
+    nextRecoveryAt: fallbackAt,
+  };
   try {
-    const key = `${milestoneNotificationPageDeferKeyPrefix}:${milestoneNotificationPageKey(job)}`;
-    const attempts = await countDeferral(redis, key, job, now);
-    const deadline = milestoneNotificationDeadline(job.completedTime);
+    if (fallbackAt < deadline)
+      await saveDeferredMilestonePage(redis, key, state);
+
+    const attempts = await countDeferral(redis, job, now);
     const retry = getJobRetry(
       {
         ...milestoneRecoveryBackoff,
@@ -64,14 +87,19 @@ export async function deferMilestoneNotificationPage(
         ...context,
         attempts,
       });
+      if (fallbackAt < deadline)
+        await settleDeferredPage(redis, key, state, now, "exhausted");
       return { status: "exhausted", attempts };
     }
     const nextRunAt = now + retry.delayMs;
+    if (nextRunAt !== fallbackAt)
+      await rescheduleRecovery(redis, key, state, 0, nextRunAt, now);
     await schedulerClient.runJob({
       name: milestoneNotificationJobName,
       data: job,
       runAt: new Date(nextRunAt),
     });
+    await settleDeferredPage(redis, key, state, now, "deferred");
     logDiagnostic("warn", "milestone_notification_page_deferred", {
       ...context,
       attempts,
@@ -89,14 +117,42 @@ export async function deferMilestoneNotificationPage(
   }
 }
 
+async function settleDeferredPage(
+  redis: StateRedis,
+  key: string,
+  state: MilestoneNotificationPageState,
+  now: number,
+  status: "deferred" | "exhausted",
+): Promise<void> {
+  try {
+    if (status === "exhausted") {
+      await terminalRecovery(redis, key, state, now, "page_deferral_exhausted");
+    } else {
+      await markContinuationScheduled(redis, key, now, state.owner);
+    }
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "milestone_notification_page_defer_cleanup_failed",
+      {
+        workflow: "milestone_notification",
+        phase: "page_deferral",
+        postId: state.job.postId,
+        outcome: status,
+      },
+      error,
+    );
+  }
+}
+
 // The count and its expiry are written together, so the key never outlives
 // the page state it belongs to (#344).
 async function countDeferral(
-  redis: Pick<RedisClient, "watch">,
-  key: string,
+  redis: Pick<StateRedis, "watch">,
   job: MilestoneNotificationJob,
   now: number,
 ): Promise<number> {
+  const key = milestonePageDeferralCounterKey(job);
   const ttlSeconds = Math.max(
     1,
     Math.ceil(
