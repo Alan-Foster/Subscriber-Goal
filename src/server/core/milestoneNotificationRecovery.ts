@@ -5,6 +5,9 @@ import { getJobBackoffDelay } from "../jobs/backoff";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   isMilestoneNotificationJob,
+  isDeferredMilestonePageKey,
+  milestoneNotificationPageDeferMaxAttempts,
+  milestonePageDeferralCounterKey,
   parseState,
   type MilestoneNotificationPageState,
   type StateRedis,
@@ -55,10 +58,20 @@ export async function recoverMilestoneNotificationContinuations(
   summary.due = due.length;
   for (const { member: key } of due) {
     if (options.canStart && !options.canStart()) break;
+    let state: MilestoneNotificationPageState | undefined;
     try {
+      const raw = await client.get(key);
+      state = parseState(raw);
+      if (!state?.child || state.continuation !== "pending") {
+        await removeStaleRecovery(client, key, raw);
+        continue;
+      }
+      if ((state.nextRecoveryAt ?? 0) > now) continue;
       const outcome = await recoverMilestoneContinuation(
         client,
         key,
+        state,
+        state.child,
         now,
         options,
       );
@@ -71,7 +84,17 @@ export async function recoverMilestoneNotificationContinuations(
         { workflow: "milestone_notification", phase: "continuation_recovery" },
         error,
       );
-      await retryMilestoneContinuation(client, key, now);
+      try {
+        if (state?.child && state.continuation === "pending")
+          await retryMilestoneContinuation(client, key, state, now);
+      } catch (persistenceError) {
+        logDiagnostic(
+          "error",
+          "milestone_notification_recovery_persistence_failed",
+          { workflow: "milestone_notification", phase: "recovery_backoff" },
+          persistenceError,
+        );
+      }
     }
   }
   return summary;
@@ -80,34 +103,73 @@ export async function recoverMilestoneNotificationContinuations(
 async function recoverMilestoneContinuation(
   client: StateRedis,
   key: string,
+  state: MilestoneNotificationPageState,
+  job: MilestoneNotificationJob,
   now: number,
   options: MilestoneRecoveryOptions,
 ): Promise<"scheduled" | "expired" | undefined> {
-  const state = parseState(await client.get(key));
-  if (!state?.child || state.continuation !== "pending") {
-    await client.zRem(milestoneNotificationRecoveryKey, [key]);
-    return;
-  }
   if (
-    !isMilestoneNotificationJob(state.child) ||
-    now >= milestoneNotificationDeadline(state.child.completedTime)
+    !isMilestoneNotificationJob(job) ||
+    now >= milestoneNotificationDeadline(job.completedTime)
   ) {
+    if (state.phase === "deferred")
+      logDeferredRecoveryExhausted(state, "campaign_deadline");
     await terminalRecovery(client, key, state, now, "expired_or_invalid");
     return "expired";
   }
-  const campaign = await options.getCampaign(state.child);
-  if (!campaign || !isMilestoneCampaignEligible(state.child, campaign, now)) {
+  if (
+    state.phase === "deferred" &&
+    Number(await client.get(milestonePageDeferralCounterKey(state.job))) >=
+      milestoneNotificationPageDeferMaxAttempts
+  ) {
+    logDeferredRecoveryExhausted(state, "page_attempt_cap");
+    await terminalRecovery(client, key, state, now, "page_attempt_cap");
+    return "expired";
+  }
+  const campaign = await options.getCampaign(job);
+  if (!campaign || !isMilestoneCampaignEligible(job, campaign, now)) {
     await terminalRecovery(client, key, state, now, "expired_or_ineligible");
     return "expired";
   }
   if (options.canStart && !options.canStart()) return;
   await (options.schedulerClient ?? scheduler).runJob({
     name: milestoneNotificationJobName,
-    data: state.child,
+    data: job,
     runAt: new Date(now + milestoneNotificationBatchDelayMs),
   });
-  await markContinuationScheduled(client, key, now);
+  await markContinuationScheduled(
+    client,
+    key,
+    now,
+    state.phase === "deferred" ? state.owner : undefined,
+  );
+  if (state.phase === "deferred")
+    logDiagnostic("info", "milestone_notification_deferred_page_recovered", {
+      workflow: "milestone_notification",
+      phase: "continuation_recovery",
+      postId: job.postId,
+    });
   return "scheduled";
+}
+
+async function removeStaleRecovery(
+  client: StateRedis,
+  key: string,
+  raw: string | undefined,
+): Promise<void> {
+  if (!isDeferredMilestonePageKey(key)) {
+    await client.zRem(milestoneNotificationRecoveryKey, [key]);
+    return;
+  }
+  // A new route invocation may have replaced this deferral since the due read.
+  const tx = await client.watch(key);
+  if ((await client.get(key)) !== raw) {
+    await tx.discard();
+    return;
+  }
+  await tx.multi();
+  await tx.zRem(milestoneNotificationRecoveryKey, [key]);
+  await execWatchedTransaction(tx);
 }
 
 // The existing retry series doubles from two seconds to 2^10 seconds.
@@ -116,37 +178,35 @@ export const milestoneRecoveryBackoff = { baseMs: 2_000, maxMs: 1_024_000 };
 async function retryMilestoneContinuation(
   client: StateRedis,
   key: string,
+  state: MilestoneNotificationPageState,
   now: number,
 ): Promise<void> {
-  const state = parseState(await client.get(key));
-  if (state?.child && state.continuation === "pending") {
-    const attempts = (state.recoveryAttempts ?? 0) + 1;
-    const next = Math.min(
-      milestoneNotificationDeadline(state.job.completedTime),
-      now + getJobBackoffDelay(milestoneRecoveryBackoff, attempts),
-    );
-    logDiagnostic("warn", "milestone_notification_recovery_deferred", {
-      workflow: "milestone_notification",
-      phase: "recovery_backoff",
-      postId: state.child.postId,
-      attempts,
-      nextRunAt: next,
-      exhausted: next >= milestoneNotificationDeadline(state.job.completedTime),
-    });
-    try {
-      await rescheduleRecovery(client, key, state, attempts, next, now);
-    } catch (persistenceError) {
-      logDiagnostic(
-        "error",
-        "milestone_notification_recovery_persistence_failed",
-        { workflow: "milestone_notification", phase: "recovery_backoff" },
-        persistenceError,
-      );
-    }
+  const attempts = (state.recoveryAttempts ?? 0) + 1;
+  if (
+    state.phase === "deferred" &&
+    attempts >= milestoneNotificationPageDeferMaxAttempts
+  ) {
+    logDeferredRecoveryExhausted(state, "recovery_attempt_cap", attempts);
+    await terminalRecovery(client, key, state, now, "recovery_attempt_cap");
+    return;
   }
+  const deadline = milestoneNotificationDeadline(state.job.completedTime);
+  const next = Math.min(
+    deadline,
+    now + getJobBackoffDelay(milestoneRecoveryBackoff, attempts),
+  );
+  logDiagnostic("warn", "milestone_notification_recovery_deferred", {
+    workflow: "milestone_notification",
+    phase: "recovery_backoff",
+    postId: state.job.postId,
+    attempts,
+    nextRunAt: next,
+    exhausted: next >= deadline,
+  });
+  await rescheduleRecovery(client, key, state, attempts, next, now);
 }
 
-async function rescheduleRecovery(
+export async function rescheduleRecovery(
   client: StateRedis,
   key: string,
   state: MilestoneNotificationPageState,
@@ -176,7 +236,7 @@ async function rescheduleRecovery(
     logRecoveryRaceLost(state, "recovery_backoff", "watch_conflict");
 }
 
-async function terminalRecovery(
+export async function terminalRecovery(
   client: StateRedis,
   key: string,
   state: MilestoneNotificationPageState,
@@ -204,6 +264,20 @@ async function terminalRecovery(
   await tx.zRem(milestoneNotificationRecoveryKey, [key]);
   if (!(await execWatchedTransaction(tx)).length)
     logRecoveryRaceLost(state, "recovery_terminal", "watch_conflict");
+}
+
+function logDeferredRecoveryExhausted(
+  state: MilestoneNotificationPageState,
+  reason: string,
+  attempts = milestoneNotificationPageDeferMaxAttempts,
+): void {
+  logDiagnostic("error", "milestone_notification_page_defer_exhausted", {
+    workflow: "milestone_notification",
+    phase: "continuation_recovery",
+    postId: state.job.postId,
+    attempts,
+    reason,
+  });
 }
 
 // Another run changed the page first; it now owns the outcome (#344).

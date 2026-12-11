@@ -8,14 +8,21 @@ vi.mock("@devvit/web/server", () => ({
 }));
 
 import type { MilestoneNotificationJob } from "../../shared/types/api";
-import { FakeRedisImpl } from "../testing/faultHarness";
+import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import type { SchedulerClient } from "./milestoneNotificationCampaign";
 import type { RedisClient } from "../types";
 import {
   deferMilestoneNotificationPage,
   milestoneNotificationPageDeferKeyPrefix,
   milestoneNotificationPageDeferMaxAttempts,
 } from "./milestoneNotificationDefer";
-import { milestoneNotificationPageKey } from "./milestoneNotifications";
+import {
+  milestoneNotificationDeadline,
+  milestoneNotificationPageKey,
+  milestoneNotificationRecoveryKey,
+  processMilestoneNotificationBatch,
+  recoverMilestoneNotificationContinuations,
+} from "./milestoneNotifications";
 
 const now = Date.now();
 const job: MilestoneNotificationJob = {
@@ -30,18 +37,32 @@ const counterKey = `${milestoneNotificationPageDeferKeyPrefix}:${milestoneNotifi
 describe("milestone page deferral (R-W7-11, #344)", () => {
   let impl: FakeRedisImpl;
   let redis: RedisClient;
-  let runJob: ReturnType<typeof vi.fn>;
+  let runJob: ReturnType<typeof vi.fn<SchedulerClient["runJob"]>>;
+  const campaign = {
+    postId: job.postId,
+    completedTime: job.completedTime,
+    subredditName: "Example",
+    goal: 1000,
+  };
+  const recover = (at = now + 60_000) =>
+    recoverMilestoneNotificationContinuations({
+      redisClient: redis,
+      schedulerClient: { runJob },
+      deliveryEnabled: true,
+      now: () => at,
+      getCampaign: async () => campaign,
+    });
   const defer = (at = now) =>
     deferMilestoneNotificationPage(job, "campaign_read_failed", {
       redis,
-      schedulerClient: { runJob } as never,
+      schedulerClient: { runJob },
       now: at,
     });
 
   beforeEach(() => {
     impl = new FakeRedisImpl();
     redis = impl as unknown as RedisClient;
-    runJob = vi.fn().mockResolvedValue("job-id");
+    runJob = vi.fn<SchedulerClient["runJob"]>().mockResolvedValue("job-id");
   });
 
   it("counts each run and backs off when it runs twice", async () => {
@@ -73,6 +94,7 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
       1, 2,
     ]);
     expect(runJob).toHaveBeenCalledTimes(2);
+    await expect(recover()).resolves.toMatchObject({ due: 0 });
   });
 
   it("reports a failure partway and continues the count on the retry", async () => {
@@ -95,6 +117,145 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
     expect(runJob).toHaveBeenCalledTimes(2);
   });
 
+  it("recovers the same page after the scheduler rejects deferral", async () => {
+    runJob.mockRejectedValueOnce(new Error("scheduler unavailable"));
+
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+    const summary = await recover();
+
+    expect(summary).toMatchObject({ due: 1, scheduled: 1 });
+    expect(runJob).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        name: "milestone-notification-job",
+        data: job,
+      }),
+    );
+  });
+
+  it("preserves the page if the counter transaction fails", async () => {
+    const watch = impl.watch.bind(impl);
+    const counter = await watch();
+    vi.spyOn(counter, "exec").mockRejectedValue(
+      new Error("counter unavailable"),
+    );
+    vi.spyOn(impl, "watch")
+      .mockImplementationOnce(watch)
+      .mockResolvedValueOnce(counter);
+
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+    expect(runJob).not.toHaveBeenCalled();
+    await expect(impl.get(counterKey)).resolves.toBeUndefined();
+
+    await expect(recover()).resolves.toMatchObject({ due: 1, scheduled: 1 });
+    await expect(recover()).resolves.toMatchObject({ due: 0 });
+  });
+
+  it("keeps the newer intent when an earlier enqueue succeeds", async () => {
+    const enqueue = new Gate();
+    runJob
+      .mockImplementationOnce(async () => {
+        enqueue.arrive();
+        await enqueue.released;
+        return "first-job";
+      })
+      .mockRejectedValueOnce(new Error("scheduler unavailable"));
+
+    const first = defer();
+    await enqueue.reached;
+    try {
+      await expect(defer()).resolves.toEqual({ status: "failed" });
+    } finally {
+      enqueue.release();
+    }
+    await expect(first).resolves.toMatchObject({
+      status: "deferred",
+      attempts: 1,
+    });
+
+    await expect(recover(now + 2_000)).resolves.toMatchObject({ due: 0 });
+    await expect(recover()).resolves.toMatchObject({ due: 1, scheduled: 1 });
+  });
+
+  it("sends once when an accepted enqueue loses its response and recovery enqueues it again", async () => {
+    const deliveries: MilestoneNotificationJob[] = [];
+    runJob.mockImplementation(async ({ data }) => {
+      deliveries.push(data as MilestoneNotificationJob);
+      if (deliveries.length === 1) throw new Error("enqueue response lost");
+      return "job-id";
+    });
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+    await expect(recover()).resolves.toMatchObject({ due: 1, scheduled: 1 });
+    expect(deliveries).toEqual([job, job]);
+
+    const enqueue = vi
+      .fn()
+      .mockResolvedValue({ successCount: 1, failureCount: 0 });
+    const options = {
+      deliveryEnabled: true,
+      stateClient: redis,
+      dailyBudgetClient: redis,
+      notificationClient: {
+        listOptedInUsers: vi.fn().mockResolvedValue({ userIds: ["t2_one"] }),
+        enqueue,
+      },
+      now: () => now + 60_000,
+    };
+    const results = await Promise.all(
+      deliveries.map((delivery) =>
+        processMilestoneNotificationBatch(delivery, campaign, options),
+      ),
+    );
+
+    expect(results.map(({ status }) => status).sort()).toEqual([
+      "duplicate",
+      "processed",
+    ]);
+    expect(enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("backs off recovery failures and stops at the recovery attempt cap", async () => {
+    runJob.mockRejectedValue(new Error("scheduler unavailable"));
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+
+    for (
+      let attempt = 1;
+      attempt <= milestoneNotificationPageDeferMaxAttempts;
+      attempt++
+    ) {
+      await expect(recover(now + attempt * 1_100_000)).resolves.toMatchObject({
+        due: 1,
+        failed: 1,
+      });
+    }
+    await expect(recover(now + 14_000_000)).resolves.toMatchObject({ due: 0 });
+    expect(runJob).toHaveBeenCalledTimes(
+      1 + milestoneNotificationPageDeferMaxAttempts,
+    );
+  });
+
+  it("clears the pending recovery entry when a page reaches the attempt cap", async () => {
+    await impl.set(
+      counterKey,
+      String(milestoneNotificationPageDeferMaxAttempts - 2),
+    );
+    runJob.mockRejectedValueOnce(new Error("scheduler unavailable"));
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+    await expect(defer()).resolves.toMatchObject({ status: "exhausted" });
+    await expect(recover()).resolves.toMatchObject({ due: 0 });
+    expect(runJob).toHaveBeenCalledOnce();
+  });
+
+  it("does not requeue at the campaign deadline", async () => {
+    const deadline = milestoneNotificationDeadline(job.completedTime);
+    await expect(defer(deadline - 1)).resolves.toMatchObject({
+      status: "exhausted",
+    });
+    await expect(
+      impl.zRange(milestoneNotificationRecoveryKey, 0, -1),
+    ).resolves.toEqual([]);
+    expect(runJob).not.toHaveBeenCalled();
+  });
+
   it("stops at the attempt cap and logs exhaustion", async () => {
     await impl.set(
       counterKey,
@@ -106,5 +267,6 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
       attempts: milestoneNotificationPageDeferMaxAttempts,
     });
     expect(runJob).not.toHaveBeenCalled();
+    await expect(recover()).resolves.toMatchObject({ due: 0 });
   });
 });
