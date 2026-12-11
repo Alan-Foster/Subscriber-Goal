@@ -238,10 +238,12 @@ describe("internalUi eraseData routes", () => {
       "ExampleMod",
       expect.any(Number),
     );
+    // #382: the cleanup runs inside the request's erasure deadline.
     expect(hoisted.eraseFromRecentSubscribers).toHaveBeenCalledWith(
       hoisted.redis,
       "ExampleMod",
       "t2_mod",
+      expect.any(Number),
     );
     expect(json).toHaveBeenCalledWith({
       showToast: "Your Sub Goal user data has been removed.",

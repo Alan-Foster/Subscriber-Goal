@@ -14,7 +14,10 @@ import {
 import { invalidateSubscriberTracking } from "./subscriberTracking";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
-import { SubscriberErasureTimeoutError } from "./subscriberErasureDeadline";
+import {
+  recentOrderPageReserveMs,
+  SubscriberErasureTimeoutError,
+} from "./subscriberErasureDeadline";
 
 const pageSize = 500;
 const maxPagesPerRequest = 16;
@@ -45,7 +48,9 @@ export async function eraseSubscriberOrdersById(
   let cursor = saved ? Number(saved) : 0;
   for (
     let page = 0;
-    page < maxPagesPerRequest && Date.now() < deadline;
+    // A page starts only while a whole page still fits (#382).
+    page < maxPagesPerRequest &&
+    deadline - Date.now() > recentOrderPageReserveMs;
     page += 1
   ) {
     cursor = await eraseOrderPage(redis, userId, generation, cursor);

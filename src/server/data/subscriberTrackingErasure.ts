@@ -20,23 +20,27 @@ export async function invalidateSubscriberTracking(
   knownUsernames: readonly string[] = [],
 ): Promise<string> {
   const nextGeneration = crypto.randomUUID();
-  const pendingUsername = await writeErasureFence(
+  await writeErasureFence(redis, userId, nextGeneration);
+  await clearPendingUsernameOwnership(
     redis,
     userId,
     nextGeneration,
+    knownUsernames,
   );
-  await clearPendingUsernameOwnership(redis, userId, nextGeneration, [
-    ...knownUsernames,
-    ...(pendingUsername ? [pendingUsername] : []),
-  ]);
   return nextGeneration;
 }
 
+/**
+ * The pending record is the only place a not-yet-committed join's username is
+ * stored, so its ownership entry is cleared in the same transaction that
+ * deletes the record (#382). A request that dies after the fence leaves no
+ * username that a retry could no longer find.
+ */
 async function writeErasureFence(
   redis: RedisClient,
   userId: string,
   generation: string,
-): Promise<string | undefined> {
+): Promise<void> {
   const generationKey = subscriberTrackingGenerationKey(userId);
   for (let retry = 0; retry < 3; retry += 1) {
     const tx = await redis.watch(
@@ -44,6 +48,7 @@ async function writeErasureFence(
       subscriberTrackingPendingByUserKey,
       subscriberTrackingPendingByOperationKey,
       subscriberTrackingQueueKey,
+      subscriberTrackingUsernameToUserIdKey,
     );
     const operationId = await redis.hGet(
       subscriberTrackingPendingByUserKey,
@@ -58,6 +63,11 @@ async function writeErasureFence(
           ),
         )
       : undefined;
+    const ownedField = await readOwnedUsernameField(
+      redis,
+      userId,
+      pending?.username,
+    );
     await tx.multi();
     await tx.set(generationKey, generation, generationExpiration());
     if (operationId) {
@@ -65,10 +75,26 @@ async function writeErasureFence(
       await tx.hDel(subscriberTrackingPendingByOperationKey, [operationId]);
       await tx.zRem(subscriberTrackingQueueKey, [operationId]);
     }
+    if (ownedField)
+      await tx.hDel(subscriberTrackingUsernameToUserIdKey, [ownedField]);
     const result = await execWatchedTransaction(tx);
-    if (result.length > 0) return pending?.username;
+    if (result.length > 0) return;
   }
   throw new Error("subscriber_tracking_invalidation_conflict");
+}
+
+// Entries owned by someone else are kept.
+async function readOwnedUsernameField(
+  redis: RedisClient,
+  userId: string,
+  username: string | undefined,
+): Promise<string | undefined> {
+  const field = username ? normalizeUsername(username) : "";
+  if (!field) return;
+  const ownership = decodePendingUsernameOwnership(
+    await redis.hGet(subscriberTrackingUsernameToUserIdKey, field),
+  );
+  return ownership?.userId === userId ? field : undefined;
 }
 
 async function clearPendingUsernameOwnership(
