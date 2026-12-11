@@ -88,8 +88,19 @@ async function eraseIndexedOrders(
   generation: string,
   deadline: number,
 ): Promise<void> {
+  // Checked before the time budget: with no field there is nothing to do,
+  // and a scan that finished near the deadline must not fail on it (#382).
+  if (
+    (await redis.hGet(recentSubscriberOrderPostsByUserIdKey, userId)) ===
+    undefined
+  )
+    return;
+  // Posts kept as new subscriptions are skipped by later batches, so each
+  // batch handles posts not yet read in this request.
+  const kept = new Set<string>();
   for (let batch = 0; batch < maxPagesPerRequest; batch += 1) {
-    if (!(await eraseIndexedBatch(redis, userId, generation, deadline))) return;
+    if (!(await eraseIndexedBatch(redis, userId, generation, deadline, kept)))
+      return;
   }
   // The index keeps the posts not yet reached, so the next submission
   // continues from them.
@@ -102,6 +113,7 @@ async function eraseIndexedBatch(
   userId: string,
   generation: string,
   deadline: number,
+  kept: Set<string>,
 ): Promise<boolean> {
   const generationKey = subscriberTrackingGenerationKey(userId);
   for (let retry = 0; retry < 3; retry += 1) {
@@ -129,7 +141,9 @@ async function eraseIndexedBatch(
         return false;
       }
       const indexed = parsePostIdList(indexedRaw);
-      const batch = indexed.slice(0, indexedBatchSize);
+      const unread = indexed.filter((postId) => !kept.has(postId));
+      const batch = unread.slice(0, indexedBatchSize);
+      const handled = new Set(batch);
       const rows = await readOrderRows(redis, batch);
       const { fields, removals } = await planOrderPage(
         redis,
@@ -140,7 +154,7 @@ async function eraseIndexedBatch(
       const index = await readIndexUpdates(redis, removals);
       // An entry written under this erasure's own generation is a new
       // subscription, which the scan also keeps, so it stays indexed.
-      const kept = rows
+      const keptNow = rows
         .flatMap(({ field, value }) =>
           parseRecentSubscriberOrder(value)?.userId === userId
             ? [field.slice(0, -postRecentSubscriberOrderSuffix.length)]
@@ -149,7 +163,10 @@ async function eraseIndexedBatch(
         .filter(
           (postId) => !fields[`${postId}${postRecentSubscriberOrderSuffix}`],
         );
-      const rest = [...indexed.slice(indexedBatchSize), ...kept];
+      const rest = [
+        ...indexed.filter((postId) => !handled.has(postId)),
+        ...keptNow,
+      ];
       await tx.multi();
       inMulti = true;
       if (Object.keys(fields).length > 0)
@@ -160,8 +177,10 @@ async function eraseIndexedBatch(
           [userId]: stringifyPostIdList(rest),
         });
       else await tx.hDel(recentSubscriberOrderPostsByUserIdKey, [userId]);
-      if ((await execWatchedTransaction(tx)).length > 0)
-        return indexed.length > indexedBatchSize;
+      if ((await execWatchedTransaction(tx)).length > 0) {
+        for (const postId of keptNow) kept.add(postId);
+        return unread.length > indexedBatchSize;
+      }
     } catch (error) {
       await closeFailedTransaction(tx, inMulti);
       throw error;

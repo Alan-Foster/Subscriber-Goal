@@ -7,7 +7,11 @@ import {
   getSubscriberTrackingGeneration,
   persistAcceptedSubscriberTracking,
 } from "./subscriberTracking";
-import { recentSubscriberPostsByUsernameKey } from "./recentSubscribers";
+import {
+  eraseFromRecentSubscribers,
+  recentSubscriberPostsByUsernameKey,
+} from "./recentSubscribers";
+import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import {
   postRecentSubscriberOrderSuffix,
   postRecentSubscriberSuffix,
@@ -299,6 +303,68 @@ describe("order erasure through the per-user index (#382)", () => {
     expect(await orderOwner(redis, "t3_a")).toBe("");
     expect(await orderOwner(redis, "t3_b")).toBe("");
     expect(await indexed(redis, "t2_u")).toBeUndefined();
+  });
+});
+
+describe("order index edge cases from self-review (#382)", () => {
+  it("removes scrubbed posts from the user's order index on a username-only erasure", async () => {
+    const redis = new FakeRedisImpl();
+    await subscribe(redis, "t2_u", "Alice", "t3_a", 1_000);
+    await subscribe(redis, "t2_u", "Alice", "t3_b", 1_000);
+    await subscribe(redis, "t2_other", "Bob", "t3_c", 1_000);
+
+    // An earlier erasure moved the user to a new generation, so their
+    // entries are stale. The cleanup gets no user ID, as when the erase-data
+    // route can resolve only a username.
+    await redis.set(subscriberTrackingGenerationKey("t2_u"), "fenced");
+    await eraseFromRecentSubscribers(client(redis), "Alice");
+
+    expect(await orderOwner(redis, "t3_a")).toBe("");
+    expect(await orderOwner(redis, "t3_b")).toBe("");
+    expect(await indexed(redis, "t2_u")).toBeUndefined();
+    expect(await indexed(redis, "t2_other")).toEqual(["t3_c"]);
+  });
+
+  it("finishes when more than one batch of posts are new subscriptions it keeps", async () => {
+    const redis = new FakeRedisImpl();
+    // A resumed erasure keeps its generation; entries under it are kept.
+    await redis.set(subscriberTrackingGenerationKey("t2_u"), "g1");
+    await redis.set("subscriber_recent_order_erasure_cursor_v1:g1", "5");
+    const posts = Array.from({ length: 30 }, (_, i) => `t3_p${i}`);
+    for (const postId of posts)
+      await redis.hSet(subscriberGoalsKey, {
+        [orderField(postId)]: serializeRecentSubscriberOrder({
+          timestamp: 1_000,
+          operationId: `op-${postId}`,
+          userId: "t2_u",
+          erasureGeneration: "g1",
+        }),
+      });
+    await redis.hSet(recentSubscriberOrderPostsByUserIdKey, {
+      t2_u: JSON.stringify(posts),
+    });
+    await completeBackfill(redis);
+
+    await eraseSubscriberOrdersById(client(redis), "t2_u");
+
+    expect([...((await indexed(redis, "t2_u")) ?? [])].sort()).toEqual(
+      [...posts].sort(),
+    );
+  });
+
+  it("does not fail a finished scan for want of time when the user has no indexed posts", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    const redis = new FakeRedisImpl();
+    vi.spyOn(redis, "hScan").mockImplementation(async () => {
+      // The last page ends with less than a page reserve left.
+      vi.setSystemTime(Date.now() + 3_500);
+      return { cursor: 0, fieldValues: [] };
+    });
+
+    await expect(
+      eraseSubscriberOrdersById(client(redis), "t2_u", [], Date.now() + 4_000),
+    ).resolves.toBeUndefined();
   });
 });
 
