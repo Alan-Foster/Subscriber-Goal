@@ -1,5 +1,4 @@
-import { classifyPostLookupError } from "../core/postRetirement";
-import { reddit, redis } from "@devvit/web/server";
+import { redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
   getCorrespondingPost,
@@ -11,9 +10,7 @@ import { logCrosspostEvent } from "../utils/crosspostLogs";
 import { isLinkId, type LinkId } from "../types";
 import { type CrosspostIngestionSummary } from "./summary";
 import { type PostActionEvent } from "./wikiRevisions";
-
-const isPermanentMirrorError = (errorMessage: string): boolean =>
-  /only allowed inside (the )?current subreddit/i.test(errorMessage);
+import { lookupCrosspostMirror } from "./mirrorLookup";
 
 export async function mirrorPostAction(
   appSettings: ServerAppSettings,
@@ -21,9 +18,7 @@ export async function mirrorPostAction(
   nowMs: number,
   postAction: PostActionEvent,
 ): Promise<void> {
-  let terminal = false;
   let mirrored = false;
-  let mirrorTargetId: LinkId | undefined;
   try {
     if (postAction.action === "delete") {
       await storeCrosspostDeletionMarker(
@@ -60,7 +55,6 @@ export async function mirrorPostAction(
       console.info(
         `[crosspost] no mapping found for action; marking processed: revisionId=${postAction.revisionId} action=${postAction.action} sourcePostId=${postAction.postId}`,
       );
-      terminal = true;
       await storeProcessedRevision(
         redis,
         postAction.revisionId,
@@ -83,25 +77,25 @@ export async function mirrorPostAction(
         "warn",
       );
       await removeCorrespondingPost(redis, postAction.postId);
-      terminal = true;
     } else {
-      mirrorTargetId = crosspostId;
       const crosspost = await getCrosspostOrSkip(
         appSettings,
         summary,
         postAction,
         crosspostId,
       );
-      if (!crosspost) {
-        terminal = true;
-      } else {
+      if (crosspost) {
         if (postAction.action === "remove") await crosspost.remove(false);
         else await crosspost.approve();
         mirrored = true;
       }
     }
+    await storeProcessedRevision(
+      redis,
+      postAction.revisionId,
+      postAction.postId,
+    );
     if (mirrored) {
-      terminal = true;
       summary.actionsMirrored += 1;
       logCrosspostEvent({
         event: "crosspost_attempt_succeeded",
@@ -117,51 +111,17 @@ export async function mirrorPostAction(
     }
   } catch (e) {
     const errorText = e instanceof Error ? e.message : String(e);
-    // R-S9-11: only a missing answer for the mirror itself drops the mapping.
-    const missingCrosspost =
-      mirrorTargetId !== undefined &&
-      classifyPostLookupError(e, mirrorTargetId).status === "missing";
-    const permanentMirrorFailure = isPermanentMirrorError(errorText);
-    if (missingCrosspost || permanentMirrorFailure) {
-      terminal = true;
-      summary.crosspostsSkipped += 1;
-      logCrosspostEvent(
-        {
-          event: "crosspost_attempt_skipped",
-          sourcePostId: postAction.postId,
-          targetSubreddit: appSettings.promoSubreddit,
-          reason: missingCrosspost
-            ? `action_${postAction.action}_target_missing`
-            : `action_${postAction.action}_terminal_context_error`,
-          revisionId: postAction.revisionId,
-          errorMessage: errorText,
-        },
-        "warn",
-      );
-      if (missingCrosspost) {
-        await removeCorrespondingPost(redis, postAction.postId);
-      }
-    } else {
-      summary.actionsFailed += 1;
-      logCrosspostEvent(
-        {
-          event: "crosspost_attempt_failed",
-          sourcePostId: postAction.postId,
-          targetSubreddit: appSettings.promoSubreddit,
-          reason: `action_${postAction.action}_mirror_failed`,
-          revisionId: postAction.revisionId,
-          errorMessage: errorText,
-        },
-        "error",
-      );
-    }
-  }
-
-  if (terminal) {
-    await storeProcessedRevision(
-      redis,
-      postAction.revisionId,
-      postAction.postId,
+    summary.actionsFailed += 1;
+    logCrosspostEvent(
+      {
+        event: "crosspost_attempt_failed",
+        sourcePostId: postAction.postId,
+        targetSubreddit: appSettings.promoSubreddit,
+        reason: `action_${postAction.action}_mirror_failed`,
+        revisionId: postAction.revisionId,
+        errorMessage: errorText,
+      },
+      "error",
     );
   }
 }
@@ -172,40 +132,29 @@ async function getCrosspostOrSkip(
   resolvedCrosspostId: LinkId,
 ) {
   const expectedSubreddit = appSettings.promoSubreddit.toLowerCase();
-  const crosspost = await reddit.getPostById(resolvedCrosspostId);
-  if (!crosspost) {
-    summary.crosspostsSkipped += 1;
-    logCrosspostEvent(
-      {
-        event: "crosspost_attempt_skipped",
-        sourcePostId: postAction.postId,
-        targetSubreddit: appSettings.promoSubreddit,
-        crosspostId: resolvedCrosspostId,
-        reason: `action_${postAction.action}_target_missing`,
-        revisionId: postAction.revisionId,
-      },
-      "warn",
-    );
-    await removeCorrespondingPost(redis, postAction.postId);
-    return null;
+  const mirror = await lookupCrosspostMirror(resolvedCrosspostId);
+  if (
+    mirror.status === "found" &&
+    mirror.post.subredditName.toLowerCase() === expectedSubreddit
+  ) {
+    return mirror.post;
   }
 
-  if (crosspost.subredditName.toLowerCase() !== expectedSubreddit) {
-    summary.crosspostsSkipped += 1;
-    logCrosspostEvent(
-      {
-        event: "crosspost_attempt_skipped",
-        sourcePostId: postAction.postId,
-        targetSubreddit: appSettings.promoSubreddit,
-        crosspostId: resolvedCrosspostId,
-        reason: `action_${postAction.action}_wrong_subreddit`,
-        revisionId: postAction.revisionId,
-      },
-      "warn",
-    );
-    await removeCorrespondingPost(redis, postAction.postId);
-    return null;
-  }
-
-  return crosspost;
+  summary.crosspostsSkipped += 1;
+  const reason =
+    mirror.status === "missing" ? "target_missing" : "wrong_subreddit";
+  logCrosspostEvent(
+    {
+      event: "crosspost_attempt_skipped",
+      sourcePostId: postAction.postId,
+      targetSubreddit: appSettings.promoSubreddit,
+      crosspostId: resolvedCrosspostId,
+      reason: `action_${postAction.action}_${reason}`,
+      revisionId: postAction.revisionId,
+      ...(mirror.status === "missing" ? { errorMessage: mirror.reason } : {}),
+    },
+    "warn",
+  );
+  await removeCorrespondingPost(redis, postAction.postId);
+  return null;
 }

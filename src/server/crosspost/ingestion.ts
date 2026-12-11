@@ -1,5 +1,4 @@
-import { classifyPostLookupError } from "../core/postRetirement";
-import { reddit, redis } from "@devvit/web/server";
+import { redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
   completeCrosspostDeletionMarkerReplay,
@@ -34,6 +33,7 @@ import {
 } from "./wikiRevisions";
 import { processPendingCrossposts } from "./pending";
 import { mirrorPostAction } from "./moderation";
+import { lookupCrosspostMirror } from "./mirrorLookup";
 
 const getCrosspostRetryWindowMs = (appSettings: ServerAppSettings): number => {
   const minutes =
@@ -183,9 +183,8 @@ async function replayDeletionMarkers(
     limit: pendingBatchSize,
   });
   for (const sourcePostId of dueDeletionMarkers) {
-    let mappedMirrorId: string | undefined;
     try {
-      mappedMirrorId = await getCorrespondingPost(redis, sourcePostId);
+      const mappedMirrorId = await getCorrespondingPost(redis, sourcePostId);
       if (!mappedMirrorId || !isLinkId(mappedMirrorId)) {
         if (mappedMirrorId) await removeCorrespondingPost(redis, sourcePostId);
         if (await isSourceCreateInFlight(redis, sourcePostId)) {
@@ -199,24 +198,26 @@ async function replayDeletionMarkers(
         await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
         continue;
       }
-      const mirror = await reddit.getPostById(mappedMirrorId);
-      if (!mirror) {
-        await removeCorrespondingPost(redis, sourcePostId);
-        await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
-        continue;
+      const mirror = await lookupCrosspostMirror(mappedMirrorId);
+      const inHub =
+        mirror.status === "found" &&
+        mirror.post.subredditName.toLowerCase() ===
+          appSettings.promoSubreddit.toLowerCase();
+      if (inHub) {
+        await mirror.post.delete();
+      } else {
+        logDiagnostic("info", "crosspost_delete_marker_replay_skipped", {
+          workflow: "crosspost",
+          phase: "delete_marker_replay",
+          postId: sourcePostId,
+          mirrorPostId: mappedMirrorId,
+          reason:
+            mirror.status === "missing" ? "target_missing" : "wrong_subreddit",
+        });
       }
-      if (
-        mirror.subredditName.toLowerCase() !==
-        appSettings.promoSubreddit.toLowerCase()
-      ) {
-        await removeCorrespondingPost(redis, sourcePostId);
-        await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
-        continue;
-      }
-      await mirror.delete();
       await removeCorrespondingPost(redis, sourcePostId);
       await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
-      summary.actionsMirrored += 1;
+      if (inHub) summary.actionsMirrored += 1;
     } catch (error) {
       logDiagnostic(
         "warn",
@@ -228,23 +229,13 @@ async function replayDeletionMarkers(
         },
         error,
       );
-      // R-S9-20: keep the marker and mapping unless the mirror itself is
-      // confirmed missing; S1/S10 and unrelated failures retry.
-      if (
-        mappedMirrorId !== undefined &&
-        classifyPostLookupError(error, mappedMirrorId).status === "missing"
-      ) {
-        await removeCorrespondingPost(redis, sourcePostId);
-        await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
-      } else {
-        await deferDeletionMarkerReplay(
-          sourcePostId,
-          nowMs,
-          retryBaseDelayMs,
-          retryWindowMs,
-        );
-        summary.actionsFailed += 1;
-      }
+      await deferDeletionMarkerReplay(
+        sourcePostId,
+        nowMs,
+        retryBaseDelayMs,
+        retryWindowMs,
+      );
+      summary.actionsFailed += 1;
     }
   }
 }

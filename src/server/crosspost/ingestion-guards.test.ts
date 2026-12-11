@@ -1797,64 +1797,94 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     );
   });
 
-  it("retries a failed mirror deletion through the marker replay worker", async () => {
-    mockContext.subredditName = "SubGoal";
-    safeGetWikiPageRevisionsMock.mockResolvedValue({
-      ok: true,
-      revisions: [],
-      durationMs: 1,
-    });
-    await redisMock.hSet(crosspostDeletionMarkersKey, {
-      t3_delete_retry: JSON.stringify({
-        sourcePostId: "t3_delete_retry",
-        firstRevisionId: "rev_delete_retry",
-        recordedAtMs: 1,
-      }),
-    });
-    await redisMock.hSet(crosspostListKey, {
-      t3_delete_retry: "t3_delete_retry_mirror",
-    });
-    await redisMock.zAdd(postsKey, {
-      member: "t3_delete_retry",
-      score: 1,
-    });
-    await redisMock.zAdd(crosspostDeletionDueKey, {
-      member: "t3_delete_retry",
-      score: 1,
-    });
-    const deleteMirror = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("temporary delete failure"))
-      .mockResolvedValueOnce(undefined);
-    mockReddit.getPostById.mockResolvedValue({
-      id: "t3_delete_retry_mirror",
-      subredditName: "SubGoal",
-      delete: deleteMirror,
-    });
+  it.each(["delete", "Redis mapping cleanup"])(
+    "retries a 404 from mirror %s through the marker replay worker",
+    async (failureStage) => {
+      mockContext.subredditName = "SubGoal";
+      safeGetWikiPageRevisionsMock.mockResolvedValue({
+        ok: true,
+        revisions: [],
+        durationMs: 1,
+      });
+      await redisMock.hSet(crosspostDeletionMarkersKey, {
+        t3_delete_retry: JSON.stringify({
+          sourcePostId: "t3_delete_retry",
+          firstRevisionId: "rev_delete_retry",
+          recordedAtMs: 1,
+        }),
+      });
+      await redisMock.hSet(crosspostListKey, {
+        t3_delete_retry: "t3_delete_retry_mirror",
+      });
+      await redisMock.zAdd(postsKey, {
+        member: "t3_delete_retry",
+        score: 1,
+      });
+      await redisMock.zAdd(crosspostDeletionDueKey, {
+        member: "t3_delete_retry",
+        score: 1,
+      });
+      const failure = Object.assign(
+        new Error("no post t3_delete_retry_mirror"),
+        { status: 404 },
+      );
+      const deleteMirror = vi.fn().mockResolvedValue(undefined);
+      const mirror = {
+        id: "t3_delete_retry_mirror",
+        subredditName: "SubGoal",
+        delete: deleteMirror,
+      };
+      mockReddit.getPostById.mockResolvedValue(mirror);
+      if (failureStage === "delete") {
+        deleteMirror.mockRejectedValueOnce(failure);
+      } else {
+        const hDel = redisMock.hDel.bind(redisMock);
+        vi.spyOn(redisMock, "hDel").mockImplementationOnce(
+          async (key, fields) => {
+            if (key === crosspostListKey) throw failure;
+            await hDel(key, fields);
+          },
+        );
+        mockReddit.getPostById
+          .mockResolvedValueOnce(mirror)
+          .mockRejectedValue(failure);
+      }
 
-    await processCrosspostDispatchQueue(
-      baseSettings,
-      "scheduler_posts_updater",
-    );
-    expect(deleteMirror).toHaveBeenCalledOnce();
-    expect(await redisMock.hGet(crosspostListKey, "t3_delete_retry")).toBe(
-      "t3_delete_retry_mirror",
-    );
+      await processCrosspostDispatchQueue(
+        baseSettings,
+        "scheduler_posts_updater",
+      );
+      expect(deleteMirror).toHaveBeenCalledOnce();
+      expect(await redisMock.hGet(crosspostListKey, "t3_delete_retry")).toBe(
+        "t3_delete_retry_mirror",
+      );
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_delete_retry"),
+      ).toBeGreaterThan(1);
+      expect(
+        await redisMock.hGet(crosspostDeletionMarkersKey, "t3_delete_retry"),
+      ).toContain('"replayFailures":1');
 
-    await redisMock.zAdd(crosspostDeletionDueKey, {
-      member: "t3_delete_retry",
-      score: 1,
-    });
-    await processCrosspostDispatchQueue(
-      baseSettings,
-      "scheduler_posts_updater",
-    );
+      await redisMock.zAdd(crosspostDeletionDueKey, {
+        member: "t3_delete_retry",
+        score: 1,
+      });
+      await processCrosspostDispatchQueue(
+        baseSettings,
+        "scheduler_posts_updater",
+      );
 
-    expect(deleteMirror).toHaveBeenCalledTimes(2);
-    expect(
-      await redisMock.hGet(crosspostListKey, "t3_delete_retry"),
-    ).toBeUndefined();
-  });
+      expect(deleteMirror).toHaveBeenCalledTimes(
+        failureStage === "delete" ? 2 : 1,
+      );
+      expect(
+        await redisMock.hGet(crosspostListKey, "t3_delete_retry"),
+      ).toBeUndefined();
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_delete_retry"),
+      ).toBeUndefined();
+    },
+  );
 
   it("counts failed mirror deletions and stops replaying after the retry window (#349)", async () => {
     mockContext.subredditName = "SubGoal";
@@ -1962,9 +1992,22 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       "no post t3_marker_mirror",
       undefined,
     ],
+    [
+      "completes on a 404 naming the mirror",
+      "no post t3_marker_mirror",
+      undefined,
+      404,
+    ],
+    ["defers on a generic 404", "Not found", "t3_marker_mirror", 404],
+    [
+      "defers when a 404 names a different post",
+      "no post t3_marker_mirror_other",
+      "t3_marker_mirror",
+      404,
+    ],
   ])(
     "deletion marker replay %s (R-S9-20, #346)",
-    async (_label, failure, mapping) => {
+    async (_label, failure, mapping, status?: number) => {
       mockContext.subredditName = "SubGoal";
       safeGetWikiPageRevisionsMock.mockResolvedValue({
         ok: true,
@@ -1984,7 +2027,7 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         score: 1,
       });
       mockReddit.getPostById.mockRejectedValue(
-        Object.assign(new Error(failure), { code: 5 }),
+        Object.assign(new Error(failure), status ? { status } : { code: 5 }),
       );
 
       await processCrosspostDispatchQueue(
@@ -1993,11 +2036,15 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       );
 
       expect(await redisMock.hGet(crosspostListKey, "t3_marker")).toBe(mapping);
-      if (mapping) {
-        expect(
-          await redisMock.hGet(crosspostDeletionMarkersKey, "t3_marker"),
-        ).toBeDefined();
-      }
+      expect(
+        await redisMock.hGet(crosspostDeletionMarkersKey, "t3_marker"),
+      ).toBeDefined();
+      const dueAt = await redisMock.zScore(
+        crosspostDeletionDueKey,
+        "t3_marker",
+      );
+      if (mapping) expect(dueAt).toBeGreaterThan(1);
+      else expect(dueAt).toBeUndefined();
     },
   );
 
@@ -2041,7 +2088,18 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     }
   });
 
-  it.each([
+  it.each<{
+    label: string;
+    mapping: string | undefined;
+    targetSubreddit: string;
+    failure: string | undefined;
+    failureAt?: "lookup";
+    status?: number;
+    action?: "remove" | "approve";
+    reason: string;
+    lookupCalls: number;
+    processed: boolean;
+  }>([
     {
       label: "missing mapping",
       mapping: undefined,
@@ -2074,6 +2132,8 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       mapping: "t3_mirror",
       targetSubreddit: "SubGoal",
       failure: "no post t3_mirror",
+      failureAt: "lookup",
+      status: 404,
       reason: "target_missing",
       lookupCalls: 1,
       processed: true,
@@ -2099,6 +2159,28 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       processed: false,
     },
     {
+      label: "generic lookup 404",
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "Not found",
+      failureAt: "lookup",
+      status: 404,
+      reason: "mirror_failed",
+      lookupCalls: 1,
+      processed: false,
+    },
+    ...(["remove", "approve"] as const).map((action) => ({
+      label: `404 from mirror ${action}`,
+      mapping: "t3_mirror",
+      targetSubreddit: "SubGoal",
+      failure: "no post t3_mirror",
+      status: 404,
+      action,
+      reason: "mirror_failed",
+      lookupCalls: 1,
+      processed: false,
+    })),
+    {
       label: "transient removal failure",
       mapping: "t3_mirror",
       targetSubreddit: "SubGoal",
@@ -2113,19 +2195,22 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       mapping,
       targetSubreddit,
       failure,
+      failureAt,
+      status,
+      action = "remove",
       reason,
       lookupCalls,
       processed,
     }) => {
       mockContext.subredditName = "SubGoal";
-      const revisionId = "rev_remove";
+      const revisionId = `rev_${action}`;
       const sourceId = "t3_source";
       safeGetWikiPageRevisionsMock.mockImplementation(
         async (_reddit: unknown, _subreddit: string, page: string) => ({
           ok: true,
           revisions:
-            page === crosspostWikiPages.action.remove
-              ? [{ id: revisionId, reason: "Dispatch remove for t3_source" }]
+            page === crosspostWikiPages.action[action]
+              ? [{ id: revisionId, reason: `Dispatch ${action} for t3_source` }]
               : [],
           durationMs: 1,
         }),
@@ -2138,14 +2223,20 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         String(Date.now()),
       );
       await redisMock.zAdd(postsKey, { member: sourceId, score: 1 });
-      const remove = vi.fn(async () => {
-        if (failure) throw new Error(failure);
+      const error = failure
+        ? Object.assign(new Error(failure), { status })
+        : undefined;
+      const mutate = vi.fn(async () => {
+        if (error) throw error;
       });
-      mockReddit.getPostById.mockResolvedValue({
-        id: mapping,
-        subredditName: targetSubreddit,
-        remove,
-      });
+      if (failureAt === "lookup")
+        mockReddit.getPostById.mockRejectedValue(error);
+      else
+        mockReddit.getPostById.mockResolvedValue({
+          id: mapping,
+          subredditName: targetSubreddit,
+          [action]: mutate,
+        });
 
       await expect(
         processCrosspostDispatchQueue(baseSettings, "scheduler_posts_updater"),
@@ -2155,7 +2246,9 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         crosspostsSkipped: processed ? 1 : 0,
       });
       expect(mockReddit.getPostById).toHaveBeenCalledTimes(lookupCalls);
-      expect(remove).toHaveBeenCalledTimes(failure ? 1 : 0);
+      expect(mutate).toHaveBeenCalledTimes(
+        failure && failureAt !== "lookup" ? 1 : 0,
+      );
       expect(await redisMock.hGet("processedRevisions", revisionId)).toBe(
         processed ? sourceId : undefined,
       );
@@ -2164,10 +2257,25 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       );
       expect(loggedEvents).toContainEqual(
         expect.objectContaining({
-          reason: `action_remove_${reason}`,
+          reason: `action_${action}_${reason}`,
           revisionId,
         }),
       );
+
+      if (status === 404 && failureAt !== "lookup") {
+        mutate.mockResolvedValue(undefined);
+        await expect(
+          processCrosspostDispatchQueue(
+            baseSettings,
+            "scheduler_posts_updater",
+          ),
+        ).resolves.toMatchObject({ actionsMirrored: 1, actionsFailed: 0 });
+        expect(mutate).toHaveBeenCalledTimes(2);
+        expect(await redisMock.hGet("processedRevisions", revisionId)).toBe(
+          sourceId,
+        );
+        expect(await redisMock.hGet(crosspostListKey, sourceId)).toBe(mapping);
+      }
     },
   );
 
