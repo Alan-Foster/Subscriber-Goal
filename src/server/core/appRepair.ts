@@ -40,7 +40,10 @@ import {
 import { updateJobRecord } from "../jobs/queue";
 import { cleanupScheduledJobs } from "./schedulerJobCleanup";
 import { resumeDeferredLifecycleOnboarding } from "./appRepairLifecycleOnboarding";
-import { removeRetiredSubscriberStatsLog } from "../data/subscriberStatsRemoval";
+import {
+  removeRetiredSubscriberStatsLog,
+  retiredLogFinishReserveMs,
+} from "../data/subscriberStatsRemoval";
 
 export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
@@ -185,6 +188,10 @@ async function runRepairPhases(
     // A partial drain needs another run, even without the recurring check.
     if (removal.status === "draining") progress.retiredLogDraining = true;
   });
+  // The drain stops at its time reserve, which is kept for the runner to save
+  // the next run. Later phases must not spend it.
+  if (progress.retiredLogDraining && drainReachedTimeReserve(budget))
+    return deferRepairForBudget(nowMs);
 
   if (getDeferredLifecycleOnboarding(state)) {
     await runPhase(
@@ -281,6 +288,10 @@ async function runRepairPhases(
       targetPostId: "",
     },
   };
+}
+
+function drainReachedTimeReserve(budget: RepairBudget) {
+  return budget.remainingMs() <= retiredLogFinishReserveMs;
 }
 
 function deferRepairForBudget(nowMs: number) {

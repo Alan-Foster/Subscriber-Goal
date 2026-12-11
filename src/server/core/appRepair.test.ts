@@ -66,6 +66,7 @@ import {
 } from "../data/subscriberStatsKeys";
 import {
   retiredLogBatchSize,
+  retiredLogFinishReserveMs,
   retiredLogMaxBatchesPerRun,
 } from "../data/subscriberStatsRemoval";
 
@@ -1018,6 +1019,42 @@ describe("scheduled app repair", () => {
         status: "complete",
         recurring: "false",
       });
+    });
+
+    // The drain's time reserve is for saving the next run, so app repair
+    // must stop there instead of starting discovery or other phases.
+    it("defers without starting later phases once the drain reaches its time reserve", async () => {
+      await seedRetiredLog(retiredLogBatchSize * 3 + 500);
+      await scheduleAppRepair(redis as never, 100, 0);
+      let clock = 100;
+      const zRemRangeByRank = redis.zRemRangeByRank.bind(redis);
+      vi.spyOn(redis, "zRemRangeByRank").mockImplementation(
+        async (...args: Parameters<typeof redis.zRemRangeByRank>) => {
+          const removed = await zRemRangeByRank(...args);
+          clock += 1_000;
+          return removed;
+        },
+      );
+
+      await processDueAppRepair({
+        reddit: reddit as never,
+        redis: redis as never,
+        now: () => clock,
+        deadlineMs: 100 + retiredLogFinishReserveMs + 2_500,
+      });
+
+      // Three commands fit above the reserve; the fourth would not.
+      expect(redis.zRemRangeByRank).toHaveBeenCalledTimes(3);
+      expect(hoisted.getSubscriberGoalCandidatePostIds).not.toHaveBeenCalled();
+      expect(hoisted.getTrackedPosts).not.toHaveBeenCalled();
+      expect(
+        hoisted.ensureExistingSubscriberGoalHighlighted,
+      ).not.toHaveBeenCalled();
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+      });
+      expect(await redis.zCard(subscriberStatsKey)).toBe(500);
     });
 
     it("retries after a failure between draining the set and the member list", async () => {
