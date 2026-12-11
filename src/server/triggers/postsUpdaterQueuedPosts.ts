@@ -9,7 +9,7 @@ import {
 } from "../data/subGoalData";
 import {
   cancelUpdates,
-  getQueuedUpdates,
+  getQueuedUpdatesPage,
   queueUpdate,
   untrackPost,
 } from "../data/updaterData";
@@ -178,6 +178,9 @@ async function cleanupInactivePost(
   );
 }
 
+// Posts read per page. Each read is one bounded zRange (#398).
+export const queuedUpdatePageSize = 50;
+
 export async function updateQueuedPosts(
   appSettings: ServerAppSettings,
   initialSubreddit: CurrentSubreddit | null,
@@ -185,8 +188,17 @@ export async function updateQueuedPosts(
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<void> {
   let subreddit = initialSubreddit;
-  const postIds = await getQueuedUpdates(redis);
-  if (!postIds.length) {
+  // #398: read the queue a page at a time instead of all of it. Only posts
+  // queued before this run are read; an updated post is re-queued with a
+  // later score, so it leaves the range and isn't read again.
+  const queuedBeforeMs = Date.now();
+  let page = await getQueuedUpdatesPage(
+    redis,
+    queuedBeforeMs,
+    0,
+    queuedUpdatePageSize,
+  );
+  if (!page.length) {
     return;
   }
   if (!subreddit) {
@@ -203,24 +215,49 @@ export async function updateQueuedPosts(
       return;
     }
   }
-  console.log(`Updating ${postIds.length} posts`);
+  console.log(`Updating queued posts (first page: ${page.length})`);
 
   // #348 (R-S7-07): stop at the run's deadline. The queue is ordered by last
   // update, and each updated post is re-queued with the current time, so the
   // posts left over run first next minute.
+  // A post that isn't updated (paused, skipped, failed) keeps its place, so
+  // the next read returns it again; `seen` skips it. A page of only seen
+  // posts moves the offset past them.
+  const seen = new Set<string>();
+  let offset = 0;
   let attempted = 0;
-  for (const postId of postIds) {
+  while (page.length > 0) {
+    const fresh = page.filter((postId) => !seen.has(postId));
+    if (fresh.length === 0) offset += page.length;
+    for (const [index, postId] of fresh.entries()) {
+      if (Date.now() >= deadlineMs) {
+        logDiagnostic("info", "scheduler_post_updates_deferred", {
+          workflow: "post_update",
+          reason: "budget_exhausted",
+          attempted,
+          // Posts already read but not reached; the rest of the queue is unread.
+          deferred: fresh.length - index,
+        });
+        return;
+      }
+      seen.add(postId);
+      attempted += 1;
+      await updateQueuedPost(postId, subreddit, appSettings, fail);
+    }
     if (Date.now() >= deadlineMs) {
       logDiagnostic("info", "scheduler_post_updates_deferred", {
         workflow: "post_update",
         reason: "budget_exhausted",
         attempted,
-        deferred: postIds.length - attempted,
       });
       return;
     }
-    attempted += 1;
-    await updateQueuedPost(postId, subreddit, appSettings, fail);
+    page = await getQueuedUpdatesPage(
+      redis,
+      queuedBeforeMs,
+      offset,
+      queuedUpdatePageSize,
+    );
   }
 }
 
