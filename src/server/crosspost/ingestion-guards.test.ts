@@ -46,6 +46,12 @@ type SetOptions = {
   expiration?: Date;
 };
 
+function scoreBound(value: number | string): number {
+  if (value === "-inf") return -Infinity;
+  if (value === "+inf" || value === "inf") return Infinity;
+  return Number(value);
+}
+
 class InMemoryRedis {
   private hashes = new Map<string, Map<string, string>>();
   private sortedSets = new Map<string, Map<string, number>>();
@@ -122,13 +128,25 @@ class InMemoryRedis {
     this.sortedSets.set(key, current);
   }
 
-  async zRange(key: string, start: number, end: number): Promise<ZEntry[]> {
+  async zRange(
+    key: string,
+    start: number | string,
+    end: number | string,
+    options?: { by?: string; limit?: { offset: number; count: number } },
+  ): Promise<ZEntry[]> {
     const current = this.sortedSets.get(key) ?? new Map<string, number>();
     const sorted = [...current.entries()]
       .map(([member, score]) => ({ member, score }))
       .sort((a, b) => a.score - b.score);
-    const normalizedEnd = end < 0 ? sorted.length - 1 : end;
-    return sorted.slice(start, normalizedEnd + 1);
+    if (options?.by === "score") {
+      const inRange = sorted.filter(
+        ({ score }) => score >= scoreBound(start) && score <= scoreBound(end),
+      );
+      const offset = options.limit?.offset ?? 0;
+      return inRange.slice(offset, offset + (options.limit?.count ?? 1000));
+    }
+    const normalizedEnd = Number(end) < 0 ? sorted.length - 1 : Number(end);
+    return sorted.slice(Number(start), normalizedEnd + 1);
   }
 
   async zScore(key: string, member: string): Promise<number | undefined> {
@@ -244,7 +262,7 @@ vi.mock("@devvit/web/server", () => ({
       (hoisted.redisState.redisMock as InMemoryRedis).hDel(...args),
     zAdd: (...args: [string, ...ZEntry[]]) =>
       (hoisted.redisState.redisMock as InMemoryRedis).zAdd(...args),
-    zRange: (...args: [string, number, number]) =>
+    zRange: (...args: Parameters<InMemoryRedis["zRange"]>) =>
       (hoisted.redisState.redisMock as InMemoryRedis).zRange(...args),
     zScore: (...args: [string, string]) =>
       (hoisted.redisState.redisMock as InMemoryRedis).zScore(...args),

@@ -6,6 +6,8 @@ import { postsKey, updatesKey } from "./updaterData";
 describe("getSubscriberGoalCandidatePostIds", () => {
   it("unifies registry, tracked, queued, and persisted goal identities", async () => {
     const redis = {
+      // Registry backfill not finished yet, so the stored fields are scanned.
+      hGet: vi.fn(async () => undefined),
       zRange: vi.fn(async (key: string) => {
         if (key === subscriberGoalPostRegistryKey)
           return [{ member: "t3_registry", score: 1 }];

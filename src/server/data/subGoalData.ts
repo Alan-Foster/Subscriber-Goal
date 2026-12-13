@@ -24,6 +24,7 @@ export {
   getSubGoalData,
   setSubGoalData,
   setAfterSubscribeActionForPost,
+  getSubredditDisplayNameForPost,
   setSubredditDisplayNameForPost,
   clearAutomaticSuccessorSuppression,
 } from "./subGoalStorage";

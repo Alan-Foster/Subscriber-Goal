@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
-import { getQueuedUpdatesPage, queueUpdate } from "./updaterData";
+import { registerSubscriberGoalPost } from "./subscriberGoalPostRegistry";
+import {
+  ensureUpdateQueued,
+  getQueuedUpdatesPage,
+  postsKey,
+  queueUpdate,
+  trackPost,
+  updatesKey,
+} from "./updaterData";
 
 describe("getQueuedUpdatesPage (#398)", () => {
   it("returns one page from a score, oldest first, without posts queued after the bound", async () => {
@@ -23,5 +31,35 @@ describe("getQueuedUpdatesPage (#398)", () => {
     ]);
     expect(await page(2_000, 1, 2)).toEqual([{ member: "t3_c", score: 3_000 }]);
     expect(await page(3_001, 0, 2)).toEqual([]);
+  });
+});
+
+describe("membership checks use one keyed lookup (#357)", () => {
+  it("tracks, queues and registers a post once without reading the whole set", async () => {
+    const fake = new FakeRedisImpl();
+    const redis = fake as unknown as RedisClient;
+    const zRange = vi.spyOn(fake, "zRange");
+
+    for (let run = 0; run < 2; run += 1) {
+      await trackPost(redis, "t3_a", new Date(run === 0 ? 1_000 : 9_000));
+      await ensureUpdateQueued(
+        redis,
+        "t3_a",
+        new Date(run === 0 ? 2_000 : 9_000),
+      );
+      await registerSubscriberGoalPost(
+        redis,
+        "t3_a",
+        run === 0 ? 3_000 : 9_000,
+      );
+    }
+
+    expect(zRange).not.toHaveBeenCalled();
+    // The first write wins; a repeat call leaves the score alone.
+    expect(await fake.zScore(postsKey, "t3_a")).toBe(1_000);
+    expect(await fake.zScore(updatesKey, "t3_a")).toBe(2_000);
+    expect(await fake.zScore("subscriber_goal_post_registry_v1", "t3_a")).toBe(
+      3_000,
+    );
   });
 });

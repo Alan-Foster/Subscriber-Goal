@@ -14,6 +14,7 @@ import {
   registerNewCtaOnlyPost,
   registerNewSubGoalPost,
   registerNewSubscribeOnlyPost,
+  getSubredditDisplayNameForPost,
   setSubredditDisplayNameForPost,
   subscriberGoalsKey,
   type CrosspostDispatchResult,
@@ -520,6 +521,13 @@ async function updateOlderGoalPosts(
       continue;
     }
     try {
+      // #357: a keyed read skips posts that already show this name, so only
+      // posts that need the change cost a Reddit lookup.
+      const storedName = await getSubredditDisplayNameForPost(
+        redis,
+        activePostId,
+      );
+      if (storedName === options.subredditDisplayName) continue;
       const activePost = await reddit.getPostById(activePostId);
       if (activePost.subredditId !== subreddit.id) {
         continue;

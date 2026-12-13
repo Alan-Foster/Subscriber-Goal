@@ -7,6 +7,7 @@ import {
 } from "./subGoalData";
 import { getRegisteredSubscriberGoalPosts } from "./subscriberGoalPostRegistry";
 import { getQueuedUpdates, getTrackedPosts } from "./updaterData";
+import { isSubscriberGoalRegistryBackfillComplete } from "./subscriberGoalRegistryBackfillState";
 import {
   ctaOnlyPostKind,
   subscriberGoalPostKind,
@@ -25,35 +26,51 @@ export async function getSubscriberGoalCandidatePostIds(
   return [...new Set([...registered, ...tracked, ...queued, ...persisted])];
 }
 
+/**
+ * #357: posts whose stored goal fields predate the registry are only in
+ * `subscriberGoalsKey`. Until the registry backfill has finished, this still
+ * scans those fields (the old behavior). Afterwards the registry holds every
+ * goal post, so request paths stop scanning and this returns nothing.
+ */
 export async function getPersistedSubscriberGoalPostIds(
   redis: RedisClient,
 ): Promise<string[]> {
+  if (await isSubscriberGoalRegistryBackfillComplete(redis)) return [];
   const postIds = new Set<string>();
   let cursor = 0;
   do {
     const page = await redis.hScan(subscriberGoalsKey, cursor, undefined, 500);
     cursor = page.cursor;
-    for (const { field, value } of page.fieldValues) {
-      if (
-        field.endsWith(postKindSuffix) &&
-        (value === subscriberGoalPostKind ||
-          value === subscribeOnlyPostKind ||
-          value === ctaOnlyPostKind)
-      ) {
-        postIds.add(field.slice(0, -postKindSuffix.length));
-      } else if (
-        field.endsWith(postGoalSuffix) &&
-        Number.isFinite(Number(value)) &&
-        Number(value) > 0
-      ) {
-        postIds.add(field.slice(0, -postGoalSuffix.length));
-      } else if (
-        field.endsWith(postHeightSuffix) &&
-        (value === "tiny" || value === "cta")
-      ) {
-        postIds.add(field.slice(0, -postHeightSuffix.length));
-      }
+    for (const row of page.fieldValues) {
+      const postId = persistedGoalPostIdFromField(row);
+      if (postId) postIds.add(postId);
     }
   } while (cursor !== 0);
   return [...postIds];
+}
+
+/** The goal post a stored goal field marks as app-made, if it marks one. */
+export function persistedGoalPostIdFromField({
+  field,
+  value,
+}: {
+  field: string;
+  value: string;
+}): string | undefined {
+  if (
+    field.endsWith(postKindSuffix) &&
+    (value === subscriberGoalPostKind ||
+      value === subscribeOnlyPostKind ||
+      value === ctaOnlyPostKind)
+  )
+    return field.slice(0, -postKindSuffix.length);
+  if (
+    field.endsWith(postGoalSuffix) &&
+    Number.isFinite(Number(value)) &&
+    Number(value) > 0
+  )
+    return field.slice(0, -postGoalSuffix.length);
+  if (field.endsWith(postHeightSuffix) && (value === "tiny" || value === "cta"))
+    return field.slice(0, -postHeightSuffix.length);
+  return undefined;
 }

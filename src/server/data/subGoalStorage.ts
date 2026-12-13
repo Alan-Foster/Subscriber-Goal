@@ -457,6 +457,16 @@ export async function setSubredditDisplayNameForPost(
   });
 }
 
+export async function getSubredditDisplayNameForPost(
+  redis: RedisClient,
+  postId: string,
+): Promise<string | undefined> {
+  return redis.hGet(
+    subscriberGoalsKey,
+    `${postId}${postSubredditDisplayNameSuffix}`,
+  );
+}
+
 export async function clearAutomaticSuccessorSuppression(
   redis: RedisClient,
   postId: string,

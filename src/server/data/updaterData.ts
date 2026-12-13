@@ -8,13 +8,8 @@ export async function trackPost(
   postId: string,
   created: Date,
 ): Promise<void> {
-  if (
-    (await redis.zRange(postsKey, 0, -1)).some(
-      ({ member }) => member === postId,
-    )
-  ) {
-    return;
-  }
+  // #357: one keyed lookup instead of reading every tracked post.
+  if ((await redis.zScore(postsKey, postId)) !== undefined) return;
   await redis.zAdd(postsKey, { member: postId, score: created.getTime() });
 }
 
@@ -23,13 +18,7 @@ export async function ensureUpdateQueued(
   postId: string,
   initialUpdate: Date,
 ): Promise<void> {
-  if (
-    (await redis.zRange(updatesKey, 0, -1)).some(
-      ({ member }) => member === postId,
-    )
-  ) {
-    return;
-  }
+  if ((await redis.zScore(updatesKey, postId)) !== undefined) return;
   await redis.zAdd(updatesKey, {
     member: postId,
     score: initialUpdate.getTime(),

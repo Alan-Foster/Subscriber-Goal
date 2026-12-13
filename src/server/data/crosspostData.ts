@@ -340,25 +340,25 @@ export async function listDuePendingCrossposts(
 ): Promise<PendingCrosspost[]> {
   const nowMs = options.nowMs ?? Date.now();
   const limit = Math.max(1, Math.floor(options.limit ?? 25));
+  // #357: read only the due entries, oldest first, and each one by key.
   const index = await redis.zRange(
     getCrosspostPendingByTimeKey(targetSubreddit),
-    0,
-    -1,
+    "-inf",
+    nowMs,
+    { by: "score", limit: { offset: 0, count: limit } },
   );
-  const dueRevisionIds = index
-    .filter((entry) => Number(entry.score) <= nowMs)
-    .slice(0, limit)
-    .map((entry) => entry.member);
+  const dueRevisionIds = index.map((entry) => entry.member);
   if (dueRevisionIds.length === 0) {
     return [];
   }
-  const hash = await redis.hGetAll(
-    getCrosspostPendingByRevisionKey(targetSubreddit),
+  const pendingKey = getCrosspostPendingByRevisionKey(targetSubreddit);
+  const rawRecords = await Promise.all(
+    dueRevisionIds.map((revisionId) => redis.hGet(pendingKey, revisionId)),
   );
   const due: PendingCrosspost[] = [];
   const staleIndexMembers: string[] = [];
-  for (const revisionId of dueRevisionIds) {
-    const raw = hash[revisionId];
+  for (const [position, revisionId] of dueRevisionIds.entries()) {
+    const raw = rawRecords[position];
     if (!raw) {
       staleIndexMembers.push(revisionId);
       continue;
