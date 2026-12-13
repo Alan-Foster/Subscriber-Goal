@@ -17,7 +17,10 @@ A resumed run follows the same steps, with the changes in "Resuming".
 ## Rules
 
 - Follow `AGENTS.md`. It overrides this page.
-- The card is your specification. Use the card, `AGENTS.md`, and the code,
+- Design the tests by `docs/testing.md`. Where the card is more specific,
+  the card wins.
+- The card is your specification. Use the card, `AGENTS.md`,
+  `docs/testing.md`, and the code,
   types and docs the card points to. Don't read other issues, audit files or
   past PRs unless the card links them.
 - **Ask for permissions first, then never ask again.** Step 0 is the only

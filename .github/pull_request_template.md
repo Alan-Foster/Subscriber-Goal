@@ -34,4 +34,6 @@ formats changed".
 <!--
 The result of `npm run verify` and any additional checks you ran (focused
 tests, tests that fail before the fix, mutation runs, audit:validate).
+For new or changed tests (docs/testing.md): the test plan, and each
+deliberate break you ran with the test that went red.
 -->
