@@ -40,9 +40,51 @@ export type CreateSubscriberGoalOptions = {
   mutationLease?: CommunityGoalMutationLease;
   reconciliationNowMs?: number;
   canStartSubmissionReconciliation?: () => boolean;
+  /**
+   * #396: when this creation request must be finished (epoch ms). Set by the
+   * route at the start of the request, or by `createSubscriberGoal` when no
+   * caller set one.
+   */
+  requestDeadlineMs?: number;
   /** Trusted server-only identity for an interactive/manual invocation. */
   manualActorUserId?: string;
 };
+
+/**
+ * #396: one creation request's budget under Devvit's 30-second request limit.
+ * The lease wait, the submission-marker scan and the display-name backfill
+ * all share it instead of each timing itself from its own start.
+ */
+export const goalCreationRequestBudgetMs = 28_000;
+
+/**
+ * Time kept for the steps after the budgeted ones: approval, highlight
+ * verification (8 s plus 1 s of cleanup), flair, recording the result and
+ * releasing the lease.
+ */
+export const goalCreationFinishReserveMs = 12_000;
+
+/**
+ * Whether a budgeted creation step (marker scan page, backfill post) may
+ * start. It must leave the finishing reserve before the request deadline,
+ * and an automatic caller's job deadline (`canStartSubmissionReconciliation`)
+ * must also allow it.
+ */
+export function canStartBudgetedCreationStep(
+  options: Pick<
+    CreateSubscriberGoalOptions,
+    "requestDeadlineMs" | "canStartSubmissionReconciliation"
+  >,
+  nowMs = Date.now(),
+): boolean {
+  if (
+    options.requestDeadlineMs !== undefined &&
+    nowMs >= options.requestDeadlineMs - goalCreationFinishReserveMs
+  ) {
+    return false;
+  }
+  return options.canStartSubmissionReconciliation?.() ?? true;
+}
 
 export type CreateSubscriberGoalResult = {
   outcome: "created" | "superseded" | "retired";

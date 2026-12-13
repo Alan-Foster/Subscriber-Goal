@@ -79,6 +79,7 @@ import {
   type CreationSubreddit,
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
+  canStartBudgetedCreationStep,
   createTerminalCreationResult,
 } from "./subscriberGoalCreationModel";
 
@@ -474,7 +475,14 @@ async function updateOlderGoalPosts(
   const activePostIds = [...new Set([...trackedPosts, ...queuedPosts])];
   const backfillDeadlineMs = Date.now() + displayNameBackfillBudgetMs;
   for (const [index, activePostId] of activePostIds.entries()) {
-    if (Date.now() >= backfillDeadlineMs) {
+    // #396: the request deadline can end the backfill before its own cap.
+    const reason =
+      Date.now() >= backfillDeadlineMs
+        ? "budget_exhausted"
+        : canStartBudgetedCreationStep(options)
+          ? undefined
+          : "request_deadline";
+    if (reason) {
       // The rest stay tracked and are backfilled by the next creation.
       logDiagnostic("info", "goal_backfill_deferred", {
         workflow: "create_subscriber_goal",
@@ -482,7 +490,7 @@ async function updateOlderGoalPosts(
         postId: post.id,
         attempted: index,
         deferred: activePostIds.length - index,
-        reason: "budget_exhausted",
+        reason,
       });
       break;
     }

@@ -172,6 +172,11 @@ import {
   createSubscriberGoal,
   recoverSubscriberGoalCreation,
 } from "./createSubscriberGoal";
+import {
+  canStartBudgetedCreationStep,
+  goalCreationFinishReserveMs,
+  goalCreationRequestBudgetMs,
+} from "./subscriberGoalCreationModel";
 
 const createPost = ({
   highlight,
@@ -1801,6 +1806,125 @@ describe("createSubscriberGoal highlight handling", () => {
     );
     expect(post.approve).toHaveBeenCalled();
   });
+
+  it("counts time spent before the backfill against one request deadline (#396)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockResolvedValue(post);
+    const tracked = ["t3_old_a", "t3_old_b", "t3_old_c"];
+    let clock = Date.now();
+    const dateNow = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => dateNow.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    // Slow work earlier in the request (a lease wait, slow Redis or Reddit).
+    hoisted.getTrackedPosts.mockImplementation(async () => {
+      clock += 14_000;
+      return tracked;
+    });
+    const looked: string[] = [];
+    hoisted.reddit.getPostById.mockImplementation(async (postId: string) => {
+      if (tracked.includes(postId)) {
+        looked.push(postId);
+        clock += 3_000;
+        return { ...post, id: postId };
+      }
+      return post;
+    });
+
+    await expect(
+      createGoal({ operationId: "manual:shared-deadline" }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    // 14 s + 3 s passes the 28 s budget minus the 12 s finishing reserve.
+    // The backfill's own 5 s cap alone would have allowed a second post.
+    expect(looked).toEqual(["t3_old_a"]);
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_backfill_deferred.*"attempted":1.*"deferred":2.*"reason":"request_deadline"/,
+      ),
+    );
+    expect(post.approve).toHaveBeenCalled();
+    expect(
+      hoisted.redisHashes
+        .get("subscriber_goal_creation_v1:manual:shared-deadline")
+        ?.get("status"),
+    ).toBe("complete");
+  });
+
+  it("stops a marker scan at the request deadline's finishing reserve (#396)", async () => {
+    const target = createPost();
+    const other = { ...createPost(), id: "t3_other_a" };
+    const operationId = "auto-next:t3_scan-request-deadline";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "submission_unknown"],
+        ["subredditName", "ExampleSub"],
+        ["subredditId", "t5_example"],
+        ["submissionMarker", "marker-deadline"],
+        ["reconciliationStatus", "pending"],
+        ["reconciliationAttempts", "1"],
+        ["reconciliationNextAt", "1000"],
+      ]),
+    );
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [other, target]),
+    });
+    let clock = Date.now();
+    const dateNow = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => dateNow.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    let reads = 0;
+    hoisted.reddit.getPostData.mockImplementation(async (postId: string) => {
+      reads += 1;
+      clock += 6_000;
+      return postId === target.id
+        ? { submissionMarker: "marker-deadline" }
+        : undefined;
+    });
+
+    await expect(
+      createGoal({
+        operationId,
+        reconciliationNowMs: 1_000,
+        // Only 5 s are left before the finishing reserve.
+        requestDeadlineMs: clock + goalCreationFinishReserveMs + 5_000,
+      }),
+    ).rejects.toMatchObject({ reconciliationStatus: "pending" });
+
+    // The scan's own 10 s cap alone would have allowed the second read.
+    expect(reads).toBe(1);
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_creation_submission_scan_deferred.*"remaining":1.*"reason":"budget_exhausted"/,
+      ),
+    );
+    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "submission_unknown",
+    );
+  });
+
+  it.each([
+    ["inside the budget", 0, true, true],
+    ["at the finishing reserve", 16_000, true, false],
+    ["when the job deadline refuses", 0, false, false],
+  ] as const)(
+    "decides whether a budgeted creation step may start %s (#396)",
+    (_label, elapsedMs, jobAllows, expected) => {
+      expect(
+        canStartBudgetedCreationStep(
+          {
+            requestDeadlineMs: 1_000 + goalCreationRequestBudgetMs,
+            canStartSubmissionReconciliation: () => jobAllows,
+          },
+          1_000 + elapsedMs,
+        ),
+      ).toBe(expected);
+    },
+  );
 
   it("lets the reserved sixth scan recover an exact marker match", async () => {
     const post = createPost();

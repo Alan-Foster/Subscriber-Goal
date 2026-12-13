@@ -14,6 +14,7 @@ import {
   SubscriberGoalActorAuthorizationError,
   SubscriberGoalModeratorPermissionError,
 } from "../core/createSubscriberGoal";
+import { goalCreationRequestBudgetMs } from "../core/subscriberGoalCreationModel";
 import {
   CreateGoalDraftLeaseInProgressError,
   deleteCreateGoalDraft,
@@ -66,6 +67,8 @@ export async function submitCreateGoalFollowUp(
   expectedKind: CreateGoalPostKind,
   res: Response<UiResponse>,
 ): Promise<void> {
+  // #396: creation's budgeted steps share one deadline from the request start.
+  const requestDeadlineMs = Date.now() + goalCreationRequestBudgetMs;
   const userId = context.userId;
   let requestLanguage: unknown = await resolveCurrentSubredditLanguage();
   if (!userId) {
@@ -117,7 +120,10 @@ export async function submitCreateGoalFollowUp(
           res,
         );
         if (!prepared) return;
-        await createFromFollowUpDraft(values, draft, userId, res, prepared);
+        await createFromFollowUpDraft(values, draft, userId, res, {
+          ...prepared,
+          requestDeadlineMs,
+        });
       },
     );
   } catch (error) {
@@ -445,7 +451,10 @@ async function createFromFollowUpDraft(
   {
     subreddit,
     developerCommands,
-  }: NonNullable<Awaited<ReturnType<typeof prepareFollowUpCreation>>>,
+    requestDeadlineMs,
+  }: NonNullable<Awaited<ReturnType<typeof prepareFollowUpCreation>>> & {
+    requestDeadlineMs: number;
+  },
 ): Promise<void> {
   const presetChanged =
     draft.details.afterSubscribePreset === "top-post-day" &&
@@ -528,6 +537,7 @@ async function createFromFollowUpDraft(
         draft.creationAttemptId,
       ),
       manualActorUserId: userId,
+      requestDeadlineMs,
       submitAsUser: developerCommands.submitAsUser,
       ...(developerCommands.headerText
         ? { headerText: developerCommands.headerText }
