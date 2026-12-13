@@ -28,7 +28,7 @@ export const requestHeader = (
 export const visitorIdentity = (req: Request): string | undefined =>
   context.userId ?? requestHeader(req, "X-SG-Visitor-ID");
 
-type RejectionStatus = 400 | 401 | 403 | 429;
+type RejectionStatus = 400 | 401 | 403 | 413 | 429;
 
 /** Why a public route refused a request: logged once, with no body or identity. */
 export type RequestRejection = {

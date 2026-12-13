@@ -1315,7 +1315,7 @@
     "entry": "server startup",
     "steps": [
       {
-        "at": "src/server/index.ts:registerPublicApiRoutes",
+        "at": "src/server/app.ts:registerPublicApiRoutes",
         "handoff": "internal"
       },
       {

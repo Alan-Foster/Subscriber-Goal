@@ -80,11 +80,11 @@ describe("mountClientRoot (R-W1-03)", () => {
     ]);
   });
 
-  it("uses the browser language for the fallback", async () => {
+  it("shows the English fallback whatever the browser language", async () => {
     vi.spyOn(navigator, "language", "get").mockReturnValue("de-DE");
 
     await mount(Broken);
 
-    expect(container.textContent).toBe(translate("de", "post.loadError"));
+    expect(container.textContent).toBe(translate("en", "post.loadError"));
   });
 });

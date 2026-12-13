@@ -39,10 +39,37 @@ describe("client diagnostic reporter", () => {
     install(send);
 
     for (let i = 0; i < maxClientReportsPerPage + 3; i += 1) {
-      logDiagnostic("error", `event_${i}`, {});
+      logDiagnostic("error", "client_request_failed", { phase: `phase_${i}` });
     }
 
     expect(send).toHaveBeenCalledTimes(maxClientReportsPerPage);
+  });
+
+  it("keeps failures from different requests apart (by workflow)", () => {
+    const send = vi.fn((_body: string) => Promise.resolve());
+    install(send);
+
+    for (const path of ["/api/init", "/api/refresh", "/api/init"]) {
+      logDiagnostic("error", "client_request_failed", {
+        workflow: path,
+        phase: "timeout",
+      });
+    }
+
+    expect(send.mock.calls.map(([body]) => JSON.parse(body))).toEqual([
+      {
+        level: "error",
+        event: "client_request_failed",
+        workflow: "init",
+        phase: "timeout",
+      },
+      {
+        level: "error",
+        event: "client_request_failed",
+        workflow: "refresh",
+        phase: "timeout",
+      },
+    ]);
   });
 
   it("drops a failed send without reporting it again", async () => {
@@ -75,6 +102,10 @@ describe("client diagnostic reporter", () => {
       expect.objectContaining({
         method: "POST",
         keepalive: true,
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+          "X-SG-Visitor-ID": expect.stringMatching(/^[0-9a-f-]{36}$/),
+        }) as unknown,
         body: JSON.stringify({
           level: "warn",
           event: "realtime_disconnect_failed",

@@ -764,7 +764,7 @@
       "output": "logged",
       "records": ["R-W1-03"],
       "by": "W2",
-      "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the translated load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
+      "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
       "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
       "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },

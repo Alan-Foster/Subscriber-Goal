@@ -123,7 +123,7 @@
       "title": "Shared infrastructure, contracts and migrations",
       "yieldsTo": [],
       "selectors": [
-        "server/{index,types}.ts",
+        "server/{app,index,types}.ts",
         "server/routes/{internalSystem,internalUi,publicApi}.ts",
         "server/routes/public/{request,clientDiagnostic}.ts",
         "server/triggers/postUpdateFailures.ts",

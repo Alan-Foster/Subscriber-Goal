@@ -69,23 +69,30 @@ that forwards every `warn` and `error` diagnostic to
 `clientEvent` set to the original event.
 
 - **What is sent:** only `level`, `event`, `workflow`, `phase`, `reason`,
-  `errorName` and `status`, each a short token or a status code
-  (`src/shared/clientDiagnosticReport.ts`). Error messages, stacks, URLs,
-  destinations, usernames and user IDs stay in the browser console. Put
-  anything an operator needs into those fields, not into the message.
-- **Bounds:** the browser sends each event and phase once per page, and at
-  most 5 reports per page. The server counts every report before
-  validating it: 6 per sender and 30 per installation each minute, in
-  `client_diagnostic_rate_v1:<scope>:<minute>` counters that expire after
-  2 minutes. Dropped reports log `client_diagnostic_dropped` on the first
-  drop of a window and every 50th after it. If the counter can't be written,
-  the route drops the report and warns `client_diagnostic_limit_failed`,
-  once a minute per server instance.
+  `errorName` and `status` (`src/shared/clientDiagnosticReport.ts`).
+  `event` and `workflow` must be registered there (a test scans
+  `src/client` and fails on a missing name; an API path becomes its route
+  name). `errorName` is a standard error name or `other`. `phase` and
+  `reason` are short tokens that may not look like an ID. Error messages,
+  stacks, URLs, destinations, usernames and user IDs stay in the browser
+  console. When you add a client warn/error event, register it.
+- **Bounds:** the browser sends each event, workflow and phase once per
+  page, and at most 5 reports per page, with the stable visitor ID so
+  logged-out viewers get their own allowance. The server counts every
+  request before reading its body: 6 per sender and 30 per installation
+  each minute, in `client_diagnostic_rate_v1:<scope>:<minute>` counters
+  that expire after 2 minutes. The global body parsers (and the telemetry
+  router's) skip this route; it reads at most 1 KB itself, so an oversized
+  or malformed body is rejected inside the same budget. Drops log one
+  `client_diagnostic_dropped` per installation every 10 minutes
+  (`client_diagnostic_rate_v1:drop_log:<window>`, 20-minute TTL). If the
+  counter can't be written, the route drops the report and warns
+  `client_diagnostic_limit_failed`, once a minute per server instance.
 - **No recursion:** a failed report is dropped silently, and a diagnostic
   logged while a report is being made is never reported again.
 - **Render crashes:** both roots render under `ClientErrorBoundary`, which
-  shows the translated `post.loadError` message in the browser's language
-  and logs `client_render_failed`.
+  shows the English `post.loadError` message and logs
+  `client_render_failed`.
 
 ## Public route rejections
 
