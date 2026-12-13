@@ -143,6 +143,45 @@ test.each([
   },
 );
 
+async function seedReconciliationExhausted(): Promise<void> {
+  await redis.hSet("subscriber_goal_creation_v1:op-1", {
+    status: "submitting",
+    submissionMarker: "marker",
+    subredditId: "t5_test",
+    subredditName: "test",
+    reconciliationStatus: "exhausted",
+  });
+  await redis.hSet(autoCreateNextGoalReconciliationExhaustedKey, {
+    [postId]: "op-1",
+  });
+}
+
+test("re-arms reconciliation by re-queuing and clearing its marker together (positive control)", async () => {
+  await seedReconciliationExhausted();
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true),
+  ).resolves.toMatchObject({ status: "scheduled" });
+  expect(await state()).toMatchObject({
+    queuedAt: nowMs + autoCreateNextGoalDelayMs,
+    reconciliationExhausted: undefined,
+  });
+});
+
+test("leaves no partial state when re-queuing a re-armed reconciliation fails (R-S7-04)", async () => {
+  await seedReconciliationExhausted();
+  failNextWrite("zAdd");
+
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true),
+  ).rejects.toThrow("redis write failed");
+
+  vi.restoreAllMocks();
+  expect(await state()).toMatchObject({
+    queuedAt: undefined,
+    reconciliationExhausted: "op-1",
+  });
+});
+
 test("replaying a schedule or cancel leaves the same state", async () => {
   await seedRetrying();
   await scheduleAutoCreateNextGoal(client, postId, nowMs);

@@ -148,12 +148,18 @@ export async function repairAutoCreateNextGoal(
       true,
     ))
   ) {
-    await redis.hDel(autoCreateNextGoalReconciliationExhaustedKey, [postId]);
     const runAt = Math.max(
       queuedAt ?? nowMs,
       completedTime + autoCreateNextGoalDelayMs,
     );
-    await scheduleAutoCreateNextGoalReconciliation(redis, postId, runAt);
+    // Clear the marker only together with the new due entry (R-S7-04).
+    await writeAutoGoalState(redis, async (tx) => {
+      await tx.hDel(autoCreateNextGoalReconciliationExhaustedKey, [postId]);
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: runAt,
+      });
+    });
     return { status: "scheduled", runAt, failureCount };
   }
   if (reconciliationExhausted) {
