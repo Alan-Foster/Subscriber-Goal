@@ -255,10 +255,15 @@ export async function updateQueuedPosts(
   }
   console.log(`Updating queued posts (first page: ${page.length})`);
   const paused: PausedSkips = { skipped: 0 };
-  await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
-    updateQueuedPost(postId, subreddit, appSettings, fail, paused),
-  );
-  logPausedSkips(paused);
+  try {
+    await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
+      updateQueuedPost(postId, subreddit, appSettings, fail, paused),
+    );
+  } finally {
+    // A later page's failure still reaches the cron action; the skips
+    // counted before it are logged first.
+    logPausedSkips(paused);
+  }
 }
 
 // #361 item 12: a paused post keeps its place in the queue, so every run
