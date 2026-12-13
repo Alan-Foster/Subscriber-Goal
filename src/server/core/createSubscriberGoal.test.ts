@@ -173,6 +173,7 @@ import {
   recoverSubscriberGoalCreation,
 } from "./createSubscriberGoal";
 import {
+  budgetedCreationStepBlocker,
   canStartBudgetedCreationStep,
   goalCreationFinishReserveMs,
   goalCreationRequestBudgetMs,
@@ -1908,23 +1909,51 @@ describe("createSubscriberGoal highlight handling", () => {
   });
 
   it.each([
-    ["inside the budget", 0, true, true],
-    ["at the finishing reserve", 16_000, true, false],
-    ["when the job deadline refuses", 0, false, false],
+    ["inside the budget", 15_999, true, undefined],
+    ["at the finishing reserve", 16_000, true, "request_deadline"],
+    ["when the job deadline refuses", 0, false, "job_deadline"],
   ] as const)(
     "decides whether a budgeted creation step may start %s (#396)",
-    (_label, elapsedMs, jobAllows, expected) => {
-      expect(
-        canStartBudgetedCreationStep(
-          {
-            requestDeadlineMs: 1_000 + goalCreationRequestBudgetMs,
-            canStartSubmissionReconciliation: () => jobAllows,
-          },
-          1_000 + elapsedMs,
-        ),
-      ).toBe(expected);
+    (_label, elapsedMs, jobAllows, blocker) => {
+      const options = {
+        requestDeadlineMs: 1_000 + goalCreationRequestBudgetMs,
+        canStartSubmissionReconciliation: () => jobAllows,
+      };
+      expect(budgetedCreationStepBlocker(options, 1_000 + elapsedMs)).toBe(
+        blocker,
+      );
+      expect(canStartBudgetedCreationStep(options, 1_000 + elapsedMs)).toBe(
+        blocker === undefined,
+      );
     },
   );
+
+  it("logs the job deadline when it ends an automatic backfill (#396)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockResolvedValue(post);
+    hoisted.getTrackedPosts.mockResolvedValue(["t3_old_a", "t3_old_b"]);
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    let jobAllows = true;
+    hoisted.reddit.getPostById.mockImplementation(async (postId: string) => {
+      if (postId === "t3_old_a") jobAllows = false;
+      return { ...post, id: postId };
+    });
+
+    await expect(
+      createGoal({
+        operationId: "auto-next:t3_job-deadline",
+        canStartSubmissionReconciliation: () => jobAllows,
+      }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_backfill_deferred.*"attempted":1.*"deferred":1.*"reason":"job_deadline"/,
+      ),
+    );
+    expect(post.approve).toHaveBeenCalled();
+  });
 
   it("lets the reserved sixth scan recover an exact marker match", async () => {
     const post = createPost();

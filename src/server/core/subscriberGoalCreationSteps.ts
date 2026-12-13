@@ -79,7 +79,7 @@ import {
   type CreationSubreddit,
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
-  canStartBudgetedCreationStep,
+  budgetedCreationStepBlocker,
   createTerminalCreationResult,
 } from "./subscriberGoalCreationModel";
 
@@ -479,9 +479,7 @@ async function updateOlderGoalPosts(
     const reason =
       Date.now() >= backfillDeadlineMs
         ? "budget_exhausted"
-        : canStartBudgetedCreationStep(options)
-          ? undefined
-          : "request_deadline";
+        : budgetedCreationStepBlocker(options);
     if (reason) {
       // The rest stay tracked and are backfilled by the next creation.
       logDiagnostic("info", "goal_backfill_deferred", {

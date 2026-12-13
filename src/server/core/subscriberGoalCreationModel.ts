@@ -64,26 +64,37 @@ export const goalCreationRequestBudgetMs = 28_000;
  */
 export const goalCreationFinishReserveMs = 12_000;
 
+type BudgetedStepOptions = Pick<
+  CreateSubscriberGoalOptions,
+  "requestDeadlineMs" | "canStartSubmissionReconciliation"
+>;
+
 /**
- * Whether a budgeted creation step (marker scan page, backfill post) may
- * start. It must leave the finishing reserve before the request deadline,
- * and an automatic caller's job deadline (`canStartSubmissionReconciliation`)
- * must also allow it.
+ * Why a budgeted creation step (marker scan page, backfill post) may not
+ * start, or undefined when it may. It must leave the finishing reserve
+ * before the request deadline, and an automatic caller's job deadline
+ * (`canStartSubmissionReconciliation`) must also allow it.
  */
-export function canStartBudgetedCreationStep(
-  options: Pick<
-    CreateSubscriberGoalOptions,
-    "requestDeadlineMs" | "canStartSubmissionReconciliation"
-  >,
+export function budgetedCreationStepBlocker(
+  options: BudgetedStepOptions,
   nowMs = Date.now(),
-): boolean {
+): "request_deadline" | "job_deadline" | undefined {
   if (
     options.requestDeadlineMs !== undefined &&
     nowMs >= options.requestDeadlineMs - goalCreationFinishReserveMs
   ) {
-    return false;
+    return "request_deadline";
   }
-  return options.canStartSubmissionReconciliation?.() ?? true;
+  return options.canStartSubmissionReconciliation?.() === false
+    ? "job_deadline"
+    : undefined;
+}
+
+export function canStartBudgetedCreationStep(
+  options: BudgetedStepOptions,
+  nowMs = Date.now(),
+): boolean {
+  return budgetedCreationStepBlocker(options, nowMs) === undefined;
 }
 
 export type CreateSubscriberGoalResult = {
