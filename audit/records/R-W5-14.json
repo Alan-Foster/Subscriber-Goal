@@ -6,7 +6,7 @@
   "location": "src/server/core/onboardingLifecycle.ts:156; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingLifecycle.ts:286; src/server/core/onboardingLifecycle.ts:299",
   "areas": ["4.01", "4.02", "6.05", "13.02", "13.03", "9.06"],
   "paths": ["C5-upgrade"],
-  "evidence": "main e8de3ce. The other unchanged returns (:174, :241, :252) call logReconciliationDecision with a reason; these four don't. appChanged.ts:250 logs reconciliationStatus but not the reason.",
+  "evidence": "main e8de3ce. The other unchanged returns (:174, :241, :252) call logReconciliationDecision with a reason; these four don't. appChanged.ts:250 logs reconciliationStatus but not the reason. 07C (#426): tests exercise pending and unrearmable submission reconciliation and legacy migration contention. Each emits the unchanged reason. The warning_delivery_unknown_preserved branch already logged at the baseline, and its replay guard is retained.",
   "required": "Call logReconciliationDecision (info) with the reason at each of the four returns, or add the reason to onboarding_lifecycle_setup_complete.",
   "investigate": [
     "Can legacy_workflow_in_progress repeat on every upgrade, leaving onboarding unreconciled each time?"
@@ -15,5 +15,6 @@
     "score": 3,
     "why": "Diagnostics only; the state is preserved, but the reason an upgrade did nothing is invisible."
   },
-  "related": ["R-S9-17", "#245"]
+  "related": ["R-S9-17", "#245"],
+  "outcome": "The identified unchanged paths now log reasons; no workflow rearm, warning delivery, or submission policy changed."
 }

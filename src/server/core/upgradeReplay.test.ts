@@ -917,6 +917,40 @@ describe("#134 unified onboarding", () => {
     },
   );
 
+  it("reports unreadable onboarding state on each tick without replacing it", async () => {
+    const invalid = {
+      version: "onboarding_subscriber_goal_v4",
+      status: "processing",
+      armedAt: String(T0),
+      creationStaggerMinutes: "2",
+      nextRunAt: String(T0),
+      operationId: "",
+      legacyAttempts: "3",
+    };
+    await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, invalid);
+    const fail = vi.fn();
+    for (const now of [T0, T0 + minute]) {
+      vi.setSystemTime(now);
+      await dispatchOnboardingJob({
+        reddit: world.reddit as never,
+        redis: world.redis as never,
+        appSettings,
+        permissionWorkAllowed: true,
+        fail,
+      });
+      expect(
+        await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+      ).toEqual(invalid);
+    }
+    expect(await world.redisImpl.zScore(dueJobsKey, "onboarding")).toBe(0);
+    expect(goalPosts()).toHaveLength(0);
+    expect(world.redditImpl.modmailNotifications).toHaveLength(0);
+    expect(fail.mock.calls).toEqual([
+      ["onboarding_subscriber_goal:state_unparseable"],
+      ["onboarding_subscriber_goal:state_unparseable"],
+    ]);
+  });
+
   it("resumes a warning at the recorded retry deadline after a pre-dispatch failure", async () => {
     vi.setSystemTime(T0);
     await onAppChanged({ lifecycleSource: "install" });

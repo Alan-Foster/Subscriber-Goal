@@ -882,6 +882,7 @@ describe("onboarding lifecycle reconciliation", () => {
   it.each([true, false])(
     "resumes exhausted onboarding lookup only with complete original metadata (safe=%s)",
     async (safe) => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
       await seedCompleted(redis, "submission_reconciliation_exhausted", "sent");
       const previous = await redis.hGetAll(onboardingSubscriberGoalStateKey);
       await redis.hSet("subscriber_goal_creation_v1:" + previous.operationId, {
@@ -928,6 +929,13 @@ describe("onboarding lifecycle reconciliation", () => {
           ),
         ).resolves.toMatchObject({ status: "unchanged" });
       }
+      expect(info).toHaveBeenCalledWith(
+        expect.stringContaining(
+          safe
+            ? '"reason":"submission_reconciliation_pending"'
+            : '"reason":"legacy_ambiguous_submission_preserved"',
+        ),
+      );
     },
   );
 
@@ -1039,6 +1047,7 @@ describe("onboarding lifecycle reconciliation", () => {
   });
 
   it("defers migration and releases the workflow lock when the old warning lock is busy", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await redis.set("onboarding_reminder_v3_lock", "busy");
 
     await expect(
@@ -1050,9 +1059,15 @@ describe("onboarding lifecycle reconciliation", () => {
       status: "unchanged",
       reason: "legacy_workflow_in_progress",
     });
+    await expect(redis.get("onboarding_reminder_v3_lock")).resolves.toBe(
+      "busy",
+    );
     await expect(
       redis.get(onboardingSubscriberGoalLockKey),
     ).resolves.toBeUndefined();
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"legacy_workflow_in_progress"'),
+    );
   });
 
   it("leaves the workflow absent when the atomic state write fails", async () => {

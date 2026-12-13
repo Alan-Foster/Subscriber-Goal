@@ -87,7 +87,7 @@ export async function dispatchOnboardingJob(
     backoff: { baseMs: 60_000, maxMs: 60_000 },
     index: indexOnboardingJob,
     handle: async (_record, nowMs, canStart) => {
-      await processDueOnboarding({ ...options, nowMs, canStart });
+      await processDueOnboarding({ ...options, nowMs, canStart, fail });
       const nextRunAt = await nextOnboardingDeadline(redis);
       return nextRunAt === undefined
         ? { status: "remove" }

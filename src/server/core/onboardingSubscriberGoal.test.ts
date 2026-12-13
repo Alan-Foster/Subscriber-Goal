@@ -2015,6 +2015,7 @@ describe("onboarding subscriber goal", () => {
   });
 
   it("recovers a processing state after its prior lock expires", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -2033,7 +2034,57 @@ describe("onboarding subscriber goal", () => {
       }),
     ).resolves.toMatchObject({ status: "created" });
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"onboarding_goal_processing_resumed"'),
+    );
   });
+
+  it.each(["missing", "malformed"] as const)(
+    "defers a due goal when the creation reload is %s",
+    async (fault) => {
+      await initializeOnboardingSubscriberGoal(redis as never, {
+        lifecycleSource: "install",
+        nowMs,
+      });
+      const read = redis.hGetAll.bind(redis);
+      let interruptedState: Record<string, string> | undefined;
+      let workflowReads = 0;
+      // The reload follows migration, initialization, and the leased due read.
+      const readState = vi
+        .spyOn(redis, "hGetAll")
+        .mockImplementation(async (key) => {
+          if (
+            key === onboardingSubscriberGoalStateKey &&
+            ++workflowReads === 5
+          ) {
+            if (fault === "missing")
+              await redis.hDel(key, Object.keys(await read(key)));
+            else await redis.hSet(key, { version: "unrecognized" });
+            interruptedState = await read(key);
+          }
+          return read(key);
+        });
+
+      const result = await processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: nowMs + onboardingGoalBaseDelayMs,
+      });
+      expect(workflowReads).toBe(5);
+      expect(interruptedState).toBeDefined();
+      expect(await read(onboardingSubscriberGoalStateKey)).toEqual(
+        interruptedState,
+      );
+      readState.mockRestore();
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: "failed",
+        stateFailureReason:
+          fault === "missing" ? "state_missing_on_reload" : "state_unparseable",
+      });
+    },
+  );
 
   it("does not arm onboarding from malformed state", async () => {
     await redis.hSet(onboardingSubscriberGoalStateKey, {
@@ -2048,7 +2099,10 @@ describe("onboarding subscriber goal", () => {
         appSettings: settings,
         nowMs,
       }),
-    ).resolves.toMatchObject({ status: "not_due" });
+    ).resolves.toMatchObject({
+      status: "failed",
+      stateFailureReason: "state_unparseable",
+    });
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toMatchObject({

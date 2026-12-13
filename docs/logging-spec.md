@@ -135,6 +135,20 @@ and a stable `reason`, and never logs the request body or the user.
   `verification_failed`, and `scheduler_payload_invalid` (warn) for a
   payload it rejects. A thrown job logs only `scheduler_route_failed`.
 
+## Onboarding recovery
+
+An unreadable onboarding goal hash logs `stored_state_conflict` once per
+process. The due workflow reports `onboarding_subscriber_goal:state_unparseable`
+through the cron failure counter each time it cannot proceed. If the creation
+reload cannot confirm the due record, `onboarding_goal_creation_deferred`
+identifies the original operation and either `state_unparseable` or
+`state_missing_on_reload`. A resumed processing state logs
+`onboarding_goal_processing_resumed` with the operation and saved attempts.
+
+Upgrade reconciliation logs `onboarding_lifecycle_reconciliation_checked` for
+legacy migration contention and pending or unrearmable submission
+reconciliation. It includes the reason and any readable operation identity.
+
 ## Cron jobs: `startCronRun`
 
 AutoGoal logs `auto_goal_worker_index_restored` at `info` when it rebuilds a

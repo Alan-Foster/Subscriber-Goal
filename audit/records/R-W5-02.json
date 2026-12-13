@@ -7,8 +7,8 @@
   "location": "src/server/core/onboardingSubscriberGoal.ts:390; src/server/core/onboardingSubscriberGoal.ts:470; src/server/core/onboardingSubscriberGoal.ts:264",
   "areas": ["5.01", "6.05", "13.03", "1.04", "1.08", "9.03", "9.06"],
   "paths": ["C5-onboarding-goal", "C5-upgrade", "C5-onboarding-warning"],
-  "evidence": "parseOnboardingState returns undefined for any missing or invalid field. main e8de3ce: :680 returns not_due, :760 returns complete. getOnboardingSubscriberGoalState (:386) now calls logDiagnosticOnce, so the cron repeats at most one warn per warm process, with no repeat count.",
-  "outcome": "Not observed.",
+  "evidence": "parseOnboardingState returns undefined for any missing or invalid field. main e8de3ce: :680 returns not_due, :760 returns complete. getOnboardingSubscriberGoalState (:386) now calls logDiagnosticOnce, so the cron repeats at most one warn per warm process, with no repeat count. 07C (#426): both the leased initial read and the creation reload distinguish an unreadable hash from legitimate absence or confirmed completion. The upgradeReplay fixture proves the cron failure reporter receives state_unparseable on consecutive due ticks while the damaged fields are retained. The creation reload tests cover a missing and a malformed hash.",
+  "outcome": "07C reports the unresolved state and retains the Redis evidence. The origin and frequency of malformed production records remain unverified.",
   "investigate": [
     "What makes the state unparseable (partial hSet, older versions, manual edits)?",
     "Does initializeOnboardingSubscriberGoal repair it, or skip because fields exist?"

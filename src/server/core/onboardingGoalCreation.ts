@@ -4,13 +4,12 @@ import {
   type OnboardingEligibility,
 } from "./onboardingEligibility";
 import {
-  parseOnboardingState,
+  readOnboardingGoalState,
   type OnboardingSubscriberGoalState,
   type OnboardingSubscriberGoalSummary,
   saveOnboardingState,
   isExpectedCompletedReplacement,
 } from "./onboardingGoalState";
-import { onboardingSubscriberGoalStateKey } from "./onboardingState";
 import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import {
   createDefaultAfterSubscribeAction,
@@ -81,12 +80,18 @@ export async function runOnboardingCreation(
 ): Promise<OnboardingSubscriberGoalSummary> {
   const { reddit, redis, nowMs, automationEnabled } = work;
   const base = progress.inspected;
-  const reloaded = parseOnboardingState(
-    await redis.hGetAll(onboardingSubscriberGoalStateKey),
-  );
-  if (!reloaded || reloaded.status === "complete") {
-    return { status: "complete", ...base };
+  const { state: reloaded, malformed } = await readOnboardingGoalState(redis);
+  if (!reloaded) {
+    const reason = malformed ? "state_unparseable" : "state_missing_on_reload";
+    logDiagnostic("warn", "onboarding_goal_creation_deferred", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "creation_reload",
+      reason,
+      operationId: progress.activeState.operationId,
+    });
+    return { status: "failed", stateFailureReason: reason, ...base };
   }
+  if (reloaded.status === "complete") return { status: "complete", ...base };
   if (
     reloaded.status === "awaiting_warning" ||
     reloaded.nextRunAt === undefined ||
@@ -103,6 +108,15 @@ export async function runOnboardingCreation(
     status: "processing",
     startedAt: nowMs,
   });
+  if (reloaded.status === "processing") {
+    logDiagnostic("info", "onboarding_goal_processing_resumed", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "creation_check",
+      lifecycleSource: reloaded.lifecycleSource,
+      operationId: reloaded.operationId,
+      attempts: reloaded.attempts,
+    });
+  }
 
   if (!automationEnabled) {
     logOnboardingPaused("onboarding_subscriber_goal", "creation_check");
