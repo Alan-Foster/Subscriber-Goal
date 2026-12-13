@@ -19,6 +19,7 @@ export type Recipient = {
 };
 
 const pagePhases = [
+  "deferred",
   "claimed",
   "prepared",
   "debit_started",
@@ -48,6 +49,7 @@ export type MilestoneNotificationPageState = {
   child?: MilestoneNotificationJob;
   continuation?: "pending" | "scheduled" | "terminal";
   recoveryAttempts?: number;
+  deferralCounted?: true;
   nextRecoveryAt?: number;
   outcome?: string;
 };
@@ -111,6 +113,7 @@ function hasValidOptionalPageMetadata(state: Record<string, unknown>): boolean {
     isOptionalNumber(state.successCount) &&
     isOptionalNumber(state.failureCount) &&
     isOptionalNumber(state.recoveryAttempts) &&
+    (state.deferralCounted === undefined || state.deferralCounted === true) &&
     isOptionalNumber(state.nextRecoveryAt) &&
     isOptionalString(state.outcome)
   );
@@ -155,6 +158,50 @@ export const milestoneNotificationPageKey = (
   job: MilestoneNotificationJob,
 ): string =>
   `milestone_notification_page_v2:${job.postId}:${job.completedTime}:${encodeURIComponent(job.cursor)}`;
+
+// Deferred jobs have a separate recovery record so the delivery page and its
+// own pending continuation keep their original keys.
+const deferredPageKeyPrefix = "milestone_notification_deferred_page_v1:";
+export const deferredMilestonePageKey = (
+  job: MilestoneNotificationJob,
+): string => deferredPageKeyPrefix + milestoneNotificationPageKey(job);
+export const isDeferredMilestonePageKey = (key: string): boolean =>
+  key.startsWith(deferredPageKeyPrefix);
+
+export const milestoneNotificationPageDeferKeyPrefix =
+  "milestone_notification_page_defer_v1";
+export const milestoneNotificationPageDeferMaxAttempts = 12;
+export const milestonePageDeferralCounterKey = (
+  job: MilestoneNotificationJob,
+): string =>
+  milestoneNotificationPageDeferKeyPrefix +
+  ":" +
+  milestoneNotificationPageKey(job);
+
+// The count and its expiry are written together, so the key never outlives
+// the page state it belongs to (#344).
+export async function countMilestonePageDeferral(
+  redis: Pick<StateRedis, "watch">,
+  job: MilestoneNotificationJob,
+  now: number,
+): Promise<number> {
+  const key = milestonePageDeferralCounterKey(job);
+  const ttlSeconds = Math.max(
+    1,
+    Math.ceil(
+      (job.completedTime + milestoneNotificationStateRetentionMs - now) / 1000,
+    ),
+  );
+  const tx = await redis.watch();
+  await tx.multi();
+  await tx.incrBy(key, 1);
+  await tx.expire(key, ttlSeconds);
+  const results: unknown[] = await execWatchedTransaction(tx);
+  const attempts = Number(results[0]);
+  if (!Number.isSafeInteger(attempts) || attempts < 1)
+    throw new Error("Milestone deferral count was not written.");
+  return attempts;
+}
 
 export const stateExpiration = (job: MilestoneNotificationJob): Date =>
   new Date(job.completedTime + milestoneNotificationStateRetentionMs);
@@ -272,15 +319,35 @@ export async function saveDecision(
   return false;
 }
 
+export async function saveDeferredMilestonePage(
+  client: StateRedis,
+  key: string,
+  state: MilestoneNotificationPageState,
+): Promise<void> {
+  const tx = await client.watch();
+  await tx.multi();
+  await tx.set(key, JSON.stringify(state), {
+    expiration: stateExpiration(state.job),
+  });
+  await tx.zAdd(milestoneNotificationRecoveryKey, {
+    member: key,
+    score: state.nextRecoveryAt ?? state.updatedAt,
+  });
+  if (!(await execWatchedTransaction(tx)).length)
+    throw new Error("Milestone deferral recovery record was not written.");
+}
+
 export async function markContinuationScheduled(
   client: StateRedis,
   key: string,
   now: number,
+  deferredOwner?: string,
 ): Promise<void> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const raw = await client.get(key);
     const state = parseState(raw);
     if (!state?.child || state.continuation !== "pending") return;
+    if (deferredOwner !== undefined && state.owner !== deferredOwner) return;
     const tx = await client.watch(key);
     if ((await client.get(key)) !== raw) {
       await tx.discard();

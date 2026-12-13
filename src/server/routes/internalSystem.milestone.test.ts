@@ -8,6 +8,8 @@ const hoisted = vi.hoisted(() => ({
   runJob: vi.fn(),
   processBatch: vi.fn(),
   hMGet: vi.fn(),
+  get: vi.fn(),
+  indexRecovery: vi.fn(),
   deferCount: { value: 1 },
 }));
 
@@ -15,10 +17,13 @@ vi.mock("@devvit/web/server", () => ({
   reddit: { getCurrentSubreddit: hoisted.getCurrentSubreddit },
   redis: {
     hMGet: hoisted.hMGet,
+    get: hoisted.get,
     watch: async () => ({
       multi: async () => undefined,
       incrBy: async () => undefined,
       expire: async () => undefined,
+      set: async () => undefined,
+      zAdd: hoisted.indexRecovery,
       exec: async () => [hoisted.deferCount.value, 1],
       discard: async () => undefined,
     }),
@@ -115,6 +120,24 @@ describe("milestone notification route with delivery enabled (R-W7-11)", () => {
         data: job,
       }),
     );
+  });
+
+  it("keeps the failed deferral response after saving a recovery entry", async () => {
+    hoisted.getSubGoalData.mockRejectedValue(
+      new Error("goal read unavailable"),
+    );
+    hoisted.runJob.mockRejectedValue(new Error("scheduler unavailable"));
+
+    const { status, json } = await invoke();
+
+    expect(status).toHaveBeenCalledWith(503);
+    expect(json).toHaveBeenCalledWith({
+      status: "error",
+      message:
+        "Milestone notification page deferred: campaign_read_failed (failed).",
+    });
+    expect(hoisted.indexRecovery).toHaveBeenCalledBefore(hoisted.runJob);
+    expect(hoisted.processBatch).not.toHaveBeenCalled();
   });
 
   it("defers instead of rejecting when the stored goal is present but unreadable", async () => {
