@@ -20,11 +20,7 @@ import {
   type CrosspostDispatchResult,
 } from "../data/subGoalData";
 import { setSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
-import {
-  getQueuedUpdates,
-  getTrackedPosts,
-  queueUpdate,
-} from "../data/updaterData";
+import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
 import { isLinkId } from "../types";
 import {
   createFailedHighlightResult,
@@ -536,8 +532,8 @@ async function updateOlderGoalPosts(
         redis,
         activePostId,
         options.subredditDisplayName,
+        new Date(),
       );
-      await queueUpdate(redis, activePostId, new Date());
     } catch (backfillError) {
       logDiagnostic(
         "warn",

@@ -192,15 +192,15 @@ export async function findValidSubscriberGoals(
     stalePruned: 0,
     failed: 0,
   };
-  const [registered, tracked, queued, persisted, subreddit, appUser] =
-    await Promise.all([
-      getRegisteredSubscriberGoalPosts(redis),
-      getTrackedPosts(redis),
-      getQueuedUpdates(redis),
-      getPersistedSubscriberGoalPostIds(redis),
-      reddit.getCurrentSubreddit(),
-      reddit.getAppUser(),
-    ]);
+  // Read before the registry: see getSubscriberGoalCandidatePostIds (#357).
+  const persisted = await getPersistedSubscriberGoalPostIds(redis);
+  const [registered, tracked, queued, subreddit, appUser] = await Promise.all([
+    getRegisteredSubscriberGoalPosts(redis),
+    getTrackedPosts(redis),
+    getQueuedUpdates(redis),
+    reddit.getCurrentSubreddit(),
+    reddit.getAppUser(),
+  ]);
   if (!appUser?.username) {
     throw new Error(
       "Could not resolve app user while checking onboarding posts.",

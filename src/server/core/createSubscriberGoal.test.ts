@@ -1829,10 +1829,17 @@ describe("createSubscriberGoal highlight handling", () => {
     ).resolves.toMatchObject({ post: { id: post.id } });
 
     expect(looked).toEqual(["t3_stale"]);
+    // The name and its refresh are written together (one transaction).
     expect(hoisted.setSubredditDisplayNameForPost).toHaveBeenCalledWith(
       expect.anything(),
       "t3_stale",
       "ExampleSub",
+      expect.any(Date),
+    );
+    expect(hoisted.queueUpdate).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_stale",
+      expect.anything(),
     );
     expect(hoisted.setSubredditDisplayNameForPost).not.toHaveBeenCalledWith(
       expect.anything(),

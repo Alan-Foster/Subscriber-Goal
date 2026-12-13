@@ -18,6 +18,8 @@ export const subscriberGoalRegistryBackfillPasses = 2;
 const pageSize = 500;
 const maxPagesPerRun = 5;
 const maxAttempts = 3;
+// Bounds the parallel membership and tombstone reads one page starts.
+const readChunkSize = 50;
 // Registry scores are creation times. A legacy post's creation time is not
 // stored, so it sorts before every post registered by current code.
 const legacyPostScore = 0;
@@ -29,7 +31,13 @@ export type SubscriberGoalRegistryBackfillSummary = {
   status: "running" | "complete";
 };
 
-type PageResult = { registered: number; pass: number; complete: boolean };
+type PageResult = {
+  registered: number;
+  pass: number;
+  complete: boolean;
+  /** The deadline passed mid-page; nothing was written. */
+  deferred?: boolean;
+};
 
 export async function processSubscriberGoalRegistryBackfill(
   redis: RedisClient,
@@ -44,7 +52,8 @@ export async function processSubscriberGoalRegistryBackfill(
     status: "running",
   };
   while (summary.pages < maxPagesPerRun && hasTime()) {
-    const page = await backfillPage(redis);
+    const page = await backfillPage(redis, hasTime);
+    if (page.deferred) break;
     summary.pages += 1;
     summary.registered += page.registered;
     summary.pass = page.pass;
@@ -60,15 +69,27 @@ export async function processSubscriberGoalRegistryBackfill(
   return summary;
 }
 
-// Watching the registry makes a page conflict with a retirement that removes
-// a post it read, so a retired post is not registered again. The cursor is
-// saved in the same transaction as the page's registrations.
-async function backfillPage(redis: RedisClient): Promise<PageResult> {
+// The page watches the tombstone of every post it registers before reading
+// it, so a retirement that writes the tombstone before EXEC conflicts with
+// the page. (A legacy post has no registry entry, so retirement's ZREM alone
+// would not.) The cursor is saved in the same transaction as the page's
+// registrations. Once the deadline passes, the page writes nothing and the
+// saved cursor is where the next run starts.
+async function backfillPage(
+  redis: RedisClient,
+  hasTime: () => boolean,
+): Promise<PageResult> {
+  const deferred = (pass: number): PageResult => ({
+    registered: 0,
+    pass,
+    complete: false,
+    deferred: true,
+  });
   return runWatchedTransaction({
     redis,
     keys: [subscriberGoalPostRegistryKey, subscriberGoalRegistryBackfillKey],
     attempts: maxAttempts,
-    prepare: async () => {
+    prepare: async (tx) => {
       const [status, cursorRaw, passRaw] = await Promise.all([
         redis.hGet(subscriberGoalRegistryBackfillKey, "status"),
         redis.hGet(subscriberGoalRegistryBackfillKey, "cursor"),
@@ -77,13 +98,20 @@ async function backfillPage(redis: RedisClient): Promise<PageResult> {
       const pass = Number(passRaw ?? 1) || 1;
       if (status === "complete")
         return { result: { registered: 0, pass, complete: true } };
+      if (!hasTime()) return { result: deferred(pass) };
       const page = await redis.hScan(
         subscriberGoalsKey,
         Number(cursorRaw ?? 0) || 0,
         undefined,
         pageSize,
       );
-      const missing = await unregisteredLivePosts(redis, page.fieldValues);
+      const missing = await unregisteredLivePosts(
+        redis,
+        tx,
+        page.fieldValues,
+        hasTime,
+      );
+      if (!missing) return { result: deferred(pass) };
       const next = nextState(page.cursor, pass);
       return {
         result: {
@@ -114,11 +142,16 @@ function nextState(cursor: number, pass: number): Record<string, string> {
   return { cursor: "0", pass: String(pass), status: "complete" };
 }
 
-/** Goal posts on this page that are neither registered nor retired. */
+/**
+ * Goal posts on this page that are neither registered nor retired, or
+ * undefined when the deadline passed before every read was issued.
+ */
 async function unregisteredLivePosts(
   redis: RedisClient,
+  tx: { watch(...keys: string[]): Promise<unknown> },
   rows: { field: string; value: string }[],
-): Promise<string[]> {
+  hasTime: () => boolean,
+): Promise<string[] | undefined> {
   const postIds = [
     ...new Set(
       rows
@@ -126,12 +159,23 @@ async function unregisteredLivePosts(
         .filter((postId): postId is string => !!postId && isLinkId(postId)),
     ),
   ];
-  const states = await Promise.all(
-    postIds.map(async (postId) => {
-      const score = await redis.zScore(subscriberGoalPostRegistryKey, postId);
-      if (score !== undefined) return false;
-      return !(await redis.get(retirementTombstoneKey(postId)));
-    }),
-  );
-  return postIds.filter((_, index) => states[index]);
+  const live: string[] = [];
+  for (let start = 0; start < postIds.length; start += readChunkSize) {
+    if (!hasTime()) return undefined;
+    const chunk = postIds.slice(start, start + readChunkSize);
+    const scores = await Promise.all(
+      chunk.map((postId) =>
+        redis.zScore(subscriberGoalPostRegistryKey, postId),
+      ),
+    );
+    const unregistered = chunk.filter((_, i) => scores[i] === undefined);
+    if (unregistered.length === 0) continue;
+    // WATCH before GET: a tombstone written after this point fails EXEC.
+    await tx.watch(...unregistered.map(retirementTombstoneKey));
+    const tombstones = await Promise.all(
+      unregistered.map((postId) => redis.get(retirementTombstoneKey(postId))),
+    );
+    live.push(...unregistered.filter((_, i) => !tombstones[i]));
+  }
+  return live;
 }

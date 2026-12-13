@@ -12,7 +12,10 @@ type WatchedTransactionOptions<Result> = {
   redis: RedisClient;
   keys: string[];
   attempts: number;
-  prepare: () =>
+  /** Receives the watched transaction, so it can WATCH keys it discovers. */
+  prepare: (
+    tx: Transaction,
+  ) =>
     | WatchedTransactionUpdate<Result>
     | Promise<WatchedTransactionUpdate<Result>>;
   exhaustedError: () => Error;
@@ -74,7 +77,7 @@ export async function runWatchedTransaction<Result>({
     const tx = await redis.watch(...keys);
     let inMulti = false;
     try {
-      const { result, write } = await prepare();
+      const { result, write } = await prepare(tx);
       if (!write) {
         await tx.unwatch();
         return result;

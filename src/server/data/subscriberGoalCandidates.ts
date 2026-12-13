@@ -17,11 +17,14 @@ import {
 export async function getSubscriberGoalCandidatePostIds(
   redis: RedisClient,
 ): Promise<string[]> {
-  const [registered, tracked, queued, persisted] = await Promise.all([
+  // The persisted read checks the backfill marker first. Reading the registry
+  // only after it means a backfill that completes in between cannot drop a
+  // legacy post from both lists.
+  const persisted = await getPersistedSubscriberGoalPostIds(redis);
+  const [registered, tracked, queued] = await Promise.all([
     getRegisteredSubscriberGoalPosts(redis),
     getTrackedPosts(redis),
     getQueuedUpdates(redis),
-    getPersistedSubscriberGoalPostIds(redis),
   ]);
   return [...new Set([...registered, ...tracked, ...queued, ...persisted])];
 }
