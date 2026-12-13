@@ -31,9 +31,9 @@
       "output": "logged",
       "records": ["R-W5-13", "R-W5-02", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason",
-      "evidence": "src/server/routes/internalSystem.ts:75",
-      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks."
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: reports upgrade onboarding setup failure and leaves the due worker to recover; src/server/triggers/appChanged.test.ts: reports a single scheduleOnboardingReminder failure with phase onboarding_reminder_schedule; src/server/triggers/appChanged.test.ts: reports a single scheduleAppRepair failure with phase lifecycle_repair_schedule",
+      "evidence": "src/server/triggers/appChanged.ts:68",
+      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks. 07B (#422): an S7 after the repair marker logs app_changed_phase_failed with phase onboarding_reconciliation and the lifecycle source. The due worker recovers the arm and sends one warning without trigger redelivery. Earlier evidence: src/server/routes/internalSystem.ts:75. The trigger now distinguishes repair scheduling and the reminder write from the goal-arm and reconciliation calls."
     },
     "1.05": {
       "tests": "covered",

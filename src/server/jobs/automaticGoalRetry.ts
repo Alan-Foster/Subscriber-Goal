@@ -13,7 +13,7 @@ import type { CommunityGoalMutationLease } from "../core/communityGoalMutation";
 import { autoCreateNextGoalQueueKey } from "../data/subGoalData";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
-import { dueJobsKey, updateJobRecord } from "./queue";
+import { dueJobsKey, isDueJobRecord, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields, timeField } from "./record";
 import {
   defineDueJob,
@@ -39,7 +39,17 @@ async function indexAutomaticGoalJob(redis: RedisClient): Promise<void> {
   const indexedAt = await redis.zScore(dueJobsKey, automaticGoalJob.id);
   if (sourceDueAt === indexedAt) return;
 
-  await updateJobRecord(redis, automaticGoalJob, (record) => {
+  const shouldRestoreIndex = (
+    record: ReturnType<typeof automaticGoalJob.codec.parse>,
+  ) =>
+    indexedAt == null &&
+    (record.status === "processing" || record.sourceDueAt === sourceDueAt) &&
+    isDueJobRecord(record, automaticGoalJob.version, Infinity);
+
+  const previous = await updateJobRecord(redis, automaticGoalJob, (record) => {
+    // A processing worker may have changed the source head before it stopped.
+    // Reindex its saved claim so the runner can check ownership and recover it.
+    if (shouldRestoreIndex(record)) return {};
     if (record.status === "processing") return;
     if (sourceDueAt === undefined) return null;
     if (record.sourceDueAt === sourceDueAt && indexedAt != null) return;
@@ -51,6 +61,13 @@ async function indexAutomaticGoalJob(redis: RedisClient): Promise<void> {
       attempts: 0,
     };
   });
+  if (previous && shouldRestoreIndex(previous)) {
+    logDiagnostic("info", "auto_goal_worker_index_restored", {
+      workflow: "auto_create_next_goal",
+      nextRunAt: previous.nextRunAt ?? undefined,
+      attempts: previous.attempts,
+    });
+  }
 }
 
 type SuccessorQueueOptions = {
@@ -68,14 +85,17 @@ export async function runAutoGoalSuccessorQueue(
   return (await runSuccessorQueue(options)).summary;
 }
 
-async function runSuccessorQueue({
-  reddit,
-  redis,
-  appSettings,
-  nowMs,
-  mutationLease,
-  deadlineMs,
-}: SuccessorQueueOptions): Promise<{
+async function runSuccessorQueue(
+  {
+    reddit,
+    redis,
+    appSettings,
+    nowMs,
+    mutationLease,
+    deadlineMs,
+  }: SuccessorQueueOptions,
+  onIndexFailure?: (jobId: string) => void,
+): Promise<{
   summary: AutoCreateNextGoalSummary | undefined;
   results: Map<string, RunResult>;
 }> {
@@ -118,6 +138,7 @@ async function runSuccessorQueue({
   const results = await dispatchDueJobs(redis, [worker], {
     now,
     ...(deadlineMs === undefined ? {} : { deadlineMs }),
+    ...(onIndexFailure ? { onIndexFailure } : {}),
   });
   return { summary, results };
 }
@@ -130,14 +151,20 @@ export async function dispatchAutomaticGoalRetryJob(
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<CronActionOutcome> {
   try {
-    const { summary, results } = await runSuccessorQueue({
-      reddit,
-      redis,
-      appSettings,
-      deadlineMs,
-    });
+    let indexFailed = false;
+    const { summary, results } = await runSuccessorQueue(
+      { reddit, redis, appSettings, deadlineMs },
+      (jobId) => {
+        indexFailed = true;
+        fail(`${jobId}:index`);
+      },
+    );
     const jobOutcome = dueJobsOutcome(results, fail);
-    if (!summary || summary.due === 0) return jobOutcome;
+    if (!summary || summary.due === 0) {
+      return indexFailed && jobOutcome.status === "idle"
+        ? { status: "skipped", reason: "index_failed" }
+        : jobOutcome;
+    }
     const fields = Object.entries(summary)
       .map(([name, count]) => `${name}=${count}`)
       .join(" ");
