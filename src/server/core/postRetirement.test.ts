@@ -358,11 +358,16 @@ describe("subscriber goal post retirement", () => {
     await retireSubscriberGoalPost(redis as never, postId, "deleted");
     expect(scan).not.toHaveBeenCalled();
     vi.setSystemTime(2_000);
-    const first = processDue(redis);
+    const first = processPostRetirements(
+      redis as never,
+      Date.now() + 5_200,
+      vi.fn(),
+    );
     await gate.reached;
     try {
       await processDue(redis);
       expect(scan).toHaveBeenCalledOnce();
+      vi.setSystemTime(2_250);
     } finally {
       gate.release();
       await first;
@@ -377,11 +382,93 @@ describe("subscriber goal post retirement", () => {
       autoCreateNextGoalSuccessorsKey,
       9,
       undefined,
-      100,
+      500,
     );
     expect(await redis.hGetAll(autoCreateNextGoalSuccessorsKey)).toEqual({
       t3_live: "t3_next",
     });
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
+  it("scans several pages in one claim but saves the cursor at the page cap", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_partial";
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+    await redis.hSet(autoCreateNextGoalSuccessorsKey, { t3_source: postId });
+    const scan = vi
+      .spyOn(redis, "hScan")
+      .mockImplementation(async (_key, cursor) =>
+        cursor === 8
+          ? { cursor: 0, fieldValues: [{ field: "t3_source", value: postId }] }
+          : { cursor: cursor + 1, fieldValues: [] },
+      );
+    await retireSubscriberGoalPost(redis as never, postId, "deleted");
+    vi.setSystemTime(2_000);
+    await processDue(redis);
+    expect(scan.mock.calls.map(([, cursor]) => cursor)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7,
+    ]);
+    expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
+
+    vi.setSystemTime(3_000);
+    await processDue(redis);
+    expect(scan).toHaveBeenLastCalledWith(
+      autoCreateNextGoalSuccessorsKey,
+      8,
+      undefined,
+      500,
+    );
+    expect(
+      await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_source"),
+    ).toBeUndefined();
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
+  it("keeps the committed cursor through page failure and saves scan completion before final cleanup", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_partial";
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+    await redis.hSet(autoCreateNextGoalSuccessorsKey, { t3_source: postId });
+    const scan = vi
+      .spyOn(redis, "hScan")
+      .mockResolvedValueOnce({ cursor: 9, fieldValues: [] })
+      .mockRejectedValueOnce(new Error("transaction not found"))
+      .mockResolvedValueOnce({
+        cursor: 0,
+        fieldValues: [{ field: "t3_source", value: postId }],
+      });
+    const zRem = redis.zRem.bind(redis);
+    let failRegistry = true;
+    vi.spyOn(redis, "zRem").mockImplementation((key, members) => {
+      if (key === subscriberGoalPostRegistryKey && failRegistry)
+        throw new Error("transaction not found");
+      return zRem(key, members);
+    });
+
+    await retireSubscriberGoalPost(redis as never, postId, "deleted");
+    vi.setSystemTime(2_000);
+    await processDue(redis);
+    expect(scan.mock.calls.map(([, cursor]) => cursor)).toEqual([0, 9]);
+
+    vi.setSystemTime(62_000);
+    await processDue(redis);
+    expect(scan.mock.calls.map(([, cursor]) => cursor)).toEqual([0, 9, 9]);
+    expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
+
+    failRegistry = false;
+    vi.setSystemTime(362_000);
+    await processDue(redis);
+    expect(scan).toHaveBeenCalledTimes(3);
     expect(
       await redis.zScore(subscriberGoalPostRegistryKey, postId),
     ).toBeUndefined();
@@ -477,7 +564,13 @@ describe("subscriber goal post retirement", () => {
       expect.stringContaining('"event":"job_runner_attempts_exhausted"'),
     );
     expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     await resumeIncompleteRetirement(redis as never, postId, "registered");
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /subscriber_goal_retirement_replay_skipped.*"reason":"already_exhausted"/,
+      ),
+    );
     expect(await processDue(redis)).toEqual({
       status: "skipped",
       reason: "nothing_due",

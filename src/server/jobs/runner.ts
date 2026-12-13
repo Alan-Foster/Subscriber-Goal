@@ -24,7 +24,7 @@ type RunResult =
 type JobOutcome<T extends JobRecord> =
   | { status: "complete"; fields?: Partial<T> }
   | { status: "remove" }
-  | { status: "defer"; nextRunAt: number; fields?: Partial<T> }
+  | { status: "defer"; nextRunAt: number }
   | { status: "retry"; message: string };
 
 type RunWindow = { now: () => number; deadlineMs: number };
@@ -346,7 +346,6 @@ async function persistJobOutcome<T extends JobRecord>(
     if (outcome.status === "remove") return null;
     return outcome.status === "defer"
       ? {
-          ...outcome.fields,
           status: "pending",
           nextRunAt: outcome.nextRunAt,
           activeRunId: "",

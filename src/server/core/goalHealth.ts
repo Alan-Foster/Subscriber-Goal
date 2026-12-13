@@ -5,13 +5,13 @@ import {
   type DiagnosticContext,
 } from "../../shared/diagnostics";
 import { appRepairStateKey } from "../data/highlightRepair";
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import {
   autoCreateNextGoalDelayMs,
   autoCreateNextGoalExhaustedKey,
   autoCreateNextGoalQueueKey,
   autoCreateNextGoalReconciliationExhaustedKey,
   autoCreateNextGoalRetryAttemptsKey,
-  autoCreateNextGoalSuccessorsKey,
 } from "../data/subGoalData";
 import { subscriberGoalPostRegistryKey } from "../data/subscriberGoalPostRegistry";
 import {
@@ -657,7 +657,7 @@ async function readSuccessorState(
     exhausted,
     reconciliation,
   ] = await Promise.all([
-    redis.hGet(autoCreateNextGoalSuccessorsKey, id),
+    getUnretiredGoalSuccessor(redis, id),
     redis.hGet(autoCreateNextGoalRetryAttemptsKey, id),
     redis.hGet(automaticGoalPrerequisiteRetriesKey, `auto-next:${id}`),
     redis.hGet(autoCreateNextGoalExhaustedKey, id),

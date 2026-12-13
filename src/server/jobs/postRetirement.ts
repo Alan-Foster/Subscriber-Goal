@@ -6,13 +6,13 @@ import {
 } from "../core/postRetirementCleanup";
 import { autoCreateNextGoalSuccessorsKey } from "../data/autoCreateNextGoalSchedule";
 import {
-  pruneRetiredSuccessorPage,
   retirementTombstoneKey,
   retiredSubscriberGoalTtlSeconds,
 } from "../data/postRetirementState";
 import { isLinkId, type LinkId, type RedisClient } from "../types";
 import type { CronFailureReporter } from "../utils/cronRun";
 import { boundedLockTtlMs, perPostLockTtlMs } from "../utils/lockTtl";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 import { updateJobRecord, type JobStorage } from "./queue";
 import {
   createJobCodec,
@@ -28,8 +28,11 @@ const retirementLockTtlMs = boundedLockTtlMs(
   "post_retirement",
   perPostLockTtlMs,
 );
-const requestReserveMs = 5_000;
+const inlineRetirementBudgetMs = 5_000;
+const maintenanceFinishReserveMs = 5_000;
 const batchSize = 5;
+const successorScanPageSize = 500;
+const successorScanPagesPerClaim = 8;
 const backoff = { delaysMs: [60_000, 300_000, 900_000, 3_600_000] };
 type RetirementRecord = JobRecord & {
   reason: string;
@@ -59,20 +62,22 @@ async function enqueueRetirement(
   postId: LinkId,
   reason: string,
   nowMs: number,
-): Promise<void> {
+): Promise<RetirementRecord["status"] | undefined> {
+  let existingStatus: RetirementRecord["status"] | undefined;
   await updateJobRecord(
     redis,
     retirementStorage(postId),
-    (current) =>
-      current.status
-        ? undefined
-        : {
-            version: "1",
-            status: "pending",
-            nextRunAt: nowMs,
-            reason,
-            retiredAt: nowMs,
-          },
+    (current) => {
+      existingStatus = current.status;
+      if (existingStatus) return undefined;
+      return {
+        version: "1",
+        status: "pending",
+        nextRunAt: nowMs,
+        reason,
+        retiredAt: nowMs,
+      };
+    },
     async (tx) => {
       await tx.set(
         retirementTombstoneKey(postId),
@@ -86,6 +91,7 @@ async function enqueueRetirement(
       );
     },
   );
+  return existingStatus;
 }
 
 export async function retireSubscriberGoalPost(
@@ -102,7 +108,7 @@ export async function retireSubscriberGoalPost(
     });
     const result = await job.run(redis, {
       now: Date.now,
-      deadlineMs: Date.now() + requestReserveMs,
+      deadlineMs: Date.now() + inlineRetirementBudgetMs,
     });
     if (failure !== undefined) throw failure;
     if (result !== "complete")
@@ -134,7 +140,19 @@ export async function resumeIncompleteRetirement(
   nowMs = Date.now(),
 ): Promise<void> {
   try {
-    await enqueueRetirement(redis, postId, "retirement_replay", nowMs);
+    const status = await enqueueRetirement(
+      redis,
+      postId,
+      "retirement_replay",
+      nowMs,
+    );
+    if (status === "exhausted")
+      logDiagnostic("info", "subscriber_goal_retirement_replay_skipped", {
+        workflow: "post_retirement",
+        postId,
+        source,
+        reason: "already_exhausted",
+      });
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -205,19 +223,20 @@ async function runRetirementCleanup(
   const defer = { status: "defer" as const, nextRunAt: nowMs + 1 };
   if (!canStart()) return defer;
   if (allowScan && successorCursor !== null) {
-    let cursor = 0;
+    let finishedScanning = false;
     await attempt("successor_reverse", async () => {
-      cursor = await pruneRetiredSuccessorPage(
+      finishedScanning = await scanRetiredSuccessors(
         redis,
         postId,
         successorCursor ?? 0,
+        canStart,
       );
     });
     assertComplete();
-    if (cursor !== 0 || !canStart())
-      return { ...defer, fields: { successorCursor: cursor || null } };
+    if (!finishedScanning) return defer;
   } else if (
     !allowScan &&
+    successorCursor !== null &&
     (await redis.hLen(autoCreateNextGoalSuccessorsKey)) !== 0
   ) {
     return defer;
@@ -234,6 +253,61 @@ async function runRetirementCleanup(
   return { status: "complete" as const };
 }
 
+async function scanRetiredSuccessors(
+  redis: RedisClient,
+  postId: LinkId,
+  firstCursor: number,
+  canStart: () => boolean,
+): Promise<boolean> {
+  const { stateKey } = retirementStorage(postId);
+  let cursor: number | null = firstCursor;
+  for (
+    let page = 0;
+    page < successorScanPagesPerClaim && cursor !== null && canStart();
+    page += 1
+  ) {
+    cursor = await pruneRetiredSuccessorPage(redis, postId, stateKey, cursor);
+  }
+  return cursor === null;
+}
+
+// The runner owns the per-post claim. Each page commits its cursor with the
+// deletions, and WATCH prevents deleting a mapping changed since the scan read.
+async function pruneRetiredSuccessorPage(
+  redis: RedisClient,
+  postId: LinkId,
+  stateKey: string,
+  cursor: number,
+): Promise<number | null> {
+  return runWatchedTransaction({
+    redis,
+    keys: [autoCreateNextGoalSuccessorsKey],
+    attempts: 1,
+    prepare: async () => {
+      const page = await redis.hScan(
+        autoCreateNextGoalSuccessorsKey,
+        cursor,
+        undefined,
+        successorScanPageSize,
+      );
+      const reverseFields = page.fieldValues
+        .filter(({ value }) => value === postId)
+        .map(({ field }) => field);
+      const successorCursor = page.cursor === 0 ? null : page.cursor;
+      return {
+        result: successorCursor,
+        write: async (tx) => {
+          if (reverseFields.length)
+            await tx.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
+          await tx.hSet(stateKey, codec.serialize({ successorCursor }));
+        },
+      };
+    },
+    exhaustedError: () =>
+      new Error("Successor mappings changed during retirement"),
+  });
+}
+
 export async function processPostRetirements(
   redis: RedisClient,
   deadlineMs: number,
@@ -241,7 +315,7 @@ export async function processPostRetirements(
 ): Promise<
   { status: "acted"; detail: string } | { status: "skipped"; reason: string }
 > {
-  const workDeadline = deadlineMs - requestReserveMs;
+  const workDeadline = deadlineMs - maintenanceFinishReserveMs;
   if (Date.now() >= workDeadline)
     return { status: "skipped", reason: "budget_exhausted" };
   const due = await redis.zRange(retirementDueKey, 0, Date.now(), {

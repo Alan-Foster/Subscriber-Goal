@@ -27,40 +27,6 @@ export async function getUnretiredGoalSuccessor(
     return successor;
 }
 
-// Maintenance is the only caller. One scan page per claim, with deletion
-// fenced against an AutoGoal mapping changing after we read the page.
-export async function pruneRetiredSuccessorPage(
-  redis: RedisClient,
-  postId: LinkId,
-  cursor: number,
-): Promise<number> {
-  return runWatchedTransaction({
-    redis,
-    keys: [autoCreateNextGoalSuccessorsKey],
-    attempts: 1,
-    prepare: async () => {
-      const page = await redis.hScan(
-        autoCreateNextGoalSuccessorsKey,
-        cursor,
-        undefined,
-        100,
-      );
-      const reverseFields = page.fieldValues
-        .filter(({ value }) => value === postId)
-        .map(({ field }) => field);
-      if (reverseFields.length === 0) return { result: page.cursor };
-      return {
-        result: page.cursor,
-        write: async (tx) => {
-          await tx.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
-        },
-      };
-    },
-    exhaustedError: () =>
-      new Error("Successor mappings changed during retirement"),
-  });
-}
-
 // A writer can have selected either post before a retirement began. Watch
 // both tombstones so that writer cannot put back links a scan already passed.
 export async function saveLiveGoalSuccessor(
