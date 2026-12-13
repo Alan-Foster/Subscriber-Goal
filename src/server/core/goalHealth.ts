@@ -1,4 +1,8 @@
-import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  type CronActionOutcome,
+  type CronFailureReporter,
+} from "../utils/cronRun";
 import {
   logDiagnostic,
   logDiagnosticOnce,
@@ -94,14 +98,22 @@ type GoalHealthOptions = {
   fail?: CronFailureReporter;
 };
 
+// Sweep 06A (R-S8-02): each way the check ends is reported to the run
+// summary, so a skipped or incomplete scan is distinct from a completed one.
+const skippedHealth = (reason: string): CronActionOutcome => ({
+  status: "skipped",
+  reason,
+});
+
 export async function runGoalHealthCheck(
   options: GoalHealthOptions,
-): Promise<void> {
+): Promise<CronActionOutcome> {
   const { deadlineMs, subreddit, now = Date.now } = options;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const budgetMs = remainingMs(deadlineMs, 0, now());
-    if (subreddit === null || budgetMs < minimumBudgetMs) return;
+    if (subreddit === null) return skippedHealth("subreddit_unavailable");
+    if (budgetMs < minimumBudgetMs) return skippedHealth("budget_exhausted");
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
         () =>
@@ -109,7 +121,7 @@ export async function runGoalHealthCheck(
         budgetMs,
       );
     });
-    await Promise.race([checkGoalHealth({ ...options, now }), timeout]);
+    return await Promise.race([checkGoalHealth({ ...options, now }), timeout]);
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -118,6 +130,7 @@ export async function runGoalHealthCheck(
       error,
     );
     (options.fail ?? ignoreCronFailure)("goal_health");
+    return { status: "idle" };
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
@@ -129,16 +142,29 @@ async function checkGoalHealth({
   deadlineMs,
   subreddit,
   now,
-}: GoalHealthOptions & { now: () => number }): Promise<void> {
+}: GoalHealthOptions & { now: () => number }): Promise<CronActionOutcome> {
   const state = await claimHealthCheck(redis, deadlineMs, now);
-  if (!state) return;
+  // Not due (checked within the hour) or no budget to claim the check.
+  if (!state) return { status: "idle" };
   const canRead = () => remainingMs(deadlineMs, saveReserveMs, now()) > 0;
-  if (!canRead()) return;
+  if (!canRead()) return skippedHealth("budget_exhausted");
   const community = subreddit ?? (await reddit.getCurrentSubreddit());
-  if (!getAutomaticGoalEligibility(community).eligible || !canRead()) return;
+  if (!getAutomaticGoalEligibility(community).eligible)
+    return skippedHealth("community_ineligible");
+  if (!canRead()) return skippedHealth("budget_exhausted");
   const observation = await inspectGoalHealth(redis, community, state, canRead);
-  if (!observation || remainingMs(deadlineMs, 0, now()) === 0) return;
+  if (!observation) return skippedHealth("scan_incomplete");
+  if (remainingMs(deadlineMs, 0, now()) === 0)
+    return skippedHealth("budget_exhausted");
   await saveObservation(redis, state, observation, now());
+  return {
+    status: "acted",
+    detail: observation.missing
+      ? "goal_missing"
+      : observation.scan
+        ? "scan_in_progress"
+        : "checked",
+  };
 }
 
 function readState(raw: string | undefined): CheckState | undefined {

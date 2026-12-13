@@ -537,7 +537,7 @@ describe("#134 unified onboarding", () => {
     at: number,
     permissionWorkAllowed = true,
     deadlineMs?: number,
-  ): Promise<void> {
+  ): Promise<unknown> {
     vi.setSystemTime(at);
     return dispatchOnboardingJob({
       reddit: world.reddit as never,

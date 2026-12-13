@@ -117,6 +117,50 @@ describe("goal health check", () => {
     expect(reports()[0]).not.toHaveProperty("successorPostId");
   });
 
+  it("reports how each check ended to the run summary (sweep 06A)", async () => {
+    const completedAt = startedAt - hourMs;
+    await seedGoal(completedAt);
+    await redis.zAdd(autoCreateNextGoalQueueKey, {
+      member: "t3_goal",
+      score: completedAt + autoCreateNextGoalDelayMs,
+    });
+    await expect(run()).resolves.toEqual({
+      status: "acted",
+      detail: "checked",
+    });
+    // Checked within the hour: not due.
+    await expect(run()).resolves.toEqual({ status: "idle" });
+    vi.setSystemTime(startedAt + hourMs);
+    getCurrentSubreddit.mockResolvedValueOnce({
+      ...community,
+      type: "private",
+    });
+    await expect(run()).resolves.toEqual({
+      status: "skipped",
+      reason: "community_ineligible",
+    });
+    await expect(run(0)).resolves.toEqual({
+      status: "skipped",
+      reason: "budget_exhausted",
+    });
+    await expect(
+      runGoalHealthCheck({
+        redis: redis as never,
+        reddit: { getCurrentSubreddit } as never,
+        deadlineMs: Date.now() + 8_000,
+        subreddit: null,
+      }),
+    ).resolves.toEqual({ status: "skipped", reason: "subreddit_unavailable" });
+  });
+
+  it("reports a missing goal as its own outcome (sweep 06A)", async () => {
+    await seedGoal(startedAt - 2 * autoCreateNextGoalDelayMs);
+    await expect(run()).resolves.toEqual({
+      status: "acted",
+      detail: "goal_missing",
+    });
+  });
+
   it("logs successor and repair state for a completed goal without a successor", async () => {
     const completedAt = startedAt - 2 * autoCreateNextGoalDelayMs;
     await seedGoal(completedAt);
@@ -391,12 +435,12 @@ describe("goal health check", () => {
 
   it("contains Redis and Reddit errors in the check", async () => {
     getCurrentSubreddit.mockRejectedValueOnce(new Error("Reddit unavailable"));
-    await expect(run()).resolves.toBeUndefined();
+    await expect(run()).resolves.toEqual({ status: "idle" });
     vi.setSystemTime(startedAt + hourMs);
     vi.spyOn(redis, "get").mockRejectedValueOnce(
       new Error("Redis unavailable"),
     );
-    await expect(run()).resolves.toBeUndefined();
+    await expect(run()).resolves.toEqual({ status: "idle" });
     expect(reports()).toEqual([
       expect.objectContaining({
         event: "goal_health_check_failed",
@@ -420,7 +464,7 @@ describe("goal health check", () => {
     const inventory = vi.spyOn(redis, "hScan");
     const running = run(3_000);
     await vi.advanceTimersByTimeAsync(3_000);
-    await expect(running).resolves.toBeUndefined();
+    await expect(running).resolves.toEqual({ status: "idle" });
     expect(reports()).toEqual([
       expect.objectContaining({
         event: "goal_health_check_failed",

@@ -641,13 +641,14 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "no_test",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S8-02", "R-S7-02"],
-      "evidence": "src/server/triggers/scheduler.ts:48",
-      "note": "The inner failure is logged, but the cron run summary counts the action as ok.",
-      "by": "S9"
+      "evidence": "src/server/utils/cronRun.ts:138",
+      "note": "The inner failure is logged, but the cron run summary counts the action as ok. 06A (#413): a failed stats or subreddit lookup calls fail, so the summary counts it as failed with a repeat count.",
+      "by": "S9",
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "10.01": {
       "tests": "not_relevant",

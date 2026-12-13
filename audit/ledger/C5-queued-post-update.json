@@ -669,13 +669,14 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-18"],
-      "test": "src/server/triggers/scheduler.test.ts: repairs short post frame styles for active queued posts",
-      "note": "Skipped posts and per-run outcomes aren't counted.",
-      "by": "S9"
+      "test": "src/server/triggers/scheduler.test.ts: counts an archived post on every run but logs it once (R-W5-18)",
+      "note": "Skipped posts and per-run outcomes aren't counted. 06A (#413): the run summary reports attempted, paused, archived and deferred counts for queued posts.",
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:241"
     },
     "10.01": {
       "tests": "no_test",
@@ -909,10 +910,12 @@
     "13.05": {
       "tests": "partial",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-18"],
       "by": "W5",
-      "note": "Retirement is console.info only (:478, :556)."
+      "note": "Retirement is console.info only (:478, :556). 06A (#413): an archived post logs once when its state changes and is counted every run, instead of logging every minute.",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:617",
+      "test": "src/server/triggers/scheduler.test.ts: counts an archived post on every run but logs it once (R-W5-18)"
     },
     "13.06": {
       "tests": "partial",
@@ -920,7 +923,7 @@
       "output": "partial",
       "records": ["R-S8-03", "R-S9-12", "R-W5-18"],
       "by": "W5",
-      "note": "'Updating N posts' counts skipped and failed posts alike; no per-run outcome tally."
+      "note": "'Updating N posts' counts skipped and failed posts alike; no per-run outcome tally. 06A (#413): the summary reports per-run counts (attempted, paused, archived, deferred); repeat counts for one failing post are still R-S8-03."
     },
     "13.07": {
       "tests": "partial",

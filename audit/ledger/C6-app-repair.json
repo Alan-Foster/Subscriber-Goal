@@ -651,11 +651,12 @@
     "9.08": {
       "tests": "partial",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-08"],
-      "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
-      "note": "The job runner discards the per-job result.",
-      "by": "S9"
+      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
+      "note": "The job runner discards the per-job result. 06A (#413): the job result reaches the posts-updater run summary; retry or exhausted counts as a failed action.",
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:138"
     },
     "10.01": {
       "tests": "covered",

@@ -28,14 +28,24 @@ import {
   type CronRun,
 } from "../utils/cronRun";
 import {
+  observeCronRunStart,
+  recordCronRunFinish,
+} from "../utils/cronRunMarks";
+import { dueJobsOutcome } from "../jobs/dueJobsOutcome";
+import {
   updateQueuedPosts,
   type CurrentSubreddit,
 } from "./postsUpdaterQueuedPosts";
 
+// Sweep 06A (R-W8-02): a gate reports why it is open or closed, so the run
+// summary shows the recovery or health status instead of a bare "gate_closed".
+type GateResult = { allowed: boolean; reason: string };
+const failedGate: GateResult = { allowed: false, reason: "gate_failed" };
+
 async function appAccountRecoveryAllowsPermissionWork(
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<boolean> {
+): Promise<GateResult> {
   try {
     const recovery = await resolveAppAccountRecoveryGate({
       reddit,
@@ -43,7 +53,13 @@ async function appAccountRecoveryAllowsPermissionWork(
       scheduler,
       deadlineMs,
     });
-    return recovery.status === "healthy" || recovery.status === "stale";
+    return {
+      allowed: recovery.status === "healthy" || recovery.status === "stale",
+      reason:
+        recovery.status === "stale"
+          ? "no_incident"
+          : `recovery_${recovery.status}`,
+    };
   } catch (error) {
     logDiagnostic(
       "error",
@@ -52,21 +68,27 @@ async function appAccountRecoveryAllowsPermissionWork(
       error,
     );
     fail("app_account_recovery");
-    return false;
+    return failedGate;
   }
 }
 
 async function appAccountHealthAllowsPermissionWork(
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<boolean> {
+): Promise<GateResult> {
   try {
     const health = await resolveAppAccountHealthGate({
       reddit,
       redis,
       deadlineMs,
     });
-    return health?.healthy ?? true;
+    // R-W8-03: no result means the retry state was read and no incident is
+    // open. An open incident whose check is busy or out of budget returns an
+    // unhealthy result, so it keeps the gate closed.
+    if (!health) return { allowed: true, reason: "no_incident" };
+    return health.healthy
+      ? { allowed: true, reason: "healthy" }
+      : { allowed: false, reason: `health_${health.status}` };
   } catch (error) {
     logDiagnostic(
       "error",
@@ -75,18 +97,34 @@ async function appAccountHealthAllowsPermissionWork(
       error,
     );
     fail("app_account_health");
-    return false;
+    return failedGate;
   }
 }
 
 async function observeCommunityActivity(
   fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<CurrentSubreddit | null> {
-  let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>> | null =
-    null;
+  let subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
   let stepStartedAt = Date.now();
+  // Sweep 06A: a failed subreddit lookup is reported apart from a failed
+  // statistics write, and the backfill it prevents is logged as skipped.
   try {
     subreddit = await reddit.getCurrentSubreddit();
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "scheduler_task_failed",
+      { workflow: "current_subreddit" },
+      error,
+    );
+    fail("current_subreddit");
+    logDiagnostic("info", "scheduler_task_skipped", {
+      workflow: "community_post_activity_backfill",
+      reason: "subreddit_unavailable",
+    });
+    return null;
+  }
+  try {
     await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
     console.info(
       `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
@@ -100,22 +138,20 @@ async function observeCommunityActivity(
     );
     fail("subscriber_daily_stats");
   }
-  if (subreddit) {
-    stepStartedAt = Date.now();
-    try {
-      await ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name);
-      console.info(
-        `[posts-updater] step=post_activity_backfill ms=${Date.now() - stepStartedAt}`,
-      );
-    } catch (error) {
-      logDiagnostic(
-        "error",
-        "scheduler_task_failed",
-        { workflow: "community_post_activity_backfill" },
-        error,
-      );
-      fail("community_post_activity_backfill");
-    }
+  stepStartedAt = Date.now();
+  try {
+    await ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name);
+    console.info(
+      `[posts-updater] step=post_activity_backfill ms=${Date.now() - stepStartedAt}`,
+    );
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "scheduler_task_failed",
+      { workflow: "community_post_activity_backfill" },
+      error,
+    );
+    fail("community_post_activity_backfill");
   }
   return subreddit;
 }
@@ -127,30 +163,34 @@ async function runPermissionGatedJobs(
   currentSubredditName: string | undefined,
   permissionWorkAllowed: boolean,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
+): Promise<CronActionOutcome> {
+  if (!permissionWorkAllowed)
+    return { status: "skipped", reason: "permission_work_paused" };
   try {
-    if (permissionWorkAllowed) {
-      if (Date.now() < jobDeadlineMs) {
-        const displacementSubreddit =
-          subreddit &&
-          currentSubredditName &&
-          !isCrosspostAuthorityInstall(appSettings, currentSubredditName)
-            ? subreddit
-            : undefined;
-        await dispatchScheduledJobs(
-          reddit,
-          redis,
-          appSettings,
-          jobDeadlineMs,
-          displacementSubreddit,
-        );
-      } else {
-        logDiagnostic("info", "job_runner_budget_deferred", {
-          workflow: "job_runner",
-          phase: "scheduler",
-        });
-      }
+    if (Date.now() >= jobDeadlineMs) {
+      logDiagnostic("info", "job_runner_budget_deferred", {
+        workflow: "job_runner",
+        phase: "scheduler",
+      });
+      return { status: "skipped", reason: "budget_exhausted" };
     }
+    const displacementSubreddit =
+      subreddit &&
+      currentSubredditName &&
+      !isCrosspostAuthorityInstall(appSettings, currentSubredditName)
+        ? subreddit
+        : undefined;
+    // R-S9-08 (sweep 06A): each worker's result reaches the run summary.
+    return dueJobsOutcome(
+      await dispatchScheduledJobs(
+        reddit,
+        redis,
+        appSettings,
+        jobDeadlineMs,
+        displacementSubreddit,
+      ),
+      fail,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -159,6 +199,7 @@ async function runPermissionGatedJobs(
       error,
     );
     fail("job_runner");
+    return { status: "idle" };
   }
 }
 
@@ -168,44 +209,46 @@ async function runCrosspostDispatch(
   permissionWorkAllowed: boolean,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
+): Promise<CronActionOutcome> {
   try {
     if (
-      permissionWorkAllowed &&
-      currentSubredditName &&
-      isCrosspostAuthorityInstall(appSettings, currentSubredditName)
+      !currentSubredditName ||
+      !isCrosspostAuthorityInstall(appSettings, currentSubredditName)
+    )
+      return { status: "skipped", reason: "not_hub" };
+    if (!permissionWorkAllowed)
+      return { status: "skipped", reason: "permission_work_paused" };
+    const ingestionSummary = await processCrosspostDispatchQueue(
+      appSettings,
+      "scheduler_posts_updater",
+      deadlineMs,
+    );
+    const pendingDepth = await countPendingCrossposts(
+      redis,
+      appSettings.promoSubreddit,
+    );
+    const crosspostWorkOccurred =
+      ingestionSummary.revisionsFetched > 0 ||
+      ingestionSummary.newPostsSeen > 0 ||
+      ingestionSummary.crosspostsCreated > 0 ||
+      ingestionSummary.crosspostsSkipped > 0 ||
+      ingestionSummary.crosspostsFailed > 0 ||
+      ingestionSummary.actionsMirrored > 0 ||
+      ingestionSummary.actionsFailed > 0 ||
+      ingestionSummary.crosspostPersistenceFailedAfterCreate > 0 ||
+      ingestionSummary.crosspostsSkippedBySourceCooldown > 0 ||
+      ingestionSummary.crosspostsSkippedByInFlight > 0 ||
+      ingestionSummary.crosspostsSkippedByExistingDetection > 0;
+    if (
+      crosspostWorkOccurred ||
+      pendingDepth > 0 ||
+      ingestionSummary.status !== "success"
     ) {
-      const ingestionSummary = await processCrosspostDispatchQueue(
-        appSettings,
-        "scheduler_posts_updater",
-        deadlineMs,
+      console.info(
+        `[crosspost] scheduler ingestion summary: status=${ingestionSummary.status} revisionsFetched=${ingestionSummary.revisionsFetched} newPostsSeen=${ingestionSummary.newPostsSeen} crosspostsCreated=${ingestionSummary.crosspostsCreated} crosspostsSkipped=${ingestionSummary.crosspostsSkipped} crosspostsFailed=${ingestionSummary.crosspostsFailed} actionsMirrored=${ingestionSummary.actionsMirrored} actionsFailed=${ingestionSummary.actionsFailed} crosspostPersistenceFailedAfterCreate=${ingestionSummary.crosspostPersistenceFailedAfterCreate} crosspostsSkippedBySourceCooldown=${ingestionSummary.crosspostsSkippedBySourceCooldown} crosspostsSkippedByInFlight=${ingestionSummary.crosspostsSkippedByInFlight} crosspostsSkippedByExistingDetection=${ingestionSummary.crosspostsSkippedByExistingDetection} pendingDepth=${pendingDepth} error=${ingestionSummary.errorMessage ?? "none"}`,
       );
-      const pendingDepth = await countPendingCrossposts(
-        redis,
-        appSettings.promoSubreddit,
-      );
-      const crosspostWorkOccurred =
-        ingestionSummary.revisionsFetched > 0 ||
-        ingestionSummary.newPostsSeen > 0 ||
-        ingestionSummary.crosspostsCreated > 0 ||
-        ingestionSummary.crosspostsSkipped > 0 ||
-        ingestionSummary.crosspostsFailed > 0 ||
-        ingestionSummary.actionsMirrored > 0 ||
-        ingestionSummary.actionsFailed > 0 ||
-        ingestionSummary.crosspostPersistenceFailedAfterCreate > 0 ||
-        ingestionSummary.crosspostsSkippedBySourceCooldown > 0 ||
-        ingestionSummary.crosspostsSkippedByInFlight > 0 ||
-        ingestionSummary.crosspostsSkippedByExistingDetection > 0;
-      if (
-        crosspostWorkOccurred ||
-        pendingDepth > 0 ||
-        ingestionSummary.status !== "success"
-      ) {
-        console.info(
-          `[crosspost] scheduler ingestion summary: status=${ingestionSummary.status} revisionsFetched=${ingestionSummary.revisionsFetched} newPostsSeen=${ingestionSummary.newPostsSeen} crosspostsCreated=${ingestionSummary.crosspostsCreated} crosspostsSkipped=${ingestionSummary.crosspostsSkipped} crosspostsFailed=${ingestionSummary.crosspostsFailed} actionsMirrored=${ingestionSummary.actionsMirrored} actionsFailed=${ingestionSummary.actionsFailed} crosspostPersistenceFailedAfterCreate=${ingestionSummary.crosspostPersistenceFailedAfterCreate} crosspostsSkippedBySourceCooldown=${ingestionSummary.crosspostsSkippedBySourceCooldown} crosspostsSkippedByInFlight=${ingestionSummary.crosspostsSkippedByInFlight} crosspostsSkippedByExistingDetection=${ingestionSummary.crosspostsSkippedByExistingDetection} pendingDepth=${pendingDepth} error=${ingestionSummary.errorMessage ?? "none"}`,
-        );
-      }
     }
+    return crosspostOutcome(ingestionSummary, pendingDepth, fail);
   } catch (error) {
     logDiagnostic(
       "error",
@@ -214,7 +257,34 @@ async function runCrosspostDispatch(
       error,
     );
     fail("crosspost_dispatch");
+    return { status: "idle" };
   }
+}
+
+// Sweep 06A (R-W8-04): the run summary carries the ingestion outcome. A
+// failed ingestion counts toward the action's repeat count; its pending
+// items stay queued for the next run.
+function crosspostOutcome(
+  summary: Awaited<ReturnType<typeof processCrosspostDispatchQueue>>,
+  pendingDepth: number,
+  fail: CronFailureReporter,
+): CronActionOutcome {
+  if (summary.status === "failed") fail("crosspost_dispatch:ingestion_failed");
+  const counts = {
+    created: summary.crosspostsCreated,
+    failed: summary.crosspostsFailed + summary.actionsFailed,
+    mirrored: summary.actionsMirrored,
+    pending: pendingDepth,
+  };
+  const detail = Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .map(([name, count]) => `${name}=${count}`)
+    .join(",");
+  if (!detail && summary.status === "success") return { status: "idle" };
+  return {
+    status: "acted",
+    detail: [summary.status, detail].filter(Boolean).join(","),
+  };
 }
 
 // #398: a maintenance step starts only while a batch reserve remains before
@@ -346,6 +416,8 @@ export async function onPostsUpdaterJob(): Promise<void> {
   // thrown or caught and reported through `fail`), later actions still run,
   // and the run ends with a summary line.
   const run = await startCronRun(redis, "posts_updater");
+  // R-S8-04, R-W8-01: how the previous run ended, in this run's summary.
+  run.annotate(await observeCronRunStart(redis, "posts_updater", runStartedAt));
   await run.action("milestone_recovery", (fail) =>
     dispatchMilestoneNotificationRecovery(
       reddit,
@@ -358,72 +430,113 @@ export async function onPostsUpdaterJob(): Promise<void> {
   await run.action(
     "post_retirement",
     (fail) => processPostRetirements(redis, jobDeadlineMs, fail),
-    (outcome) => outcome,
+    typedOutcome,
   );
   const { subreddit, permissionWorkAllowed } = await runPermissionGates(
     run,
     jobDeadlineMs,
   );
   const currentSubredditName = context.subredditName ?? subreddit?.name;
-  await run.action("permission_gated_jobs", (fail) =>
-    runPermissionGatedJobs(
-      appSettings,
-      jobDeadlineMs,
-      subreddit,
-      currentSubredditName,
-      permissionWorkAllowed,
-      fail,
-    ),
+  await run.action(
+    "permission_gated_jobs",
+    (fail) =>
+      runPermissionGatedJobs(
+        appSettings,
+        jobDeadlineMs,
+        subreddit,
+        currentSubredditName,
+        permissionWorkAllowed,
+        fail,
+      ),
+    typedOutcome,
   );
-  await run.action("crosspost_dispatch", (fail) =>
-    runCrosspostDispatch(
-      appSettings,
-      currentSubredditName,
-      permissionWorkAllowed,
-      jobDeadlineMs,
-      fail,
-    ),
+  await run.action(
+    "crosspost_dispatch",
+    (fail) =>
+      runCrosspostDispatch(
+        appSettings,
+        currentSubredditName,
+        permissionWorkAllowed,
+        jobDeadlineMs,
+        fail,
+      ),
+    typedOutcome,
   );
   await run.action("maintenance_migrations", (fail) =>
     runMaintenanceMigrations(subreddit, jobDeadlineMs, fail),
   );
-  await run.action("onboarding", (fail) =>
-    dispatchOnboardingJob({
-      reddit,
-      redis,
-      appSettings,
-      permissionWorkAllowed,
-      deadlineMs: jobDeadlineMs,
-      fail,
-    }),
-  );
-  if (permissionWorkAllowed) {
-    await run.action("automatic_goal_retry", (fail) =>
-      dispatchAutomaticGoalRetryJob(
+  await runLaterActions(run, {
+    appSettings,
+    subreddit,
+    permissionWorkAllowed,
+    jobDeadlineMs,
+  });
+  await recordCronRunFinish(redis, "posts_updater", runStartedAt);
+  await run.finish();
+}
+
+const typedOutcome = (outcome: CronActionOutcome): CronActionOutcome => outcome;
+
+async function runLaterActions(
+  run: CronRun,
+  {
+    appSettings,
+    subreddit,
+    permissionWorkAllowed,
+    jobDeadlineMs,
+  }: {
+    appSettings: ServerAppSettings;
+    subreddit: CurrentSubreddit | null;
+    permissionWorkAllowed: boolean;
+    jobDeadlineMs: number;
+  },
+): Promise<void> {
+  await run.action(
+    "onboarding",
+    (fail) =>
+      dispatchOnboardingJob({
         reddit,
         redis,
         appSettings,
-        jobDeadlineMs,
+        permissionWorkAllowed,
+        deadlineMs: jobDeadlineMs,
         fail,
-      ),
+      }),
+    typedOutcome,
+  );
+  if (permissionWorkAllowed) {
+    await run.action(
+      "automatic_goal_retry",
+      (fail) =>
+        dispatchAutomaticGoalRetryJob(
+          reddit,
+          redis,
+          appSettings,
+          jobDeadlineMs,
+          fail,
+        ),
+      typedOutcome,
     );
   } else {
     run.skip("automatic_goal_retry", "permission_work_paused");
   }
-
-  await run.action("queued_post_updates", (fail) =>
-    updateQueuedPosts(appSettings, subreddit, jobDeadlineMs, fail),
+  await run.action(
+    "queued_post_updates",
+    (fail) => updateQueuedPosts(appSettings, subreddit, jobDeadlineMs, fail),
+    typedOutcome,
   );
-  await run.action("goal_health", (fail) =>
-    runGoalHealthCheck({
-      reddit,
-      redis,
-      deadlineMs: jobDeadlineMs,
-      subreddit,
-      fail,
-    }),
+  await run.action(
+    "goal_health",
+    (fail) =>
+      runGoalHealthCheck({
+        reddit,
+        redis,
+        deadlineMs: jobDeadlineMs,
+        subreddit,
+        fail,
+      }),
+    typedOutcome,
   );
-  await run.finish();
 }
 
 // Own-post rendering, completion detection, statistics, and data migrations
@@ -438,26 +551,30 @@ async function runPermissionGates(
   permissionWorkAllowed: boolean;
 }> {
   const recoveryAllows =
-    (await run.action(
-      "recovery_gate",
-      (fail) => appAccountRecoveryAllowsPermissionWork(jobDeadlineMs, fail),
-      gateOutcome,
-    )) ?? false;
+    (
+      await run.action(
+        "recovery_gate",
+        (fail) => appAccountRecoveryAllowsPermissionWork(jobDeadlineMs, fail),
+        gateOutcome,
+      )
+    )?.allowed ?? false;
   const subreddit =
     (await run.action("community_activity", observeCommunityActivity)) ?? null;
   const healthAllows = recoveryAllows
-    ? ((await run.action(
-        "health_gate",
-        (fail) => appAccountHealthAllowsPermissionWork(jobDeadlineMs, fail),
-        gateOutcome,
-      )) ?? false)
+    ? ((
+        await run.action(
+          "health_gate",
+          (fail) => appAccountHealthAllowsPermissionWork(jobDeadlineMs, fail),
+          gateOutcome,
+        )
+      )?.allowed ?? false)
     : false;
   if (!recoveryAllows) run.skip("health_gate", "recovery_gate_closed");
   return { subreddit, permissionWorkAllowed: recoveryAllows && healthAllows };
 }
 
-function gateOutcome(allowed: boolean): CronActionOutcome {
+function gateOutcome({ allowed, reason }: GateResult): CronActionOutcome {
   return allowed
-    ? { status: "acted", detail: "open" }
-    : { status: "skipped", reason: "gate_closed" };
+    ? { status: "acted", detail: `open:${reason}` }
+    : { status: "skipped", reason: `gate_closed:${reason}` };
 }

@@ -1,4 +1,9 @@
-import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  type CronActionOutcome,
+  type CronFailureReporter,
+} from "../utils/cronRun";
+import { dueJobsOutcome } from "./dueJobsOutcome";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   processDueAutoCreateNextGoals,
@@ -10,7 +15,12 @@ import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import { dueJobsKey, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields, timeField } from "./record";
-import { defineDueJob, dispatchDueJobs, jobRunnerLockTtlMs } from "./runner";
+import {
+  defineDueJob,
+  dispatchDueJobs,
+  jobRunnerLockTtlMs,
+  type RunResult,
+} from "./runner";
 
 const automaticGoalJob = {
   id: "automatic_goal_retry",
@@ -43,21 +53,32 @@ async function indexAutomaticGoalJob(redis: RedisClient): Promise<void> {
   });
 }
 
-export async function runAutoGoalSuccessorQueue({
-  reddit,
-  redis,
-  appSettings,
-  nowMs,
-  mutationLease,
-  deadlineMs,
-}: {
+type SuccessorQueueOptions = {
   reddit: RedditClient;
   redis: RedisClient;
   appSettings: ServerAppSettings;
   nowMs?: number;
   mutationLease?: CommunityGoalMutationLease;
   deadlineMs?: number;
-}): Promise<AutoCreateNextGoalSummary | undefined> {
+};
+
+export async function runAutoGoalSuccessorQueue(
+  options: SuccessorQueueOptions,
+): Promise<AutoCreateNextGoalSummary | undefined> {
+  return (await runSuccessorQueue(options)).summary;
+}
+
+async function runSuccessorQueue({
+  reddit,
+  redis,
+  appSettings,
+  nowMs,
+  mutationLease,
+  deadlineMs,
+}: SuccessorQueueOptions): Promise<{
+  summary: AutoCreateNextGoalSummary | undefined;
+  results: Map<string, RunResult>;
+}> {
   const invokedAt = Date.now();
   const now =
     nowMs === undefined
@@ -94,11 +115,11 @@ export async function runAutoGoalSuccessorQueue({
           };
     },
   });
-  await dispatchDueJobs(redis, [worker], {
+  const results = await dispatchDueJobs(redis, [worker], {
     now,
     ...(deadlineMs === undefined ? {} : { deadlineMs }),
   });
-  return summary;
+  return { summary, results };
 }
 
 export async function dispatchAutomaticGoalRetryJob(
@@ -107,20 +128,30 @@ export async function dispatchAutomaticGoalRetryJob(
   appSettings: ServerAppSettings,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
+): Promise<CronActionOutcome> {
   try {
-    const summary = await runAutoGoalSuccessorQueue({
+    const { summary, results } = await runSuccessorQueue({
       reddit,
       redis,
       appSettings,
       deadlineMs,
     });
-    if (summary && summary.due > 0) {
-      const fields = Object.entries(summary)
+    const jobOutcome = dueJobsOutcome(results, fail);
+    if (!summary || summary.due === 0) return jobOutcome;
+    const fields = Object.entries(summary)
+      .map(([name, count]) => `${name}=${count}`)
+      .join(" ");
+    console.info(`[autoCreateNextGoal] scheduler summary: ${fields}`);
+    // Sweep 06A: a successor attempt that failed this run counts toward the
+    // action's repeat count. Its own retry state is unchanged.
+    if (summary.failed > 0) fail("auto_create_next_goal:failed");
+    return {
+      status: "acted",
+      detail: Object.entries(summary)
+        .filter(([name, count]) => name === "due" || count > 0)
         .map(([name, count]) => `${name}=${count}`)
-        .join(" ");
-      console.info(`[autoCreateNextGoal] scheduler summary: ${fields}`);
-    }
+        .join(","),
+    };
   } catch (error) {
     logDiagnostic(
       "error",
@@ -129,5 +160,6 @@ export async function dispatchAutomaticGoalRetryJob(
       error,
     );
     fail("auto_create_next_goal");
+    return { status: "idle" };
   }
 }

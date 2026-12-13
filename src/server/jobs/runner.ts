@@ -19,7 +19,7 @@ export const jobRunnerLockTtlMs = boundedLockTtlMs(
   userFacingLockTtlMs,
 );
 
-type RunResult =
+export type RunResult =
   "not_due" | "busy" | "complete" | "retry" | "exhausted" | "budget";
 type JobOutcome<T extends JobRecord> =
   | { status: "complete"; fields?: Partial<T> }

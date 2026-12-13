@@ -87,6 +87,11 @@ export type CronRun = {
   ): Promise<T | undefined>;
   /** Records an action that was deliberately not run, with its reason. */
   skip(name: string, reason: string): void;
+  /**
+   * Adds run-level fields (for example the missing-tick observation) to the
+   * summary line, so they need no line of their own.
+   */
+  annotate(fields: Record<string, string | number>): void;
   /** Saves failure counts and prints the run's summary line. */
   finish(): Promise<void>;
 };
@@ -112,6 +117,7 @@ function createCronRun(
   const outcomes = new Map<string, { outcome: RecordedOutcome; ms: number }>();
   /** Failed action → when the failed attempt started. */
   const failures = new Map<string, number>();
+  const notes: Record<string, string | number> = {};
 
   // A thrown error is logged at error level with the error itself. A failure
   // the action reported through `fail` was already logged by the action, so
@@ -184,6 +190,10 @@ function createCronRun(
       logStep(name);
     },
 
+    annotate(fields) {
+      Object.assign(notes, fields);
+    },
+
     async finish() {
       let histories = new Map<string, FailureHistory>();
       try {
@@ -201,7 +211,7 @@ function createCronRun(
             ms: outcomes.get(name)?.ms ?? 0,
           });
         }
-        logRunSummary(job, outcomes, failures.size, nowMs() - startedAt);
+        logRunSummary(job, outcomes, failures.size, nowMs() - startedAt, notes);
       }
     },
   };
@@ -212,8 +222,10 @@ function logRunSummary(
   outcomes: Map<string, { outcome: RecordedOutcome; ms: number }>,
   failed: number,
   durationMs: number,
+  notes: Record<string, string | number>,
 ): void {
   const context: Record<string, string | number | boolean> = {
+    ...notes,
     workflow: job,
     phase: "run_summary",
     durationMs,

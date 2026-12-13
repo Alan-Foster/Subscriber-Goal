@@ -110,6 +110,22 @@ await run.finish();
   `failed(history unavailable)` with each action's duration, in the order
   the actions ran. That line also proves the job ran. It's `warn` when any
   action failed, `info` otherwise.
+- **Typed outcomes.** A posts-updater action returns `acted(detail)`,
+  `skipped(reason)` or `idle` instead of `ran`. Gates print
+  `acted(open:<reason>)` or `skipped(gate_closed:<reason>)`. Actions that
+  dispatch due jobs pass the runner's result map to `dueJobsOutcome`
+  (`src/server/jobs/dueJobsOutcome.ts`): each result is listed, all-busy is
+  `skipped(lock_busy)`, and `retry` or `exhausted` calls `fail`.
+- **Run marks (observational).** `run.annotate(fields)` adds fields to the
+  summary. The posts updater passes `observeCronRunStart` and calls
+  `recordCronRunFinish` before `run.finish()`
+  (`src/server/utils/cronRunMarks.ts`). The hash
+  `cron_run_marks_v1:<job>` holds `startedMs` and `finishedStartedMs` with a
+  7-day TTL. The next summary reports `previousRun` (`none`, `finished`,
+  `unfinished`, `overlapping` or `unknown`) and, after a gap over 90 seconds,
+  `previousRunGapMs` and `missedRuns`. A failed mark logs
+  `cron_run_marks_unavailable` at `warn` and never stops the run. A cron that
+  stops entirely still shows only as missing summary lines.
 - **Step lines** (`[posts-updater] step=<action> ...`) print only for failed
   steps and steps that took 1 second or more, so a run cut off at 30 seconds
   still shows what failed or took the time.
