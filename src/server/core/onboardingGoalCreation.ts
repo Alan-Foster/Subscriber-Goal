@@ -1,3 +1,4 @@
+import { saveLiveGoalSuccessor } from "../data/postRetirementState";
 import {
   getOnboardingEligibility,
   type OnboardingEligibility,
@@ -31,10 +32,7 @@ import {
   getPostUrl,
   notifyHighlightFailureIncident,
 } from "../utils/highlightFailureNotifications";
-import {
-  autoCreateNextGoalSuccessorsKey,
-  cancelAutoCreateNextGoal,
-} from "../data/subGoalData";
+import { cancelAutoCreateNextGoal } from "../data/subGoalData";
 import { createSubscriberGoal } from "./createSubscriberGoal";
 import { checkAppAccountHealth } from "./appAccountHealth";
 import { reconcileCompletedGoal } from "./completedGoalReconciliation";
@@ -495,12 +493,12 @@ async function recordOnboardingCreation(
     };
   }
   const { post, highlightResult } = creation;
-  if (reloaded.replacementSourcePostId) {
-    await redis.hSet(autoCreateNextGoalSuccessorsKey, {
-      [reloaded.replacementSourcePostId]: post.id,
-    });
-    await cancelAutoCreateNextGoal(redis, reloaded.replacementSourcePostId);
-  }
+  const sourcePostId = reloaded.replacementSourcePostId;
+  if (
+    sourcePostId &&
+    (await saveLiveGoalSuccessor(redis, sourcePostId, post.id))
+  )
+    await cancelAutoCreateNextGoal(redis, sourcePostId);
   if (highlightResult.issues.length > 0) {
     try {
       // Creation already queued highlight repair for the outstanding issue.

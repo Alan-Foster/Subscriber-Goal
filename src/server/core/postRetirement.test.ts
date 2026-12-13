@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
-import { watchTestHash } from "../testing/testHashWatch";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { saveLiveGoalSuccessor } from "../data/postRetirementState";
+import { processPostRetirements } from "../jobs/postRetirement";
 import {
   autoCreateNextGoalExhaustedKey,
   autoCreateNextGoalQueueKey,
@@ -25,65 +27,24 @@ import {
   retiredSubscriberGoalKeyPrefix,
 } from "./postRetirement";
 
-class TestRedis {
-  watch(key: string) {
-    return watchTestHash(this, key);
-  }
-
-  values = new Map<string, string>();
-  hashes = new Map<string, Map<string, string>>();
-  sortedSets = new Map<string, Set<string>>();
-
-  async set(key: string, value: string): Promise<void> {
-    this.values.set(key, value);
-  }
-  async get(key: string): Promise<string | undefined> {
-    return this.values.get(key);
-  }
-  async del(key: string): Promise<void> {
-    this.values.delete(key);
-    this.hashes.delete(key);
-  }
-  async hGetAll(key: string): Promise<Record<string, string>> {
-    return Object.fromEntries(this.hashes.get(key) ?? []);
-  }
-  async hGet(key: string, field: string): Promise<string | undefined> {
-    return this.hashes.get(key)?.get(field);
-  }
-  async hMGet(key: string, fields: string[]): Promise<(string | null)[]> {
-    return fields.map((field) => this.hashes.get(key)?.get(field) ?? null);
-  }
-  async hSet(key: string, fields: Record<string, string>): Promise<void> {
-    const hash = this.hashes.get(key) ?? new Map<string, string>();
-    for (const [field, value] of Object.entries(fields)) hash.set(field, value);
-    this.hashes.set(key, hash);
-  }
-  async hDel(key: string, fields: string[]): Promise<void> {
-    const hash = this.hashes.get(key);
-    for (const field of fields) hash?.delete(field);
-  }
-  async hScan(key: string): Promise<{
-    cursor: number;
-    fieldValues: { field: string; value: string }[];
-  }> {
-    return {
-      cursor: 0,
-      fieldValues: [...(this.hashes.get(key) ?? [])].map(([field, value]) => ({
-        field,
-        value,
-      })),
-    };
-  }
-  async zRem(key: string, members: string[]): Promise<void> {
-    for (const member of members) this.sortedSets.get(key)?.delete(member);
-  }
+function processDue(redis: FakeRedisImpl) {
+  return processPostRetirements(redis as never, Date.now() + 20_000, vi.fn());
 }
 
 describe("subscriber goal post retirement", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   it.each([{ others: [] }, { others: ["t3_other"] }])(
     "prunes the retired goal from the recent subscriber index (remaining: $others)",
     async ({ others }) => {
-      const redis = new TestRedis();
+      const redis = new FakeRedisImpl();
       await redis.hSet(subscriberGoalsKey, {
         t3_dead_recent_subscriber: "Alice",
       });
@@ -121,7 +82,7 @@ describe("subscriber goal post retirement", () => {
   });
 
   it("cleans every relationship, writes a tombstone, and schedules canonical repair", async () => {
-    const redis = new TestRedis();
+    const redis = new FakeRedisImpl();
     const postId = "t3_dead" as const;
     for (const key of [
       subscriberGoalPostRegistryKey,
@@ -129,7 +90,7 @@ describe("subscriber goal post retirement", () => {
       updatesKey,
       autoCreateNextGoalQueueKey,
     ]) {
-      redis.sortedSets.set(key, new Set([postId]));
+      redis.zsets.set(key, new Map([[postId, 1]]));
     }
     await redis.hSet(subscriberGoalsKey, {
       [`${postId}_goal`]: "1000",
@@ -161,6 +122,9 @@ describe("subscriber goal post retirement", () => {
       200,
     );
 
+    vi.setSystemTime(2_000);
+    await processDue(redis);
+
     await expect(
       isSubscriberGoalPostRetired(redis as never, postId),
     ).resolves.toBe(true);
@@ -177,19 +141,19 @@ describe("subscriber goal post retirement", () => {
         .get(subscriberGoalsKey)
         ?.has(`${postId}${postRecentSubscriberOrderSuffix}`),
     ).toBe(false);
-    expect(redis.hashes.get(autoCreateNextGoalSuccessorsKey)?.size).toBe(0);
-    expect(redis.hashes.has(highlightManagementStateKey)).toBe(false);
+    expect(await redis.hLen(autoCreateNextGoalSuccessorsKey)).toBe(0);
+    expect(await redis.exists(highlightManagementStateKey)).toBe(0);
     expect(redis.hashes.get(appRepairStateKey)?.get("status")).toBe("pending");
     for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
-      expect(redis.sortedSets.get(key)?.has(postId)).toBe(false);
+      expect(redis.zsets.get(key)?.has(postId)).toBe(false);
     }
   });
 
   it("keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)", async () => {
-    const redis = new TestRedis();
+    const redis = new FakeRedisImpl();
     const postId = "t3_partial" as const;
     for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
-      redis.sortedSets.set(key, new Set([postId]));
+      redis.zsets.set(key, new Map([[postId, 1]]));
     }
     const logs: string[] = [];
     for (const level of ["info", "warn"] as const) {
@@ -204,7 +168,7 @@ describe("subscriber goal post retirement", () => {
         if (key === subscriberGoalPostRegistryKey) {
           throw new Error("transaction not found");
         }
-        await zRem(key, members);
+        return zRem(key, members);
       });
     try {
       await expect(
@@ -215,54 +179,51 @@ describe("subscriber goal post retirement", () => {
           100,
         ),
       ).rejects.toThrow("Post retirement incomplete: registry");
-      // The queue entry is gone, so only the tombstone and the registry
-      // entry are left for discovery to find and finish.
-      expect(redis.sortedSets.get(updatesKey)?.has(postId)).toBe(false);
-      expect(
-        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
-      ).toBe(true);
+      // The updater still owns cleanup after the ordinary update entry is gone.
+      expect(redis.zsets.get(updatesKey)?.has(postId)).toBe(false);
+      expect(redis.zsets.get(subscriberGoalPostRegistryKey)?.has(postId)).toBe(
+        true,
+      );
       expect(
         logs.some((line) => line.includes('"subscriber_goal_retired"')),
       ).toBe(false);
 
       failRegistry.mockImplementation(zRem);
-      await resumeIncompleteRetirement(
-        redis as never,
-        postId,
-        "registered",
-        500,
-      );
-      await resumeIncompleteRetirement(
-        redis as never,
-        postId,
-        "registered",
-        600,
-      );
+      expect(await processDue(redis)).toEqual({
+        status: "skipped",
+        reason: "nothing_due",
+      });
+      vi.setSystemTime(61_000);
+      await processDue(redis);
+      expect(await processDue(redis)).toEqual({
+        status: "skipped",
+        reason: "nothing_due",
+      });
 
-      expect(
-        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
-      ).toBe(false);
+      expect(redis.zsets.get(subscriberGoalPostRegistryKey)?.has(postId)).toBe(
+        false,
+      );
       expect(
         JSON.parse(
-          redis.values.get(`${retiredSubscriberGoalKeyPrefix}:${postId}`) ??
+          (await redis.get(`${retiredSubscriberGoalKeyPrefix}:${postId}`)) ??
             "{}",
         ),
       ).toEqual({ reason: "app_menu_deletion", retiredAt: 100 });
       const retired = logs.filter((line) =>
         line.includes('"subscriber_goal_retired"'),
       );
-      expect(retired).toHaveLength(2);
+      expect(retired).toHaveLength(1);
       expect(retired[0]).toContain('"replay":true');
     } finally {
       vi.restoreAllMocks();
     }
   });
 
-  it("logs a replay that fails again and leaves it for the next pass (#346)", async () => {
-    const redis = new TestRedis();
+  it("logs a legacy replay that cannot be enqueued (#346)", async () => {
+    const redis = new FakeRedisImpl();
     const postId = "t3_stuck" as const;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.spyOn(redis, "zRem").mockRejectedValue(
+    vi.spyOn(redis, "zAdd").mockRejectedValue(
       new Error("transaction not found"),
     );
     try {
@@ -291,16 +252,19 @@ describe("subscriber goal post retirement", () => {
   ])(
     "keeps a retirement that fails at %s findable and finishes it on replay (#353)",
     async (phase, failKey) => {
-      const redis = new TestRedis();
+      const redis = new FakeRedisImpl();
       const postId = "t3_dead" as const;
       for (const key of [subscriberGoalPostRegistryKey, postsKey, updatesKey]) {
-        redis.sortedSets.set(key, new Set([postId]));
+        redis.zsets.set(key, new Map([[postId, 1]]));
       }
       await redis.hSet(subscriberGoalsKey, {
         [`${postId}_goal`]: "1000",
         [`${postId}_post_kind`]: "subscriber-goal-v1",
       });
-      await redis.hSet(autoCreateNextGoalSuccessorsKey, { t3_source: postId });
+      if (phase === "successor_reverse")
+        await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+          t3_source: postId,
+        });
       await saveCanonicalGoalPointer(redis as never, {
         canonicalPostId: postId,
         reconciledAt: 100,
@@ -315,7 +279,9 @@ describe("subscriber goal post retirement", () => {
       for (const method of ["del", "hDel", "hSet", "hScan", "zRem", "set"]) {
         const original = target[method]!.bind(redis);
         target[method] = async (key: string, ...rest: unknown[]) => {
-          if (failing && key === failKey && method !== "set") {
+          const matchesPhase =
+            phase !== "successor_reverse" || method === "hScan";
+          if (failing && matchesPhase && key === failKey && method !== "set") {
             throw new Error("transaction not found");
           }
           return original(key, ...rest);
@@ -323,25 +289,36 @@ describe("subscriber goal post retirement", () => {
       }
       const discoverable = () =>
         [subscriberGoalPostRegistryKey, postsKey, updatesKey].some((key) =>
-          redis.sortedSets.get(key)?.has(postId),
+          redis.zsets.get(key)?.has(postId),
         ) || redis.hashes.get(subscriberGoalsKey)?.has(`${postId}_post_kind`);
       try {
-        await expect(
-          retireSubscriberGoalPost(redis as never, postId, "deleted", 200),
-        ).rejects.toThrow(new RegExp(`Post retirement incomplete: .*${phase}`));
+        const request = retireSubscriberGoalPost(
+          redis as never,
+          postId,
+          "deleted",
+          200,
+        );
+        if (phase === "successor_reverse") {
+          await request;
+          vi.setSystemTime(2_000);
+          await processDue(redis);
+          expect(console.warn).toHaveBeenCalledWith(
+            expect.stringContaining('"phase":"successor_reverse"'),
+          );
+        } else {
+          await expect(request).rejects.toThrow(
+            new RegExp(`Post retirement incomplete: .*${phase}`),
+          );
+        }
         expect(discoverable()).toBe(true);
 
         failing = false;
-        await resumeIncompleteRetirement(
-          redis as never,
-          postId,
-          "registered",
-          300,
-        );
+        vi.setSystemTime(62_000);
+        await processDue(redis);
 
         expect(discoverable()).toBe(false);
-        expect(redis.hashes.has(highlightManagementStateKey)).toBe(false);
-        expect(redis.hashes.get(autoCreateNextGoalSuccessorsKey)?.size).toBe(0);
+        expect(await redis.exists(highlightManagementStateKey)).toBe(0);
+        expect(await redis.hLen(autoCreateNextGoalSuccessorsKey)).toBe(0);
         expect(redis.hashes.get(appRepairStateKey)?.get("status")).toBe(
           "pending",
         );
@@ -351,10 +328,156 @@ describe("subscriber goal post retirement", () => {
     },
   );
 
+  it("keeps one claim and saves the successor cursor between updater runs", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_partial";
+    const gate = new Gate();
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 100,
+    });
+    await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+      t3_source: postId,
+      t3_other: postId,
+      t3_live: "t3_next",
+    });
+    const scan = vi
+      .spyOn(redis, "hScan")
+      .mockImplementationOnce(async () => {
+        gate.arrive();
+        await gate.released;
+        return {
+          cursor: 9,
+          fieldValues: [{ field: "t3_source", value: postId }],
+        };
+      })
+      .mockResolvedValueOnce({
+        cursor: 0,
+        fieldValues: [{ field: "t3_other", value: postId }],
+      });
+    await retireSubscriberGoalPost(redis as never, postId, "deleted");
+    expect(scan).not.toHaveBeenCalled();
+    vi.setSystemTime(2_000);
+    const first = processDue(redis);
+    await gate.reached;
+    try {
+      await processDue(redis);
+      expect(scan).toHaveBeenCalledOnce();
+    } finally {
+      gate.release();
+      await first;
+    }
+    expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(100);
+    expect(
+      await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_source"),
+    ).toBeUndefined();
+    vi.setSystemTime(3_000);
+    await processDue(redis);
+    expect(scan).toHaveBeenLastCalledWith(
+      autoCreateNextGoalSuccessorsKey,
+      9,
+      undefined,
+      100,
+    );
+    expect(await redis.hGetAll(autoCreateNextGoalSuccessorsKey)).toEqual({
+      t3_live: "t3_next",
+    });
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
+  it("recovers when the request stops after enqueue and before writing the tombstone", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_lost";
+    const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+    vi.spyOn(redis, "set").mockRejectedValueOnce(new Error("lock unavailable"));
+
+    await expect(
+      retireSubscriberGoalPost(redis as never, postId, "deleted"),
+    ).rejects.toThrow("lock unavailable");
+    expect(await redis.get(tombstoneKey)).toBeUndefined();
+    expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
+
+    await processDue(redis);
+    expect(await redis.get(tombstoneKey)).toBe(
+      JSON.stringify({ reason: "deleted", retiredAt: 1_000 }),
+    );
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
+  it("skips a mapping if its successor is retired before the transaction commits", async () => {
+    const redis = new FakeRedisImpl();
+    const watch = redis.watch.bind(redis);
+    vi.spyOn(redis, "watch").mockImplementationOnce(async (...keys) => {
+      const tx = await watch(...keys);
+      return {
+        ...tx,
+        async exec() {
+          await redis.set(
+            `${retiredSubscriberGoalKeyPrefix}:t3_gone`,
+            "tombstone",
+          );
+          throw new Error("2 UNKNOWN: redis: transaction failed");
+        },
+      };
+    });
+    await expect(
+      saveLiveGoalSuccessor(redis as never, "t3_source", "t3_gone"),
+    ).resolves.toBe(false);
+    await expect(
+      redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_source"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("caps retirement retries and preserves the registry on exhaustion", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_stuck";
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+    const original = redis.zRem.bind(redis);
+    const remove = vi.spyOn(redis, "zRem");
+    remove.mockImplementation(async (key, members) => {
+      if (key === subscriberGoalPostRegistryKey)
+        throw new Error("transaction not found");
+      return original(key, members);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await expect(
+      retireSubscriberGoalPost(redis as never, postId, "deleted"),
+    ).rejects.toThrow("registry");
+    for (const delay of [60_000, 300_000, 900_000, 3_600_000]) {
+      vi.setSystemTime(Date.now() + delay);
+      await processDue(redis);
+    }
+    expect(
+      remove.mock.calls.filter(
+        ([key]) => key === subscriberGoalPostRegistryKey,
+      ),
+    ).toHaveLength(5);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"job_runner_attempts_exhausted"'),
+    );
+    expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
+    await resumeIncompleteRetirement(redis as never, postId, "registered");
+    expect(await processDue(redis)).toEqual({
+      status: "skipped",
+      reason: "nothing_due",
+    });
+  });
+
   it("schedules no highlight repair and keeps another goal's pointer when the retired goal was not canonical (#353)", async () => {
-    const redis = new TestRedis();
+    const redis = new FakeRedisImpl();
     const postId = "t3_dead" as const;
-    redis.sortedSets.set(subscriberGoalPostRegistryKey, new Set([postId]));
+    redis.zsets.set(subscriberGoalPostRegistryKey, new Map([[postId, 1]]));
     await saveCanonicalGoalPointer(redis as never, {
       canonicalPostId: "t3_live",
       reconciledAt: 100,
@@ -364,9 +487,9 @@ describe("subscriber goal post retirement", () => {
       await retireSubscriberGoalPost(redis as never, postId, "deleted", 200);
       expect(redis.hashes.has(appRepairStateKey)).toBe(false);
       expect(redis.hashes.has(highlightManagementStateKey)).toBe(true);
-      expect(
-        redis.sortedSets.get(subscriberGoalPostRegistryKey)?.has(postId),
-      ).toBe(false);
+      expect(redis.zsets.get(subscriberGoalPostRegistryKey)?.has(postId)).toBe(
+        false,
+      );
     } finally {
       vi.restoreAllMocks();
     }

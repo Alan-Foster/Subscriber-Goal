@@ -1,3 +1,4 @@
+import { saveLiveGoalSuccessor } from "../data/postRetirementState";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { LinkId, RedditClient, RedisClient } from "../types";
 import {
@@ -451,10 +452,10 @@ async function mapCompletedGoalsToActiveClassic(
   for (const completed of completedGoals) {
     if (await redis.hGet(autoCreateNextGoalSuccessorsKey, completed.postId))
       continue;
-    await redis.hSet(autoCreateNextGoalSuccessorsKey, {
-      [completed.postId]: newestActive.postId,
-    });
-    await cancelAutoCreateNextGoal(redis, completed.postId);
+    if (
+      await saveLiveGoalSuccessor(redis, completed.postId, newestActive.postId)
+    )
+      await cancelAutoCreateNextGoal(redis, completed.postId);
   }
 }
 

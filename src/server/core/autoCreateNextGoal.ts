@@ -1,3 +1,4 @@
+import { saveLiveGoalSuccessor } from "../data/postRetirementState";
 import { hasUnreadableStoredGoal } from "../data/storedGoalReadability";
 import {
   resetAutomaticGoalPrerequisiteRetry,
@@ -380,9 +381,10 @@ async function persistSuccessor(
       highlightResult,
     );
   }
-  await redis.hSet(autoCreateNextGoalSuccessorsKey, {
-    [sourcePostId]: post.id,
-  });
+  if (!(await saveLiveGoalSuccessor(redis, sourcePostId, post.id))) {
+    summary.skipped += 1;
+    return;
+  }
   try {
     await cancelAutoCreateNextGoal(redis, sourcePostId);
   } catch (cancelError) {

@@ -1,3 +1,4 @@
+import { saveLiveGoalSuccessor } from "../data/postRetirementState";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalPostHeight } from "../../shared/subGoalPostHeight";
 import { applyGoalPostFrameStyle, createGoalPost } from "./post";
@@ -458,10 +459,8 @@ async function updateOlderGoalPosts(
   if (!isCompactActionPost) {
     for (const olderPostId of existingClassicGoalPostIds) {
       if (olderPostId === post.id) continue;
-      await redis.hSet(autoCreateNextGoalSuccessorsKey, {
-        [olderPostId]: post.id,
-      });
-      await cancelAutoCreateNextGoal(redis, olderPostId);
+      if (await saveLiveGoalSuccessor(redis, olderPostId, post.id))
+        await cancelAutoCreateNextGoal(redis, olderPostId);
     }
   }
 

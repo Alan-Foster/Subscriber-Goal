@@ -174,7 +174,7 @@ async function cleanupInactivePost(
   await cancelAutoCreateNextGoal(redis, postId);
   await removeSubscriberGoalPost(redis, postId);
   console.info(
-    `[updater] cleaned up inactive post: postId=${postId} reason=${reason}`,
+    `[updater] accepted inactive post retirement: postId=${postId} reason=${reason}`,
   );
 }
 
@@ -362,7 +362,7 @@ async function loadQueuedPost(
       `removedByCategory:${removedByCategory}`,
     );
     console.info(
-      `[updater] cleaned up inactive post: postId=${postId} reason=removedByCategory:${removedByCategory}`,
+      `[updater] accepted inactive post retirement: postId=${postId} reason=removedByCategory:${removedByCategory}`,
     );
     return;
   }
@@ -508,7 +508,7 @@ async function handleQueuedPostAbsence(
       `removedByCategory:${confirmation.category}`,
     );
     console.info(
-      `[updater] cleaned up inactive post: postId=${postId} reason=removedByCategory:${confirmation.category}`,
+      `[updater] accepted inactive post retirement: postId=${postId} reason=removedByCategory:${confirmation.category}`,
     );
     return;
   }

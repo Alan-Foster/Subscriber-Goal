@@ -150,6 +150,10 @@ class InMemoryRedis {
     return this.hashes.get(key)?.get(field);
   }
 
+  async hLen(key: string): Promise<number> {
+    return this.hashes.get(key)?.size ?? 0;
+  }
+
   async hDel(key: string, fields: string[]): Promise<void> {
     const hash = this.hashes.get(key);
     for (const field of fields) hash?.delete(field);

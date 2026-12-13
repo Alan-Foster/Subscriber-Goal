@@ -84,9 +84,9 @@
         "server/triggers/appChanged.ts",
         "server/core/legacyGoalIdentity.ts",
         "server/data/storedGoalReadability.ts",
-        "server/core/{onboarding*,autoCreateNextGoal,autoCreateNextGoalContext,autoCreateNextGoalPrerequisites,autoCreateNextGoalRetry,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement}.ts",
-        "server/data/{autoCreateNextGoalSchedule,completionDiagnostics,goalCompletionStatus,subGoalData,subGoalStorage,updaterData}.ts",
-        "server/jobs/{automaticGoalRetry,onboarding}.ts",
+        "server/core/{onboarding*,autoCreateNextGoal,autoCreateNextGoalContext,autoCreateNextGoalPrerequisites,autoCreateNextGoalRetry,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement,postRetirementCleanup}.ts",
+        "server/data/{autoCreateNextGoalSchedule,completionDiagnostics,goalCompletionStatus,postRetirementState,subGoalData,subGoalStorage,updaterData}.ts",
+        "server/jobs/{automaticGoalRetry,onboarding,postRetirement}.ts",
         "server/utils/{emergencyGoalRecovery,numberUtils}.ts"
       ]
     },
