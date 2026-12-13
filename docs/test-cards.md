@@ -74,7 +74,13 @@ A resumed run follows the same steps, with the changes in "Resuming".
    doesn't match: a line that moved is fine (use the new line); a different
    shape, a missing function, or a write the card didn't list is a
    discrepancy (see "When something is unclear").
-4. **Write the tests** in the card's cases or "Regression and guard cases".
+   Then work the card's "Docs and evidence plan": run each `devvit_search`
+   query and `devvit_logs` pull it lists that has no pasted answer, and
+   check the installed types it names. Keep each query or pull and what it
+   showed for the PR's "Docs consulted". A result the card says would change
+   the fix is a discrepancy.
+4. **Write the tests** in the card's cases or "Regression and guard cases",
+   including each of its "Edge cases".
    Start from the code in "Proven fixture": put it in the file it names and
    run it before you change anything. If the section is empty, write it
    first: a test at the card's entry point that reaches the branch under
