@@ -2,6 +2,8 @@
 
 Subscriber Goal is a Reddit Developer Platform (Devvit Web) app. It shows subscriber-goal posts with a progress bar, creates follow-up goals automatically (AutoGoal), keeps goals highlighted, crossposts to the hub subreddit, and sends milestone notifications. It runs on thousands of subreddits, so a bug ships to all of them at once. Correctness beats brevity.
 
+This file is the instructions for every coding agent working here (Codex, Claude Code, ChatGPT and others). `CLAUDE.md` only imports it, so put shared rules here, not in a tool-specific file. The procedures in `docs/` ([`test-cards.md`](docs/test-cards.md), [`testing.md`](docs/testing.md), [`pr-audit.md`](docs/pr-audit.md)) say what to do, not which tool to call, so any agent can follow them.
+
 ## Platform version: read this first
 
 - This app is pinned to **Devvit 0.15.x**. The exact patch version is in `package.json`, and every `@devvit/*` package uses that same exact version. Docs and audit files say "0.15.x" so a patch bump doesn't require editing them.
@@ -112,6 +114,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 - Every bug fix adds a test that fails before the fix.
 - Every new scheduled job, retry, or lock gets tests for: running twice, two concurrent runs, a failure partway through, and a retry after that failure.
 - Don't weaken, skip, or delete an existing test to make a change pass. If a test's expectation is wrong, explain why in the PR.
+- Design tests by [`docs/testing.md`](docs/testing.md): propose a test plan from the issue before writing tests, give each test a case where the behavior should happen and one where it must not, use the fakes in `src/server/testing/faultHarness.ts` instead of hand-built Redis or Reddit mocks, and show that each new test fails when the code is broken.
 
 ## Issues
 
@@ -132,7 +135,7 @@ Every PR description includes the following sections. GitHub pre-fills them from
 
 ## Review guidelines
 
-When reviewing a PR in this repository, flag:
+An independent audit of a PR, by a different session or model from the one that wrote it, follows [`docs/pr-audit.md`](docs/pr-audit.md). When reviewing a PR in this repository, flag:
 
 - A Devvit or Reddit API used or changed without a docs link in the PR, or used in a way that contradicts the docs or the installed 0.15.x types.
 - A loop or job that could exceed the 30-second limit or is not bounded and batched.
@@ -148,4 +151,5 @@ When reviewing a PR in this repository, flag:
 - A new data handoff (Reddit call, Redis write or transaction, route, trigger, job) whose failure prints nothing to `devvit logs`.
 - New duplicate logic when an existing helper already does the job.
 - Missing tests for the cases listed under "Tests".
+- Tests that would still pass if the change were broken or reverted, mocks that only test themselves, or assertions on details the contract doesn't promise (`docs/testing.md`).
 - Changes to the intended policies above, unless the linked issue asks for them.
