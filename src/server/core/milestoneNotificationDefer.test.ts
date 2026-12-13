@@ -124,12 +124,53 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
     const summary = await recover();
 
     expect(summary).toMatchObject({ due: 1, scheduled: 1 });
+    await expect(impl.get(counterKey)).resolves.toBe("1");
     expect(runJob).toHaveBeenLastCalledWith(
       expect.objectContaining({
         name: "milestone-notification-job",
         data: job,
       }),
     );
+  });
+
+  it("still schedules directly when saving the recovery record fails", async () => {
+    const intent = await impl.watch();
+    vi.spyOn(intent, "exec").mockRejectedValue(
+      new Error("recovery write unavailable"),
+    );
+    vi.spyOn(impl, "watch").mockResolvedValueOnce(intent);
+
+    await expect(defer()).resolves.toMatchObject({
+      status: "deferred",
+      attempts: 1,
+    });
+    expect(runJob).toHaveBeenCalledOnce();
+  });
+
+  it("backs off and exhausts recovery when the attempt counter stays unavailable", async () => {
+    const watch = impl.watch.bind(impl);
+    vi.spyOn(impl, "watch").mockImplementation(async (...keys) => {
+      const transaction = await watch(...keys);
+      vi.spyOn(transaction, "incrBy").mockRejectedValue(
+        new Error("counter unavailable"),
+      );
+      return transaction;
+    });
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+
+    for (
+      let attempt = 1;
+      attempt <= milestoneNotificationPageDeferMaxAttempts;
+      attempt++
+    ) {
+      await expect(recover(now + attempt * 1_100_000)).resolves.toMatchObject({
+        due: 1,
+        scheduled: 0,
+        failed: 1,
+      });
+    }
+    expect(runJob).not.toHaveBeenCalled();
+    await expect(recover(now + 14_000_000)).resolves.toMatchObject({ due: 0 });
   });
 
   it("preserves the page if the counter transaction fails", async () => {
@@ -147,6 +188,7 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
     await expect(impl.get(counterKey)).resolves.toBeUndefined();
 
     await expect(recover()).resolves.toMatchObject({ due: 1, scheduled: 1 });
+    await expect(impl.get(counterKey)).resolves.toBe("1");
     await expect(recover()).resolves.toMatchObject({ due: 0 });
   });
 

@@ -6,6 +6,7 @@ import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   isMilestoneNotificationJob,
   isDeferredMilestonePageKey,
+  countMilestonePageDeferral,
   milestoneNotificationPageDeferMaxAttempts,
   milestonePageDeferralCounterKey,
   parseState,
@@ -132,6 +133,17 @@ async function recoverMilestoneContinuation(
     return "expired";
   }
   if (options.canStart && !options.canStart()) return;
+  // A provisional intent can survive a failed counter write or an interrupted
+  // request. Charge it before sending it back through the scheduler.
+  if (state.phase === "deferred" && !state.deferralCounted) {
+    const attempts = await countMilestonePageDeferral(client, job, now);
+    if (attempts >= milestoneNotificationPageDeferMaxAttempts) {
+      logDeferredRecoveryExhausted(state, "page_attempt_cap", attempts);
+      await terminalRecovery(client, key, state, now, "page_attempt_cap");
+      return "expired";
+    }
+    if (options.canStart && !options.canStart()) return;
+  }
   await (options.schedulerClient ?? scheduler).runJob({
     name: milestoneNotificationJobName,
     data: job,
@@ -213,6 +225,7 @@ export async function rescheduleRecovery(
   attempts: number,
   next: number,
   now: number,
+  deferralCounted?: true,
 ): Promise<void> {
   const tx = await client.watch(key);
   if ((await client.get(key)) !== JSON.stringify(state)) {
@@ -226,6 +239,7 @@ export async function rescheduleRecovery(
     JSON.stringify({
       ...state,
       recoveryAttempts: attempts,
+      ...(deferralCounted ? { deferralCounted } : {}),
       nextRecoveryAt: next,
       updatedAt: now,
     }),

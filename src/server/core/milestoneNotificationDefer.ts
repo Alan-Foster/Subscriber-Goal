@@ -2,7 +2,6 @@ import type { scheduler } from "@devvit/web/server";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { MilestoneNotificationJob } from "../../shared/types/api";
 import { getJobRetry } from "../jobs/backoff";
-import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   milestoneNotificationDeadline,
   milestoneNotificationJobName,
@@ -16,8 +15,7 @@ import {
   deferredMilestonePageKey,
   markContinuationScheduled,
   milestoneNotificationPageDeferMaxAttempts,
-  milestoneNotificationStateRetentionMs,
-  milestonePageDeferralCounterKey,
+  countMilestonePageDeferral,
   saveDeferredMilestonePage,
   type MilestoneNotificationPageState,
   type StateRedis,
@@ -71,10 +69,15 @@ export async function deferMilestoneNotificationPage(
     nextRecoveryAt: fallbackAt,
   };
   try {
-    if (fallbackAt < deadline)
-      await saveDeferredMilestonePage(redis, key, state);
+    const saved =
+      fallbackAt < deadline &&
+      (await persistDeferral(
+        () => saveDeferredMilestonePage(redis, key, state),
+        job,
+        "save",
+      ));
 
-    const attempts = await countDeferral(redis, job, now);
+    const attempts = await countMilestonePageDeferral(redis, job, now);
     const retry = getJobRetry(
       {
         ...milestoneRecoveryBackoff,
@@ -87,13 +90,16 @@ export async function deferMilestoneNotificationPage(
         ...context,
         attempts,
       });
-      if (fallbackAt < deadline)
-        await settleDeferredPage(redis, key, state, now, "exhausted");
+      if (saved) await settleDeferredPage(redis, key, state, now, "exhausted");
       return { status: "exhausted", attempts };
     }
     const nextRunAt = now + retry.delayMs;
-    if (nextRunAt !== fallbackAt)
-      await rescheduleRecovery(redis, key, state, 0, nextRunAt, now);
+    if (saved)
+      await persistDeferral(
+        () => rescheduleRecovery(redis, key, state, 0, nextRunAt, now, true),
+        job,
+        "record_attempt",
+      );
     await schedulerClient.runJob({
       name: milestoneNotificationJobName,
       data: job,
@@ -114,6 +120,31 @@ export async function deferMilestoneNotificationPage(
       error,
     );
     return { status: "failed" };
+  }
+}
+
+// Keep the counted direct retry available if its recovery record cannot be written.
+async function persistDeferral(
+  write: () => Promise<void>,
+  job: MilestoneNotificationJob,
+  operation: "save" | "record_attempt",
+): Promise<boolean> {
+  try {
+    await write();
+    return true;
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "milestone_notification_page_defer_persistence_failed",
+      {
+        workflow: "milestone_notification",
+        phase: "page_deferral",
+        postId: job.postId,
+        operation,
+      },
+      error,
+    );
+    return false;
   }
 }
 
@@ -143,29 +174,4 @@ async function settleDeferredPage(
       error,
     );
   }
-}
-
-// The count and its expiry are written together, so the key never outlives
-// the page state it belongs to (#344).
-async function countDeferral(
-  redis: Pick<StateRedis, "watch">,
-  job: MilestoneNotificationJob,
-  now: number,
-): Promise<number> {
-  const key = milestonePageDeferralCounterKey(job);
-  const ttlSeconds = Math.max(
-    1,
-    Math.ceil(
-      (job.completedTime + milestoneNotificationStateRetentionMs - now) / 1000,
-    ),
-  );
-  const tx = await redis.watch();
-  await tx.multi();
-  await tx.incrBy(key, 1);
-  await tx.expire(key, ttlSeconds);
-  const results: unknown[] = await execWatchedTransaction(tx);
-  const attempts = Number(results[0]);
-  if (!Number.isSafeInteger(attempts) || attempts < 1)
-    throw new Error("Milestone deferral count was not written.");
-  return attempts;
 }
