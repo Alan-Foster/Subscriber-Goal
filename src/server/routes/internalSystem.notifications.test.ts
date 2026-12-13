@@ -1,5 +1,5 @@
 import type { Request, Response, Router } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internalRoutes } from "../../shared/routes";
 import { redis } from "@devvit/web/server";
 
@@ -365,6 +365,7 @@ describe("app lifecycle routes", () => {
 
 describe("app-account recovery scheduler route", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   const getHandler = (): Handler | undefined => {
     let handler: Handler | undefined;
@@ -396,6 +397,88 @@ describe("app-account recovery scheduler route", () => {
       incidentToken: "incident-1",
     });
     expect(json).toHaveBeenCalledWith(result);
+  });
+
+  const diagnostics = () =>
+    [
+      ...vi.mocked(console.info).mock.calls.map((c) => ["info", c[0]]),
+      ...vi.mocked(console.warn).mock.calls.map((c) => ["warn", c[0]]),
+      ...vi.mocked(console.error).mock.calls.map((c) => ["error", c[0]]),
+    ].map(([level, line]) => [
+      level,
+      JSON.parse(String(line).replace(/^\[diagnostic\] /, "")) as Record<
+        string,
+        unknown
+      >,
+    ]);
+
+  it.each([
+    ["healthy", "info"],
+    ["pending", "info"],
+    ["locked", "info"],
+    ["stale", "info"],
+    ["not_due", "info"],
+    ["insufficient_permissions", "info"],
+    ["missing", "warn"],
+    ["acceptance_failed", "warn"],
+    ["verification_failed", "warn"],
+  ])(
+    "logs one recovery job result for %s at %s (R-W6-06)",
+    async (resultStatus, level) => {
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const result = { status: resultStatus, incidentToken: "incident-1" };
+      hoisted.processAppAccountRecovery.mockResolvedValue(result);
+      const json = vi.fn();
+
+      await getHandler()?.(
+        { body: { data: { incidentToken: "incident-1" } } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith(result);
+      expect(diagnostics()).toEqual([
+        [
+          level,
+          {
+            event: "app_account_recovery_job_result",
+            route: internalRoutes.scheduler.appAccountRecoveryJob,
+            workflow: "app_account_recovery",
+            outcome: resultStatus,
+          },
+        ],
+      ]);
+    },
+  );
+
+  it("logs a rejected payload once and a thrown recovery only as a route failure", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const json = vi.fn();
+    const status = vi.fn().mockReturnValue({ json });
+
+    await getHandler()?.(
+      { body: { data: {} } } as Request,
+      { status } as unknown as Response,
+    );
+    hoisted.processAppAccountRecovery.mockRejectedValue(new Error("failed"));
+    await getHandler()?.(
+      { body: { incidentToken: "incident-1" } } as Request,
+      { status } as unknown as Response,
+    );
+
+    expect(diagnostics().map(([level, line]) => [level, line.event])).toEqual([
+      ["warn", "scheduler_payload_invalid"],
+      ["error", "scheduler_route_failed"],
+    ]);
+    expect(diagnostics()[0]?.[1]).toMatchObject({
+      route: internalRoutes.scheduler.appAccountRecoveryJob,
+      workflow: "app_account_recovery",
+      phase: "validation",
+      status: 400,
+    });
   });
 
   it("rejects a missing incident token", async () => {

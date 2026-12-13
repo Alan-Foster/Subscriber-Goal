@@ -167,6 +167,85 @@ describe("structured diagnostics", () => {
   });
 });
 
+describe("diagnostics that cannot build their line", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const lines = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls.map(
+      (call) =>
+        JSON.parse(String(call[0]).replace(/^\[diagnostic\] /, "")) as Record<
+          string,
+          unknown
+        >,
+    );
+
+  const circular: Record<string, unknown> = { name: "loop" };
+  circular.self = circular;
+  const throwingMessage = new Error("hidden");
+  Object.defineProperty(throwingMessage, "message", {
+    get() {
+      throw new Error("getter failed");
+    },
+  });
+
+  it.each([
+    ["a thrown null-prototype object", {}, Object.create(null) as unknown],
+    ["a BigInt context value", { size: 10n as unknown as number }, undefined],
+    [
+      "a circular context value",
+      { value: circular as unknown as string },
+      undefined,
+    ],
+    ["an error whose message getter throws", {}, throwingMessage],
+  ])(
+    "still prints one line with its level and event for %s",
+    (_case, context, error) => {
+      const warn = vi
+        .spyOn(globalThis.console, "warn")
+        .mockImplementation(() => undefined);
+      expect(() =>
+        logDiagnostic(
+          "warn",
+          "fragile_event",
+          { workflow: "w", ...context },
+          error,
+        ),
+      ).not.toThrow();
+      expect(lines(warn)).toEqual([
+        expect.objectContaining({ event: "fragile_event", workflow: "w" }),
+      ]);
+    },
+  );
+
+  it("prints nested context values as bounded, sanitized text", () => {
+    const info = vi
+      .spyOn(globalThis.console, "info")
+      .mockImplementation(() => undefined);
+    logDiagnostic("info", "nested_context", {
+      detail: { user: "u/alice", long: "x".repeat(2000) } as unknown as string,
+    });
+    const [line] = lines(info);
+    expect(typeof line?.detail).toBe("string");
+    expect(String(line?.detail)).not.toContain("alice");
+    expect(String(line?.detail).length).toBeLessThanOrEqual(300);
+  });
+
+  it("keeps the event name when context has an event key", () => {
+    const info = vi
+      .spyOn(globalThis.console, "info")
+      .mockImplementation(() => undefined);
+    logDiagnostic("info", "real_event", { event: "other_event" });
+    expect(lines(info)[0]?.event).toBe("real_event");
+  });
+
+  it("does not throw when the console itself fails", () => {
+    vi.spyOn(globalThis.console, "error").mockImplementation(() => {
+      throw new Error("console closed");
+    });
+    expect(() => logDiagnostic("error", "console_down", {})).not.toThrow();
+  });
+});
+
 describe("diagnostic reporter", () => {
   afterEach(() => {
     setDiagnosticReporter(undefined);

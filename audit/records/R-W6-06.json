@@ -4,7 +4,7 @@
   "title": "App-account recovery job outcomes are returned to the scheduler but never printed",
   "current": "processAppAccountRecovery returns stale, not_due, locked, pending (retry scheduled), healthy, missing, insufficient_permissions, acceptance_failed or verification_failed. The job route sends the result as JSON and logs only thrown errors. A retry being scheduled, a lock collision and the terminal failure states write no diagnostic.",
   "location": "src/server/core/appAccountRecovery.ts:305; src/server/core/appAccountRecovery.ts:323; src/server/core/appAccountRecovery.ts:659; src/server/core/appAccountRecovery.ts:688; src/server/routes/internalSystem.ts:198",
-  "evidence": "main e5ff078. Logged today: invite acceptance failures (:679), permission lookup failures (:807), removal PM failures (:864), route errors (internalSystem.ts:201). A malformed payload returns 400 with no log (:184).",
+  "evidence": "main e5ff078. Logged today: invite acceptance failures (:679), permission lookup failures (:807), removal PM failures (:864), route errors (internalSystem.ts:201). A malformed payload returns 400 with no log (:184). 06C (#418): logRecoveryJobResult in internalSystem.ts; internalSystem.notifications.test.ts covers every status and the 400.",
   "required": "One info app_account_recovery_job_result {status, attempts, nextRunAt?} per run, at warn for acceptance_failed, verification_failed and missing.",
   "investigate": [
     "Does anything tell moderators when recovery ends in acceptance_failed or verification_failed, beyond checkAppAccountHealth's own notice?"
@@ -30,5 +30,6 @@
     "9.05",
     "9.06"
   ],
-  "paths": ["C6-app-account-recovery"]
+  "paths": ["C6-app-account-recovery"],
+  "outcome": "Partly fixed in 06C (#418): the recovery job route logs one app_account_recovery_job_result per run (warn for missing, acceptance_failed and verification_failed) and logs a rejected payload. Logging inside the transitions (retry scheduling, terminal reasons) stays with 08A."
 }

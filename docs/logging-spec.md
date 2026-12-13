@@ -25,6 +25,13 @@ Use `logDiagnostic(level, event, context, error?)` from
 usernames, user IDs, tokens and paths, and caps text length and context
 fields. Don't change existing event names. Never log usernames or user IDs.
 
+`logDiagnostic` never throws and never drops a line. A value it can't print
+(a null-prototype object, a `BigInt`, a circular object, an error whose
+`message` getter throws) becomes a placeholder or bounded JSON text, and if
+the line still can't be built it prints
+`{"event":"<event>","diagnosticFailed":true}` at the same level. A context
+key named `event` can't replace the event name.
+
 ### Context fields
 
 | Field                   | Meaning                                                                                        |
@@ -100,6 +107,22 @@ A public route that refuses a request with a 4xx calls `rejectRequest` or a
 route rejecter from `createRequestRejecter` (`src/server/routes/public/request.ts`).
 It logs `api_request_rejected` at `info` with `route`, `workflow`, `status`
 and a stable `reason`, and never logs the request body or the user.
+
+## Request errors and scheduler routes
+
+- **Uncaught route errors:** `unhandledRequestErrorHandler`
+  (`src/server/utils/requestErrorBoundary.ts`) logs one
+  `unhandled_request_error` and answers. If headers were already sent it
+  closes the connection itself instead of calling `next(error)`: Express 5's
+  final handler would print the raw, unsanitized error a second time. If
+  writing the error response fails, it logs `request_error_response_failed`
+  once. The handler keeps four parameters, or Express won't treat it as error
+  middleware.
+- **Scheduler job routes** log their result once per run. The app-account
+  recovery route logs `app_account_recovery_job_result` with `outcome` (the
+  returned status), at `warn` for `missing`, `acceptance_failed` and
+  `verification_failed`, and `scheduler_payload_invalid` (warn) for a
+  payload it rejects. A thrown job logs only `scheduler_route_failed`.
 
 ## Cron jobs: `startCronRun`
 

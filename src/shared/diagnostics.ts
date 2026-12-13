@@ -15,8 +15,19 @@ const maxDiagnosticTextLength = 1200;
 const maxDiagnosticContextTextLength = 300;
 const maxDiagnosticContextFields = 24;
 
+// String() throws for some values (a null-prototype object, an error whose
+// message getter throws); diagnostics print a placeholder instead.
+const printable = (value: unknown): string => {
+  try {
+    return value instanceof Error ? value.message : String(value);
+  } catch {
+    // diagnostic-allow-silent: the placeholder is printed in place of the value.
+    return "[unprintable]";
+  }
+};
+
 export const sanitizeDiagnosticText = (value: unknown): string => {
-  const text = value instanceof Error ? value.message : String(value);
+  const text = printable(value);
   return text
     .replace(/\b(Bearer|Basic)\s+\S+/gi, "$1 [redacted]")
     .replace(
@@ -34,17 +45,34 @@ export const sanitizeDiagnosticText = (value: unknown): string => {
     .slice(0, maxDiagnosticTextLength);
 };
 
+// Context is typed as primitives, but untyped callers can pass anything: an
+// object becomes its JSON text (or a placeholder), and everything else that
+// isn't a number or boolean is printed as sanitized, bounded text.
+const contextText = (value: unknown): string => {
+  if (typeof value !== "object" || value === null) return printable(value);
+  try {
+    return JSON.stringify(value) ?? printable(value);
+  } catch {
+    // diagnostic-allow-silent: the placeholder is printed in place of the value.
+    return "[unserializable]";
+  }
+};
+
 const sanitizeContext = (context: DiagnosticContext): DiagnosticContext =>
   Object.fromEntries(
     Object.entries(context)
       .slice(0, maxDiagnosticContextFields)
-      .map(([key, value]) => {
-        if (value === undefined || typeof value !== "string")
+      .map(([key, value]: [string, unknown]) => {
+        if (
+          value === undefined ||
+          typeof value === "number" ||
+          typeof value === "boolean"
+        )
           return [key, value];
         if (/^(?:userId|username)$/i.test(key)) return [key, "[redacted]"];
         return [
           key,
-          sanitizeDiagnosticText(value).slice(
+          sanitizeDiagnosticText(contextText(value)).slice(
             0,
             maxDiagnosticContextTextLength,
           ),
@@ -77,6 +105,15 @@ const oneLine = (value: unknown): string =>
   sanitizeDiagnosticText(value).replace(/\s*\n\s*/g, " | ");
 
 const errorDetails = (error: unknown): Record<string, string> => {
+  try {
+    return describeError(error);
+  } catch {
+    // diagnostic-allow-silent: the placeholder is printed in place of the error.
+    return { errorName: "Unknown", errorMessage: "[unprintable]" };
+  }
+};
+
+const describeError = (error: unknown): Record<string, string> => {
   if (!(error instanceof Error)) {
     return { errorName: "NonError", errorMessage: oneLine(error) };
   }
@@ -140,19 +177,39 @@ export function logDiagnostic(
   context: DiagnosticContext,
   error?: unknown,
 ): void {
+  let printed = false;
   try {
+    // A context `event` key can't replace the event name.
+    const { event: _contextEvent, ...fields } = sanitizeContext(context);
     const payload = {
       event: sanitizeDiagnosticText(event),
-      ...sanitizeContext(context),
+      ...fields,
       ...(error === undefined ? {} : errorDetails(error)),
     };
-    const line = `[diagnostic] ${JSON.stringify(payload)}`;
-    if (level === "error") globalThis.console.error(line);
-    else if (level === "warn") globalThis.console.warn(line);
-    else globalThis.console.info(line);
+    printDiagnostic(level, `[diagnostic] ${JSON.stringify(payload)}`);
+    printed = true;
     report(level, payload);
   } catch {
-    // diagnostic-allow-silent: logging must never break application control flow.
+    // diagnostic-allow-silent: logging must never break application control
+    // flow. If the line itself failed, a minimal one keeps level and event.
+    if (!printed) printFallbackDiagnostic(level, event);
+  }
+}
+
+function printDiagnostic(level: DiagnosticLevel, line: string): void {
+  if (level === "error") globalThis.console.error(line);
+  else if (level === "warn") globalThis.console.warn(line);
+  else globalThis.console.info(line);
+}
+
+function printFallbackDiagnostic(level: DiagnosticLevel, event: string): void {
+  try {
+    printDiagnostic(
+      level,
+      `[diagnostic] ${JSON.stringify({ event: sanitizeDiagnosticText(event), diagnosticFailed: true })}`,
+    );
+  } catch {
+    // diagnostic-allow-silent: the console itself failed; nothing can print.
   }
 }
 

@@ -1,4 +1,9 @@
-import type { ErrorRequestHandler, RequestHandler } from "express";
+import type {
+  ErrorRequestHandler,
+  Request,
+  RequestHandler,
+  Response,
+} from "express";
 import type { UiResponse } from "@devvit/web/shared";
 import type { ErrorResponse } from "../../shared/types/api";
 import { context, reddit } from "@devvit/web/server";
@@ -10,11 +15,13 @@ import {
 import { apiRoutes } from "../../shared/routes";
 import { resolveAppLanguage, translate } from "../../shared/i18n/catalog";
 
+// Express recognizes error middleware by its four parameters, so `_next`
+// stays in the signature even though this handler never delegates.
 export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
   error,
   req,
   res,
-  next,
+  _next,
 ) => {
   const operationId = createOperationId("request");
   logDiagnostic(
@@ -31,10 +38,31 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     error,
   );
 
+  // Headers already sent: end the request the way Express would (destroy the
+  // socket), but without delegating, so Express doesn't print the raw error a
+  // second time. Express is told nothing more about this request.
   if (res.headersSent) {
-    next(error);
+    req.socket?.destroy();
     return;
   }
+  try {
+    await sendErrorResponse(req, res, operationId);
+  } catch (responseError) {
+    logDiagnostic(
+      "warn",
+      "request_error_response_failed",
+      { operationId, route: req.path, phase: "response" },
+      responseError,
+    );
+    req.socket?.destroy();
+  }
+};
+
+async function sendErrorResponse(
+  req: Request,
+  res: Response,
+  operationId: string,
+): Promise<void> {
   if (
     req.path.startsWith("/internal/menu/") ||
     req.path.startsWith("/internal/form/")
@@ -69,7 +97,7 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     messageKey: "errors.request.failed",
     messageParams: { operationId },
   } satisfies ErrorResponse);
-};
+}
 
 // Logging only: one line per user action (subscribe, moderator menus and
 // forms) with its duration and, for menus and forms, what the moderator was

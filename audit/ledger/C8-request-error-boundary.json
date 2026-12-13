@@ -191,8 +191,9 @@
       "output": "logged",
       "records": [],
       "by": "W8",
-      "test": "src/server/utils/requestErrorBoundary.test.ts: delegates after logging when headers were already sent",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:15"
+      "test": "src/server/utils/requestErrorBoundary.test.ts: prints one sanitized line and closes the connection when headers were sent",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:45",
+      "note": "06C (#418): with headers already sent the boundary used to delegate, and Express 5 then printed the raw, unsanitized error a second time. It now closes the connection itself after its one sanitized line."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -388,7 +389,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:43",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:45",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -426,7 +427,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:43",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:45",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -530,7 +531,7 @@
       "records": [],
       "test": "src/server/utils/requestErrorBoundary.test.ts: logs and returns a valid internal UI toast",
       "evidence": "src/server/utils/requestErrorBoundary.ts:48",
-      "note": "The language-lookup fallback logs.",
+      "note": "The language-lookup fallback logs. 06C (#418): a failure while writing the error response logs request_error_response_failed once and closes the connection.",
       "by": "S9"
     },
     "9.04": {
@@ -538,9 +539,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/requestErrorBoundary.test.ts: delegates after logging when headers were already sent",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:20",
-      "by": "S9"
+      "test": "src/server/utils/requestErrorBoundary.test.ts: prints one sanitized line and closes the connection when headers were sent",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:45",
+      "by": "S9",
+      "note": "06C (#418): with headers already sent the boundary used to delegate, and Express 5 then printed the raw, unsanitized error a second time. It now closes the connection itself after its one sanitized line."
     },
     "9.05": {
       "tests": "not_relevant",
@@ -775,7 +777,7 @@
       "records": [],
       "by": "W8",
       "test": "src/server/utils/requestErrorBoundary.test.ts: logs and returns a valid internal UI toast",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:43",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:45",
       "note": "The language-lookup fallback branch also logs."
     },
     "13.04": {
