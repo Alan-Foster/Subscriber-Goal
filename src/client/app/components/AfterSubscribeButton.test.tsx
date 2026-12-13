@@ -16,6 +16,7 @@ import * as statisticsAnalytics from "../../analytics/statisticsAnalytics";
 import { goalJourneyAnalytics } from "../../analytics/goalJourneyAnalytics";
 import type { GoalJourneyContext } from "../../../shared/goalJourneyAnalytics";
 import { AfterSubscribeButton } from "./AfterSubscribeButton";
+import { installClientDiagnosticReporter } from "../../utils/clientDiagnosticReporter";
 
 type ActionableAction = Exclude<AfterSubscribeAction, { type: "disabled" }>;
 
@@ -197,6 +198,51 @@ describe("AfterSubscribeButton", () => {
       expect(hoisted.showToast).not.toHaveBeenCalled();
     },
   );
+
+  it("reports a failed click record to the server once, without the destination (R-W2-01)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve({
+        ok: url !== apiRoutes.ctaClick,
+        status: url === apiRoutes.ctaClick ? 503 : 204,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const uninstall = installClientDiagnosticReporter();
+    try {
+      await renderButton(
+        {
+          type: "link",
+          buttonText: "Join the Discord",
+          url: "https://discord.gg/private-invite",
+          colorTheme: "blue",
+        },
+        "en",
+        true,
+      );
+      await act(async () => {
+        container.querySelector("button")?.click();
+        container.querySelector("button")?.click();
+      });
+    } finally {
+      uninstall();
+    }
+
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+    const reports = fetchMock.mock.calls.filter(
+      ([url]) => url === apiRoutes.clientDiagnostic,
+    ) as unknown as [string, RequestInit][];
+    expect(reports.map(([, init]) => JSON.parse(init.body as string))).toEqual([
+      {
+        level: "warn",
+        event: "cta_click_tracking_failed",
+        workflow: "after_subscribe_cta",
+        phase: "http_error",
+        status: 503,
+      },
+    ]);
+    expect(JSON.stringify(reports)).not.toContain("private-invite");
+  });
 
   it("resolves a dynamic target once, disables while loading, and navigates to it", async () => {
     let resolveFetch!: (response: Response) => void;

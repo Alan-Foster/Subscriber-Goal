@@ -1602,7 +1602,7 @@ After decisions about new routes, triggers and retired jobs so endpoint contract
 | --- | --- | --- | --- | --- |
 | A · `.github/dependabot.yml:npm-updates` R-S12-01 | server startup | `update-types: ["version-update:semver-major"]` (L22). | Pin automation to the authorized Devvit package policy; a minor platform bump cannot silently replace the installed version. | Recheck then regression |
 | A · `src/server/routes.config.test.ts:module` R-S3-01 | server startup | `it("maps triggers to the same internal endpoints", () => {` (L76). | Check real routed requests for every supported manifest endpoint and report deliberately omitted registrations. | Baseline evidence check |
-| A · `src/server/index.ts:module` R-S3-01, R-W8-05 | server startup | `registerInternalSystemRoutes(router);` (L25). | Mount internal route contracts and log unmatched internal requests without dispatching a valid handler. | Baseline evidence check |
+| A · `src/server/app.ts:createApp` R-S3-01, R-W8-05 | server startup | `registerInternalSystemRoutes(router);` (L32). Moved from `src/server/index.ts` in 06B (#415). | Mount internal route contracts and log unmatched internal requests without dispatching a valid handler. | Baseline evidence check |
 | A · `src/server/routes/internalUi.common.ts:resolveCurrentSubredditLanguage` R-S9-03 | menu: Create a New Goal / Create an Action Button / menu: Delete This Goal → form / menu: Erase Another User's Data → form / menu: Remove My Own Data → form | `(await reddit.getCurrentSubreddit()).language,` (L17). The locale read falls through to the catch and default on failure. | Keep the existing logged default locale when Reddit lookup is unavailable. | Baseline evidence check |
 | A · `src/server/routes/internalSystem.ts:registerPostCreateRoute` R-S9-09 | trigger: onPostCreate | `res.status(400).json({` (L157). Bad post-create payload returns 400 before activity recording. | Keep existing safe malformed-payload diagnostic and no CTA mutation; valid trigger creates one record. | Baseline evidence check |
 | A · `src/server/data/ctaActivity.ts:recordCommunityPostCreated` R-S9-09 | trigger: onPostCreate | `if (!postId \|\| createdAtMs === null \|\| !Number.isFinite(createdAtMs)) {` (L51). Rejected keys/timestamps skip activity. | Skip invalid activity evidence with its existing diagnostic; never insert invalid ZSET member. | Baseline evidence check |
@@ -1641,7 +1641,7 @@ Check registered route positive control and safe diagnostics for malformed or un
 
 Route registration tests, internal trigger and language branches, Dependabot policy.
 
-- **15A changes or probes** `.github/dependabot.yml`, `src/server/routes.config.test.ts`, `src/server/index.ts`, `src/server/routes/internalUi.common.ts`, `src/server/routes/internalSystem.ts`, `src/server/data/ctaActivity.ts`, `src/server/routes/internalUi.ts`; focused suites `src/server/routes.config.test.ts`, `src/server/routes/internalUi.common.test.ts`, `src/server/data/ctaActivity.test.ts`.
+- **15A changes or probes** `.github/dependabot.yml`, `src/server/routes.config.test.ts`, `src/server/app.ts`, `src/server/index.ts`, `src/server/routes/internalUi.common.ts`, `src/server/routes/internalSystem.ts`, `src/server/data/ctaActivity.ts`, `src/server/routes/internalUi.ts`; focused suites `src/server/routes.config.test.ts`, `src/server/routes/internalUi.common.test.ts`, `src/server/data/ctaActivity.test.ts`.
 - **Parallel eligibility** Independent fixture preparation can overlap for 14 and 15; merge in order.
 
 #### Decision IDs

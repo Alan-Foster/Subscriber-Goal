@@ -41,20 +41,22 @@
     "1.06": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S7-08", "R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: keeps a successful subscription open when a follow-up CTA exists",
-      "note": "Journey events are fire-and-forget; failures log in the browser only (goalJourneyAnalytics.ts:223).",
-      "by": "W3"
+      "note": "Journey events are fire-and-forget; failures log in the browser only (goalJourneyAnalytics.ts:223). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "W3",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "1.07": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: reports App.Ready without starting a journey",
-      "note": "Sent through the Devvit analytics telemetry router; receipts print to the browser console (:34).",
-      "by": "W3"
+      "note": "Sent through the Devvit analytics telemetry router; receipts print to the browser console (:34). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "W3",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "1.08": {
       "tests": "not_relevant",
@@ -518,11 +520,12 @@
     "9.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "note": "Server catches log; client catches log to the browser console only.",
-      "by": "S9"
+      "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "S9",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "9.02": {
       "tests": "not_relevant",

@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { logDiagnostic, sanitizeDiagnosticText } from "./diagnostics";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  logDiagnostic,
+  sanitizeDiagnosticText,
+  setDiagnosticReporter,
+  type DiagnosticReport,
+} from "./diagnostics";
 
 describe("structured diagnostics", () => {
   it("redacts credentials, usernames, and sensitive query values", () => {
@@ -159,5 +164,62 @@ describe("structured diagnostics", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+});
+
+describe("diagnostic reporter", () => {
+  afterEach(() => {
+    setDiagnosticReporter(undefined);
+    vi.restoreAllMocks();
+  });
+
+  it("hands warn and error diagnostics, as printed, to the reporter", () => {
+    vi.spyOn(globalThis.console, "warn").mockImplementation(() => {});
+    vi.spyOn(globalThis.console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis.console, "info").mockImplementation(() => {});
+    const reports: DiagnosticReport[] = [];
+    setDiagnosticReporter((report) => reports.push(report));
+
+    logDiagnostic("info", "quiet", { workflow: "w" });
+    logDiagnostic("warn", "loud", { workflow: "w", userId: "t2_private" });
+    logDiagnostic("error", "louder", { workflow: "w" }, new TypeError("x"));
+
+    expect(reports).toEqual([
+      {
+        level: "warn",
+        payload: { event: "loud", workflow: "w", userId: "[redacted]" },
+      },
+      {
+        level: "error",
+        payload: expect.objectContaining({
+          event: "louder",
+          errorName: "TypeError",
+        }),
+      },
+    ]);
+  });
+
+  it("does not report a diagnostic logged while reporting", () => {
+    vi.spyOn(globalThis.console, "warn").mockImplementation(() => {});
+    const reporter = vi.fn(() => {
+      logDiagnostic("warn", "report_failed", { workflow: "w" });
+    });
+    setDiagnosticReporter(reporter);
+
+    logDiagnostic("warn", "first", { workflow: "w" });
+
+    expect(reporter).toHaveBeenCalledOnce();
+    expect(globalThis.console.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the caller running when the reporter throws", () => {
+    vi.spyOn(globalThis.console, "warn").mockImplementation(() => {});
+    setDiagnosticReporter(() => {
+      throw new Error("reporter broke");
+    });
+
+    expect(() => logDiagnostic("warn", "x", {})).not.toThrow();
+    expect(() => logDiagnostic("warn", "y", {})).not.toThrow();
+    expect(globalThis.console.warn).toHaveBeenCalledTimes(2);
   });
 });

@@ -7,7 +7,16 @@ import type {
 } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
 import { createOperationId, logDiagnostic } from "../../../shared/diagnostics";
-import { localizedError } from "./request";
+import { createRequestRejecter, localizedError } from "./request";
+
+const rejectSettings = createRequestRejecter(
+  apiRoutes.notificationSettings,
+  "notification_settings",
+  {
+    login_required: [401, "errors.notifications.loginRequired"],
+    invalid_enabled: [400, "errors.notifications.invalidEnabled"],
+  },
+);
 
 export function registerNotificationSettingsRoutes(router: Router): void {
   router.get(
@@ -54,16 +63,12 @@ export function registerNotificationSettingsRoutes(router: Router): void {
     async (req, res): Promise<void> => {
       const userId = context.userId;
       if (!userId) {
-        res
-          .status(401)
-          .json(localizedError("errors.notifications.loginRequired"));
+        rejectSettings(res, "login_required");
         return;
       }
       const body = req.body as Partial<NotificationSettingsRequest> | undefined;
       if (typeof body?.enabled !== "boolean") {
-        res
-          .status(400)
-          .json(localizedError("errors.notifications.invalidEnabled"));
+        rejectSettings(res, "invalid_enabled");
         return;
       }
 

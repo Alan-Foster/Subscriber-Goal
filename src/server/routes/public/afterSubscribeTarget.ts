@@ -23,7 +23,20 @@ import {
   type SubGoalData,
   effectiveGoalActions,
 } from "./state";
-import { localizedError } from "./request";
+import { createRequestRejecter, localizedError } from "./request";
+
+const rejectTarget = createRequestRejecter(
+  apiRoutes.afterSubscribeTarget,
+  "after_subscribe_target",
+  {
+    invalid_selector: [400, "errors.api.invalidRequest"],
+    post_id_missing: [400, "errors.api.postIdRequired"],
+    automatic_action_unavailable: [403, "errors.api.forbidden"],
+    selector_mismatch: [400, "errors.api.dynamicTargetUnsupported"],
+    action_not_dynamic: [400, "errors.api.dynamicTargetUnsupported"],
+    subreddit_blacklisted: [403, "errors.api.forbidden"],
+  },
+);
 
 export function registerAfterSubscribeTargetRoutes(router: Router): void {
   router.get(
@@ -37,11 +50,11 @@ export function registerAfterSubscribeTargetRoutes(router: Router): void {
       );
       const selector = query.automaticAction;
       if (isInvalidAutomaticSelector(query, hasAutomaticSelector, selector)) {
-        res.status(400).json(localizedError("errors.api.invalidRequest"));
+        rejectTarget(res, "invalid_selector", postId);
         return;
       }
       if (!postId) {
-        res.status(400).json(localizedError("errors.api.postIdRequired"));
+        rejectTarget(res, "post_id_missing");
         return;
       }
       try {
@@ -58,25 +71,21 @@ export function registerAfterSubscribeTargetRoutes(router: Router): void {
         let action = actions.primary;
         if (hasAutomaticSelector) {
           if (!canUseAutomaticAction(subGoalData)) {
-            res.status(403).json(localizedError("errors.api.forbidden"));
+            rejectTarget(res, "automatic_action_unavailable", postId);
             return;
           }
           if (!actions.secondary || actions.secondary.type !== selector) {
-            res
-              .status(400)
-              .json(localizedError("errors.api.dynamicTargetUnsupported"));
+            rejectTarget(res, "selector_mismatch", postId);
             return;
           }
           action = actions.secondary;
         }
         if (action.type !== "top-post-day" && action.type !== "newest-post") {
-          res
-            .status(400)
-            .json(localizedError("errors.api.dynamicTargetUnsupported"));
+          rejectTarget(res, "action_not_dynamic", postId);
           return;
         }
         if (await isSubredditBlacklisted(reddit, subreddit.name)) {
-          res.status(403).json(localizedError("errors.api.forbidden"));
+          rejectTarget(res, "subreddit_blacklisted", postId);
           return;
         }
         res.json(

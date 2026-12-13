@@ -1,11 +1,6 @@
 import "../index.css";
 
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { mountClientRoot } from "../mountClientRoot";
 import { App } from "./App";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+mountClientRoot(document.getElementById("root")!, App, "goal_app");

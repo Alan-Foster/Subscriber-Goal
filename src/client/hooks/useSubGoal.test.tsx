@@ -41,6 +41,7 @@ import {
   requestSubscribeJson,
   useSubGoal,
 } from "./useSubGoal";
+import { installClientDiagnosticReporter } from "../utils/clientDiagnosticReporter";
 
 const tinyState: SubscribeOnlyState = {
   colorTheme: "red",
@@ -661,6 +662,36 @@ describe("useSubGoal tiny behavior", () => {
     expect(hoisted.disconnectRealtime).toHaveBeenCalledExactlyOnceWith(
       "subscriber_updates",
     );
+  });
+
+  it("reports a realtime connection failure to the server once (R-W2-01)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const send = vi.fn((_body: string) => Promise.resolve());
+    const uninstall = installClientDiagnosticReporter({ send });
+    hoisted.connectRealtime.mockImplementation(() => {
+      throw new Error("invalid channel");
+    });
+    const root = createRoot(document.createElement("div"));
+    try {
+      await act(async () => root.render(<RealtimeHarness />));
+      await act(async () =>
+        root.render(<RealtimeHarness postHeight="short" />),
+      );
+    } finally {
+      await act(async () => root.unmount());
+      uninstall();
+    }
+
+    expect(hoisted.connectRealtime).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls.map(([body]) => JSON.parse(body))).toEqual([
+      {
+        level: "error",
+        event: "realtime_connection_failed",
+        workflow: "realtime",
+        phase: "connect",
+        errorName: "Error",
+      },
+    ]);
   });
 
   it("marks a prohibited initialization as terminal without scheduling recovery", async () => {
