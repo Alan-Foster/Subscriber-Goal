@@ -16,7 +16,7 @@
     "9.08"
   ],
   "paths": ["C5-queued-post-update"],
-  "evidence": "main e8de3ce. getQueuedUpdates (updaterData.ts:52) returns all members; the loop at :417 has no budget check or counter. #277's step=update_posts line shows only the duration.",
+  "evidence": "main e8de3ce. getQueuedUpdates (updaterData.ts:52) returns all members; the loop at :417 has no budget check or counter. #277's step=update_posts line shows only the duration. 06A (#413): the queued-post action reports attempted, paused, archived and deferred counts in the run summary.",
   "required": "One info line after the loop: updater_posts_summary {queued, updated, completed, skippedRecheck, skippedNonGoal, retired, failed}. Warn when a post has been skipped as non-goal for more than a day.",
   "investigate": [
     "Can a CTA/Tiny post sit in the update queue? If so, should it be removed rather than skipped every minute?",
@@ -26,5 +26,6 @@
     "score": 4,
     "why": "Stuck or skipped posts repeat every minute with no trace, against the cron rule."
   },
-  "related": ["R-S8-03", "R-S7-07", "#245"]
+  "related": ["R-S8-03", "R-S7-07", "#245"],
+  "outcome": "Partly fixed in 06A (#413): per-run counts and once-only archive logs. The recheck and CTA/Tiny skips are counted as paused but not logged per post."
 }

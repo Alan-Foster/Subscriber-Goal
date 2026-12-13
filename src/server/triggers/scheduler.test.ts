@@ -1,5 +1,5 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { goalHealthThrottleKey } from "../core/goalHealth";
 import { getPostUpdateRecheckKey } from "../utils/postStatus";
@@ -53,6 +53,7 @@ const hoisted = vi.hoisted(() => ({
     hGetAll: vi.fn(),
     hSet: vi.fn(),
     del: vi.fn(),
+    expire: vi.fn(),
   },
   getAppSettings: vi.fn(),
   processCrosspostDispatchQueue: vi.fn(),
@@ -204,10 +205,18 @@ vi.mock("../data/highlightRepair", () => ({
   scheduleHighlightRepair: hoisted.scheduleHighlightRepair,
 }));
 
-vi.mock("../jobs/onboarding", async () => ({
-  dispatchOnboardingJob: (await import("../core/onboarding"))
-    .processDueOnboarding,
-}));
+vi.mock("../jobs/onboarding", async () => {
+  const { processDueOnboarding } = await import("../core/onboarding");
+  return {
+    // The real dispatcher returns the job runner's outcome (sweep 06A).
+    dispatchOnboardingJob: async (
+      options: Parameters<typeof processDueOnboarding>[0],
+    ) => {
+      await processDueOnboarding(options);
+      return { status: "idle" };
+    },
+  };
+});
 
 vi.mock("../core/onboardingWarning", () => ({
   processDueOnboardingReminder: hoisted.processDueOnboardingReminder,
@@ -344,7 +353,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       {},
     );
     hoisted.countPendingCrossposts.mockResolvedValue(0);
-    hoisted.dispatchAutomaticGoalRetryJob.mockResolvedValue(undefined);
+    hoisted.dispatchAutomaticGoalRetryJob.mockResolvedValue({ status: "idle" });
     hoisted.processDueOnboardingSubscriberGoal.mockResolvedValue({
       status: "not_due",
       trackedInspected: 0,
@@ -391,7 +400,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     hoisted.resolveAppAccountRecoveryGate.mockResolvedValue({
       status: "stale",
     });
-    hoisted.dispatchScheduledJobs.mockResolvedValue(undefined);
+    hoisted.dispatchScheduledJobs.mockResolvedValue(new Map());
   });
 
   it("skips crosspost ingestion and pending-depth lookup outside authority installs", async () => {
@@ -510,7 +519,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(failed).toContain('"phase":"automatic_goal_retry"');
     const summary = lines.find((l) => l.includes('"cron_run_summary"'));
     expect(summary).toContain('"a_automatic_goal_retry":"failed(');
-    expect(summary).toContain('"a_queued_post_updates":"ran');
+    expect(summary).toContain('"a_queued_post_updates":"idle');
   });
 
   it("counts a failure that a real action catches itself (R-S8-02)", async () => {
@@ -1050,7 +1059,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(hoisted.processPostKindMigrationBatch).toHaveBeenCalledOnce();
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringMatching(
-        /scheduler_task_failed.*subscriber_daily_stats.*reddit unavailable.*stack/,
+        /scheduler_task_failed.*current_subreddit.*reddit unavailable.*stack/,
       ),
     );
   });
@@ -2202,5 +2211,232 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         /scheduler_post_updates_deferred.*"attempted":0.*"deferred":1/,
       ),
     );
+  });
+
+  describe("run summary outcomes (sweep 06A)", () => {
+    const capture = () => {
+      const lines: string[] = [];
+      for (const level of ["info", "warn", "error", "log"] as const)
+        vi.spyOn(console, level).mockImplementation((line: unknown) => {
+          lines.push(String(line));
+        });
+      return lines;
+    };
+    const events = (lines: string[], event: string) =>
+      lines
+        .filter((line) => line.includes(`"event":"${event}"`))
+        .map(
+          (line) =>
+            JSON.parse(line.replace("[diagnostic] ", "")) as Record<
+              string,
+              unknown
+            >,
+        );
+    const lastSummary = (lines: string[]) =>
+      events(lines, "cron_run_summary").at(-1) ?? {};
+
+    it("names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted.resolveAppAccountRecoveryGate.mockResolvedValue({
+        status: "missing",
+      });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines)).toMatchObject({
+        a_recovery_gate: expect.stringMatching(
+          /^skipped\(gate_closed:recovery_missing\)/,
+        ),
+        a_health_gate: expect.stringMatching(
+          /^skipped\(recovery_gate_closed\)/,
+        ),
+        a_permission_gated_jobs: expect.stringMatching(
+          /^skipped\(permission_work_paused\)/,
+        ),
+      });
+
+      hoisted.resolveAppAccountRecoveryGate.mockResolvedValue({
+        status: "healthy",
+      });
+      hoisted.resolveAppAccountHealthGate.mockResolvedValue({
+        status: "unknown",
+        healthy: false,
+      });
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines)).toMatchObject({
+        a_recovery_gate: expect.stringMatching(
+          /^acted\(open:recovery_healthy\)/,
+        ),
+        a_health_gate: expect.stringMatching(
+          /^skipped\(gate_closed:health_unknown\)/,
+        ),
+        a_permission_gated_jobs: expect.stringMatching(
+          /^skipped\(permission_work_paused\)/,
+        ),
+      });
+      expect(hoisted.dispatchScheduledJobs).not.toHaveBeenCalled();
+      expect(hoisted.processPostKindMigrationBatch).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted.dispatchScheduledJobs.mockResolvedValue(
+        new Map([
+          ["app_repair", "complete"],
+          ["source_post_deletion", "retry"],
+        ]),
+      );
+      const lines = capture();
+      await onPostsUpdaterJob();
+      await onPostsUpdaterJob();
+      const failed = events(lines, "cron_action_failed").filter(
+        (event) => event.phase === "permission_gated_jobs",
+      );
+      expect(failed).toHaveLength(2);
+      expect(failed[0]?.reason).toBe("source_post_deletion:retry");
+      // The per-worker list stays beside the failure count.
+      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(
+        /^failed\(.*; app_repair:complete,source_post_deletion:retry\)/,
+      );
+
+      hoisted.dispatchScheduledJobs.mockResolvedValue(
+        new Map([["app_repair", "complete"]]),
+      );
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(
+        /^acted\(app_repair:complete\)/,
+      );
+      hoisted.dispatchScheduledJobs.mockResolvedValue(
+        new Map([["app_repair", "not_due"]]),
+      );
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(/^idle/);
+    });
+
+    it("reports the hub's ingestion outcome, counting a failed ingestion (R-W8-04)", async () => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.processCrosspostDispatchQueue.mockResolvedValueOnce({
+        ...emptyCrosspostSummary,
+        status: "failed",
+        errorMessage: "wiki unavailable",
+      });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      expect(
+        events(lines, "cron_action_failed").find(
+          (event) => event.phase === "crosspost_dispatch",
+        )?.reason,
+      ).toBe("crosspost_dispatch:ingestion_failed");
+
+      hoisted.processCrosspostDispatchQueue.mockResolvedValueOnce({
+        ...emptyCrosspostSummary,
+        crosspostsCreated: 1,
+      });
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_crosspost_dispatch).toMatch(
+        /^acted\(success,created=1\)/,
+      );
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_crosspost_dispatch).toMatch(/^idle/);
+    });
+
+    it("counts an archived post on every run but logs it once (R-W5-18)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted.getQueuedUpdates.mockResolvedValue(["t3_archived"]);
+      hoisted.reddit.getPostById.mockResolvedValue({
+        id: "t3_archived",
+        archived: true,
+        locked: false,
+      });
+      hoisted.getPostOperationalState
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValue({
+          postId: "t3_archived",
+          archived: true,
+          locked: false,
+        });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      await onPostsUpdaterJob();
+      expect(events(lines, "subscriber_goal_post_archived")).toHaveLength(1);
+      expect(lastSummary(lines).a_queued_post_updates).toMatch(
+        /^acted\(attempted=1,archived=1\)/,
+      );
+      expect(hoisted.applyTextFallback).not.toHaveBeenCalled();
+    });
+
+    it("gives milestone recovery, community activity and maintenance a typed outcome (sweep 06A)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      const lines = capture();
+      await onPostsUpdaterJob();
+      const summary = lastSummary(lines);
+      expect(summary.a_milestone_recovery).toMatch(
+        /^skipped\(delivery_disabled\)/,
+      );
+      expect(summary.a_community_activity).toMatch(/^acted\(observed\)/);
+      // One maintenance step isn't mocked here and fails; the per-step
+      // detail still shows beside the failure.
+      expect(summary.a_maintenance_migrations).toMatch(/(^acted\(|; )ran=\d/);
+
+      hoisted.reddit.getCurrentSubreddit.mockRejectedValue(
+        new Error("reddit unavailable"),
+      );
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_community_activity).toMatch(
+        /^failed\(.*; skipped:subreddit_unavailable\)/,
+      );
+      expect(lastSummary(lines).a_maintenance_migrations).toMatch(
+        /after_subscribe_migration:subreddit_unavailable/,
+      );
+    });
+
+    it("shows in the next summary whether the previous run finished (R-W8-01)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      const marks = new Map<string, string>();
+      hoisted.redis.hGet.mockImplementation(
+        async (key: string, field: string) =>
+          key === "cron_run_marks_v1:posts_updater"
+            ? marks.get(field)
+            : undefined,
+      );
+      hoisted.redis.hSet.mockImplementation(
+        async (key: string, fields: Record<string, string>) => {
+          if (key === "cron_run_marks_v1:posts_updater")
+            for (const [field, value] of Object.entries(fields))
+              marks.set(field, value);
+          return 1;
+        },
+      );
+      // Mark writes are WATCH/MULTI transactions that queue until EXEC.
+      const redis = hoisted.redis as typeof hoisted.redis & {
+        watch?: unknown;
+      };
+      redis.watch = vi.fn(async () => {
+        const queued: Array<() => void> = [];
+        return {
+          multi: vi.fn(),
+          hSet: vi.fn(async (_key: string, fields: Record<string, string>) => {
+            queued.push(() => {
+              for (const [field, value] of Object.entries(fields))
+                marks.set(field, value);
+            });
+          }),
+          expire: vi.fn(async () => {
+            queued.push(() => {});
+          }),
+          exec: vi.fn(async () => queued.map((write) => write())),
+          discard: vi.fn(),
+          unwatch: vi.fn(),
+        };
+      });
+      onTestFinished(() => {
+        delete redis.watch;
+      });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).previousRun).toBe("none");
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).previousRun).toBe("finished");
+      expect(marks.get("finishedStartedMs")).toBe(marks.get("startedMs"));
+    });
   });
 });

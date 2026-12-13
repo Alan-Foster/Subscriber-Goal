@@ -1,4 +1,9 @@
-import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  type CronActionOutcome,
+  type CronFailureReporter,
+} from "../utils/cronRun";
+import { dueJobsOutcome } from "./dueJobsOutcome";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { processDueOnboarding } from "../core/onboarding";
 import { parseOnboardingState } from "../core/onboardingGoalState";
@@ -72,8 +77,9 @@ export async function dispatchOnboardingJob(
     Parameters<typeof processDueOnboarding>[0],
     "reddit" | "redis" | "appSettings" | "permissionWorkAllowed"
   > & { deadlineMs?: number; fail?: CronFailureReporter },
-): Promise<void> {
+): Promise<CronActionOutcome> {
   const { redis, deadlineMs } = options;
+  const fail = options.fail ?? ignoreCronFailure;
   const worker = defineDueJob({
     storage: onboardingJob,
     lockKey: "onboarding_job_v1_lock",
@@ -97,10 +103,14 @@ export async function dispatchOnboardingJob(
     },
   });
   try {
-    await dispatchDueJobs(
-      redis,
-      [worker],
-      deadlineMs === undefined ? {} : { deadlineMs },
+    // R-S9-08 (sweep 06A): the runner's result reaches the run summary.
+    return dueJobsOutcome(
+      await dispatchDueJobs(
+        redis,
+        [worker],
+        deadlineMs === undefined ? {} : { deadlineMs },
+      ),
+      fail,
     );
   } catch (error) {
     logDiagnostic(
@@ -109,6 +119,7 @@ export async function dispatchOnboardingJob(
       { workflow: "onboarding" },
       error,
     );
-    (options.fail ?? ignoreCronFailure)("onboarding");
+    fail("onboarding");
+    return { status: "idle" };
   }
 }

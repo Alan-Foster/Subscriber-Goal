@@ -4,7 +4,12 @@ import type { RedisClient } from "../types";
 import { getJobRetry } from "./backoff";
 import { dueJobsKey, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields, textField } from "./record";
-import { defineDueJob, dispatchDueJobs, jobRunnerBudgetMs } from "./runner";
+import {
+  defineDueJob,
+  dispatchDueJobs,
+  jobRunnerBudgetEntry,
+  jobRunnerBudgetMs,
+} from "./runner";
 
 const codec = createJobCodec({ ...jobRecordFields, targetPostId: textField });
 const retryPolicy = { baseMs: 300_000, maxMs: 3_600_000 };
@@ -133,7 +138,9 @@ describe("due job dispatcher", () => {
 
     expect(
       await dispatchDueJobs(redis, jobs, { now: () => now, deadlineMs }),
-    ).toEqual(new Map());
+      // 06A: the deadline before due jobs were known is reported, so callers
+      // can tell deferred work from an empty queue.
+    ).toEqual(new Map([[jobRunnerBudgetEntry, "budget"]]));
     expect(read).toHaveBeenCalledExactlyOnceWith(dueJobsKey, "a");
     expect(await impl.zScore(dueJobsKey, "b")).toBe(due);
   });

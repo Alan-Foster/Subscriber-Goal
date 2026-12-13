@@ -1,4 +1,9 @@
-import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  type CronActionOutcome,
+  type CronFailureReporter,
+} from "../utils/cronRun";
+import { dueJobsOutcome } from "./dueJobsOutcome";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   MILESTONE_NOTIFICATION_DELIVERY_ENABLED,
@@ -97,8 +102,9 @@ export async function dispatchMilestoneNotificationRecovery(
   schedulerClient: NonNullable<RecoveryOptions["schedulerClient"]>,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
-  if (!MILESTONE_NOTIFICATION_DELIVERY_ENABLED) return;
+): Promise<CronActionOutcome> {
+  if (!MILESTONE_NOTIFICATION_DELIVERY_ENABLED)
+    return { status: "skipped", reason: "delivery_disabled" };
   const job = createMilestoneNotificationRecoveryJob(
     redis,
     {
@@ -123,7 +129,10 @@ export async function dispatchMilestoneNotificationRecovery(
     fail,
   );
   try {
-    await dispatchDueJobs(redis, [job], { deadlineMs });
+    return dueJobsOutcome(
+      await dispatchDueJobs(redis, [job], { deadlineMs }),
+      fail,
+    );
   } catch (error) {
     logDiagnostic(
       "error",
@@ -132,5 +141,6 @@ export async function dispatchMilestoneNotificationRecovery(
       error,
     );
     fail("milestone_notification_recovery");
+    return { status: "idle" };
   }
 }

@@ -3,8 +3,9 @@ import type { RedditClient, RedisClient } from "../types";
 import { createAppRepairJob } from "../core/appRepair";
 import { createSourcePostDeletionJob } from "../core/sourcePostDeletion";
 import { createScheduledPostDisplacementJob } from "../core/scheduledPostDisplacement";
-import { dispatchDueJobs } from "./runner";
+import { dispatchDueJobs, type RunResult } from "./runner";
 
+/** Returns each due job's result (R-S9-08), for the cron run summary. */
 export async function dispatchScheduledJobs(
   reddit: RedditClient,
   redis: RedisClient,
@@ -13,8 +14,8 @@ export async function dispatchScheduledJobs(
   displacementSubreddit?: Awaited<
     ReturnType<RedditClient["getCurrentSubreddit"]>
   >,
-): Promise<void> {
-  await dispatchDueJobs(
+): Promise<Map<string, RunResult>> {
+  return dispatchDueJobs(
     redis,
     [
       createAppRepairJob(reddit, redis, { now: Date.now, deadlineMs }),

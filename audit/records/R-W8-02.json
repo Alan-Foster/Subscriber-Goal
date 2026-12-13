@@ -19,11 +19,12 @@
     "9.03"
   ],
   "paths": ["C8-posts-updater-run"],
-  "evidence": "The gate functions log only when they throw. A closed gate silently pauses posting and moderation work for the whole installation.",
+  "evidence": "The gate functions log only when they throw. A closed gate silently pauses posting and moderation work for the whole installation. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>), and every later action prints its skip reason.",
   "required": "The #255 run summary covers this (skipped(gate_closed), skipped(permission_work_paused)); add the milestone flag as a skip reason too.",
   "criticality": {
     "score": 4,
     "why": "A paused installation looks the same as a healthy one in the logs."
   },
-  "related": ["#255", "R-S8-02", "#244"]
+  "related": ["#255", "R-S8-02", "#244"],
+  "outcome": "Fixed in 06A (#413)."
 }

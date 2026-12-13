@@ -22,7 +22,7 @@ type FailureHistory = { count: number; firstRecordedMs: number };
 type RecordedOutcome =
   | CronActionOutcome
   | { status: "ran" }
-  | { status: "failed"; history?: FailureHistory };
+  | { status: "failed"; history?: FailureHistory; detail?: string };
 
 /**
  * One hash per job and action: `count` and `firstRecordedMs`. Every failure
@@ -49,11 +49,17 @@ function describeOutcome(
     case "skipped":
       return `skipped(${outcome.reason}) ${timing}`;
     case "failed": {
-      if (!final) return `failed ${timing}`;
+      // The action's own outcome (e.g. each due worker's result) stays
+      // beside the failure count (sweep 06A).
+      const detail = outcome.detail ? `; ${outcome.detail}` : "";
+      if (!final)
+        return outcome.detail
+          ? `failed(${outcome.detail}) ${timing}`
+          : `failed ${timing}`;
       const history = outcome.history;
       return history
-        ? `failed(x${history.count} first recorded ${new Date(history.firstRecordedMs).toISOString()}) ${timing}`
-        : `failed(history unavailable) ${timing}`;
+        ? `failed(x${history.count} first recorded ${new Date(history.firstRecordedMs).toISOString()}${detail}) ${timing}`
+        : `failed(history unavailable${detail}) ${timing}`;
     }
     case "acted":
       return outcome.detail
@@ -62,6 +68,13 @@ function describeOutcome(
     default:
       return `${outcome.status} ${timing}`;
   }
+}
+
+/** The text an action's own outcome adds to a failed entry, if any. */
+function describeTypedDetail(outcome: CronActionOutcome): string | undefined {
+  if (outcome.status === "acted") return outcome.detail;
+  if (outcome.status === "skipped") return `skipped:${outcome.reason}`;
+  return undefined;
 }
 
 /**
@@ -87,6 +100,11 @@ export type CronRun = {
   ): Promise<T | undefined>;
   /** Records an action that was deliberately not run, with its reason. */
   skip(name: string, reason: string): void;
+  /**
+   * Adds run-level fields (for example the missing-tick observation) to the
+   * summary line, so they need no line of their own.
+   */
+  annotate(fields: Record<string, string | number>): void;
   /** Saves failure counts and prints the run's summary line. */
   finish(): Promise<void>;
 };
@@ -112,6 +130,7 @@ function createCronRun(
   const outcomes = new Map<string, { outcome: RecordedOutcome; ms: number }>();
   /** Failed action → when the failed attempt started. */
   const failures = new Map<string, number>();
+  const notes: Record<string, string | number> = {};
 
   // A thrown error is logged at error level with the error itself. A failure
   // the action reported through `fail` was already logged by the action, so
@@ -121,10 +140,14 @@ function createCronRun(
     actionStart: number,
     detail: string,
     thrown?: { error: unknown },
+    outcomeDetail?: string,
   ): void => {
     failures.set(name, actionStart);
     outcomes.set(name, {
-      outcome: { status: "failed" },
+      outcome: {
+        status: "failed",
+        ...(outcomeDetail ? { detail: outcomeDetail } : {}),
+      },
       ms: nowMs() - actionStart,
     });
     logDiagnostic(
@@ -156,7 +179,13 @@ function createCronRun(
           reported.push(reason);
         });
         if (reported.length > 0) {
-          recordFailure(name, actionStart, [...new Set(reported)].join(","));
+          recordFailure(
+            name,
+            actionStart,
+            [...new Set(reported)].join(","),
+            undefined,
+            outcomeOf ? describeTypedDetail(outcomeOf(result)) : undefined,
+          );
         } else {
           const outcome = outcomeOf ? outcomeOf(result) : { status: "ran" };
           outcomes.set(name, {
@@ -184,6 +213,10 @@ function createCronRun(
       logStep(name);
     },
 
+    annotate(fields) {
+      Object.assign(notes, fields);
+    },
+
     async finish() {
       let histories = new Map<string, FailureHistory>();
       try {
@@ -196,12 +229,21 @@ function createCronRun(
         );
       } finally {
         for (const [name, history] of histories) {
+          const previous = outcomes.get(name);
+          const detail =
+            previous?.outcome.status === "failed"
+              ? previous.outcome.detail
+              : undefined;
           outcomes.set(name, {
-            outcome: { status: "failed", history },
-            ms: outcomes.get(name)?.ms ?? 0,
+            outcome: {
+              status: "failed",
+              history,
+              ...(detail ? { detail } : {}),
+            },
+            ms: previous?.ms ?? 0,
           });
         }
-        logRunSummary(job, outcomes, failures.size, nowMs() - startedAt);
+        logRunSummary(job, outcomes, failures.size, nowMs() - startedAt, notes);
       }
     },
   };
@@ -212,8 +254,10 @@ function logRunSummary(
   outcomes: Map<string, { outcome: RecordedOutcome; ms: number }>,
   failed: number,
   durationMs: number,
+  notes: Record<string, string | number>,
 ): void {
   const context: Record<string, string | number | boolean> = {
+    ...notes,
     workflow: job,
     phase: "run_summary",
     durationMs,

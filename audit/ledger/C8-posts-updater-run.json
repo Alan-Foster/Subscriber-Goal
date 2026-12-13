@@ -30,21 +30,23 @@
       "note": "On main the orchestrator doesn't touch Redis; each action's Redis use is assessed on its own path."
     },
     "1.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01"],
       "by": "W8",
-      "note": "A cron run that never arrives leaves no trace."
+      "note": "A cron run that never arrives leaves no trace. 06A (#413): the next run summary reports previousRun and, after a gap, previousRunGapMs and missedRuns. A cron that stops entirely is still visible only by the missing summary lines (D15: observational).",
+      "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed), reports missed minutes when a run was never delivered"
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "note": "Gate results are passed to later actions; the test covers the paused case only."
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "note": "Gate results are passed to later actions; the test covers the paused case only. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
+      "evidence": "src/server/triggers/scheduler.ts:578"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -168,10 +170,10 @@
     "3.07": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S3"
     },
     "3.08": {
@@ -184,19 +186,21 @@
     "3.09": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S3"
     },
     "4.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -208,10 +212,12 @@
     "4.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -223,25 +229,31 @@
     "4.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes"
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.06": {
       "tests": "no_test",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "note": "MILESTONE_NOTIFICATION_DELIVERY_ENABLED=false makes milestone recovery return at src/server/jobs/milestoneNotificationRecovery.ts:92 with no log."
+      "note": "MILESTONE_NOTIFICATION_DELIVERY_ENABLED=false makes milestone recovery return at src/server/jobs/milestoneNotificationRecovery.ts:92 with no log. 06A (#413): a disabled milestone delivery prints a skip reason in the run summary.",
+      "evidence": "src/server/utils/cronRun.ts:241"
     },
     "4.07": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "silent",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
-      "by": "W8"
+      "by": "W8",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "test": "src/server/core/appAccountHealth.test.ts (overlapping ticks and budget defer keep the gate closed); src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes (health_unknown)",
+      "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
     "4.08": {
       "tests": "not_relevant",
@@ -251,20 +263,24 @@
       "note": "No switch statement at this step."
     },
     "4.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "note": "recoveryAllows && healthAllows; only the recovery-paused case is tested."
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "note": "recoveryAllows && healthAllows; only the recovery-paused case is tested. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
+      "evidence": "src/server/triggers/scheduler.ts:578"
     },
     "4.10": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "silent",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
-      "by": "W8"
+      "by": "W8",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "test": "src/server/core/appAccountHealth.test.ts (overlapping ticks and budget defer keep the gate closed); src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes (health_unknown)",
+      "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
     "5.01": {
       "tests": "not_relevant",
@@ -368,13 +384,14 @@
       "note": "Successors are assessed on C5-autogoal-successor."
     },
     "6.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "note": "A recovery incident keeps permission work paused; on main the paused state isn't logged per run."
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "note": "A recovery incident keeps permission work paused; on main the paused state isn't logged per run. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
+      "evidence": "src/server/triggers/scheduler.ts:578"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -384,12 +401,13 @@
       "note": "The orchestrator makes no terminal classification."
     },
     "6.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-S7-07", "R-W8-01"],
       "by": "W8",
-      "note": "A run killed at 30 s skips the remaining actions; on main nothing marks the run incomplete."
+      "note": "A run killed at 30 s skips the remaining actions; on main nothing marks the run incomplete. 06A (#413): a run killed before its finish mark shows as previousRun=unfinished in the next summary. The skipped actions are still skipped (R-S7-07).",
+      "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed), reports missed minutes when a run was never delivered"
     },
     "6.08": {
       "tests": "not_relevant",
@@ -457,13 +475,13 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S8-02"],
-      "test": "src/server/triggers/scheduler.test.ts: resumes gated work after exhausted health retries verify %s through the real health worker",
-      "evidence": "src/server/utils/cronRun.ts:103",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)",
+      "evidence": "src/server/utils/cronRun.ts:138",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 06A (#413): actions that catch their own errors report them through fail, and due workers that retry or exhaust count as failed with a repeat count.",
       "by": "S7"
     },
     "7.09": {
@@ -476,19 +494,19 @@
     "8.01": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01", "R-S8-01"],
       "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8"
     },
     "8.02": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01", "R-S8-04"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8"
     },
     "8.03": {
@@ -538,10 +556,10 @@
     "8.08": {
       "tests": "partial",
       "problem": "confirmed",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01", "R-S7-07", "R-S8-01", "R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A exercises bounded cancellation, five-attempt exhaustion and replay through the worker. It cannot prove that an older installation actually retained a recurring job or that repair recurs on a deadline (D10/D25).",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A exercises bounded cancellation, five-attempt exhaustion and replay through the worker. It cannot prove that an older installation actually retained a recurring job or that repair recurs on a deadline (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8"
     },
     "9.01": {
@@ -562,12 +580,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "silent",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
-      "note": "The health gate treats 'no result this minute' as healthy.",
-      "by": "S9"
+      "note": "The health gate treats 'no result this minute' as healthy. 06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status.",
+      "by": "S9",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "test": "src/server/core/appAccountHealth.test.ts (overlapping ticks and budget defer keep the gate closed); src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes (health_unknown)"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -593,21 +613,22 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "confirmed",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-S7-07", "R-W8-01"],
-      "note": "A run killed at 30 s skips the remaining actions and prints no summary.",
-      "by": "S9"
+      "note": "A run killed at 30 s skips the remaining actions and prints no summary. 06A (#413): a run killed before its finish mark shows as previousRun=unfinished in the next summary. The skipped actions are still skipped (R-S7-07).",
+      "by": "S9",
+      "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed), reports missed minutes when a run was never delivered"
     },
     "9.08": {
-      "tests": "partial",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S8-02"],
-      "test": "src/server/utils/cronRun.test.ts: counts a failure the action caught and reported, at warn with its reason",
-      "evidence": "src/server/utils/cronRun.ts:226",
-      "note": "Most actions catch their own errors, so the run summary counts them as ok.",
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)",
+      "evidence": "src/server/utils/cronRun.ts:138",
+      "note": "Most actions catch their own errors, so the run summary counts them as ok. 06A (#413): actions that catch their own errors report them through fail, and due workers that retry or exhaust count as failed with a repeat count.",
       "by": "S9"
     },
     "10.01": {
@@ -751,10 +772,10 @@
     "12.01": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01"],
       "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s12-config.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S12"
     },
     "12.02": {
@@ -807,10 +828,10 @@
     "13.01": {
       "tests": "no_test",
       "problem": "suspected",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01", "R-S8-01"],
       "by": "W8",
-      "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25)."
+      "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown."
     },
     "13.02": {
       "tests": "no_test",
@@ -822,11 +843,14 @@
       "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it."
     },
     "13.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02"],
-      "by": "W8"
+      "by": "W8",
+      "evidence": "src/server/triggers/scheduler.ts:578",
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
+      "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -836,26 +860,32 @@
       "note": "Server-only path."
     },
     "13.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W8-04"],
-      "by": "W8"
+      "by": "W8",
+      "evidence": "src/server/utils/cronRun.ts:138",
+      "test": "src/server/triggers/scheduler.test.ts: reports the hub's ingestion outcome, counting a failed ingestion (R-W8-04)",
+      "note": "06A (#413): the hub ingestion status and non-zero counts are in the summary; a failed ingestion counts as a failed action."
     },
     "13.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W8-02", "R-S8-02"],
       "by": "W8",
-      "note": "On main, skips and gate decisions aren't logged; #255 adds the run summary (and R-S8-02's fix)."
+      "note": "On main, skips and gate decisions aren't logged; #255 adds the run summary (and R-S8-02's fix). 06A (#413): every action reports acted, skipped(reason) or idle in the run summary; gate reasons are named.",
+      "evidence": "src/server/utils/cronRun.ts:241",
+      "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)"
     },
     "13.07": {
       "tests": "no_test",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01"],
-      "by": "W8"
+      "by": "W8",
+      "note": "06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary."
     },
     "13.08": {
       "tests": "not_relevant",
@@ -867,10 +897,10 @@
     "13.09": {
       "tests": "no_test",
       "problem": "suspected",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-W8-01", "R-S8-01", "R-S8-04"],
       "by": "W8",
-      "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25)."
+      "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown."
     }
   }
 }

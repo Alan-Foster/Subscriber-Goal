@@ -636,12 +636,14 @@
       "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)"
     },
     "9.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-08"],
-      "note": "Callers discard per-job results, so a job retrying every minute looks like success until exhaustion.",
-      "by": "S9"
+      "note": "Callers discard per-job results, so a job retrying every minute looks like success until exhaustion. 06A (#413): posts-updater callers pass the per-job results to dueJobsOutcome: each worker result is in the summary and retry or exhausted counts as a failed action with a repeat count.",
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:138",
+      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "10.01": {
       "tests": "not_relevant",
@@ -876,11 +878,12 @@
     "13.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-08", "R-S7-06"],
       "by": "W8",
-      "note": "Per-job results are discarded by callers; busy worker locks return not_due silently. 05B (#349): busy worker locks are logged (job_runner_job_skipped); the per-job result line already carries the outcome (R-S9-08).",
-      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries"
+      "note": "Per-job results are discarded by callers; busy worker locks return not_due silently. 05B (#349): busy worker locks are logged (job_runner_job_skipped); the per-job result line already carries the outcome (R-S9-08). 06A (#413): posts-updater callers pass the per-job results to dueJobsOutcome: each worker result is in the summary and retry or exhausted counts as a failed action with a repeat count.",
+      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
+      "evidence": "src/server/utils/cronRun.ts:138"
     },
     "13.07": {
       "tests": "not_relevant",

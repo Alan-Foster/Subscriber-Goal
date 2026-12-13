@@ -19,8 +19,18 @@ export const jobRunnerLockTtlMs = boundedLockTtlMs(
   userFacingLockTtlMs,
 );
 
-type RunResult =
-  "not_due" | "busy" | "complete" | "retry" | "exhausted" | "budget";
+export type RunResult =
+  | "not_due"
+  | "busy"
+  | "complete"
+  | "deferred"
+  | "retry"
+  | "exhausted"
+  | "budget";
+
+// Result-map entry for a run that hit its deadline before it knew which jobs
+// were due (sweep 06A), so callers can tell deferred work from an empty queue.
+export const jobRunnerBudgetEntry = "job_runner";
 type JobOutcome<T extends JobRecord> =
   | { status: "complete"; fields?: Partial<T> }
   | { status: "remove" }
@@ -66,15 +76,13 @@ export async function dispatchDueJobs(
   }: Partial<RunWindow> = {},
 ): Promise<Map<string, RunResult>> {
   const results = new Map<string, RunResult>();
-  if (now() >= deadlineMs) {
+  const budgetExit = () => {
     logBudget();
-    return results;
-  }
+    return results.set(jobRunnerBudgetEntry, "budget");
+  };
+  if (now() >= deadlineMs) return budgetExit();
   for (const job of jobs) {
-    if (now() >= deadlineMs) {
-      logBudget();
-      return results;
-    }
+    if (now() >= deadlineMs) return budgetExit();
     try {
       await job.index(redis, now());
     } catch (error) {
@@ -90,14 +98,13 @@ export async function dispatchDueJobs(
       );
     }
   }
-  if (now() >= deadlineMs) {
-    logBudget();
-    return results;
-  }
+  if (now() >= deadlineMs) return budgetExit();
   const due = await getDueJobs(redis, jobs, { now, deadlineMs });
+  if (due === undefined) return results.set(jobRunnerBudgetEntry, "budget");
   for (const [index, { member, job }] of due.entries()) {
     if (now() >= deadlineMs) {
       logBudget(due.length - index);
+      results.set(member, "budget");
       break;
     }
     const jobStartedAt = Date.now();
@@ -114,11 +121,11 @@ export async function dispatchDueJobs(
           reason: "lock_busy",
         });
       }
+      results.set(member, result);
       if (result === "budget") {
         logBudget(due.length - index);
         break;
       }
-      results.set(member, result);
     } catch (error) {
       logDiagnostic(
         "warn",
@@ -148,7 +155,7 @@ async function getDueJobs(
   for (const job of jobs) {
     if (now() >= deadlineMs) {
       logBudget();
-      return [];
+      return undefined;
     }
     try {
       const score = await redis.zScore(job.dueKey, job.id);
@@ -358,7 +365,8 @@ async function persistJobOutcome<T extends JobRecord>(
           activeRunId: "",
         };
   });
-  return finished && outcome.status !== "defer" ? "complete" : "retry";
+  if (!finished) return "retry";
+  return outcome.status === "defer" ? "deferred" : "complete";
 }
 
 async function retryJob<T extends JobRecord>(

@@ -54,7 +54,11 @@ import {
   clearPostEditFailure,
   recordPostEditFailure,
 } from "./postUpdateFailures";
-import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  ignoreCronFailure,
+  type CronActionOutcome,
+  type CronFailureReporter,
+} from "../utils/cronRun";
 
 export type CurrentSubreddit = Awaited<
   ReturnType<typeof reddit.getCurrentSubreddit>
@@ -216,11 +220,11 @@ export async function updateQueuedPosts(
   initialSubreddit: CurrentSubreddit | null,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
+): Promise<CronActionOutcome> {
   // #398: no queue read or subreddit lookup starts after the deadline.
   if (Date.now() >= deadlineMs) {
     logQueuedUpdatesDeferred(0);
-    return;
+    return { status: "skipped", reason: "budget_exhausted" };
   }
   // Only posts queued before this run are read; an updated post is re-queued
   // with a later score, so it leaves the range and isn't read again.
@@ -233,12 +237,12 @@ export async function updateQueuedPosts(
       count: queuedUpdatePageSize,
     });
   const page = await readPage();
-  if (!page.length) return;
+  if (!page.length) return { status: "idle" };
   let subreddit = initialSubreddit;
   if (!subreddit) {
     if (Date.now() >= deadlineMs) {
       logQueuedUpdatesDeferred(0, page.length);
-      return;
+      return { status: "skipped", reason: "budget_exhausted" };
     }
     try {
       subreddit = await reddit.getCurrentSubreddit();
@@ -250,20 +254,47 @@ export async function updateQueuedPosts(
         error,
       );
       fail("subreddit_lookup");
-      return;
+      return { status: "idle" };
     }
   }
   console.log(`Updating queued posts (first page: ${page.length})`);
-  const paused: PausedSkips = { skipped: 0 };
+  const tally: QueuedRunTally = { skipped: 0, archived: 0 };
+  let pages: { attempted: number; deferred: boolean };
   try {
-    await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
-      updateQueuedPost(postId, subreddit, appSettings, fail, paused),
+    pages = await updateQueuedPages(
+      page,
+      cursor,
+      readPage,
+      deadlineMs,
+      (postId) => updateQueuedPost(postId, subreddit, appSettings, fail, tally),
     );
   } finally {
     // A later page's failure still reaches the cron action; the skips
     // counted before it are logged first.
-    logPausedSkips(paused);
+    logPausedSkips(tally);
   }
+  return queuedRunOutcome(pages, tally);
+}
+
+// Sweep 06A (R-W5-18): the run summary shows how many queued posts were
+// read, and how many of those were paused or archived, so a post skipped
+// every minute is counted rather than silent.
+type QueuedRunTally = PausedSkips & { archived: number };
+
+function queuedRunOutcome(
+  { attempted, deferred }: { attempted: number; deferred: boolean },
+  { skipped, archived }: QueuedRunTally,
+): CronActionOutcome {
+  const counts = { attempted, paused: skipped, archived };
+  return {
+    status: "acted",
+    detail: [
+      ...Object.entries(counts)
+        .filter(([name, count]) => name === "attempted" || count > 0)
+        .map(([name, count]) => `${name}=${count}`),
+      ...(deferred ? ["deferred"] : []),
+    ].join(","),
+  };
 }
 
 // #361 item 12: a paused post keeps its place in the queue, so every run
@@ -292,7 +323,7 @@ async function updateQueuedPages(
   readPage: () => Promise<Array<{ member: string; score: number }>>,
   deadlineMs: number,
   update: (postId: string) => Promise<void>,
-): Promise<void> {
+): Promise<{ attempted: number; deferred: boolean }> {
   const seen = new Set<string>();
   let attempted = 0;
   let page = firstPage;
@@ -303,21 +334,22 @@ async function updateQueuedPages(
     for (const [index, postId] of fresh.entries()) {
       if (Date.now() >= deadlineMs) {
         logQueuedUpdatesDeferred(attempted, fresh.length - index);
-        return;
+        return { attempted, deferred: true };
       }
       seen.add(postId);
       attempted += 1;
       await update(postId);
     }
     // A short page was the end of the range; nothing can join it mid-run.
-    if (page.length < queuedUpdatePageSize) return;
+    if (page.length < queuedUpdatePageSize) break;
     if (Date.now() >= deadlineMs) {
       logQueuedUpdatesDeferred(attempted);
-      return;
+      return { attempted, deferred: true };
     }
     advanceQueueCursor(cursor, page);
     page = await readPage();
   }
+  return { attempted, deferred: false };
 }
 
 async function loadQueuedPost(
@@ -398,14 +430,14 @@ async function updateQueuedPost(
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
   fail: CronFailureReporter = ignoreCronFailure,
-  paused: PausedSkips = { skipped: 0 },
+  tally: QueuedRunTally = { skipped: 0, archived: 0 },
 ): Promise<void> {
   // Detection only (R-W6-01): remembers the post as read, so a later failure
   // can report what Reddit said about its removal state.
   let observedPost: QueuedPost | undefined;
   let editingPost = false;
   try {
-    const queued = await loadQueuedPost(postId, subreddit, appSettings, paused);
+    const queued = await loadQueuedPost(postId, subreddit, appSettings, tally);
     if (!queued) return;
     const { post, subGoalData } = queued;
     observedPost = post;
@@ -439,6 +471,7 @@ async function updateQueuedPost(
         postId,
         post,
         Boolean(completedTime),
+        tally,
       ))
     )
       return;
@@ -560,6 +593,7 @@ async function recordQueuedPostOperationalState(
   postId: string,
   post: Awaited<ReturnType<typeof reddit.getPostById>>,
   completed: boolean,
+  tally: QueuedRunTally,
 ): Promise<boolean> {
   const archived = post.archived === true;
   const locked = post.locked === true;
@@ -572,12 +606,20 @@ async function recordQueuedPostOperationalState(
       highlightBlocked: previousOperationalState?.highlightBlocked ?? false,
       updatedAt: Date.now(),
     });
-    logDiagnostic("info", "subscriber_goal_post_archived", {
-      workflow: "post_update",
-      phase: "render_skipped",
-      postId,
-      locked,
-    });
+    // R-W5-18: an archived post stays queued and is read every minute. It is
+    // logged when it becomes archived (or its lock changes) and otherwise
+    // counted in the run summary.
+    tally.archived += 1;
+    if (
+      previousOperationalState?.archived !== true ||
+      previousOperationalState.locked !== locked
+    )
+      logDiagnostic("info", "subscriber_goal_post_archived", {
+        workflow: "post_update",
+        phase: "render_skipped",
+        postId,
+        locked,
+      });
     if (completed) {
       await cleanupCompletedUpdate(postId);
     }
