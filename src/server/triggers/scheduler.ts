@@ -16,6 +16,7 @@ import { jobRunnerBudgetMs } from "../jobs/runner";
 import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
+import { processRecentSubscriberOrderBackfill } from "../data/recentSubscriberOrderBackfill";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
 import {
   ignoreCronFailure,
@@ -299,6 +300,22 @@ async function runMaintenanceMigrations(
     deadlineMs,
     fail,
     async () => ({ summary: await processSubscriberTrackingRepairs(redis) }),
+  );
+  // #382: indexes order entries written before the per-user index existed.
+  await runMaintenanceStep(
+    {
+      workflow: "recent_subscriber_order_backfill",
+      label: "recent_order_backfill",
+    },
+    deadlineMs,
+    fail,
+    async () => {
+      const result = await processRecentSubscriberOrderBackfill(
+        redis,
+        () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
+      );
+      return "skipped" in result ? result : { summary: result };
+    },
   );
 }
 

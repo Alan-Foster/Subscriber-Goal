@@ -71,6 +71,7 @@ vi.mock("../data/subGoalData", () => ({
   subscriberGoalsKey: "subscriber_goals",
   subscriberGoalPostFieldSuffixes: ["_goal"],
   postRecentSubscriberSuffix: "_recent_subscriber",
+  postRecentSubscriberOrderSuffix: "_recent_subscriber_order_v1",
   postKindSuffix: "_post_kind",
   postHeightSuffix: "_post_height",
   postCompletedTimeSuffix: "_completed_time",

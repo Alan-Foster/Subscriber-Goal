@@ -21,6 +21,7 @@ import {
 } from "./subGoalData";
 import { postRecentSubscriberSuffix } from "./subGoalStorage";
 import { eraseSubscriberOrdersById } from "./recentSubscriberErasure";
+import { recentSubscriberOrderPostsByUserIdKey } from "./recentSubscriberOrderIndex";
 import { subscriberTrackingGenerationKey } from "./subscriberTrackingKeys";
 import {
   recentOrderPageReserveMs,
@@ -317,9 +318,12 @@ describe("subscriber erasure budget (#382)", () => {
     const watch = redis.watch.bind(redis);
     vi.spyOn(redis, "watch").mockImplementation(async (...keys) => {
       const tx = await watch(...keys);
+      // The per-post step watches the goals hash, the username index and the
+      // order index (#382); no other step watches exactly those.
       if (
         keys.includes(recentSubscriberPostsByUsernameKey) &&
-        keys.length === 2
+        keys.includes(recentSubscriberOrderPostsByUserIdKey) &&
+        keys.length === 3
       ) {
         const exec = tx.exec.bind(tx);
         tx.exec = async () => {
