@@ -11,6 +11,7 @@ import {
   type HighlightVerificationOptions,
 } from "../utils/communityHighlights";
 import { translate } from "../../shared/i18n/catalog";
+import { logDiagnostic } from "../../shared/diagnostics";
 import type {
   AfterSubscribeAction,
   AfterSubscribePreset,
@@ -90,6 +91,26 @@ export function budgetedCreationStepBlocker(
     : undefined;
 }
 
+/**
+ * Logs and returns why a budgeted creation step must not start, or returns
+ * undefined when it may.
+ */
+export function deferBudgetedCreationStep(
+  options: BudgetedStepOptions,
+  event: string,
+  context: Record<string, string | number>,
+): "request_deadline" | "job_deadline" | undefined {
+  const reason = budgetedCreationStepBlocker(options);
+  if (reason) {
+    logDiagnostic("info", event, {
+      workflow: "create_subscriber_goal",
+      ...context,
+      reason,
+    });
+  }
+  return reason;
+}
+
 export function canStartBudgetedCreationStep(
   options: BudgetedStepOptions,
   nowMs = Date.now(),
@@ -143,6 +164,13 @@ export class SubscriberGoalModeratorPermissionError extends Error {
       }),
     );
     this.name = "SubscriberGoalModeratorPermissionError";
+  }
+}
+
+export class SubscriberGoalCreationInProgressError extends Error {
+  constructor(language?: SubGoalLanguage) {
+    super(translate(language, "errors.create.inProgress"));
+    this.name = "SubscriberGoalCreationInProgressError";
   }
 }
 

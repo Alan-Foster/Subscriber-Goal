@@ -43,6 +43,7 @@ import {
   type CreationSubreddit,
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
+  SubscriberGoalCreationInProgressError,
   canStartBudgetedCreationStep,
   createTerminalCreationResult,
   goalCreationRequestBudgetMs,
@@ -61,12 +62,7 @@ export {
 } from "./subscriberGoalCreationModel";
 export type { CreateSubscriberGoalResult } from "./subscriberGoalCreationModel";
 
-export class SubscriberGoalCreationInProgressError extends Error {
-  constructor(language?: SubGoalLanguage) {
-    super(translate(language, "errors.create.inProgress"));
-    this.name = "SubscriberGoalCreationInProgressError";
-  }
-}
+export { SubscriberGoalCreationInProgressError } from "./subscriberGoalCreationModel";
 
 export const subscriberGoalCreationOperationRetentionSeconds = 24 * 60 * 60;
 export {
@@ -152,6 +148,9 @@ export async function createSubscriberGoal({
     if (
       options.automaticPermissionCheck &&
       !(error instanceof SubscriberGoalCreationOutcomeUnknownError) &&
+      // #396: a deadline deferral before submission is the same expected
+      // wait as a busy lease, not a prerequisite failure.
+      !(error instanceof SubscriberGoalCreationInProgressError) &&
       !(error instanceof PostTemporarilyUnavailableError) &&
       !(error instanceof SubscriberGoalModeratorPermissionError) &&
       !(error instanceof ProhibitedSubredditError)

@@ -1955,6 +1955,118 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(post.approve).toHaveBeenCalled();
   });
 
+  it("defers before submitting when the finishing reserve no longer fits, then creates once on retry (#396 review)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockResolvedValue(post);
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    const operationId = "manual:submit-deadline";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+
+    await expect(
+      createGoal({
+        operationId,
+        requestDeadlineMs: Date.now() + goalCreationFinishReserveMs - 1_000,
+      }),
+    ).rejects.toMatchObject({ name: "SubscriberGoalCreationInProgressError" });
+
+    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).not.toBe(
+      "submitting",
+    );
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_creation_submission_deferred.*"reason":"request_deadline"/,
+      ),
+    );
+
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      post: { id: post.id },
+    });
+    expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+  });
+
+  it("returns an automatic pre-submit deferral as the busy error, not a prerequisite failure (#396 review)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+
+    await expect(
+      createGoal({
+        operationId: "auto-next:t3_submit-job-deadline",
+        automaticPermissionCheck: true,
+        canStartSubmissionReconciliation: () => false,
+      }),
+    ).rejects.toMatchObject({ name: "SubscriberGoalCreationInProgressError" });
+    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+  });
+
+  it("skips the backfill inventory reads once the finishing reserve no longer fits (#396 review)", async () => {
+    const post = createPost();
+    let clock = Date.now();
+    const dateNow = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => dateNow.mockRestore());
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+    const requestDeadlineMs = clock + goalCreationFinishReserveMs + 1_000;
+    hoisted.createGoalPost.mockImplementation(async () => {
+      clock += 2_000;
+      return post;
+    });
+
+    await expect(
+      createGoal({
+        operationId: "manual:inventory-deadline",
+        requestDeadlineMs,
+      }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    expect(hoisted.getTrackedPosts).not.toHaveBeenCalled();
+    expect(hoisted.getQueuedUpdates).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /goal_backfill_deferred.*"attempted":0.*"reason":"request_deadline"/,
+      ),
+    );
+    expect(post.approve).toHaveBeenCalled();
+  });
+
+  it("reads a marker on the reserved last attempt even if the deadline passes during the reservation (#396 review)", async () => {
+    const post = createPost();
+    const operationId = "auto-next:t3_sixth-deadline";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "submission_unknown"],
+        ["subredditName", "ExampleSub"],
+        ["subredditId", "t5_example"],
+        ["submissionMarker", "marker-sixth-deadline"],
+        ["reconciliationStatus", "pending"],
+        ["reconciliationAttempts", "5"],
+        ["reconciliationNextAt", "1000"],
+      ]),
+    );
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [post]),
+    });
+    hoisted.reddit.getPostData.mockResolvedValue({
+      submissionMarker: "marker-sixth-deadline",
+    });
+    // The pre-scan check passes; the deadline arrives during the reservation.
+    let checks = 0;
+
+    await expect(
+      createGoal({
+        operationId,
+        reconciliationNowMs: 1_000,
+        canStartSubmissionReconciliation: () => (checks += 1) === 1,
+      }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    expect(hoisted.reddit.getPostData).toHaveBeenCalledOnce();
+    expect(hoisted.redisHashes.get(operationKey)?.get("postId")).toBe(post.id);
+  });
+
   it("lets the reserved sixth scan recover an exact marker match", async () => {
     const post = createPost();
     const operationKey = "subscriber_goal_creation_v1:auto-next:t3_sixth-match";
