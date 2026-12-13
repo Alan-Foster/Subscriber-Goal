@@ -47,6 +47,20 @@ Before filing, the card author traces the entry point end to end and checks:
   tests or fakes for code the card doesn't change.
 - A new source file needs a category in `audit/scope.json`. Say so in
   "Fix scope".
+- "Docs and evidence plan" names each question the work depends on and the
+  tool that answers it, and says what result would change the fix. Run the
+  ones you can answer now and paste the answers; leave the rest for the
+  agent.
+- "Edge cases" lists the inputs and conditions that could change the fix,
+  each with its expected outcome: repeated and concurrent runs, logged-out
+  or anonymous callers, middleware or platform code that runs before the
+  entry point, empty, oversized or malformed input, and partial failure.
+- "Size" is checked against the budget in `audit/sweep-plan.md` (about 25
+  files and 1,500 lines a part). Split the card before filing if it's over.
+
+A sweep part is a test card that covers several entry points. It uses this
+same template, with one row per site in "Entry point" and one "Proven
+fixture" per entry point.
 -->
 
 ## Source
@@ -55,11 +69,44 @@ Before filing, the card author traces the entry point end to end and checks:
 - **Crosswalk row:** <!-- audit/crosswalk-pilot.md#... -->
 - **Audit cells:** <!-- path × area, e.g. C5-queued-post-update × 3.05 -->
 - **Baseline commit:** <!-- the main commit the test must fail on -->
+- **Size:** <!-- estimated files and lines changed (source, tests, audit), and
+  whether it fits the part budget -->
 
 ## Entry point
 
 <!-- The exported function, route, trigger or job the test calls, with file:line.
-Call the real entry point, not an inner helper, unless the card says why. -->
+Call the real entry point, not an inner helper, unless the card says why.
+A sweep part lists one row per site:
+
+| File:function | Entry point | Today | Expected |
+| ------------- | ----------- | ----- | -------- |
+-->
+
+## Docs and evidence plan
+
+<!-- What must be confirmed before or during the work, by purpose. Write
+"None" for a purpose that doesn't apply. Paste an answer when the card
+author already has it; otherwise the agent runs it and reports it under
+"Docs consulted" in the PR.
+
+- Docs map: the Required pages from docs/devvit-docs-map.md for the areas
+  this card touches.
+- `devvit_search`: one question per query, by API, option or error text
+  (e.g. `redis.incrBy`), and what the answer decides.
+- `devvit_logs`: subreddit, app `subscriber-goal`, time window and the event
+  or error to look for, and what result would change the fix (e.g. "an
+  error shape not in audit/error-shapes.md"). On Windows, fall back to
+  `npx devvit logs <subreddit> subscriber-goal --since <window>`.
+- Installed types: the `node_modules/@devvit/*` declarations to check
+  against the docs (they win; report a mismatch).
+- Community sources (r/Devvit, Discord): only where the docs are silent,
+  with the date and Devvit version. -->
+
+- **Docs map:**
+- **`devvit_search`:**
+- **`devvit_logs`:**
+- **Installed types:**
+- **Community sources:**
 
 ## Fixture and mock boundary
 
@@ -100,6 +147,10 @@ order of events if two calls interleave. -->
 
 - **Regression (fails on baseline):** <!-- the exact assertion, and the line or branch that makes it fail today -->
 - **Guards (pass before and after):** <!-- existing behavior the fix must keep, e.g. "an unrelated error stops on attempt 1" -->
+- **Edge cases:** <!-- each condition that could change the fix and its expected
+  outcome, e.g. "two runs at once: exactly one acts", "logged-out caller:
+  own allowance", "body over the limit: rejected before parsing". Each one
+  is a test case or says why it isn't. -->
 
 If the regression test passes on baseline, stop: report it and close the card as "already holds".
 
@@ -124,6 +175,7 @@ where this card's tests need them. "Test only" if no fix. -->
 
 ## Review evidence (paste in the PR)
 
+- [ ] The "Docs and evidence plan" results, under "Docs consulted".
 - [ ] The focused command, e.g. `npx vitest run <file>`.
 - [ ] Its output on the baseline commit, showing the regression assertion failing for the reason above.
 - [ ] Its output with the fix: regression, guards and replay pass.

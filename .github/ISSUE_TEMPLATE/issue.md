@@ -40,6 +40,10 @@ Prioritize official documentation, but also utilize community discussions that a
 conversations might refer to older software versions and different circumstances. If a community discussion is
 referenced, add relevant data such as the discussion date, software versions, etc.
 Use community discussions to guide further documentation investigation.
+List the evidence still to gather, by purpose, and what result would change the fix:
+- `devvit_search`: one question per query (an API, option or error text).
+- `devvit_logs`: subreddit, time window and the event or error to look for in production.
+- Installed `@devvit/*` types to check against the docs.
 -->
 
 ## 5. Implementation map and blockers
