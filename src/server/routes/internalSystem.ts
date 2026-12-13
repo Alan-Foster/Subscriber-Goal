@@ -21,7 +21,10 @@ import {
   milestoneNotificationDeadline,
   processMilestoneNotificationBatch,
 } from "../core/milestoneNotifications";
-import { processAppAccountRecovery } from "../core/appAccountRecovery";
+import {
+  processAppAccountRecovery,
+  type AppAccountRecoveryResult,
+} from "../core/appAccountRecovery";
 import { isRecord } from "../utils/runtimeValidation";
 
 export function registerInternalSystemRoutes(router: Router): void {
@@ -187,6 +190,12 @@ function registerAppAccountRecoveryJobRoute(router: Router): void {
     async (req, res): Promise<void> => {
       const payload = getSchedulerPayload(req.body);
       if (!isRecord(payload) || typeof payload.incidentToken !== "string") {
+        logDiagnostic("warn", "scheduler_payload_invalid", {
+          route: internalRoutes.scheduler.appAccountRecoveryJob,
+          workflow: "app_account_recovery",
+          phase: "validation",
+          status: 400,
+        });
         res.status(400).json({
           status: "error",
           message: "Recovery incident token is required.",
@@ -200,6 +209,7 @@ function registerAppAccountRecoveryJobRoute(router: Router): void {
           scheduler,
           incidentToken: payload.incidentToken,
         });
+        logRecoveryJobResult(result);
         res.json(result);
       } catch (error) {
         logDiagnostic(
@@ -216,6 +226,26 @@ function registerAppAccountRecoveryJobRoute(router: Router): void {
           message: "Failed to process app-account recovery",
         });
       }
+    },
+  );
+}
+
+// One line per recovery job run (R-W6-06). The statuses that end an incident
+// without restoring the account are warnings; 08A owns the transitions.
+const recoveryJobWarnStatuses = new Set<AppAccountRecoveryResult["status"]>([
+  "missing",
+  "acceptance_failed",
+  "verification_failed",
+]);
+
+function logRecoveryJobResult(result: AppAccountRecoveryResult): void {
+  logDiagnostic(
+    recoveryJobWarnStatuses.has(result.status) ? "warn" : "info",
+    "app_account_recovery_job_result",
+    {
+      route: internalRoutes.scheduler.appAccountRecoveryJob,
+      workflow: "app_account_recovery",
+      outcome: result.status,
     },
   );
 }

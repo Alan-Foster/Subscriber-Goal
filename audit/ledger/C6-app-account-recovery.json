@@ -60,13 +60,14 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: ignores stale and overlapping scheduler jobs",
-      "note": "A malformed scheduler payload (:184) returns 400 silently.",
-      "by": "W6"
+      "test": "src/server/routes/internalSystem.notifications.test.ts: logs a rejected payload once and a thrown recovery only as a route failure",
+      "note": "A malformed scheduler payload (:184) returns 400 silently. 06C (#418): a payload without an incident token logs scheduler_payload_invalid (warn) before the 400.",
+      "by": "W6",
+      "evidence": "src/server/routes/internalSystem.ts:193"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -213,11 +214,12 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
       "test": "src/server/core/appAccountRecovery.test.ts: ignores stale and overlapping scheduler jobs",
-      "note": "stale, not_due and locked returns (:573-:594) print nothing.",
-      "by": "W6"
+      "note": "stale, not_due and locked returns (:573-:594) print nothing. 06C (#418): the route's app_account_recovery_job_result line prints the returned status (warn for missing, acceptance_failed and verification_failed). The transitions themselves stay with 08A.",
+      "by": "W6",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "4.03": {
       "tests": "covered",
@@ -401,20 +403,22 @@
     "6.05": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06", "R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",
-      "note": "Scheduling a retry (:972) prints nothing.",
-      "by": "W6"
+      "note": "Scheduling a retry (:972) prints nothing. 06C (#418): the route prints a scheduled retry as app_account_recovery_job_result outcome=pending. The retry scheduling itself stays with 08A (R-S7-06).",
+      "by": "W6",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "6.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "note": "acceptance_failed / verification_failed terminals (:986-:1001) print nothing themselves.",
-      "by": "W6"
+      "note": "acceptance_failed / verification_failed terminals (:986-:1001) print nothing themselves. 06C (#418): the route's app_account_recovery_job_result line prints the returned status (warn for missing, acceptance_failed and verification_failed). The transitions themselves stay with 08A.",
+      "by": "W6",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "6.07": {
       "tests": "covered",
@@ -628,20 +632,22 @@
     "9.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "note": "acceptance_failed and verification_failed terminals print nothing themselves.",
-      "by": "S9"
+      "note": "acceptance_failed and verification_failed terminals print nothing themselves. 06C (#418): the route's app_account_recovery_job_result line prints the returned status (warn for missing, acceptance_failed and verification_failed). The transitions themselves stay with 08A.",
+      "by": "S9",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "9.06": {
       "tests": "covered",
       "problem": "confirmed",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06", "R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",
-      "note": "Scheduling a retry (:972) prints nothing.",
-      "by": "S9"
+      "note": "Scheduling a retry (:972) prints nothing. 06C (#418): the route prints a scheduled retry as app_account_recovery_job_result outcome=pending. The retry scheduling itself stays with 08A (R-S7-06).",
+      "by": "S9",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "9.07": {
       "tests": "covered",
@@ -893,12 +899,14 @@
       "by": "W6"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-06", "R-S7-02", "R-S7-06"],
-      "note": "The route returns the result as JSON to the scheduler; nothing prints it.",
-      "by": "W6"
+      "note": "The route returns the result as JSON to the scheduler; nothing prints it. 06C (#418): the route logs one app_account_recovery_job_result per run with the returned status.",
+      "by": "W6",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: logs one recovery job result for $0 at $1 (R-W6-06)",
+      "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "13.07": {
       "tests": "covered",

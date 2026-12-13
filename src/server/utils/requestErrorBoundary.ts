@@ -1,4 +1,9 @@
-import type { ErrorRequestHandler, RequestHandler } from "express";
+import type {
+  ErrorRequestHandler,
+  Request,
+  RequestHandler,
+  Response,
+} from "express";
 import type { UiResponse } from "@devvit/web/shared";
 import type { ErrorResponse } from "../../shared/types/api";
 import { context, reddit } from "@devvit/web/server";
@@ -10,11 +15,13 @@ import {
 import { apiRoutes } from "../../shared/routes";
 import { resolveAppLanguage, translate } from "../../shared/i18n/catalog";
 
+// Express recognizes error middleware by its four parameters, so `_next`
+// stays in the signature even though this handler never delegates.
 export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
   error,
   req,
   res,
-  next,
+  _next,
 ) => {
   const operationId = createOperationId("request");
   logDiagnostic(
@@ -31,10 +38,63 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     error,
   );
 
+  // Headers already sent: end the request the way Express would, but without
+  // delegating, so Express doesn't print the raw error a second time.
   if (res.headersSent) {
-    next(error);
+    closeUnfinishedResponse(req, res);
     return;
   }
+  try {
+    await sendErrorResponse(req, res, operationId);
+  } catch (responseError) {
+    logDiagnostic(
+      "warn",
+      "request_error_response_failed",
+      { operationId, route: req.path, phase: "response" },
+      responseError,
+    );
+    sendBareFailure(req, res);
+  }
+};
+
+// A response that already finished is left alone (its connection may serve
+// the next request); a partial one can't be completed, so its socket closes.
+function closeUnfinishedResponse(req: Request, res: Response): void {
+  if (!res.writableEnded) req.socket?.destroy();
+}
+
+// Body headers the route (or the failed error writer) may have staged; a bare
+// response that kept them would promise a body it never sends.
+const staleBodyHeaders = [
+  "Content-Length",
+  "Content-Type",
+  "Content-Encoding",
+  "Transfer-Encoding",
+  "ETag",
+];
+
+// The full error response failed: send a bare, explicitly empty 500 if
+// nothing was written yet, otherwise close the partial response.
+function sendBareFailure(req: Request, res: Response): void {
+  if (res.headersSent) {
+    closeUnfinishedResponse(req, res);
+    return;
+  }
+  try {
+    for (const header of staleBodyHeaders) res.removeHeader(header);
+    res.status(500).setHeader("Content-Length", "0");
+    res.end();
+  } catch {
+    // diagnostic-allow-silent: request_error_response_failed was logged above.
+    req.socket?.destroy();
+  }
+}
+
+async function sendErrorResponse(
+  req: Request,
+  res: Response,
+  operationId: string,
+): Promise<void> {
   if (
     req.path.startsWith("/internal/menu/") ||
     req.path.startsWith("/internal/form/")
@@ -69,7 +129,7 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     messageKey: "errors.request.failed",
     messageParams: { operationId },
   } satisfies ErrorResponse);
-};
+}
 
 // Logging only: one line per user action (subscribe, moderator menus and
 // forms) with its duration and, for menus and forms, what the moderator was
