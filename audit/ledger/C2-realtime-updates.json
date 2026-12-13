@@ -57,11 +57,12 @@
     "1.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps the latest initial update and announces later realtime events immediately",
-      "note": "A malformed realtime message is rejected in the browser only.",
-      "by": "W2"
+      "note": "A malformed realtime message is rejected in the browser only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "W2",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -536,11 +537,12 @@
     "9.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "note": "Server catches log; client catches log to the browser console only.",
-      "by": "S9"
+      "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "S9",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "9.02": {
       "tests": "not_relevant",
@@ -728,12 +730,14 @@
       "note": "No control is disabled on this path."
     },
     "11.09": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W1-03"],
       "by": "W2",
-      "note": "No error boundary; a render crash is untested."
+      "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the translated load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
+      "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },
     "12.01": {
       "tests": "not_relevant",
@@ -810,11 +814,12 @@
     "13.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
-      "note": "Connection errors log to the browser console only (useSubGoalRealtime.ts:83, :94).",
-      "by": "W2"
+      "note": "Connection errors log to the browser console only (useSubGoalRealtime.ts:83, :94). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "by": "W2",
+      "evidence": "src/shared/diagnostics.ts:153"
     },
     "13.05": {
       "tests": "not_relevant",

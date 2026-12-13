@@ -100,6 +100,40 @@ export const createOperationId = (prefix = "op"): string => {
   return `${prefix}-${Date.now().toString(36)}-${randomPart}`;
 };
 
+/** A sanitized diagnostic, as printed, handed to an installed reporter. */
+export type DiagnosticReport = {
+  level: Exclude<DiagnosticLevel, "info">;
+  payload: Readonly<Record<string, string | number | boolean | undefined>>;
+};
+
+export type DiagnosticReporter = (report: DiagnosticReport) => void;
+
+// The browser installs a reporter so warn/error diagnostics also reach the
+// server (and devvit logs); the server never installs one. `reporting` stops
+// a diagnostic logged while reporting from being reported again.
+let diagnosticReporter: DiagnosticReporter | undefined;
+let reporting = false;
+
+/** Installs (or with `undefined`, removes) the warn/error reporter. */
+export function setDiagnosticReporter(
+  reporter: DiagnosticReporter | undefined,
+): void {
+  diagnosticReporter = reporter;
+}
+
+function report(
+  level: DiagnosticLevel,
+  payload: DiagnosticReport["payload"],
+): void {
+  if (level === "info" || !diagnosticReporter || reporting) return;
+  reporting = true;
+  try {
+    diagnosticReporter({ level, payload });
+  } finally {
+    reporting = false;
+  }
+}
+
 export function logDiagnostic(
   level: DiagnosticLevel,
   event: string,
@@ -116,6 +150,7 @@ export function logDiagnostic(
     if (level === "error") globalThis.console.error(line);
     else if (level === "warn") globalThis.console.warn(line);
     else globalThis.console.info(line);
+    report(level, payload);
   } catch {
     // diagnostic-allow-silent: logging must never break application control flow.
   }

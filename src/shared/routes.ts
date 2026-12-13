@@ -7,6 +7,7 @@ export const apiRoutes = {
   statistics: "/api/statistics",
   statisticsEvent: "/api/statistics-event",
   notificationSettings: "/api/notification-settings",
+  clientDiagnostic: "/api/client-diagnostic",
 } as const;
 
 export const internalRoutes = {

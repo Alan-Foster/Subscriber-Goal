@@ -5,13 +5,22 @@ import { apiRoutes } from "../../../shared/routes";
 import { getSubGoalData } from "../../data/subGoalData";
 import { isClickActivityPreset, recordCtaClick } from "../../data/ctaActivity";
 import { logDiagnostic } from "../../../shared/diagnostics";
-import { localizedError, visitorIdentity } from "./request";
+import {
+  createRequestRejecter,
+  localizedError,
+  visitorIdentity,
+} from "./request";
+
+const rejectCtaClick = createRequestRejecter(apiRoutes.ctaClick, "cta_click", {
+  post_id_missing: [400, "errors.api.postIdRequired"],
+  click_activity_unsupported: [400, "errors.api.ctaActivityUnsupported"],
+});
 
 export function registerCtaClickRoutes(router: Router): void {
   router.post(apiRoutes.ctaClick, async (req, res): Promise<void> => {
     const { postId } = context;
     if (!postId) {
-      res.status(400).json(localizedError("errors.api.postIdRequired"));
+      rejectCtaClick(res, "post_id_missing");
       return;
     }
     try {
@@ -20,9 +29,7 @@ export function registerCtaClickRoutes(router: Router): void {
         subGoalData.afterSubscribeAction.type === "disabled" ||
         !isClickActivityPreset(subGoalData.afterSubscribePreset)
       ) {
-        res
-          .status(400)
-          .json(localizedError("errors.api.ctaActivityUnsupported"));
+        rejectCtaClick(res, "click_activity_unsupported", postId);
         return;
       }
       const identity = visitorIdentity(req);

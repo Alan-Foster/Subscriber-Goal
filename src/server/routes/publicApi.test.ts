@@ -3310,6 +3310,169 @@ describe("publicApi routes", () => {
     expect(status).toHaveBeenCalledWith(400);
     expect(hoisted.recordCtaClick).not.toHaveBeenCalled();
   });
+
+  describe("rejection diagnostics (R-W2-02)", () => {
+    const goalAction = {
+      type: "top-post-day",
+      buttonText: "View the Top Post Today",
+      colorTheme: "blue",
+    } as const;
+    const goal = (overrides: Record<string, unknown> = {}) => ({
+      postKind: "subscriber-goal-v1",
+      postHeight: "regular",
+      completedTime: 0,
+      language: "en",
+      afterSubscribeAction: goalAction,
+      ...overrides,
+    });
+    const signedIn = () => {
+      hoisted.context.userId = "t2_private";
+    };
+
+    it.each([
+      {
+        route: apiRoutes.subscribe,
+        reason: "post_id_missing",
+        status: 400,
+        setup: () => {
+          hoisted.context.postId = undefined as unknown as string;
+        },
+      },
+      {
+        route: apiRoutes.subscribe,
+        reason: "invalid_attempt_id",
+        status: 400,
+        body: { attemptId: "not-a-uuid" },
+      },
+      {
+        route: apiRoutes.subscribe,
+        reason: "cta_only_post",
+        status: 400,
+        setup: () =>
+          hoisted.getSubGoalData.mockResolvedValue(
+            goal({ postKind: "cta-only-v1" }),
+          ),
+      },
+      { route: apiRoutes.subscribe, reason: "login_required", status: 401 },
+      {
+        route: apiRoutes.subscribe,
+        reason: "username_unavailable",
+        status: 400,
+        setup: () => {
+          signedIn();
+          hoisted.reddit.getCurrentUsername.mockResolvedValue(undefined);
+        },
+      },
+      {
+        route: apiRoutes.subscribe,
+        reason: "goal_unavailable",
+        status: 400,
+        setup: () => {
+          signedIn();
+          hoisted.reddit.getPostById.mockResolvedValue({
+            removedByCategory: "moderator",
+          });
+        },
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "invalid_selector",
+        status: 400,
+        query: { automaticAction: ["a", "b"] },
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "post_id_missing",
+        status: 400,
+        setup: () => {
+          hoisted.context.postId = undefined as unknown as string;
+        },
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "automatic_action_unavailable",
+        status: 403,
+        query: { automaticAction: "newest-post" },
+        setup: () =>
+          hoisted.getSubGoalData.mockResolvedValue(goal({ completedTime: 1 })),
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "selector_mismatch",
+        status: 400,
+        query: { automaticAction: "top-post-day" },
+        setup: () => hoisted.getSubGoalData.mockResolvedValue(goal()),
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "action_not_dynamic",
+        status: 400,
+      },
+      {
+        route: apiRoutes.afterSubscribeTarget,
+        reason: "subreddit_blacklisted",
+        status: 403,
+        setup: () => {
+          hoisted.getSubGoalData.mockResolvedValue(goal());
+          hoisted.isSubredditBlacklisted.mockResolvedValue(true);
+        },
+      },
+      {
+        route: apiRoutes.ctaClick,
+        reason: "post_id_missing",
+        status: 400,
+        setup: () => {
+          hoisted.context.postId = undefined as unknown as string;
+        },
+      },
+      {
+        route: apiRoutes.ctaClick,
+        reason: "click_activity_unsupported",
+        status: 400,
+      },
+    ])(
+      "logs $route $reason once and keeps the $status response",
+      async ({ route, reason, status: expectedStatus, setup, body, query }) => {
+        setup?.();
+        const info = vi.spyOn(console, "info").mockImplementation(() => {});
+        const json = vi.fn();
+        const status = vi.fn(() => ({ json }));
+
+        await createRouteHarness().get(route)!(
+          {
+            body,
+            query: query ?? {},
+            header: () => undefined,
+          } as unknown as Request,
+          { json, status } as unknown as Response,
+        );
+
+        expect(status).toHaveBeenCalledExactlyOnceWith(expectedStatus);
+        expect(json).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ status: "error" }),
+        );
+        const rejected = info.mock.calls
+          .map(([line]) => String(line))
+          .filter((line) => line.includes('"event":"api_request_rejected"'));
+        expect(rejected).toHaveLength(1);
+        const payload = JSON.parse(rejected[0]!.replace("[diagnostic] ", ""));
+        expect(payload).toMatchObject({
+          route,
+          reason,
+          status: expectedStatus,
+        });
+        expect(rejected[0]).not.toMatch(/t2_private|TinyUser|not-a-uuid/);
+        expect(
+          hoisted.reddit.subscribeToCurrentSubreddit,
+        ).not.toHaveBeenCalled();
+        expect(
+          hoisted.persistAcceptedSubscriberTracking,
+        ).not.toHaveBeenCalled();
+        expect(hoisted.recordCtaClick).not.toHaveBeenCalled();
+        info.mockRestore();
+      },
+    );
+  });
 });
 
 describe("notification settings routes", () => {
@@ -3394,6 +3557,30 @@ describe("notification settings routes", () => {
     );
     expect(hoisted.notifications.optInCurrentUser).not.toHaveBeenCalled();
     expect(hoisted.notifications.optOutCurrentUser).not.toHaveBeenCalled();
+  });
+
+  it("logs each rejected mutation once without the user ID (R-W2-02)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { postHandler } = createHarness();
+    const respond = () =>
+      ({ status: vi.fn(() => ({ json: vi.fn() })) }) as unknown as Response;
+    await postHandler?.({ body: { enabled: true } } as Request, respond());
+    hoisted.context.userId = "t2_private";
+    await postHandler?.(
+      { body: { enabled: "yes" } } as unknown as Request,
+      respond(),
+    );
+
+    const rejected = info.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes('"event":"api_request_rejected"'));
+    expect(rejected).toHaveLength(2);
+    expect(rejected[0]).toContain('"reason":"login_required"');
+    expect(rejected[1]).toContain('"reason":"invalid_enabled"');
+    expect(rejected.join("\n")).not.toContain("t2_private");
+    expect(hoisted.notifications.optInCurrentUser).not.toHaveBeenCalled();
+    expect(hoisted.notifications.optOutCurrentUser).not.toHaveBeenCalled();
+    info.mockRestore();
   });
 
   it("rejects logged-out and malformed mutations", async () => {

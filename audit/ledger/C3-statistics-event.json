@@ -565,11 +565,11 @@
     "9.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "note": "Server catches log; client catches log to the browser console only.",
+      "evidence": "src/shared/diagnostics.ts:153",
+      "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
     },
     "9.02": {

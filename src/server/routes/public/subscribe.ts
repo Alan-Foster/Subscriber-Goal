@@ -40,7 +40,24 @@ import {
   type CurrentSubreddit,
   type SubGoalData,
 } from "./state";
-import { localizedError, visitorIdentity } from "./request";
+import {
+  createRequestRejecter,
+  localizedError,
+  visitorIdentity,
+} from "./request";
+
+const rejectSubscribe = createRequestRejecter(
+  apiRoutes.subscribe,
+  "subscribe",
+  {
+    post_id_missing: [400, "errors.api.postIdMissing"],
+    invalid_attempt_id: [400, "errors.join.invalidAttempt"],
+    cta_only_post: [400, "errors.join.unsupported"],
+    login_required: [401, "errors.join.loginRequired"],
+    username_unavailable: [400, "errors.api.usernameUnavailable"],
+    goal_unavailable: [400, "errors.join.goalUnavailable"],
+  },
+);
 
 export function registerSubscribeRoutes(router: Router): void {
   router.post(apiRoutes.subscribe, async (req, res): Promise<void> => {
@@ -50,7 +67,7 @@ export function registerSubscribeRoutes(router: Router): void {
     let redditAccepted = false;
     let acceptanceDurable = false;
     if (!postId) {
-      res.status(400).json(localizedError("errors.api.postIdMissing"));
+      rejectSubscribe(res, "post_id_missing");
       return;
     }
 
@@ -60,7 +77,7 @@ export function registerSubscribeRoutes(router: Router): void {
       const body = req.body as SubscribeRequest | undefined;
       const attemptId = body?.attemptId;
       if (attemptId !== undefined && !isValidSubscriptionAttemptId(attemptId)) {
-        res.status(400).json(localizedError("errors.join.invalidAttempt"));
+        rejectSubscribe(res, "invalid_attempt_id", postId);
         return;
       }
       if (attemptId) {
@@ -69,11 +86,11 @@ export function registerSubscribeRoutes(router: Router): void {
         });
       }
       if (subGoalData.postKind === ctaOnlyPostKind) {
-        res.status(400).json(localizedError("errors.join.unsupported"));
+        rejectSubscribe(res, "cta_only_post", postId);
         return;
       }
       if (!userId) {
-        res.status(401).json(localizedError("errors.join.loginRequired"));
+        rejectSubscribe(res, "login_required", postId);
         return;
       }
       const [username, subreddit, erasureGeneration] = await Promise.all([
@@ -82,7 +99,7 @@ export function registerSubscribeRoutes(router: Router): void {
         getSubscriberTrackingGeneration(redis, userId),
       ]);
       if (!username) {
-        res.status(400).json(localizedError("errors.api.usernameUnavailable"));
+        rejectSubscribe(res, "username_unavailable", postId);
         return;
       }
       const sourceSubredditNsfw = getCurrentSubredditNsfw(subreddit);
@@ -110,7 +127,7 @@ export function registerSubscribeRoutes(router: Router): void {
 
       if (!acceptance) {
         if (await isJoinGoalUnavailable(postId)) {
-          res.status(400).json(localizedError("errors.join.goalUnavailable"));
+          rejectSubscribe(res, "goal_unavailable", postId);
           return;
         }
         await reddit.subscribeToCurrentSubreddit();

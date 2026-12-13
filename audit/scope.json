@@ -23,6 +23,7 @@
       "selectors": [
         "client/{app,subscribe-only,hooks,utils}/**",
         "client/{app.html,subscribe-only.html,global.ts,index.css,module.d.ts}",
+        "client/{ClientErrorBoundary,mountClientRoot}.tsx",
         "server/routes/public/{init,state,refresh}.ts",
         "server/data/subredditDisplayNameData.ts",
         "server/utils/subredditDisplayName.ts",
@@ -124,7 +125,7 @@
       "selectors": [
         "server/{index,types}.ts",
         "server/routes/{internalSystem,internalUi,publicApi}.ts",
-        "server/routes/public/request.ts",
+        "server/routes/public/{request,clientDiagnostic}.ts",
         "server/triggers/postUpdateFailures.ts",
         "server/triggers/scheduler.ts",
         "server/triggers/postsUpdaterQueuedPosts.ts",
@@ -133,7 +134,7 @@
         "server/core/communityGoalLeaseDiagnostics.ts",
         "server/data/{legacyAfterSubscribeActionMigration,legacyAfterSubscribeActionMigrationRetry,postKindMigration}.ts",
         "server/utils/{actorAuthorization,cronRun,cronRunMarks,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget,watchedTransaction}.ts",
-        "shared/{contentPolicy,diagnostics,postKind,routes}.ts",
+        "shared/{clientDiagnosticReport,contentPolicy,diagnostics,postKind,routes}.ts",
         "shared/{types,i18n}/**"
       ]
     }

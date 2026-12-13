@@ -1,5 +1,6 @@
 import type { Router } from "express";
 import { registerNotificationSettingsRoutes } from "./public/notificationSettings";
+import { registerClientDiagnosticRoutes } from "./public/clientDiagnostic";
 import { registerCtaClickRoutes } from "./public/ctaClick";
 import { registerStatisticsRoutes } from "./public/statistics";
 import { registerAfterSubscribeTargetRoutes } from "./public/afterSubscribeTarget";
@@ -15,4 +16,5 @@ export function registerPublicApiRoutes(router: Router): void {
   registerInitRoutes(router);
   registerRefreshRoutes(router);
   registerSubscribeRoutes(router);
+  registerClientDiagnosticRoutes(router);
 }

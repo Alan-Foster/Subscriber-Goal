@@ -14,9 +14,9 @@ cron job does repeats silently.
   one day. Log failures and actions taken on their own lines; put
   deliberate skips and no-op outcomes in the run summary.
 - Server code logs with `console.info` / `console.warn` / `console.error`.
-  Client code only reaches the browser console. Client failures need the
-  client error route (to be added under #237) before they show in
-  `devvit logs`.
+  Browser console output never reaches `devvit logs`, so client `warn` and
+  `error` diagnostics are forwarded to the server (see "Client diagnostics"
+  below).
 
 ## The one logging channel
 
@@ -59,6 +59,40 @@ boundary.
 | Deliberate skip, deferral, busy lock, ineligible | `info` with `reason`                                      | In a cron job, record it with `run.skip()` so it appears in the summary instead                      |
 | Success of a request-driven workflow             | `info`, only at the final outcome                         | Not at every step                                                                                    |
 | A location that genuinely can't log              | none                                                      | Add a `diagnostic-allow-silent: <reason>` comment; `src/shared/diagnosticsAudit.test.ts` enforces it |
+
+## Client diagnostics
+
+Client code calls `logDiagnostic` like server code. Each client root
+(`mountClientRoot`) installs a reporter (`src/client/utils/clientDiagnosticReporter.ts`)
+that forwards every `warn` and `error` diagnostic to
+`POST /api/client-diagnostic`, which re-emits it as `client_diagnostic` with
+`clientEvent` set to the original event.
+
+- **What is sent:** only `level`, `event`, `workflow`, `phase`, `reason`,
+  `errorName` and `status`, each a short token or a status code
+  (`src/shared/clientDiagnosticReport.ts`). Error messages, stacks, URLs,
+  destinations, usernames and user IDs stay in the browser console. Put
+  anything an operator needs into those fields, not into the message.
+- **Bounds:** the browser sends each event and phase once per page, and at
+  most 5 reports per page. The server counts every report before
+  validating it: 6 per sender and 30 per installation each minute, in
+  `client_diagnostic_rate_v1:<scope>:<minute>` counters that expire after
+  2 minutes. Dropped reports log `client_diagnostic_dropped` on the first
+  drop of a window and every 50th after it. If the counter can't be written,
+  the route drops the report and warns `client_diagnostic_limit_failed`,
+  once a minute per server instance.
+- **No recursion:** a failed report is dropped silently, and a diagnostic
+  logged while a report is being made is never reported again.
+- **Render crashes:** both roots render under `ClientErrorBoundary`, which
+  shows the translated `post.loadError` message in the browser's language
+  and logs `client_render_failed`.
+
+## Public route rejections
+
+A public route that refuses a request with a 4xx calls `rejectRequest` or a
+route rejecter from `createRequestRejecter` (`src/server/routes/public/request.ts`).
+It logs `api_request_rejected` at `info` with `route`, `workflow`, `status`
+and a stable `reason`, and never logs the request body or the user.
 
 ## Cron jobs: `startCronRun`
 
