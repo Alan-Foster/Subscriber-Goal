@@ -45,17 +45,15 @@ export const sanitizeDiagnosticText = (value: unknown): string => {
     .slice(0, maxDiagnosticTextLength);
 };
 
-// Context is typed as primitives, but untyped callers can pass anything: an
-// object becomes its JSON text (or a placeholder), and everything else that
-// isn't a number or boolean is printed as sanitized, bounded text.
+// Context is typed as primitives, but untyped callers can pass anything. An
+// object, array or function is never serialized (its fields would skip the
+// key-based redaction, and reading it is unbounded): it prints as a fixed
+// placeholder. Other values print as sanitized, bounded text.
 const contextText = (value: unknown): string => {
-  if (typeof value !== "object" || value === null) return printable(value);
-  try {
-    return JSON.stringify(value) ?? printable(value);
-  } catch {
-    // diagnostic-allow-silent: the placeholder is printed in place of the value.
-    return "[unserializable]";
-  }
+  if (typeof value === "function") return "[function]";
+  if (Array.isArray(value)) return "[array]";
+  if (typeof value === "object" && value !== null) return "[object]";
+  return printable(value);
 };
 
 const sanitizeContext = (context: DiagnosticContext): DiagnosticContext =>

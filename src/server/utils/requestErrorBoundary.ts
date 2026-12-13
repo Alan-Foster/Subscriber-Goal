@@ -63,15 +63,27 @@ function closeUnfinishedResponse(req: Request, res: Response): void {
   if (!res.writableEnded) req.socket?.destroy();
 }
 
-// The full error response failed: send a bare 500 if nothing was written yet,
-// otherwise close the partial response.
+// Body headers the route (or the failed error writer) may have staged; a bare
+// response that kept them would promise a body it never sends.
+const staleBodyHeaders = [
+  "Content-Length",
+  "Content-Type",
+  "Content-Encoding",
+  "Transfer-Encoding",
+  "ETag",
+];
+
+// The full error response failed: send a bare, explicitly empty 500 if
+// nothing was written yet, otherwise close the partial response.
 function sendBareFailure(req: Request, res: Response): void {
   if (res.headersSent) {
     closeUnfinishedResponse(req, res);
     return;
   }
   try {
-    res.status(500).end();
+    for (const header of staleBodyHeaders) res.removeHeader(header);
+    res.status(500).setHeader("Content-Length", "0");
+    res.end();
   } catch {
     // diagnostic-allow-silent: request_error_response_failed was logged above.
     req.socket?.destroy();

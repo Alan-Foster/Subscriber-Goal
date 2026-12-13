@@ -25,10 +25,12 @@ Use `logDiagnostic(level, event, context, error?)` from
 usernames, user IDs, tokens and paths, and caps text length and context
 fields. Don't change existing event names. Never log usernames or user IDs.
 
-`logDiagnostic` never throws and never drops a line. A value it can't print
-(a null-prototype object, a `BigInt`, a circular object, an error whose
-`message` getter throws) becomes a placeholder or bounded JSON text, and if
-the line still can't be built it prints
+`logDiagnostic` never throws and never drops a line. A context value that
+is an object, array or function prints as `[object]`, `[array]` or
+`[function]`: it is never serialized, so nested fields can't skip the
+redaction rules. A value that can't be turned into text (a null-prototype
+object, an error whose `message` getter throws) prints as `[unprintable]`.
+If the line still can't be built it prints
 `{"event":"<event>","diagnosticFailed":true}` at the same level. A context
 key named `event` can't replace the event name.
 
@@ -116,8 +118,9 @@ and a stable `reason`, and never logs the request body or the user.
   doesn't call `next(error)`: Express 5's final handler would print the raw,
   unsanitized error a second time. Instead it closes a partial response's
   connection and leaves a finished one alone. If writing the error response
-  fails, it logs `request_error_response_failed` once and sends a bare 500
-  (or closes a partial response). The handler keeps four parameters, or
+  fails, it logs `request_error_response_failed` once and sends an empty 500
+  with the route's staged body headers removed (or closes a partial
+  response). The handler keeps four parameters, or
   Express won't treat it as error middleware.
 - **Scheduler job routes** log their result once per run. The app-account
   recovery route logs `app_account_recovery_job_result` with `outcome` (the

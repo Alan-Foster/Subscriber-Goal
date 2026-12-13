@@ -217,17 +217,21 @@ describe("diagnostics that cannot build their line", () => {
     },
   );
 
-  it("prints nested context values as bounded, sanitized text", () => {
+  it("prints nested context values as placeholders, never their fields", () => {
     const info = vi
       .spyOn(globalThis.console, "info")
       .mockImplementation(() => undefined);
     logDiagnostic("info", "nested_context", {
-      detail: { user: "u/alice", long: "x".repeat(2000) } as unknown as string,
+      detail: { name: "alice", token: "secret" } as unknown as string,
+      list: ["alice"] as unknown as string,
+      callback: (() => "alice") as unknown as string,
     });
-    const [line] = lines(info);
-    expect(typeof line?.detail).toBe("string");
-    expect(String(line?.detail)).not.toContain("alice");
-    expect(String(line?.detail).length).toBeLessThanOrEqual(300);
+    expect(lines(info)[0]).toEqual({
+      event: "nested_context",
+      detail: "[object]",
+      list: "[array]",
+      callback: "[function]",
+    });
   });
 
   it("keeps the event name when context has an event key", () => {

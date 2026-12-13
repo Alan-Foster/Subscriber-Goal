@@ -114,9 +114,12 @@ describe("unhandled request error boundary", () => {
         { path: "/api/refresh", method: "POST" } as Request,
         {
           headersSent: false,
+          removeHeader: vi.fn(),
+          setHeader: vi.fn(),
+          end,
           status: (code: number) =>
             code === 500
-              ? (bareStatus(code), { end })
+              ? (bareStatus(code), { setHeader: vi.fn() })
               : {
                   json: () => {
                     throw new Error("serialization failed");
@@ -141,11 +144,20 @@ describe("unhandled request error boundary through Express", () => {
 
   // Express 5's final handler prints the raw error unless env is "test"
   // (vitest's NODE_ENV), so the app runs in production mode here.
-  async function requestThrowingRoute(writeFirst: boolean) {
+  async function requestThrowingRoute(
+    mode: boolean | "stale_length_and_failing_json",
+  ) {
     const app = express();
     app.set("env", "production");
     app.get("/api/late", (_req, res) => {
-      if (writeFirst) res.write("partial");
+      if (mode === true) res.write("partial");
+      if (mode === "stale_length_and_failing_json") {
+        res.setHeader("Content-Length", "50");
+        res.setHeader("Content-Type", "application/json");
+        res.json = () => {
+          throw new Error("serialization failed");
+        };
+      }
       throw new Error("late failure for u/alice");
     });
     app.use(unhandledRequestErrorHandler);
@@ -190,6 +202,16 @@ describe("unhandled request error boundary through Express", () => {
         /^\[diagnostic\] .*"event":"unhandled_request_error".*u\/\[redacted\]/,
       ),
     ]);
+  });
+
+  it("sends a complete, empty 500 when the error response fails after the route staged body headers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const result = await requestThrowingRoute("stale_length_and_failing_json");
+    expect(result).toEqual({ status: 500, closedEarly: false });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('"event":"request_error_response_failed"'),
+    );
   });
 
   it("prints one sanitized line and closes the connection when headers were sent", async () => {
