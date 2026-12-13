@@ -622,6 +622,40 @@ describe("onAppChanged", () => {
     expect(hoisted.scheduleOnboardingReminder).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["getCurrentSubreddit", "onboarding_eligibility"],
+    ["initializeOnboardingSubscriberGoal", "onboarding_goal_arm"],
+    ["scheduleOnboardingReminder", "onboarding_reminder_schedule"],
+    ["scheduleAppRepair", "lifecycle_repair_schedule"],
+  ] as const)(
+    "reports a single %s failure with phase %s",
+    async (method, phase) => {
+      hoisted.context.subredditName = "SubGoal";
+      const error = new Error("13 INTERNAL: upstream unavailable");
+      hoisted[method].mockRejectedValueOnce(error);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        await expect(
+          onAppChanged({ lifecycleSource: "upgrade" }),
+        ).rejects.toThrow(error);
+        const phaseFailures = warn.mock.calls
+          .map(([line]) => String(line))
+          .filter((line) => line.startsWith("[diagnostic] "))
+          .map((line) => JSON.parse(line.slice("[diagnostic] ".length)))
+          .filter(({ event }) => event === "app_changed_phase_failed");
+        expect(phaseFailures).toEqual([
+          expect.objectContaining({ phase, lifecycleSource: "upgrade" }),
+        ]);
+        if (method === "scheduleOnboardingReminder") {
+          expect(
+            hoisted.initializeOnboardingSubscriberGoal,
+          ).toHaveBeenCalledOnce();
+        }
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
   it("defers discovery and migrations to the scheduler repair job", async () => {
     hoisted.context.subredditName = "SubGoal";
     hoisted.getSubscriberGoalCandidatePostIds.mockResolvedValueOnce([

@@ -96,6 +96,66 @@ describe("dispatchAutomaticGoalRetryJob", () => {
       expect.any(Number),
     );
   });
+  it.each(["exhausted", "complete"] as const)(
+    "re-arms a worker in %s state when its source is still queued",
+    async (status) => {
+      const sourceDeadline = Date.now() - 1_000;
+      await redis.zAdd(autoCreateNextGoalQueueKey, {
+        member: "t3_source",
+        score: sourceDeadline,
+      });
+      await redis.hSet(workerStateKey, {
+        version: "1",
+        status,
+        recurring: "false",
+        nextRunAt: "",
+        sourceDueAt: String(sourceDeadline),
+        attempts: "5",
+      });
+      processDueAutoCreateNextGoals.mockImplementation(async () => {
+        expect(await redis.hGet(workerStateKey, "attempts")).toBe("0");
+        await redis.zRem(autoCreateNextGoalQueueKey, ["t3_source"]);
+        return summary({ created: 1 });
+      });
+
+      await expect(dispatch()).resolves.toEqual({
+        status: "acted",
+        detail: "due=1,created=1",
+      });
+      await expect(dispatch()).resolves.toEqual({ status: "idle" });
+      expect(processDueAutoCreateNextGoals).toHaveBeenCalledOnce();
+      expect(await redis.hGetAll(workerStateKey)).toEqual({});
+      expect(await redis.zScore(dueJobsKey, workerId)).toBeUndefined();
+    },
+  );
+
+  it("leaves a present index alone when its score differs from the saved deadline", async () => {
+    const sourceDeadline = Date.now() - 1_000;
+    const savedDeadline = sourceDeadline + 60_000;
+    const indexedDeadline = savedDeadline + 1_000;
+    await redis.zAdd(autoCreateNextGoalQueueKey, {
+      member: "t3_source",
+      score: sourceDeadline,
+    });
+    const state = {
+      version: "1",
+      status: "pending",
+      nextRunAt: String(savedDeadline),
+      sourceDueAt: String(sourceDeadline),
+      attempts: "1",
+    };
+    await redis.hSet(workerStateKey, state);
+    await redis.zAdd(dueJobsKey, { member: workerId, score: indexedDeadline });
+
+    await expect(dispatch()).resolves.toEqual({ status: "idle" });
+    expect(await redis.zScore(dueJobsKey, workerId)).toBe(indexedDeadline);
+    expect(await redis.hGetAll(workerStateKey)).toEqual(state);
+    expect(processDueAutoCreateNextGoals).not.toHaveBeenCalled();
+    expect(vi.mocked(console.info)).not.toHaveBeenCalledWith(
+      expect.stringContaining('"event":"auto_goal_worker_index_restored"'),
+    );
+  });
+
   it("reindexes an interrupted worker even when the source deadline moved", async () => {
     const firstDeadline = Date.now() - 60_000;
     const state = {
@@ -174,5 +234,17 @@ describe("dispatchAutomaticGoalRetryJob", () => {
     expect(await redis.hGetAll(workerStateKey)).toEqual(state);
     expect(fail).toHaveBeenCalledTimes(2);
     expect(processDueAutoCreateNextGoals).not.toHaveBeenCalled();
+    const restored = () =>
+      vi
+        .mocked(console.info)
+        .mock.calls.map(([line]) => String(line))
+        .filter((line) => line.startsWith("[diagnostic] "))
+        .map((line) => JSON.parse(line.slice("[diagnostic] ".length)))
+        .filter(({ event }) => event === "auto_goal_worker_index_restored");
+    expect(restored()).toEqual([
+      expect.objectContaining({ attempts: 1, nextRunAt: retryDeadline }),
+    ]);
+    await expect(dispatch(fail)).resolves.toEqual({ status: "idle" });
+    expect(restored()).toHaveLength(1);
   });
 });

@@ -40,28 +40,38 @@ export async function onAppChanged({
   const community = await resolveLifecycleCommunity();
   if (!community) return;
 
-  await recordLifecycleAndScheduleRepairs(
-    lifecycleSource,
-    community.subredditName,
-    installerUsername,
+  await runLifecyclePhase(lifecycleSource, "lifecycle_repair_schedule", () =>
+    recordLifecycleAndScheduleRepairs(
+      lifecycleSource,
+      community.subredditName,
+      installerUsername,
+    ),
   );
   await saveLifecycleDisplayName(community.subredditName);
   if (lifecycleSource === "install" || lifecycleSource === "upgrade") {
-    try {
-      await setUpLifecycleOnboarding(
-        lifecycleSource,
-        installerUsername,
-        community.currentSubreddit,
-      );
-    } catch (error) {
-      logDiagnostic(
-        "warn",
-        "app_changed_phase_failed",
-        { workflow: "app_changed", phase: "onboarding_setup", lifecycleSource },
-        error,
-      );
-      throw error;
-    }
+    await setUpLifecycleOnboarding(
+      lifecycleSource,
+      installerUsername,
+      community.currentSubreddit,
+    );
+  }
+}
+
+async function runLifecyclePhase<T>(
+  lifecycleSource: LifecycleSource,
+  phase: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "app_changed_phase_failed",
+      { workflow: "app_changed", phase, lifecycleSource },
+      error,
+    );
+    throw error;
   }
 }
 
@@ -134,31 +144,46 @@ async function setUpLifecycleOnboarding(
 ): Promise<void> {
   const automaticOnboardingEnabled =
     shouldInitializeReleaseOnboarding(lifecycleSource);
-  const eligibility = await checkLifecycleOnboardingEligibility(
+  const eligibility = await runLifecyclePhase(
     lifecycleSource,
-    installerUsername,
-    currentSubreddit,
+    "onboarding_eligibility",
+    () =>
+      checkLifecycleOnboardingEligibility(
+        lifecycleSource,
+        installerUsername,
+        currentSubreddit,
+      ),
   );
   const allowOnboardingRearm =
     automaticOnboardingEnabled && eligibility.eligible;
-  const reconciliation = await reconcileOnboardingForLifecycle(reddit, redis, {
+  const reconciliation = await runLifecyclePhase(
     lifecycleSource,
-    allowOnboardingRearm,
-  });
+    "onboarding_reconciliation",
+    () =>
+      reconcileOnboardingForLifecycle(reddit, redis, {
+        lifecycleSource,
+        allowOnboardingRearm,
+      }),
+  );
   const reconciliationStatus = reconciliation.status;
   const busyReason = getDeferredLifecycleReason(reconciliation);
   if (busyReason) {
-    // Another run holds a lock. The trigger is not redelivered, so app repair
-    // (a durable due job) retries the reconciliation (#209, D14).
-    await scheduleAppRepair(redis, Date.now(), undefined, {
-      force: true,
-      reason: `lifecycle_${lifecycleSource}`,
-      lifecycleOnboarding: {
-        source: lifecycleSource,
-        allowOnboardingRearm,
-        reason: busyReason,
-      },
-    });
+    // The durable repair job retries reconciliation without relying on
+    // trigger redelivery (#209, D14).
+    await runLifecyclePhase(
+      lifecycleSource,
+      "onboarding_reconciliation_repair",
+      () =>
+        scheduleAppRepair(redis, Date.now(), undefined, {
+          force: true,
+          reason: `lifecycle_${lifecycleSource}`,
+          lifecycleOnboarding: {
+            source: lifecycleSource,
+            allowOnboardingRearm,
+            reason: busyReason,
+          },
+        }),
+    );
     logDiagnostic("info", "onboarding_lifecycle_reconciliation_skipped", {
       workflow: "app_changed",
       phase: "onboarding_reconciliation",
@@ -171,11 +196,13 @@ async function setUpLifecycleOnboarding(
   if (automaticOnboardingEnabled) {
     await initializeLifecycleOnboarding(lifecycleSource, eligibility);
   }
-  await reportLifecycleOnboardingState(
-    lifecycleSource,
-    installerUsername,
-    eligibility.eligible,
-    reconciliationStatus,
+  await runLifecyclePhase(lifecycleSource, "onboarding_state_report", () =>
+    reportLifecycleOnboardingState(
+      lifecycleSource,
+      installerUsername,
+      eligibility.eligible,
+      reconciliationStatus,
+    ),
   );
 }
 
@@ -184,19 +211,7 @@ async function checkLifecycleOnboardingEligibility(
   installerUsername: string | undefined,
   currentSubreddit: LifecycleSubreddit | undefined,
 ) {
-  if (!currentSubreddit) {
-    try {
-      currentSubreddit = await reddit.getCurrentSubreddit();
-    } catch (error) {
-      logDiagnostic(
-        "warn",
-        "app_changed_phase_failed",
-        { workflow: "app_changed", phase: "onboarding_eligibility" },
-        error,
-      );
-      throw error;
-    }
-  }
+  currentSubreddit ??= await reddit.getCurrentSubreddit();
   const eligibility = getOnboardingEligibility(currentSubreddit);
   logDiagnostic("info", "onboarding_eligibility_checked", {
     workflow: "app_changed",
@@ -221,8 +236,12 @@ async function initializeLifecycleOnboarding(
   lifecycleSource: InstallOrUpgrade,
   eligibility: ReturnType<typeof getOnboardingEligibility>,
 ): Promise<void> {
-  await initializeOnboardingSubscriberGoal(redis, { lifecycleSource });
-  await scheduleOnboardingReminder(redis, { lifecycleSource });
+  await runLifecyclePhase(lifecycleSource, "onboarding_goal_arm", () =>
+    initializeOnboardingSubscriberGoal(redis, { lifecycleSource }),
+  );
+  await runLifecyclePhase(lifecycleSource, "onboarding_reminder_schedule", () =>
+    scheduleOnboardingReminder(redis, { lifecycleSource }),
+  );
   const uncertainReason = !eligibility.subscriberCountKnown
     ? "subscriber_count_unknown"
     : eligibility.reason !== "subscriber_count" &&
@@ -242,7 +261,9 @@ async function initializeLifecycleOnboarding(
     return;
   }
   if (!eligibility.eligible) {
-    await markLifecycleIneligible(lifecycleSource, eligibility);
+    await runLifecyclePhase(lifecycleSource, "onboarding_ineligible_mark", () =>
+      markLifecycleIneligible(lifecycleSource, eligibility),
+    );
   }
 }
 

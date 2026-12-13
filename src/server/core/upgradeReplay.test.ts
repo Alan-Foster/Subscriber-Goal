@@ -898,10 +898,18 @@ describe("#134 unified onboarding", () => {
         });
         expect(goalPosts()).toHaveLength(0);
 
-        expect(warn).toHaveBeenCalledWith(
-          expect.stringContaining(
-            `"event":"app_changed_phase_failed","workflow":"app_changed","phase":"onboarding_setup","lifecycleSource":"${lifecycleSource}"`,
-          ),
+        expect(
+          warn.mock.calls
+            .map(([line]) => String(line))
+            .filter((line) => line.startsWith("[diagnostic] "))
+            .map((line) => JSON.parse(line.slice("[diagnostic] ".length))),
+        ).toContainEqual(
+          expect.objectContaining({
+            event: "app_changed_phase_failed",
+            workflow: "app_changed",
+            phase: "onboarding_reconciliation",
+            lifecycleSource,
+          }),
         );
       } finally {
         warn.mockRestore();

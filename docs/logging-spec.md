@@ -122,11 +122,13 @@ and a stable `reason`, and never logs the request body or the user.
   with the route's staged body headers removed (or closes a partial
   response). The handler keeps four parameters, or
   Express won't treat it as error middleware.
-- **Install and upgrade setup:** when onboarding setup throws after the
-  lifecycle repair marker is written, the trigger warns
-  `app_changed_phase_failed` with `phase: onboarding_setup` and the
-  `lifecycleSource`. The route still logs `internal_trigger_failed` and
-  returns 503. The existing due worker can recover a failed arm write.
+- **Install and upgrade setup:** thrown lifecycle operations log a warning
+  `app_changed_phase_failed` with the `lifecycleSource` and the failing phase,
+  including `lifecycle_repair_schedule`, `onboarding_eligibility`,
+  `onboarding_reconciliation`, `onboarding_goal_arm`, and
+  `onboarding_reminder_schedule`. The route still logs
+  `internal_trigger_failed` and returns 503. The existing due worker can
+  recover an onboarding state write after the repair marker is saved.
 - **Scheduler job routes** log their result once per run. The app-account
   recovery route logs `app_account_recovery_job_result` with `outcome` (the
   returned status), at `warn` for `missing`, `acceptance_failed` and
