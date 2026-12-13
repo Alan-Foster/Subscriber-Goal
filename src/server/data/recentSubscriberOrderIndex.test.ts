@@ -26,7 +26,10 @@ import {
   processRecentSubscriberOrderBackfill,
   recentSubscriberOrderBackfillKey,
 } from "./recentSubscriberOrderBackfill";
-import { eraseSubscriberOrdersById } from "./recentSubscriberErasure";
+import {
+  eraseSubscriberOrdersById,
+  pruneRetiredRecentSubscriber,
+} from "./recentSubscriberErasure";
 import { SubscriberErasureTimeoutError } from "./subscriberErasureDeadline";
 
 const client = (redis: FakeRedisImpl) => redis as unknown as RedisClient;
@@ -365,6 +368,67 @@ describe("order index edge cases from self-review (#382)", () => {
     await expect(
       eraseSubscriberOrdersById(client(redis), "t2_u", [], Date.now() + 4_000),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("order index review findings (#382)", () => {
+  it("scrubs an entry the backfill indexes and completes on between the erasure's reads", async () => {
+    const redis = new FakeRedisImpl();
+    await seedOrders(redis, [
+      { postId: "t3_late", userId: "t2_u", username: "Alice" },
+    ]);
+    const hGet = redis.hGet.bind(redis);
+    let raced = false;
+    vi.spyOn(redis, "hGet").mockImplementation(async (key, field) => {
+      const value = await hGet(key, field);
+      if (
+        !raced &&
+        key === recentSubscriberOrderPostsByUserIdKey &&
+        field === "t2_u"
+      ) {
+        raced = true;
+        // The backfill's last page lands right after the index read.
+        await redis.hSet(recentSubscriberOrderPostsByUserIdKey, {
+          t2_u: JSON.stringify(["t3_late"]),
+        });
+        await completeBackfill(redis);
+      }
+      return value;
+    });
+
+    await eraseSubscriberOrdersById(client(redis), "t2_u");
+
+    expect(raced).toBe(true);
+    expect(await orderOwner(redis, "t3_late")).toBe("");
+    expect(await indexed(redis, "t2_u")).toBeUndefined();
+  });
+
+  it("drops a retired post from its owner's order index", async () => {
+    const redis = new FakeRedisImpl();
+    await subscribe(redis, "t2_u", "Alice", "t3_old", 1_000);
+    await subscribe(redis, "t2_u", "Alice", "t3_live", 1_000);
+
+    await pruneRetiredRecentSubscriber(client(redis), "t3_old");
+
+    expect(await indexed(redis, "t2_u")).toEqual(["t3_live"]);
+    expect(await redis.hGet(recentSubscriberPostsByUsernameKey, "alice")).toBe(
+      JSON.stringify(["t3_live"]),
+    );
+  });
+
+  it("drops a retired post from the order index when the username was not shared", async () => {
+    const redis = new FakeRedisImpl();
+    await seedOrders(redis, [
+      { postId: "t3_old", userId: "t2_u", username: "" },
+    ]);
+    await redis.hSet(recentSubscriberOrderPostsByUserIdKey, {
+      t2_u: JSON.stringify(["t3_old"]),
+    });
+
+    await pruneRetiredRecentSubscriber(client(redis), "t3_old");
+    await pruneRetiredRecentSubscriber(client(redis), "t3_old");
+
+    expect(await indexed(redis, "t2_u")).toBeUndefined();
   });
 });
 

@@ -19,7 +19,11 @@ import {
   recentOrderPageReserveMs,
   SubscriberErasureTimeoutError,
 } from "./subscriberErasureDeadline";
-import { recentSubscriberOrderPostsByUserIdKey } from "./recentSubscriberOrderIndex";
+import {
+  planOrderIndexMove,
+  recentSubscriberOrderPostsByUserIdKey,
+  writeOrderIndexUpdates,
+} from "./recentSubscriberOrderIndex";
 import { isRecentSubscriberOrderBackfillComplete } from "./recentSubscriberOrderBackfill";
 
 const pageSize = 500;
@@ -51,9 +55,13 @@ export async function eraseSubscriberOrdersById(
       : await invalidateSubscriberTracking(redis, userId, usernames);
   const deadline = Math.min(Date.now() + sweepBudgetMs, deadlineMs);
   // Keyed lookup first (#382). The scan below is still needed until the
-  // backfill has indexed every entry written before the index existed.
+  // backfill has indexed every entry written before the index existed. The
+  // marker is read before the index: if the backfill's last page indexed one
+  // of this user's entries between the two reads, a pass that skipped the
+  // scan would miss that entry.
+  const backfillComplete = await isRecentSubscriberOrderBackfillComplete(redis);
   await eraseIndexedOrders(redis, userId, generation, deadline);
-  if (await isRecentSubscriberOrderBackfillComplete(redis)) return;
+  if (backfillComplete) return;
   await sweepOrders(redis, userId, generation, saved, deadline);
   // The backfill may have indexed an entry for this user during the scan.
   await eraseIndexedOrders(redis, userId, generation, deadline);
@@ -349,33 +357,42 @@ async function closeFailedTransaction(tx: Transaction, inMulti: boolean) {
   }
 }
 
+/**
+ * Drops a retired post from the username index and from its order owner's
+ * user-ID index, while its fields still name them. Retirement deletes those
+ * fields only after this succeeds (#382).
+ */
 export async function pruneRetiredRecentSubscriber(
   redis: RedisClient,
   postId: LinkId,
 ): Promise<void> {
-  const field = `${postId}${postRecentSubscriberSuffix}`;
-  const [initial] = await redis.hMGet(subscriberGoalsKey, [field]);
-  if (!initial?.trim()) return;
+  if (!(await readRetiredPostOwners(redis, postId))) return;
   for (let retry = 0; retry < 3; retry += 1) {
     const tx = await redis.watch(
       subscriberGoalsKey,
       recentSubscriberPostsByUsernameKey,
+      recentSubscriberOrderPostsByUserIdKey,
     );
     let inMulti = false;
     try {
-      const [current] = await redis.hMGet(subscriberGoalsKey, [field]);
-      const username = current?.trim().toLowerCase();
-      if (!username) {
+      const owners = await readRetiredPostOwners(redis, postId);
+      if (!owners) {
         await tx.unwatch();
         return;
       }
-      const index = await readIndexUpdates(
-        redis,
-        new Map([[username, new Set([postId])]]),
-      );
+      const index = owners.username
+        ? await readIndexUpdates(
+            redis,
+            new Map([[owners.username, new Set([postId])]]),
+          )
+        : [];
+      const orderIndex = owners.userId
+        ? await planOrderIndexMove(redis, postId, undefined, owners.userId)
+        : new Map<string, string[]>();
       await tx.multi();
       inMulti = true;
       await writeIndexUpdates(tx, index);
+      await writeOrderIndexUpdates(tx, orderIndex);
       if ((await execWatchedTransaction(tx)).length > 0) return;
     } catch (error) {
       await closeFailedTransaction(tx, inMulti);
@@ -383,4 +400,23 @@ export async function pruneRetiredRecentSubscriber(
     }
   }
   throw new Error("recent_subscriber_retirement_conflict");
+}
+
+/** The username shown on a post and the user its order names, if any. */
+async function readRetiredPostOwners(
+  redis: RedisClient,
+  postId: string,
+): Promise<
+  { username?: string | undefined; userId?: string | undefined } | undefined
+> {
+  const [display, orderRaw] = await Promise.all([
+    redis.hGet(subscriberGoalsKey, `${postId}${postRecentSubscriberSuffix}`),
+    redis.hGet(
+      subscriberGoalsKey,
+      `${postId}${postRecentSubscriberOrderSuffix}`,
+    ),
+  ]);
+  const username = display?.trim().toLowerCase() || undefined;
+  const userId = parseRecentSubscriberOrder(orderRaw)?.userId || undefined;
+  return username || userId ? { username, userId } : undefined;
 }

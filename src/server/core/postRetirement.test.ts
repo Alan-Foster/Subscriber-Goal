@@ -47,6 +47,9 @@ class TestRedis {
   async hGetAll(key: string): Promise<Record<string, string>> {
     return Object.fromEntries(this.hashes.get(key) ?? []);
   }
+  async hGet(key: string, field: string): Promise<string | undefined> {
+    return this.hashes.get(key)?.get(field);
+  }
   async hMGet(key: string, fields: string[]): Promise<(string | null)[]> {
     return fields.map((field) => this.hashes.get(key)?.get(field) ?? null);
   }
