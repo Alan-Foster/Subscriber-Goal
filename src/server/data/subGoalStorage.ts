@@ -1,5 +1,7 @@
 import type { RedisClient } from "../types";
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
+import { execWatchedTransaction } from "../utils/watchedTransaction";
+import { updatesKey } from "./updaterData";
 import {
   type SubGoalColorTheme,
   isSubGoalColorTheme,
@@ -451,10 +453,37 @@ export async function setSubredditDisplayNameForPost(
   redis: RedisClient,
   postId: string,
   subredditDisplayName: string,
+  refreshAt?: Date,
 ): Promise<void> {
-  await redis.hSet(subscriberGoalsKey, {
+  const fields = {
     [`${postId}${postSubredditDisplayNameSuffix}`]: subredditDisplayName,
+  };
+  if (!refreshAt) {
+    await redis.hSet(subscriberGoalsKey, fields);
+    return;
+  }
+  // #357: the name and its refresh are written together. A saved name with
+  // no queued refresh would be skipped by the next creation's backfill.
+  const tx = await redis.watch();
+  await tx.multi();
+  await tx.hSet(subscriberGoalsKey, fields);
+  await tx.zAdd(updatesKey, {
+    member: postId,
+    score: refreshAt.getTime(),
   });
+  const results: unknown[] = await execWatchedTransaction(tx);
+  if (results.length === 0)
+    throw new Error("Display name and refresh were not written.");
+}
+
+export async function getSubredditDisplayNameForPost(
+  redis: RedisClient,
+  postId: string,
+): Promise<string | undefined> {
+  return redis.hGet(
+    subscriberGoalsKey,
+    `${postId}${postSubredditDisplayNameSuffix}`,
+  );
 }
 
 export async function clearAutomaticSuccessorSuppression(

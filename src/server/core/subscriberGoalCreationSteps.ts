@@ -14,16 +14,13 @@ import {
   registerNewCtaOnlyPost,
   registerNewSubGoalPost,
   registerNewSubscribeOnlyPost,
+  getSubredditDisplayNameForPost,
   setSubredditDisplayNameForPost,
   subscriberGoalsKey,
   type CrosspostDispatchResult,
 } from "../data/subGoalData";
 import { setSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
-import {
-  getQueuedUpdates,
-  getTrackedPosts,
-  queueUpdate,
-} from "../data/updaterData";
+import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
 import { isLinkId } from "../types";
 import {
   createFailedHighlightResult,
@@ -520,6 +517,13 @@ async function updateOlderGoalPosts(
       continue;
     }
     try {
+      // #357: a keyed read skips posts that already show this name, so only
+      // posts that need the change cost a Reddit lookup.
+      const storedName = await getSubredditDisplayNameForPost(
+        redis,
+        activePostId,
+      );
+      if (storedName === options.subredditDisplayName) continue;
       const activePost = await reddit.getPostById(activePostId);
       if (activePost.subredditId !== subreddit.id) {
         continue;
@@ -528,8 +532,8 @@ async function updateOlderGoalPosts(
         redis,
         activePostId,
         options.subredditDisplayName,
+        new Date(),
       );
-      await queueUpdate(redis, activePostId, new Date());
     } catch (backfillError) {
       logDiagnostic(
         "warn",

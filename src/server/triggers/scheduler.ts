@@ -17,6 +17,7 @@ import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
 import { processRecentSubscriberOrderBackfill } from "../data/recentSubscriberOrderBackfill";
+import { processSubscriberGoalRegistryBackfill } from "../data/subscriberGoalRegistryBackfill";
 import { processPostRetirements } from "../jobs/postRetirement";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
 import {
@@ -312,6 +313,22 @@ async function runMaintenanceMigrations(
     fail,
     async () => {
       const result = await processRecentSubscriberOrderBackfill(
+        redis,
+        () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
+      );
+      return "skipped" in result ? result : { summary: result };
+    },
+  );
+  // #357: registers goal posts stored before the post registry existed.
+  await runMaintenanceStep(
+    {
+      workflow: "subscriber_goal_registry_backfill",
+      label: "goal_registry_backfill",
+    },
+    deadlineMs,
+    fail,
+    async () => {
+      const result = await processSubscriberGoalRegistryBackfill(
         redis,
         () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
       );

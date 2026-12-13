@@ -24,6 +24,10 @@ class TestRedis {
       .sort((left, right) => left.score - right.score);
   }
 
+  async zScore(key: string, member: string): Promise<number | undefined> {
+    return this.entries.get(key)?.get(member);
+  }
+
   async zRem(key: string, members: string[]): Promise<void> {
     for (const member of members) this.entries.get(key)?.delete(member);
   }

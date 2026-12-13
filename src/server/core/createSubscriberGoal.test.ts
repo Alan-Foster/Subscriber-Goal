@@ -102,6 +102,7 @@ const hoisted = vi.hoisted(() => ({
   registerNewSubGoalPost: vi.fn(),
   registerNewSubscribeOnlyPost: vi.fn(),
   registerNewCtaOnlyPost: vi.fn(),
+  getSubredditDisplayNameForPost: vi.fn(),
   setSubredditDisplayNameForPost: vi.fn(),
   setSavedSubredditDisplayName: vi.fn(),
   cancelAllAutoCreateNextGoals: vi.fn(),
@@ -132,6 +133,7 @@ vi.mock("../data/subGoalData", () => ({
   registerNewSubGoalPost: hoisted.registerNewSubGoalPost,
   registerNewSubscribeOnlyPost: hoisted.registerNewSubscribeOnlyPost,
   registerNewCtaOnlyPost: hoisted.registerNewCtaOnlyPost,
+  getSubredditDisplayNameForPost: hoisted.getSubredditDisplayNameForPost,
   setSubredditDisplayNameForPost: hoisted.setSubredditDisplayNameForPost,
 }));
 
@@ -1806,6 +1808,44 @@ describe("createSubscriberGoal highlight handling", () => {
       ),
     );
     expect(post.approve).toHaveBeenCalled();
+  });
+
+  it("skips the Reddit lookup for posts that already show the display name (#357)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockResolvedValue(post);
+    hoisted.getTrackedPosts.mockResolvedValue(["t3_current", "t3_stale"]);
+    hoisted.getSubredditDisplayNameForPost.mockImplementation(
+      async (_redis: unknown, postId: string) =>
+        postId === "t3_current" ? "ExampleSub" : "Old Name",
+    );
+    const looked: string[] = [];
+    hoisted.reddit.getPostById.mockImplementation(async (postId: string) => {
+      if (postId !== post.id) looked.push(postId);
+      return { ...post, id: postId };
+    });
+
+    await expect(
+      createGoal({ operationId: "manual:backfill-current" }),
+    ).resolves.toMatchObject({ post: { id: post.id } });
+
+    expect(looked).toEqual(["t3_stale"]);
+    // The name and its refresh are written together (one transaction).
+    expect(hoisted.setSubredditDisplayNameForPost).toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_stale",
+      "ExampleSub",
+      expect.any(Date),
+    );
+    expect(hoisted.queueUpdate).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_stale",
+      expect.anything(),
+    );
+    expect(hoisted.setSubredditDisplayNameForPost).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "t3_current",
+      expect.anything(),
+    );
   });
 
   it("counts time spent before the backfill against one request deadline (#396)", async () => {

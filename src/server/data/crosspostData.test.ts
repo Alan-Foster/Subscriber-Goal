@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import {
   countPendingCrossposts,
@@ -22,6 +22,12 @@ import {
 } from "./crosspostData";
 
 type ZEntry = { member: string; score: number };
+
+function scoreBound(value: number | string): number {
+  if (value === "-inf") return -Infinity;
+  if (value === "+inf" || value === "inf") return Infinity;
+  return Number(value);
+}
 
 class InMemoryRedis {
   private hashes = new Map<string, Map<string, string>>();
@@ -70,13 +76,25 @@ class InMemoryRedis {
     this.sortedSets.set(key, current);
   }
 
-  async zRange(key: string, start: number, end: number): Promise<ZEntry[]> {
+  async zRange(
+    key: string,
+    start: number | string,
+    end: number | string,
+    options?: { by?: string; limit?: { offset: number; count: number } },
+  ): Promise<ZEntry[]> {
     const current = this.sortedSets.get(key) ?? new Map<string, number>();
     const sorted = [...current.entries()]
       .map(([member, score]) => ({ member, score }))
       .sort((a, b) => a.score - b.score);
-    const normalizedEnd = end < 0 ? sorted.length - 1 : end;
-    return sorted.slice(start, normalizedEnd + 1);
+    if (options?.by === "score") {
+      const inRange = sorted.filter(
+        ({ score }) => score >= scoreBound(start) && score <= scoreBound(end),
+      );
+      const offset = options.limit?.offset ?? 0;
+      return inRange.slice(offset, offset + (options.limit?.count ?? 1000));
+    }
+    const normalizedEnd = Number(end) < 0 ? sorted.length - 1 : Number(end);
+    return sorted.slice(Number(start), normalizedEnd + 1);
   }
 
   async zScore(key: string, member: string): Promise<number | undefined> {
@@ -186,6 +204,50 @@ describe("crosspostData bookkeeping primitives", () => {
       ),
     ).toBeUndefined();
     expect(await redis.hGetAll(crosspostListKey)).toEqual({});
+  });
+
+  it("reads only due pending crossposts, each by key (#357)", async () => {
+    const redis = new InMemoryRedis();
+    const targetSubreddit = "SubGoal";
+    const client = redis as unknown as Parameters<
+      typeof upsertPendingCrosspost
+    >[0];
+    for (const [revisionId, nextAttemptMs] of [
+      ["rev_due_b", 2_000],
+      ["rev_due_a", 1_000],
+      ["rev_due_c", 3_000],
+      ["rev_later", 9_000],
+    ] as const)
+      await upsertPendingCrosspost(client, targetSubreddit, {
+        revisionId,
+        postId: "t3_source" as const,
+        goal: 50,
+        firstSeenMs: 500,
+        nextAttemptMs,
+        attemptCount: 0,
+        lastError: null,
+        status: "queued_for_crosspost",
+      });
+    const hGet = vi.spyOn(redis, "hGet");
+    const zRange = vi.spyOn(redis, "zRange");
+
+    const due = await listDuePendingCrossposts(client, targetSubreddit, {
+      nowMs: 5_000,
+      limit: 2,
+    });
+
+    expect(due.map(({ revisionId }) => revisionId)).toEqual([
+      "rev_due_a",
+      "rev_due_b",
+    ]);
+    expect(redis.hGetAllCalls).toBe(0);
+    expect(hGet).toHaveBeenCalledTimes(2);
+    expect(zRange).toHaveBeenCalledWith(
+      getCrosspostPendingByTimeKey(targetSubreddit),
+      "-inf",
+      5_000,
+      { by: "score", limit: { offset: 0, count: 2 } },
+    );
   });
 
   it("upsert/list/remove pending crossposts via due-time index", async () => {
