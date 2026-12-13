@@ -1,3 +1,4 @@
+import { getUnretiredGoalSuccessor } from "./postRetirementState";
 import type { RedditClient, RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { ServerAppSettings } from "../settings";
@@ -51,7 +52,6 @@ import {
   postAfterSubscribeColorThemeSuffix,
   postAfterSubscribePresetSuffix,
 } from "./subGoalStorage";
-import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoalSchedule";
 
 type RedditPost = Awaited<ReturnType<RedditClient["submitCustomPost"]>>;
 
@@ -105,7 +105,7 @@ export async function registerNewSubGoalPost(
   await registerSubscriberGoalPost(redis, post.id, post.createdAt);
   const [completedTime, successor, retired] = await Promise.all([
     redis.hGet(subscriberGoalsKey, `${post.id}${postCompletedTimeSuffix}`),
-    redis.hGet(autoCreateNextGoalSuccessorsKey, post.id),
+    getUnretiredGoalSuccessor(redis, post.id),
     redis.get(`retired_subscriber_goal_v1:${post.id}`),
   ]);
   if (!(Number(completedTime) > 0) && !successor && !retired) {

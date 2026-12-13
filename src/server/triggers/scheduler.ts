@@ -17,6 +17,7 @@ import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
 import { processRecentSubscriberOrderBackfill } from "../data/recentSubscriberOrderBackfill";
+import { processPostRetirements } from "../jobs/postRetirement";
 import { dispatchMilestoneNotificationRecovery } from "../jobs/milestoneNotificationRecovery";
 import {
   ignoreCronFailure,
@@ -336,6 +337,11 @@ export async function onPostsUpdaterJob(): Promise<void> {
       jobDeadlineMs,
       fail,
     ),
+  );
+  await run.action(
+    "post_retirement",
+    (fail) => processPostRetirements(redis, jobDeadlineMs, fail),
+    (outcome) => outcome,
   );
   const { subreddit, permissionWorkAllowed } = await runPermissionGates(
     run,

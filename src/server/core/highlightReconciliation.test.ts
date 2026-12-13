@@ -409,9 +409,16 @@ describe("existing goal highlight ensurance", () => {
       mapped: true,
       graceMinutes: 0,
     },
+    {
+      label: "AutoGoal mapped to a retired successor",
+      enabled: true,
+      mapped: true,
+      retired: true,
+      graceMinutes: 30,
+    },
   ])(
     "hands off a completed highlight at the correct deadline with $label",
-    async ({ enabled, mapped, graceMinutes }) => {
+    async ({ enabled, mapped, retired, graceMinutes }) => {
       const completion = nowMs - 3 * 60 * 60 * 1000;
       const normalDeadline = completion + 24 * 60 * 60 * 1000;
       const deadline = normalDeadline + graceMinutes * 60 * 1000;
@@ -447,6 +454,8 @@ describe("existing goal highlight ensurance", () => {
           [completed.id]: "t3_successor",
         });
       }
+      if (retired)
+        await redis.set("retired_subscriber_goal_v1:t3_successor", "{}");
       const run = (time: number) =>
         ensureExistingSubscriberGoalHighlighted({
           reddit: reddit as never,

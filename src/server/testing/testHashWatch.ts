@@ -24,9 +24,15 @@ export async function watchTestString(
 
 export async function watchTestHash(
   redis: {
+    set?(
+      key: string,
+      value: string,
+      options?: { nx?: boolean; expiration?: Date },
+    ): Promise<unknown>;
     hGetAll(key: string): Promise<Record<string, string>>;
     hSet(key: string, changes: Record<string, string>): Promise<unknown>;
     del?(key: string): Promise<unknown>;
+    expire?(key: string, seconds: number): Promise<unknown>;
     hDel?(key: string, fields: string[]): Promise<unknown>;
     zAdd?(
       key: string,
@@ -45,6 +51,16 @@ export async function watchTestHash(
     unwatch: async () => undefined,
     del: async (targetKey: string) => {
       commands.push(async () => redis.del?.(targetKey));
+    },
+    expire: async (targetKey: string, seconds: number) => {
+      commands.push(async () => redis.expire?.(targetKey, seconds));
+    },
+    set: async (
+      targetKey: string,
+      value: string,
+      options?: { nx?: boolean; expiration?: Date },
+    ) => {
+      commands.push(async () => redis.set?.(targetKey, value, options));
     },
     hSet: async (targetKey: string, fields: Record<string, string>) => {
       commands.push(() => redis.hSet(targetKey, fields));

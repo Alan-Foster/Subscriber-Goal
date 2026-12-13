@@ -879,11 +879,15 @@
         "handoff": "redis_txn"
       },
       {
-        "at": "src/server/core/postRetirement.ts:retireSubscriberGoalPost",
-        "handoff": "redis_write"
+        "at": "src/server/jobs/postRetirement.ts:retireSubscriberGoalPost",
+        "handoff": "redis_txn"
+      },
+      {
+        "at": "src/server/jobs/postRetirement.ts:processPostRetirements",
+        "handoff": "redis_txn"
       }
     ],
-    "outcome": "Goal removed from active tracking; history kept",
+    "outcome": "Goal removed from active tracking, with pending cleanup retried by the updater",
     "tests": [
       "src/server/core/completedGoalReconciliation.test.ts",
       "src/server/core/postRetirement.test.ts"

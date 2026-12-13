@@ -47,6 +47,7 @@ const hoisted = vi.hoisted(() => ({
   },
   redis: {
     get: vi.fn(),
+    zRange: vi.fn(),
     set: vi.fn(),
     hGet: vi.fn(),
     hGetAll: vi.fn(),
@@ -286,6 +287,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         : undefined,
     );
     hoisted.redis.set.mockReset();
+    hoisted.redis.zRange.mockReset().mockResolvedValue([]);
     hoisted.redis.hGet.mockReset();
     hoisted.redis.hGetAll.mockReset();
     hoisted.redis.hSet.mockReset();
@@ -443,6 +445,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .map((key) => key.slice(2));
     expect(steps).toEqual([
       "milestone_recovery",
+      "post_retirement",
       "recovery_gate",
       "community_activity",
       "health_gate",

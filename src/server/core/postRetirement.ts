@@ -1,27 +1,14 @@
-import { logDiagnostic } from "../../shared/diagnostics";
-import {
-  autoCreateNextGoalExhaustedKey,
-  autoCreateNextGoalQueueKey,
-  autoCreateNextGoalRetryAttemptsKey,
-  autoCreateNextGoalSuccessorsKey,
-  subscriberGoalPostFieldSuffixes,
-  subscriberGoalsKey,
-} from "../data/subGoalData";
-import { removeSubscriberGoalPost } from "../data/subscriberGoalPostRegistry";
-import { cancelUpdates, untrackPost } from "../data/updaterData";
-import {
-  clearCanonicalGoalPointerForPost,
-  getCanonicalGoalPointer,
-} from "../data/highlightManagement";
-import { scheduleHighlightRepair } from "../data/highlightRepair";
-import { clearHighlightFailureIncident } from "../utils/highlightFailureNotifications";
-import { clearHighlightContradictionIncident } from "../data/highlightContradiction";
-import { clearPostOperationalState } from "../data/postOperationalState";
-import { pruneRetiredRecentSubscriber } from "../data/recentSubscriberErasure";
-import type { LinkId, RedisClient } from "../types";
+import type { RedisClient } from "../types";
+import { retirementTombstoneKey } from "../data/postRetirementState";
 
-export const retiredSubscriberGoalKeyPrefix = "retired_subscriber_goal_v1";
-export const retiredSubscriberGoalTtlSeconds = 30 * 24 * 60 * 60;
+export {
+  retiredSubscriberGoalKeyPrefix,
+  retiredSubscriberGoalTtlSeconds,
+} from "../data/postRetirementState";
+export {
+  retireSubscriberGoalPost,
+  resumeIncompleteRetirement,
+} from "../jobs/postRetirement";
 
 export type PostLookupOutcome =
   | { status: "found" }
@@ -98,150 +85,5 @@ export async function isSubscriberGoalPostRetired(
   redis: RedisClient,
   postId: string,
 ): Promise<boolean> {
-  return (
-    (await redis.get(`${retiredSubscriberGoalKeyPrefix}:${postId}`)) !==
-    undefined
-  );
-}
-
-export async function retireSubscriberGoalPost(
-  redis: RedisClient,
-  postId: LinkId,
-  reason: string,
-  nowMs = Date.now(),
-): Promise<void> {
-  const wasCanonical =
-    (await getCanonicalGoalPointer(redis))?.canonicalPostId === postId;
-  const failures: string[] = [];
-  const attempt = async (phase: string, operation: () => Promise<unknown>) => {
-    try {
-      await operation();
-      return true;
-    } catch (error) {
-      failures.push(phase);
-      logDiagnostic(
-        "warn",
-        "subscriber_goal_retirement_phase_failed",
-        { workflow: "post_retirement", phase, postId },
-        error,
-      );
-      return false;
-    }
-  };
-
-  // A replay keeps the first retirement's reason and time.
-  const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
-  const existingTombstone = await redis.get(tombstoneKey);
-  await redis.set(
-    tombstoneKey,
-    existingTombstone ?? JSON.stringify({ reason, retiredAt: nowMs }),
-    { expiration: new Date(nowMs + retiredSubscriberGoalTtlSeconds * 1000) },
-  );
-  await attempt("updates", () => cancelUpdates(redis, postId));
-  await attempt("tracking", () => untrackPost(redis, postId));
-  await attempt("successor_queue", () =>
-    redis.zRem(autoCreateNextGoalQueueKey, [postId]),
-  );
-  await attempt("successor_retry", () =>
-    redis.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]),
-  );
-  await attempt("successor_exhausted", () =>
-    redis.hDel(autoCreateNextGoalExhaustedKey, [postId]),
-  );
-  await attempt("successor_source", () =>
-    redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]),
-  );
-  await attempt("successor_reverse", async () => {
-    let cursor = 0;
-    do {
-      const page = await redis.hScan(
-        autoCreateNextGoalSuccessorsKey,
-        cursor,
-        undefined,
-        500,
-      );
-      cursor = page.cursor;
-      const reverseFields = page.fieldValues
-        .filter(({ value }) => value === postId)
-        .map(({ field }) => field);
-      if (reverseFields.length > 0) {
-        await redis.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
-      }
-    } while (cursor !== 0);
-  });
-  const recentIndexPruned = await attempt("recent_subscriber_index", () =>
-    pruneRetiredRecentSubscriber(redis, postId),
-  );
-  if (recentIndexPruned) {
-    await attempt("goal_data", () =>
-      redis.hDel(
-        subscriberGoalsKey,
-        subscriberGoalPostFieldSuffixes.map((suffix) => `${postId}${suffix}`),
-      ),
-    );
-  }
-  await attempt("highlight_incident", () =>
-    clearHighlightFailureIncident(redis, postId),
-  );
-  await attempt("highlight_contradiction", () =>
-    clearHighlightContradictionIncident(redis, postId),
-  );
-  await attempt("post_operational_state", () =>
-    clearPostOperationalState(redis, postId),
-  );
-  // #353: schedule the repair before clearing the pointer. A replay only
-  // knows the post was canonical while the pointer still names it.
-  const repairScheduled =
-    !wasCanonical ||
-    (await attempt("highlight_reconciliation", () =>
-      scheduleHighlightRepair(redis, {
-        nowMs,
-        delayMs: 5 * 60 * 1000,
-        force: true,
-        reason: "canonical_post_retired",
-      }),
-    ));
-  if (repairScheduled) {
-    await attempt("highlight_pointer", () =>
-      clearCanonicalGoalPointerForPost(redis, postId),
-    );
-  }
-  // #353: the registry entry goes last, and only after every other phase
-  // succeeded, so discovery can still find and finish an incomplete
-  // retirement (R-W5-19).
-  if (failures.length === 0) {
-    await attempt("registry", () => removeSubscriberGoalPost(redis, postId));
-  }
-  if (failures.length > 0) {
-    throw new Error(`Post retirement incomplete: ${failures.join(", ")}`);
-  }
-  logDiagnostic("info", "subscriber_goal_retired", {
-    workflow: "post_retirement",
-    postId,
-    reason,
-    replay: existingTombstone !== undefined,
-  });
-}
-
-/**
- * Finishes a retirement that stopped partway (R-W5-19). The tombstone exists,
- * but the post is still listed somewhere, so nothing else would clean it up.
- * Every phase is idempotent. Failures are logged and left for the next run.
- */
-export async function resumeIncompleteRetirement(
-  redis: RedisClient,
-  postId: LinkId,
-  source: string,
-  nowMs = Date.now(),
-): Promise<void> {
-  try {
-    await retireSubscriberGoalPost(redis, postId, "retirement_replay", nowMs);
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "subscriber_goal_retirement_replay_failed",
-      { workflow: "post_retirement", postId, source, record: "R-W5-19" },
-      error,
-    );
-  }
+  return (await redis.get(retirementTombstoneKey(postId))) !== undefined;
 }

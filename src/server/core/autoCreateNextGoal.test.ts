@@ -1,4 +1,4 @@
-import { watchTestString } from "../testing/testHashWatch";
+import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
@@ -71,7 +71,10 @@ const hoisted = vi.hoisted(() => ({
         hoisted.redisValues.set(key, value);
       },
     ),
-    watch: async (key: string) => watchTestString(hoisted.redis, key),
+    watch: async (key: string, ...additionalKeys: string[]) =>
+      additionalKeys.length
+        ? watchTestHash(hoisted.redis, key)
+        : watchTestString(hoisted.redis, key),
     get: vi.fn(async (key: string) => hoisted.redisValues.get(key)),
     del: vi.fn(async (key: string) => {
       hoisted.redisValues.delete(key);
@@ -474,6 +477,42 @@ describe("processDueAutoCreateNextGoals", () => {
     ).resolves.toMatchObject({ created: 1, skipped: 0 });
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
   });
+
+  it.each(["before", "during"])(
+    "keeps creating when a retired successor mapping is seen %s inventory reconciliation",
+    async (when) => {
+      hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+      const seedRetiredMapping = async () => {
+        await hoisted.redis.hSet("auto_create_next_goal_v1_successors", {
+          t3_source: "t3_retired",
+        });
+        hoisted.redisValues.set("retired_subscriber_goal_v1:t3_retired", "{}");
+      };
+      if (when === "before") await seedRetiredMapping();
+      else
+        hoisted.ensureExistingSubscriberGoalHighlighted.mockImplementationOnce(
+          async () => {
+            await seedRetiredMapping();
+            return { status: "missing", eligiblePostIds: [] };
+          },
+        );
+
+      await expect(
+        processDueAutoCreateNextGoals({
+          reddit: hoisted.reddit as never,
+          redis: hoisted.redis as never,
+          appSettings: baseSettings,
+        }),
+      ).resolves.toMatchObject({ due: 1, created: 1, skipped: 0 });
+      expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
+      expect(
+        await hoisted.redis.hGet(
+          "auto_create_next_goal_v1_successors",
+          "t3_source",
+        ),
+      ).toBe("t3_next");
+    },
+  );
 
   it("does not let a newer completed classic suppress required creation", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);

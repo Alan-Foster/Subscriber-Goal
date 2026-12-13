@@ -1,3 +1,4 @@
+import { getUnretiredGoalSuccessor } from "./postRetirementState";
 import { type RedditClient, type RedisClient, isLinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { maybeScheduleMilestoneNotification } from "../core/milestoneNotifications";
@@ -17,10 +18,7 @@ import {
   getSubGoalData,
   setSubGoalData,
 } from "./subGoalStorage";
-import {
-  autoCreateNextGoalSuccessorsKey,
-  scheduleAutoCreateNextGoal,
-} from "./autoCreateNextGoalSchedule";
+import { scheduleAutoCreateNextGoal } from "./autoCreateNextGoalSchedule";
 
 export const completionTransitionLockKeyPrefix =
   "subscriber_goal_completion_transition_lock_v1";
@@ -186,8 +184,8 @@ async function checkCompletionStatusUnderLease(
       options.scheduleAutomaticSuccessor !== false
     ) {
       try {
-        const supersedingSuccessor = await redis.hGet(
-          autoCreateNextGoalSuccessorsKey,
+        const supersedingSuccessor = await getUnretiredGoalSuccessor(
+          redis,
           postId,
         );
         if (!supersedingSuccessor) {

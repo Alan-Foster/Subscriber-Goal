@@ -13,6 +13,7 @@ import {
   autoCreateNextGoalExhaustedKey,
   autoCreateNextGoalQueueKey,
   autoCreateNextGoalRetryAttemptsKey,
+  autoCreateNextGoalSuccessorsKey,
   subscriberGoalsKey,
 } from "../data/subGoalData";
 import { appRepairStateKey } from "../data/highlightRepair";
@@ -97,6 +98,23 @@ describe("goal health check", () => {
     });
     await run();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("omits a retired successor while its mapping is still stored", async () => {
+    await seedGoal(startedAt - 2 * autoCreateNextGoalDelayMs);
+    await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+      t3_goal: "t3_retired",
+    });
+    await redis.set(`${retiredSubscriberGoalKeyPrefix}:t3_retired`, "{}");
+
+    await run();
+
+    expect(reports()).toHaveLength(1);
+    expect(reports()[0]).toMatchObject({
+      event: "goal_missing",
+      reason: "successor_missing",
+    });
+    expect(reports()[0]).not.toHaveProperty("successorPostId");
   });
 
   it("logs successor and repair state for a completed goal without a successor", async () => {

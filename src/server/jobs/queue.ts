@@ -1,5 +1,8 @@
 import type { RedisClient } from "../types";
-import { runWatchedTransaction } from "../utils/watchedTransaction";
+import {
+  runWatchedTransaction,
+  type WatchedTransactionUpdate,
+} from "../utils/watchedTransaction";
 import type { JobCodec, JobRecord } from "./record";
 
 export const dueJobsKey = "server_due_jobs_v1";
@@ -9,6 +12,8 @@ export type JobStorage<T extends JobRecord> = {
   stateKey: string;
   version: string;
   codec: JobCodec<T>;
+  dueKey?: string;
+  terminalTtlSeconds?: number;
 };
 
 function getDueAt(record: Partial<JobRecord>, version: string): number | null {
@@ -26,7 +31,9 @@ export async function updateJobRecord<T extends JobRecord>(
   update: (
     record: Partial<T>,
   ) => Partial<JobRecord> | Partial<T> | null | undefined,
+  writeWithRecord?: WatchedTransactionUpdate<unknown>["write"],
 ): Promise<Partial<T> | undefined> {
+  const dueKey = job.dueKey ?? dueJobsKey;
   return runWatchedTransaction({
     redis,
     keys: [job.stateKey],
@@ -44,11 +51,17 @@ export async function updateJobRecord<T extends JobRecord>(
       return {
         result: record,
         write: async (tx) => {
+          await writeWithRecord?.(tx);
           if (patch === null) await tx.del(job.stateKey);
           else if (Object.keys(fields).length > 0)
             await tx.hSet(job.stateKey, fields);
-          if (dueAt === null) await tx.zRem(dueJobsKey, [job.id]);
-          else await tx.zAdd(dueJobsKey, { member: job.id, score: dueAt });
+          if (
+            (patch?.status === "exhausted" || patch?.status === "complete") &&
+            job.terminalTtlSeconds !== undefined
+          )
+            await tx.expire(job.stateKey, job.terminalTtlSeconds);
+          if (dueAt === null) await tx.zRem(dueKey, [job.id]);
+          else await tx.zAdd(dueKey, { member: job.id, score: dueAt });
         },
       };
     },
@@ -62,7 +75,7 @@ export async function indexStoredJob<T extends JobRecord>(
   redis: RedisClient,
   job: JobStorage<T>,
 ): Promise<void> {
-  if ((await redis.zScore(dueJobsKey, job.id)) != null) return;
+  if ((await redis.zScore(job.dueKey ?? dueJobsKey, job.id)) != null) return;
   await updateJobRecord(redis, job, (record) =>
     getDueAt(record, job.version) === null ? undefined : {},
   );

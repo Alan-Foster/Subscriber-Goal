@@ -4,6 +4,7 @@ import {
   postAutoCreateNextGoalSuffix,
   subscriberGoalsKey,
 } from "../data/subGoalData";
+import { retirementTombstoneKey } from "../data/postRetirementState";
 import { isLinkId, type RedisClient } from "../types";
 import type { OnboardingGoalCandidate } from "./goalDiscovery";
 
@@ -45,10 +46,20 @@ async function goalsWaitingForSuccessor(
     ),
     redis.hMGet(autoCreateNextGoalSuccessorsKey, postIds),
   ]);
+  // A retirement may still have a stored mapping while maintenance scans it.
+  const mapped = [
+    ...new Set(successors.flatMap((id) => (id && isLinkId(id) ? [id] : []))),
+  ];
+  const tombstones = mapped.length
+    ? await redis.mGet(mapped.map(retirementTombstoneKey))
+    : [];
+  const unretired = new Set<string>(
+    mapped.filter((_, index) => tombstones[index] === null),
+  );
   return new Set(
     postIds.filter(
       (_, index) =>
-        settings[index] !== "false" && !isLinkId(successors[index] ?? ""),
+        settings[index] !== "false" && !unretired.has(successors[index] ?? ""),
     ),
   );
 }

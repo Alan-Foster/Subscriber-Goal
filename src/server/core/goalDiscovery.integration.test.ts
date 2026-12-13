@@ -12,6 +12,7 @@ import {
   getRegisteredSubscriberGoalPosts,
   registerSubscriberGoalPost,
 } from "../data/subscriberGoalPostRegistry";
+import { processPostRetirements } from "../jobs/postRetirement";
 import { findValidSubscriberGoals } from "./goalDiscovery";
 import { createGoalPost } from "./post";
 import { retiredSubscriberGoalKeyPrefix } from "./postRetirement";
@@ -277,6 +278,8 @@ test("finishes a retirement that stopped partway, keeping its first reason (R-W5
   await findGoals();
 
   expect(lookup).not.toHaveBeenCalled();
+  expect(await getRegisteredSubscriberGoalPosts(redis)).toEqual([post.id]);
+  await processPostRetirements(redis, Date.now() + 20_000, vi.fn());
   expect(await getRegisteredSubscriberGoalPosts(redis)).toEqual([]);
   expect(await redis.get(`${retiredSubscriberGoalKeyPrefix}:${post.id}`)).toBe(
     tombstone,

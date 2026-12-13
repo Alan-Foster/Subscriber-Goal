@@ -376,7 +376,7 @@ async function inspectKnownGoalPosts(
       if (seen.has(postId) || !isLinkId(postId)) continue;
       incrementInspected(diagnostics, source);
       // R-W5-19: a tombstoned post still listed here is an incomplete
-      // retirement. Finish it instead of reading the post again.
+      // retirement. Give legacy work to maintenance and skip the post.
       if (await isSubscriberGoalPostRetired(redis, postId)) {
         seen.add(postId);
         await resumeIncompleteRetirement(redis, postId, source, nowMs);

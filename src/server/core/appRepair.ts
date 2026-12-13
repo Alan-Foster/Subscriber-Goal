@@ -1,3 +1,4 @@
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import {
   clearUnknownGoalIdentityStreak,
   recordUnknownGoalIdentitySkip,
@@ -30,7 +31,6 @@ import {
   withCommunityGoalMutationLease,
 } from "./communityGoalMutation";
 import { isSubscriberGoalPostRetired } from "./postRetirement";
-import { autoCreateNextGoalSuccessorsKey } from "../data/subGoalData";
 import {
   defineDueJob,
   dispatchDueJobs,
@@ -464,7 +464,7 @@ async function reconcileRepairHighlights(
     );
   const expectedTargetOutstanding = targetPostId
     ? !(await isSubscriberGoalPostRetired(redis, targetPostId)) &&
-      !(await redis.hGet(autoCreateNextGoalSuccessorsKey, targetPostId))
+      !(await getUnretiredGoalSuccessor(redis, targetPostId))
     : false;
   if (result.status === "missing" && result.unknownPostIds?.length) {
     // Unknown is neither "no goal" nor a failure to retry hourly: wait for the

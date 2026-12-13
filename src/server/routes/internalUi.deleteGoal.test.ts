@@ -38,6 +38,7 @@ const hoisted = vi.hoisted(() => ({
     hSet: vi.fn(),
     hDel: vi.fn(),
     hScan: vi.fn(),
+    hLen: vi.fn(),
     zRem: vi.fn(),
     zAdd: vi.fn(),
     expire: vi.fn(),
@@ -148,6 +149,7 @@ describe("internalUi deleteGoal routes", () => {
       for (const field of fields as string[]) hash?.delete(field);
     });
     hoisted.redis.hScan.mockResolvedValue({ cursor: 0, fieldValues: [] });
+    hoisted.redis.hLen.mockResolvedValue(0);
     hoisted.redis.zRem.mockResolvedValue(undefined);
     hoisted.redis.zAdd.mockImplementation(async (key, entry) => {
       const sortedSet =
@@ -158,11 +160,36 @@ describe("internalUi deleteGoal routes", () => {
     hoisted.redis.expire.mockResolvedValue(undefined);
     hoisted.redis.watch.mockImplementation(async () => {
       let queuedDelete: string | undefined;
+      const queuedWrites: Array<() => Promise<unknown>> = [];
       let queuedCommand = false;
       const transaction = {
         multi: vi.fn(async () => undefined),
         del: vi.fn(async (key: string) => {
           queuedDelete = key;
+          return transaction;
+        }),
+        set: vi.fn(
+          async (
+            key: string,
+            value: string,
+            options?: { nx?: boolean; expiration?: Date },
+          ) => {
+            queuedWrites.push(() => hoisted.redis.set(key, value, options));
+            return transaction;
+          },
+        ),
+        hSet: vi.fn(async (key: string, fields: Record<string, string>) => {
+          queuedWrites.push(() => hoisted.redis.hSet(key, fields));
+          return transaction;
+        }),
+        zAdd: vi.fn(
+          async (key: string, entry: { member: string; score: number }) => {
+            queuedWrites.push(() => hoisted.redis.zAdd(key, entry));
+            return transaction;
+          },
+        ),
+        expire: vi.fn(async () => {
+          queuedCommand = true;
           return transaction;
         }),
         hDel: vi.fn(async () => {
@@ -175,7 +202,10 @@ describe("internalUi deleteGoal routes", () => {
         }),
         exec: vi.fn(async () => {
           if (queuedDelete) hoisted.redisValues.delete(queuedDelete);
-          return queuedDelete || queuedCommand ? [1] : [];
+          for (const write of queuedWrites) await write();
+          return queuedDelete || queuedCommand || queuedWrites.length
+            ? [1]
+            : [];
         }),
         discard: vi.fn(async () => undefined),
         unwatch: vi.fn(async () => transaction),

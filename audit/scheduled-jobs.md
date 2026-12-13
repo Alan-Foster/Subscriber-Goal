@@ -14,6 +14,13 @@ Sweep #240 (S8), "Scheduled-job inventory and legacy wind-down". Record
 No `runJob` call passes `cron`, so the current code never creates a recurring
 runtime job. **Any recurring job other than `posts-updater-job` is unknown.**
 
+The `post_retirement` action runs inside `posts-updater-job` (#394). The
+`post_retirement_due_v1` sorted set indexes pending records in Redis. Enqueue commits the due entry and
+tombstone together. The updater processes due posts under 45-second per-post locks. Each claim scans up
+to eight successor pages with a count of 500, checks its deadline between pages,
+and commits the cursor with each page's deletions. Completion or retry exhaustion removes the due entry.
+The terminal record expires after 30 days.
+
 ## Known legacy names
 
 | Name                                                                                                                      | Origin                                                                                                                                                   | Expected state                                                                        |

@@ -138,6 +138,10 @@ class InMemoryRedis {
     return this.values.get(key);
   }
 
+  async mGet(keys: string[]): Promise<(string | null)[]> {
+    return keys.map((key) => this.values.get(key) ?? null);
+  }
+
   async del(key: string): Promise<void> {
     this.values.delete(key);
   }
@@ -148,6 +152,10 @@ class InMemoryRedis {
 
   async hGet(key: string, field: string): Promise<string | undefined> {
     return this.hashes.get(key)?.get(field);
+  }
+
+  async hLen(key: string): Promise<number> {
+    return this.hashes.get(key)?.size ?? 0;
   }
 
   async hDel(key: string, fields: string[]): Promise<void> {

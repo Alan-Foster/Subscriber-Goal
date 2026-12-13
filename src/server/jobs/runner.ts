@@ -30,6 +30,7 @@ type JobOutcome<T extends JobRecord> =
 type RunWindow = { now: () => number; deadlineMs: number };
 type Job = {
   id: string;
+  dueKey: string;
   index(redis: RedisClient, nowMs: number): Promise<void>;
   run(redis: RedisClient, window: RunWindow): Promise<RunResult>;
 };
@@ -50,6 +51,7 @@ type JobWorker<T extends JobRecord> = {
 export function defineDueJob<T extends JobRecord>(worker: JobWorker<T>): Job {
   return {
     id: worker.storage.id,
+    dueKey: worker.storage.dueKey ?? dueJobsKey,
     index: worker.index ?? ((redis) => indexStoredJob(redis, worker.storage)),
     run: (redis, window) => runDueJob(redis, worker, window),
   };
@@ -149,7 +151,7 @@ async function getDueJobs(
       return [];
     }
     try {
-      const score = await redis.zScore(dueJobsKey, job.id);
+      const score = await redis.zScore(job.dueKey, job.id);
       if (score != null && score <= nowMs)
         due.push({ member: job.id, job, score });
     } catch (error) {
