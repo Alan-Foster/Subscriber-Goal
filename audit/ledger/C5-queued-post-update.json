@@ -650,13 +650,14 @@
       "by": "S9"
     },
     "9.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-12", "R-S8-03"],
-      "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
-      "note": "Recovery repeats every minute; its error has no repeat count.",
-      "by": "S9"
+      "test": "src/server/triggers/scheduler.test.ts: logs the emergency fallback error once and reports the post as a recurring cron failure",
+      "note": "Recovery repeats every minute; its error has no repeat count. 07A (#420): the fallback error prints once per post; the run reports goal_unusable:post:<id> through fail(), so the summary carries the repeat count (R-S9-12).",
+      "by": "S9",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:458"
     },
     "9.07": {
       "tests": "covered",

@@ -1,5 +1,5 @@
 import type { RedisClient } from "../types";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnosticOnce } from "../../shared/diagnostics";
 import { getLastKnownSubscriberCount } from "../data/subscriberDailyStats";
 import { getDefaultSubscriberGoal } from "./numberUtils";
 
@@ -54,16 +54,24 @@ export async function recoverEmergencySubscriberGoal({
     ? Math.max(1, subscribers)
     : getDefaultSubscriberGoal(subscribers);
 
-  logDiagnostic("error", "subscriber_goal_emergency_fallback", {
-    ...(route ? { route } : {}),
-    workflow,
-    phase: completed ? "completed" : "active",
-    postId,
-    category: "missing_or_invalid_goal",
-    subscriberCountSource,
-    recoveredSubscribers: subscribers,
-    recoveredGoal: goal,
-  });
+  // The condition repeats on every render until someone fixes the goal, so
+  // the error prints once per post and workflow per process (R-S9-12). The
+  // posts updater also reports it as a recurring cron failure.
+  logDiagnosticOnce(
+    `${postId}:${workflow}`,
+    "error",
+    "subscriber_goal_emergency_fallback",
+    {
+      ...(route ? { route } : {}),
+      workflow,
+      phase: completed ? "completed" : "active",
+      postId,
+      category: "missing_or_invalid_goal",
+      subscriberCountSource,
+      recoveredSubscribers: subscribers,
+      recoveredGoal: goal,
+    },
+  );
 
   return { goal, subscribers, subscriberCountSource };
 }

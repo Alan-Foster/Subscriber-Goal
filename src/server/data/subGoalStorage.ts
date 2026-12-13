@@ -132,6 +132,16 @@ export async function getSubGoalData(
 ): Promise<SubGoalData> {
   const stored = await readStoredSubGoalFields(redis, postId);
   const parsedGoal = parsePersistedSubscriberGoal(stored.goal);
+  // Tiny and CTA posts store "0"; anything else that doesn't parse is corrupt.
+  // Detection only: the parsed value (0) is still returned (R-W5-17).
+  if (parsedGoal === 0 && stored.goal?.trim() && stored.goal.trim() !== "0") {
+    logDiagnosticOnce(`${postId}:goal`, "warn", "stored_state_conflict", {
+      workflow: "sub_goal_data",
+      phase: "goal_parse",
+      postId,
+      record: "R-W5-17",
+    });
+  }
   const resolvedAutomaticSuccessorSuppression =
     stored.automaticSuccessorSuppression === "auto_goal_reconciliation" ||
     stored.automaticSuccessorSuppression === "onboarding_reconciliation"

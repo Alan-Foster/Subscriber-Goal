@@ -2,6 +2,7 @@ import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import {
   SubscriberGoalCreationInProgressError,
   SubscriberGoalCreationOutcomeUnknownError,
@@ -348,6 +349,54 @@ describe("processDueAutoCreateNextGoals", () => {
     expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
     expect(hoisted.redisValues.get(legacyLock)).toBe("old-worker");
   });
+
+  it.each([
+    [
+      "community_lease_busy",
+      () =>
+        hoisted.redisValues.set(communityGoalMutationLockKey, "other-worker"),
+      10_000,
+    ],
+    ["not_due", () => undefined, 301_000],
+    [
+      "legacy_source_lock",
+      () =>
+        hoisted.redisValues.set(
+          "auto_create_next_goal_v1_lock:t3_source",
+          "old-worker",
+        ),
+      10_000,
+    ],
+  ])(
+    "logs why a due source is skipped: %s (R-W5-08)",
+    async (reason, arrange, runAt) => {
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      arrange();
+      hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+      hoisted.getAutoCreateNextGoalRunAt.mockResolvedValue(runAt);
+
+      await expect(
+        processDueAutoCreateNextGoals({
+          reddit: hoisted.reddit as never,
+          redis: hoisted.redis as never,
+          appSettings: baseSettings,
+          nowMs: 10_000,
+        }),
+      ).resolves.toMatchObject({ due: 1, skipped: 1, failed: 0 });
+
+      const skipped = info.mock.calls
+        .map((call) => String(call[0]))
+        .filter((line) => line.includes('"event":"auto_create_goal_skipped"'));
+      expect(skipped).toEqual([
+        expect.stringContaining(`"reason":"${reason}"`),
+      ]);
+      expect(skipped[0]).toContain('"postId":"t3_source"');
+      expect(hoisted.cancelAutoCreateNextGoal).not.toHaveBeenCalled();
+      info.mockRestore();
+    },
+  );
 
   it("still cancels a source with no completedTime, and now logs why (R-W5-07)", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);

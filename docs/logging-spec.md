@@ -156,6 +156,12 @@ await run.finish();
   the error itself). Without this, a caught failure would show as `ran`.
   Functions that take `fail` default it to `ignoreCronFailure` so they still
   work outside a cron run.
+- **A condition that persists across runs** (a post whose stored goal is
+  unusable, for example) prints its own error once per item with
+  `logDiagnosticOnce`, and reports `fail("<condition>:post:<id>")` on every
+  run. The once-line describes the problem; `cron_action_failed` and the run
+  summary carry the repeat count and first-seen time. Example: the emergency
+  goal fallback reports `goal_unusable:post:<id>`.
 - **Failure history** is saved only in `run.finish()`, never while actions run.
   For each failed action, one MULTI on
   `cron_action_failures_v2:<job>:<action>` runs `hIncrBy count`,

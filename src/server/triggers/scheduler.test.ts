@@ -1,3 +1,4 @@
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
@@ -1561,6 +1562,44 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         /subscriber_goal_emergency_fallback.*post_update.*t3_no_goal.*"recoveredGoal":15/,
       ),
     );
+  });
+
+  it("logs the emergency fallback error once and reports the post as a recurring cron failure (R-S9-12)", async () => {
+    resetDiagnosticOnceKeys();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_no_goal"]);
+    hoisted.reddit.getPostById.mockResolvedValue({ id: "t3_no_goal" });
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "subscriber-goal-v1",
+      goal: 0,
+      recentSubscriber: "",
+      completedTime: 0,
+      subredditDisplayName: "CorporateGifts",
+      colorTheme: "red",
+      postHeight: "regular",
+      autoCreateNextGoal: true,
+      language: "en",
+    });
+
+    await onPostsUpdaterJob();
+    await onPostsUpdaterJob();
+
+    const fallbackErrors = error.mock.calls
+      .map((c) => String(c[0]))
+      .filter((l) => l.includes('"subscriber_goal_emergency_fallback"'));
+    expect(fallbackErrors).toHaveLength(1);
+    const failures = warn.mock.calls
+      .map((c) => String(c[0]))
+      .filter(
+        (l) =>
+          l.includes('"cron_action_failed"') &&
+          l.includes("goal_unusable:post:t3_no_goal"),
+      );
+    expect(failures).toHaveLength(2);
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(2);
   });
 
   it("repairs successor work for a goal completed on the current tick before cleanup", async () => {
