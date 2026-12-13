@@ -254,9 +254,32 @@ export async function updateQueuedPosts(
     }
   }
   console.log(`Updating queued posts (first page: ${page.length})`);
-  await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
-    updateQueuedPost(postId, subreddit, appSettings, fail),
-  );
+  const paused: PausedSkips = { skipped: 0 };
+  try {
+    await updateQueuedPages(page, cursor, readPage, deadlineMs, (postId) =>
+      updateQueuedPost(postId, subreddit, appSettings, fail, paused),
+    );
+  } finally {
+    // A later page's failure still reaches the cron action; the skips
+    // counted before it are logged first.
+    logPausedSkips(paused);
+  }
+}
+
+// #361 item 12: a paused post keeps its place in the queue, so every run
+// reads it again until its recheck is due. One summary line per run replaces
+// a line per paused post per minute; the pause itself is logged when it
+// starts, at each failed recheck and when it is exhausted.
+type PausedSkips = { skipped: number; nextRecheckAt?: number };
+
+function logPausedSkips({ skipped, nextRecheckAt }: PausedSkips): void {
+  if (skipped === 0) return;
+  logDiagnostic("info", "scheduler_post_update_skipped", {
+    workflow: "post_update",
+    reason: "recheck_not_due",
+    skipped,
+    ...(nextRecheckAt === undefined ? {} : { nextRecheckAt }),
+  });
 }
 
 // #348 (R-S7-07): stop at the run's deadline. The queue is ordered by last
@@ -301,16 +324,16 @@ async function loadQueuedPost(
   postId: string,
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
+  paused: PausedSkips,
 ) {
   const recheckKey = getPostUpdateRecheckKey(postId);
   const recheckAt = Number(await redis.get(recheckKey));
   if (recheckAt > Date.now()) {
-    logDiagnostic("info", "scheduler_post_update_skipped", {
-      workflow: "post_update",
-      postId,
-      reason: "recheck_not_due",
+    paused.skipped += 1;
+    paused.nextRecheckAt = Math.min(
+      paused.nextRecheckAt ?? recheckAt,
       recheckAt,
-    });
+    );
     return;
   }
   const subGoalData = await getSubGoalData(redis, postId);
@@ -375,13 +398,14 @@ async function updateQueuedPost(
   subreddit: CurrentSubreddit,
   appSettings: ServerAppSettings,
   fail: CronFailureReporter = ignoreCronFailure,
+  paused: PausedSkips = { skipped: 0 },
 ): Promise<void> {
   // Detection only (R-W6-01): remembers the post as read, so a later failure
   // can report what Reddit said about its removal state.
   let observedPost: QueuedPost | undefined;
   let editingPost = false;
   try {
-    const queued = await loadQueuedPost(postId, subreddit, appSettings);
+    const queued = await loadQueuedPost(postId, subreddit, appSettings, paused);
     if (!queued) return;
     const { post, subGoalData } = queued;
     observedPost = post;

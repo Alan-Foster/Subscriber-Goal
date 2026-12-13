@@ -234,9 +234,16 @@ async function isJoinGoalUnavailable(
     }
     return !!goal && getPostAvailability(goal).status !== "active";
   } catch (error) {
-    // D13 (#347): a miss naming this post (S1/S6/S10) is treated like a
-    // removed goal: Join is refused with the retryable "not available right
-    // now" message and nothing is stored. Other failures fail open.
+    // D13 (#347): an absence answer is treated like a removed goal: Join is
+    // refused with the retryable "not available right now" message and
+    // nothing is stored. That covers a miss naming this post (S1/S6/S10) and
+    // a status-only absence (HTTP 404/410, or code NOT_FOUND/GONE), which
+    // isPostAbsenceCandidate accepts without the post ID in the message.
+    // #399 (decided): any other failure (rate limit, permission, network)
+    // fails open, so Join keeps working while Reddit is degraded. A removed
+    // goal is rare, and the user joins the community either way; the cost is
+    // that such a join may count toward a goal that was removed. Logged at
+    // warn so an outage that turns the check off is visible.
     if (isLinkId(goalPostId) && isPostAbsenceCandidate(error, goalPostId)) {
       logDiagnostic(
         "info",
@@ -252,12 +259,13 @@ async function isJoinGoalUnavailable(
       return true;
     }
     logDiagnostic(
-      "info",
+      "warn",
       "subscribe_post_availability_unknown",
       {
         workflow: "subscribe",
         phase: "availability_check",
         postId: goalPostId,
+        reason: "lookup_failed_fail_open",
       },
       error,
     );

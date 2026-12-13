@@ -1536,6 +1536,41 @@ describe("publicApi routes", () => {
     },
   );
 
+  it.each([
+    [
+      "S9 rate limit",
+      Object.assign(new Error("Too Many Requests"), { status: 429 }),
+    ],
+    ["S4 permission", new Error("7 PERMISSION_DENIED: 403 Forbidden: private")],
+    ["S7 transient", new Error("13 INTERNAL: upstream unavailable")],
+  ])(
+    "keeps Join working and warns when the goal check fails with %s (#399)",
+    async (_shape, error) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.reddit.getPostById.mockRejectedValueOnce(error);
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      const json = vi.fn();
+
+      await createRouteHarness().get(apiRoutes.subscribe)!(
+        { body: { attemptId } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(hoisted.reddit.subscribeToCurrentSubreddit).toHaveBeenCalledOnce();
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "subscribe" }),
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /subscribe_post_availability_unknown.*"postId":"t3_post".*"reason":"lookup_failed_fail_open"/,
+        ),
+      );
+      warn.mockRestore();
+    },
+  );
+
   it.each(["lookup failure", "approved post"])(
     "continues Join after %s",
     async (scenario) => {

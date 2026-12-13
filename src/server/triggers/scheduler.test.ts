@@ -1948,14 +1948,57 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
 
     expect(counts.length).toBeGreaterThan(1);
     expect(counts.every((count) => count === 50)).toBe(true);
-    const skipped = new Set(
-      vi
-        .mocked(console.info)
-        .mock.calls.map(([line]) => String(line))
-        .filter((line) => line.includes("recheck_not_due"))
-        .map((line) => /"postId":"(t3_p\d+)"/.exec(line)?.[1]),
+    // Every post was reached: each one's recheck gate was read. The skips
+    // are reported in one summary line (#361 item 12).
+    const reached = new Set(
+      hoisted.redis.get.mock.calls
+        .map(([key]) => String(key))
+        .filter((key) => key.startsWith("subscriber_goal_update_recheck_v1:")),
     );
-    expect(skipped.size).toBe(120);
+    expect(reached.size).toBe(120);
+    const summaries = vi
+      .mocked(console.info)
+      .mock.calls.map(([line]) => String(line))
+      .filter((line) => line.includes("recheck_not_due"));
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatch(/"skipped":120/);
+  });
+
+  it("logs the paused-skip summary when a later queue page fails (#361 item 12)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const queue = Array.from({ length: 120 }, (_, i) => `t3_p${i}`);
+    hoisted.getQueuedUpdates
+      .mockResolvedValueOnce(queue)
+      .mockRejectedValueOnce(new Error("injected page read failure"));
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : key.startsWith("subscriber_goal_update_recheck_v1:")
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+
+    await onPostsUpdaterJob();
+
+    const summaries = vi
+      .mocked(console.info)
+      .mock.calls.map(([line]) => String(line))
+      .filter((line) => line.includes("recheck_not_due"));
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatch(/"skipped":50/);
+    // The read failure still reaches the cron action's error handling.
+    expect(
+      [...errorSpy.mock.calls, ...vi.mocked(console.warn).mock.calls].some(
+        (call) =>
+          call.map(String).join(" ").includes("injected page read failure"),
+      ),
+    ).toBe(true);
   });
 
   it("updates each queued post once while updated posts leave the read range (#398)", async () => {
@@ -2119,14 +2162,20 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
 
     await onPostsUpdaterJob();
 
-    const skipped = new Set(
-      vi
-        .mocked(console.info)
-        .mock.calls.map(([line]) => String(line))
-        .filter((line) => line.includes("recheck_not_due"))
-        .map((line) => /"postId":"(t3_p\d+)"/.exec(line)?.[1]),
+    // Every post was reached: each one's recheck gate was read. The skips
+    // are reported in one summary line (#361 item 12).
+    const reached = new Set(
+      hoisted.redis.get.mock.calls
+        .map(([key]) => String(key))
+        .filter((key) => key.startsWith("subscriber_goal_update_recheck_v1:")),
     );
-    expect(skipped.size).toBe(120);
+    expect(reached.size).toBe(120);
+    const summaries = vi
+      .mocked(console.info)
+      .mock.calls.map(([line]) => String(line))
+      .filter((line) => line.includes("recheck_not_due"));
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatch(/"skipped":120/);
   });
 
   it("starts no subreddit lookup once the first page read reaches the deadline (#398)", async () => {
