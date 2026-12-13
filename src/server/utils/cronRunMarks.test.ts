@@ -118,4 +118,68 @@ describe("cron run marks", () => {
       vi.useRealTimers();
     }
   });
+
+  it("keeps a newer run's finish when an older overlapping run finishes last", async () => {
+    const { redis } = setup();
+    await completedRun(redis, 1_000_000);
+    const a = 1_000_000 + minute;
+    const b = a + 20_000;
+    await observeCronRunStart(redis, "job", a);
+    await observeCronRunStart(redis, "job", b);
+    await recordCronRunFinish(redis, "job", b);
+    await recordCronRunFinish(redis, "job", a);
+    await expect(
+      observeCronRunStart(redis, "job", b + minute),
+    ).resolves.toEqual({ previousRun: "finished" });
+  });
+
+  it("never replaces a newer start with an older one", async () => {
+    const { redis } = setup();
+    await observeCronRunStart(redis, "job", 1_000_000 + minute);
+    await expect(
+      observeCronRunStart(redis, "job", 1_000_000),
+    ).resolves.toMatchObject({ previousRun: "overlapping" });
+    await recordCronRunFinish(redis, "job", 1_000_000 + minute);
+    await expect(
+      observeCronRunStart(redis, "job", 1_000_000 + 2 * minute),
+    ).resolves.toEqual({ previousRun: "finished" });
+  });
+
+  it("writes nothing when a timed-out start read resumes later", async () => {
+    vi.useFakeTimers();
+    try {
+      const { fake, redis } = setup();
+      let resume: (value: string | undefined) => void = () => {};
+      vi.spyOn(fake, "hGet").mockReturnValueOnce(
+        new Promise((resolve) => {
+          resume = resolve;
+        }),
+      );
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const stale = observeCronRunStart(redis, "job", 1_000_000);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await expect(stale).resolves.toEqual({ previousRun: "unknown" });
+      const hSet = vi.spyOn(fake, "hSet");
+      resume(undefined);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(hSet).not.toHaveBeenCalled();
+      expect(await fake.hGet(key, "startedMs")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sets the expiry in the same transaction as the first write", async () => {
+    const { fake, redis } = setup();
+    const watch = vi.spyOn(fake, "watch");
+    const hSet = vi.spyOn(fake, "hSet");
+    const expire = vi.spyOn(fake, "expire");
+    await observeCronRunStart(redis, "job", 1_000_000);
+    expect(watch).toHaveBeenCalledWith(key);
+    // The fake applies queued commands only at EXEC, in order.
+    expect(hSet.mock.invocationCallOrder[0]).toBeLessThan(
+      expire.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(expire).toHaveBeenCalledWith(key, cronRunMarksTtlSeconds);
+  });
 });

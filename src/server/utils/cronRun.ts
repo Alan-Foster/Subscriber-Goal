@@ -22,7 +22,7 @@ type FailureHistory = { count: number; firstRecordedMs: number };
 type RecordedOutcome =
   | CronActionOutcome
   | { status: "ran" }
-  | { status: "failed"; history?: FailureHistory };
+  | { status: "failed"; history?: FailureHistory; detail?: string };
 
 /**
  * One hash per job and action: `count` and `firstRecordedMs`. Every failure
@@ -49,11 +49,17 @@ function describeOutcome(
     case "skipped":
       return `skipped(${outcome.reason}) ${timing}`;
     case "failed": {
-      if (!final) return `failed ${timing}`;
+      // The action's own outcome (e.g. each due worker's result) stays
+      // beside the failure count (sweep 06A).
+      const detail = outcome.detail ? `; ${outcome.detail}` : "";
+      if (!final)
+        return outcome.detail
+          ? `failed(${outcome.detail}) ${timing}`
+          : `failed ${timing}`;
       const history = outcome.history;
       return history
-        ? `failed(x${history.count} first recorded ${new Date(history.firstRecordedMs).toISOString()}) ${timing}`
-        : `failed(history unavailable) ${timing}`;
+        ? `failed(x${history.count} first recorded ${new Date(history.firstRecordedMs).toISOString()}${detail}) ${timing}`
+        : `failed(history unavailable${detail}) ${timing}`;
     }
     case "acted":
       return outcome.detail
@@ -62,6 +68,13 @@ function describeOutcome(
     default:
       return `${outcome.status} ${timing}`;
   }
+}
+
+/** The text an action's own outcome adds to a failed entry, if any. */
+function describeTypedDetail(outcome: CronActionOutcome): string | undefined {
+  if (outcome.status === "acted") return outcome.detail;
+  if (outcome.status === "skipped") return `skipped:${outcome.reason}`;
+  return undefined;
 }
 
 /**
@@ -127,10 +140,14 @@ function createCronRun(
     actionStart: number,
     detail: string,
     thrown?: { error: unknown },
+    outcomeDetail?: string,
   ): void => {
     failures.set(name, actionStart);
     outcomes.set(name, {
-      outcome: { status: "failed" },
+      outcome: {
+        status: "failed",
+        ...(outcomeDetail ? { detail: outcomeDetail } : {}),
+      },
       ms: nowMs() - actionStart,
     });
     logDiagnostic(
@@ -162,7 +179,13 @@ function createCronRun(
           reported.push(reason);
         });
         if (reported.length > 0) {
-          recordFailure(name, actionStart, [...new Set(reported)].join(","));
+          recordFailure(
+            name,
+            actionStart,
+            [...new Set(reported)].join(","),
+            undefined,
+            outcomeOf ? describeTypedDetail(outcomeOf(result)) : undefined,
+          );
         } else {
           const outcome = outcomeOf ? outcomeOf(result) : { status: "ran" };
           outcomes.set(name, {
@@ -206,9 +229,18 @@ function createCronRun(
         );
       } finally {
         for (const [name, history] of histories) {
+          const previous = outcomes.get(name);
+          const detail =
+            previous?.outcome.status === "failed"
+              ? previous.outcome.detail
+              : undefined;
           outcomes.set(name, {
-            outcome: { status: "failed", history },
-            ms: outcomes.get(name)?.ms ?? 0,
+            outcome: {
+              status: "failed",
+              history,
+              ...(detail ? { detail } : {}),
+            },
+            ms: previous?.ms ?? 0,
           });
         }
         logRunSummary(job, outcomes, failures.size, nowMs() - startedAt, notes);

@@ -1,5 +1,5 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { goalHealthThrottleKey } from "../core/goalHealth";
 import { getPostUpdateRecheckKey } from "../utils/postStatus";
@@ -2293,7 +2293,10 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       );
       expect(failed).toHaveLength(2);
       expect(failed[0]?.reason).toBe("source_post_deletion:retry");
-      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(/^failed\(/);
+      // The per-worker list stays beside the failure count.
+      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(
+        /^failed\(.*; app_repair:complete,source_post_deletion:retry\)/,
+      );
 
       hoisted.dispatchScheduledJobs.mockResolvedValue(
         new Map([["app_repair", "complete"]]),
@@ -2361,6 +2364,31 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(hoisted.applyTextFallback).not.toHaveBeenCalled();
     });
 
+    it("gives milestone recovery, community activity and maintenance a typed outcome (sweep 06A)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      const lines = capture();
+      await onPostsUpdaterJob();
+      const summary = lastSummary(lines);
+      expect(summary.a_milestone_recovery).toMatch(
+        /^skipped\(delivery_disabled\)/,
+      );
+      expect(summary.a_community_activity).toMatch(/^acted\(observed\)/);
+      // One maintenance step isn't mocked here and fails; the per-step
+      // detail still shows beside the failure.
+      expect(summary.a_maintenance_migrations).toMatch(/(^acted\(|; )ran=\d/);
+
+      hoisted.reddit.getCurrentSubreddit.mockRejectedValue(
+        new Error("reddit unavailable"),
+      );
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_community_activity).toMatch(
+        /^failed\(.*; skipped:subreddit_unavailable\)/,
+      );
+      expect(lastSummary(lines).a_maintenance_migrations).toMatch(
+        /after_subscribe_migration:subreddit_unavailable/,
+      );
+    });
+
     it("shows in the next summary whether the previous run finished (R-W8-01)", async () => {
       hoisted.context.subredditName = "CorporateGifts";
       const marks = new Map<string, string>();
@@ -2378,6 +2406,31 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
           return 1;
         },
       );
+      // Mark writes are WATCH/MULTI transactions that queue until EXEC.
+      const redis = hoisted.redis as typeof hoisted.redis & {
+        watch?: unknown;
+      };
+      redis.watch = vi.fn(async () => {
+        const queued: Array<() => void> = [];
+        return {
+          multi: vi.fn(),
+          hSet: vi.fn(async (_key: string, fields: Record<string, string>) => {
+            queued.push(() => {
+              for (const [field, value] of Object.entries(fields))
+                marks.set(field, value);
+            });
+          }),
+          expire: vi.fn(async () => {
+            queued.push(() => {});
+          }),
+          exec: vi.fn(async () => queued.map((write) => write())),
+          discard: vi.fn(),
+          unwatch: vi.fn(),
+        };
+      });
+      onTestFinished(() => {
+        delete redis.watch;
+      });
       const lines = capture();
       await onPostsUpdaterJob();
       expect(lastSummary(lines).previousRun).toBe("none");

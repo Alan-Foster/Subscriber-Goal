@@ -1,6 +1,7 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
 import { withTimeout } from "./redditUtils";
+import { runWatchedTransaction } from "./watchedTransaction";
 
 // R-S8-04, R-W8-01 (sweep 06A): a minute with no run, or a run killed before
 // its summary, leaves no line of its own. Each run records when it started,
@@ -8,6 +9,12 @@ import { withTimeout } from "./redditUtils";
 // compares them and reports the result in its summary line (D15: no extra
 // lines). This is observational only: it never changes job ownership, and a
 // failed read just reports "unknown".
+//
+// Runs can overlap, and a timed-out call can still resume later, so every
+// write is a WATCH/MULTI that checks the stored start first: a start never
+// replaces a newer start, a finish is saved only while its own start is the
+// latest, and no write begins after the mark deadline. The expiry is set in
+// the same MULTI, so the key never exists without a TTL.
 
 /** One small hash per job: `startedMs` and `finishedStartedMs`. */
 export const cronRunMarksKey = (job: string): string =>
@@ -34,34 +41,42 @@ export async function observeCronRunStart(
   intervalMs = 60_000,
 ): Promise<CronCadence> {
   const key = cronRunMarksKey(job);
-  try {
-    return await withTimeout(
-      (async () => {
-        // A missing mark stays undefined and becomes NaN below, which
-        // describeCadence reads as "no previous run" or "not finished".
-        const previousStart = await redis.hGet(key, "startedMs");
-        const finishedStart = await redis.hGet(key, "finishedStartedMs");
-        await redis.hSet(key, { startedMs: String(startedMs) });
-        await redis.expire(key, cronRunMarksTtlSeconds);
-        return describeCadence(
-          startedMs,
-          Number(previousStart),
-          Number(finishedStart),
-          intervalMs,
-        );
-      })(),
-      cronRunMarkTimeoutMs,
-      "cron run marks timed out",
-    );
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "cron_run_marks_unavailable",
-      { workflow: job, phase: "run_start" },
-      error,
-    );
-    return { previousRun: "unknown" };
-  }
+  return withMarkDeadline(
+    job,
+    "run_start",
+    { previousRun: "unknown" },
+    (open) =>
+      runWatchedTransaction({
+        redis,
+        keys: [key],
+        attempts: 2,
+        beforeAttempt: open.assert,
+        exhaustedError: () => new Error("cron run marks kept changing"),
+        prepare: async () => {
+          // A missing mark stays undefined and becomes NaN below, which
+          // describeCadence reads as "no previous run" or "not finished".
+          const previousRaw = await redis.hGet(key, "startedMs");
+          const finishedRaw = await redis.hGet(key, "finishedStartedMs");
+          const previousStart = Number(previousRaw);
+          const finishedStart = Number(finishedRaw);
+          const result = describeCadence(
+            startedMs,
+            previousStart,
+            finishedStart,
+            intervalMs,
+          );
+          if (previousStart >= startedMs) return { result };
+          open.assert();
+          return {
+            result,
+            write: async (tx) => {
+              await tx.hSet(key, { startedMs: String(startedMs) });
+              await tx.expire(key, cronRunMarksTtlSeconds);
+            },
+          };
+        },
+      }),
+  );
 }
 
 function describeCadence(
@@ -94,21 +109,65 @@ export async function recordCronRunFinish(
   startedMs: number,
 ): Promise<void> {
   const key = cronRunMarksKey(job);
+  await withMarkDeadline(job, "run_finish", undefined, (open) =>
+    runWatchedTransaction({
+      redis,
+      keys: [key],
+      attempts: 2,
+      beforeAttempt: open.assert,
+      exhaustedError: () => new Error("cron run marks kept changing"),
+      prepare: async () => {
+        // A newer run has started: this finish says nothing about it.
+        const latestStart = await redis.hGet(key, "startedMs");
+        if (Number(latestStart) !== startedMs) return { result: undefined };
+        open.assert();
+        return {
+          result: undefined,
+          write: async (tx) => {
+            await tx.hSet(key, { finishedStartedMs: String(startedMs) });
+            await tx.expire(key, cronRunMarksTtlSeconds);
+          },
+        };
+      },
+    }),
+  );
+}
+
+type MarkWindow = { assert: () => void };
+
+/**
+ * Runs one mark update within `cronRunMarkTimeoutMs`. After the deadline the
+ * caller gets `fallback` and a warning, and the update starts no new write
+ * if it resumes later.
+ */
+async function withMarkDeadline<T>(
+  job: string,
+  phase: "run_start" | "run_finish",
+  fallback: T,
+  update: (window: MarkWindow) => Promise<T>,
+): Promise<T> {
+  const deadlineMs = Date.now() + cronRunMarkTimeoutMs;
+  let expired = false;
+  const window: MarkWindow = {
+    assert: () => {
+      if (expired || Date.now() >= deadlineMs)
+        throw new Error("cron run marks timed out");
+    },
+  };
   try {
-    await withTimeout(
-      (async () => {
-        await redis.hSet(key, { finishedStartedMs: String(startedMs) });
-        await redis.expire(key, cronRunMarksTtlSeconds);
-      })(),
+    return await withTimeout(
+      update(window),
       cronRunMarkTimeoutMs,
       "cron run marks timed out",
     );
   } catch (error) {
+    expired = true;
     logDiagnostic(
       "warn",
       "cron_run_marks_unavailable",
-      { workflow: job, phase: "run_finish" },
+      { workflow: job, phase },
       error,
     );
+    return fallback;
   }
 }

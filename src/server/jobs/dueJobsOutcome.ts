@@ -6,7 +6,10 @@ import type { RunResult } from "./runner";
  * so the run summary shows which workers ran and how. A job that failed this
  * run (`retry`) or ran out of attempts (`exhausted`) is reported through
  * `fail`, which gives a recurring failure its repeat count. The runner has
- * already logged each of these.
+ * already logged each of these. A saved deferral (`deferred`) is a normal
+ * outcome and is only listed. A `budget` entry (keyed by the job, or by
+ * `jobRunnerBudgetEntry` when the deadline passed before due jobs were known)
+ * shows the run deferred work.
  */
 export function dueJobsOutcome(
   results: ReadonlyMap<string, RunResult>,
@@ -20,6 +23,10 @@ export function dueJobsOutcome(
   if (ran.length === 0) return { status: "idle" };
   if (ran.every(([, result]) => result === "busy"))
     return { status: "skipped", reason: "lock_busy" };
+  // The runner's deadline passed before any job finished: work is deferred,
+  // not absent.
+  if (ran.every(([, result]) => result === "budget"))
+    return { status: "skipped", reason: "budget_exhausted" };
   return {
     status: "acted",
     detail: ran.map(([jobId, result]) => `${jobId}:${result}`).join(","),

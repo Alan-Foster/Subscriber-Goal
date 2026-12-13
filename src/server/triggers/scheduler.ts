@@ -302,14 +302,17 @@ function maintenanceStepAllowed(workflow: string, deadlineMs: number): boolean {
 }
 
 type MaintenanceStepResult = { summary: unknown } | { skipped: string };
+// How one maintenance step ended, for the action's typed outcome (06A).
+type MaintenanceStepOutcome = "ran" | "failed" | { skipped: string };
 
 async function runMaintenanceStep(
   step: { workflow: string; label: string },
   deadlineMs: number,
   fail: CronFailureReporter,
   run: () => Promise<MaintenanceStepResult>,
-): Promise<void> {
-  if (!maintenanceStepAllowed(step.workflow, deadlineMs)) return;
+): Promise<[string, MaintenanceStepOutcome]> {
+  if (!maintenanceStepAllowed(step.workflow, deadlineMs))
+    return [step.label, { skipped: "budget_exhausted" }];
   const stepStartedAt = Date.now();
   try {
     const result = await run();
@@ -318,6 +321,10 @@ async function runMaintenanceStep(
         ? `[posts-updater] step=${step.label} skipped=${result.skipped}`
         : `[posts-updater] step=${step.label} ms=${Date.now() - stepStartedAt} ${JSON.stringify(result.summary)}`,
     );
+    return [
+      step.label,
+      "skipped" in result ? { skipped: result.skipped } : "ran",
+    ];
   } catch (error) {
     logDiagnostic(
       "error",
@@ -326,85 +333,120 @@ async function runMaintenanceStep(
       error,
     );
     fail(step.workflow);
+    return [step.label, "failed"];
   }
+}
+
+// ran=N, plus each skipped step and its reason. Every step skipped for the
+// budget is skipped(budget_exhausted) (06A).
+function maintenanceOutcome(
+  steps: ReadonlyArray<[string, MaintenanceStepOutcome]>,
+): CronActionOutcome {
+  const ran = steps.filter(([, outcome]) => outcome === "ran").length;
+  const skipped = steps.flatMap(([label, outcome]) =>
+    typeof outcome === "object" ? [`${label}:${outcome.skipped}`] : [],
+  );
+  if (
+    steps.every(
+      ([, outcome]) =>
+        typeof outcome === "object" && outcome.skipped === "budget_exhausted",
+    )
+  )
+    return { status: "skipped", reason: "budget_exhausted" };
+  return {
+    status: "acted",
+    detail: [`ran=${ran}`, ...skipped].join(","),
+  };
 }
 
 async function runMaintenanceMigrations(
   subreddit: CurrentSubreddit | null,
   deadlineMs: number,
   fail: CronFailureReporter = ignoreCronFailure,
-): Promise<void> {
-  await runMaintenanceStep(
-    { workflow: "post_kind_migration", label: "post_kind_migration" },
-    deadlineMs,
-    fail,
-    async () => ({
-      summary: await processPostKindMigrationBatch(
-        reddit,
-        redis,
-        undefined,
-        () => Date.now() < deadlineMs,
-      ),
-    }),
+): Promise<CronActionOutcome> {
+  const steps: Array<[string, MaintenanceStepOutcome]> = [];
+  steps.push(
+    await runMaintenanceStep(
+      { workflow: "post_kind_migration", label: "post_kind_migration" },
+      deadlineMs,
+      fail,
+      async () => ({
+        summary: await processPostKindMigrationBatch(
+          reddit,
+          redis,
+          undefined,
+          () => Date.now() < deadlineMs,
+        ),
+      }),
+    ),
   );
-  await runMaintenanceStep(
-    {
-      workflow: "after_subscribe_action_migration",
-      label: "after_subscribe_migration",
-    },
-    deadlineMs,
-    fail,
-    async () =>
-      subreddit
-        ? {
-            summary: await processLegacyAfterSubscribeActionMigrationBatch(
-              redis,
-              { name: subreddit.name, type: subreddit.type },
-            ),
-          }
-        : { skipped: "subreddit_unavailable" },
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "after_subscribe_action_migration",
+        label: "after_subscribe_migration",
+      },
+      deadlineMs,
+      fail,
+      async () =>
+        subreddit
+          ? {
+              summary: await processLegacyAfterSubscribeActionMigrationBatch(
+                redis,
+                { name: subreddit.name, type: subreddit.type },
+              ),
+            }
+          : { skipped: "subreddit_unavailable" },
+    ),
   );
-  await runMaintenanceStep(
-    {
-      workflow: "subscriber_tracking_repair",
-      label: "subscriber_tracking_repair",
-    },
-    deadlineMs,
-    fail,
-    async () => ({ summary: await processSubscriberTrackingRepairs(redis) }),
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "subscriber_tracking_repair",
+        label: "subscriber_tracking_repair",
+      },
+      deadlineMs,
+      fail,
+      async () => ({ summary: await processSubscriberTrackingRepairs(redis) }),
+    ),
   );
   // #382: indexes order entries written before the per-user index existed.
-  await runMaintenanceStep(
-    {
-      workflow: "recent_subscriber_order_backfill",
-      label: "recent_order_backfill",
-    },
-    deadlineMs,
-    fail,
-    async () => {
-      const result = await processRecentSubscriberOrderBackfill(
-        redis,
-        () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
-      );
-      return "skipped" in result ? result : { summary: result };
-    },
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "recent_subscriber_order_backfill",
+        label: "recent_order_backfill",
+      },
+      deadlineMs,
+      fail,
+      async () => {
+        const result = await processRecentSubscriberOrderBackfill(
+          redis,
+          () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
+        );
+        return "skipped" in result ? result : { summary: result };
+      },
+    ),
   );
   // #357: registers goal posts stored before the post registry existed.
-  await runMaintenanceStep(
-    {
-      workflow: "subscriber_goal_registry_backfill",
-      label: "goal_registry_backfill",
-    },
-    deadlineMs,
-    fail,
-    async () => {
-      const result = await processSubscriberGoalRegistryBackfill(
-        redis,
-        () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
-      );
-      return "skipped" in result ? result : { summary: result };
-    },
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "subscriber_goal_registry_backfill",
+        label: "goal_registry_backfill",
+      },
+      deadlineMs,
+      fail,
+      async () => {
+        const result = await processSubscriberGoalRegistryBackfill(
+          redis,
+          () => Date.now() < deadlineMs - maintenanceBatchReserveMs,
+        );
+        return "skipped" in result ? result : { summary: result };
+      },
+    ),
   );
+  return maintenanceOutcome(steps);
 }
 
 export async function onPostsUpdaterJob(): Promise<void> {
@@ -418,14 +460,17 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const run = await startCronRun(redis, "posts_updater");
   // R-S8-04, R-W8-01: how the previous run ended, in this run's summary.
   run.annotate(await observeCronRunStart(redis, "posts_updater", runStartedAt));
-  await run.action("milestone_recovery", (fail) =>
-    dispatchMilestoneNotificationRecovery(
-      reddit,
-      redis,
-      scheduler,
-      jobDeadlineMs,
-      fail,
-    ),
+  await run.action(
+    "milestone_recovery",
+    (fail) =>
+      dispatchMilestoneNotificationRecovery(
+        reddit,
+        redis,
+        scheduler,
+        jobDeadlineMs,
+        fail,
+      ),
+    typedOutcome,
   );
   await run.action(
     "post_retirement",
@@ -462,8 +507,10 @@ export async function onPostsUpdaterJob(): Promise<void> {
       ),
     typedOutcome,
   );
-  await run.action("maintenance_migrations", (fail) =>
-    runMaintenanceMigrations(subreddit, jobDeadlineMs, fail),
+  await run.action(
+    "maintenance_migrations",
+    (fail) => runMaintenanceMigrations(subreddit, jobDeadlineMs, fail),
+    typedOutcome,
   );
   await runLaterActions(run, {
     appSettings,
@@ -559,7 +606,11 @@ async function runPermissionGates(
       )
     )?.allowed ?? false;
   const subreddit =
-    (await run.action("community_activity", observeCommunityActivity)) ?? null;
+    (await run.action(
+      "community_activity",
+      observeCommunityActivity,
+      communityActivityOutcome,
+    )) ?? null;
   const healthAllows = recoveryAllows
     ? ((
         await run.action(
@@ -571,6 +622,14 @@ async function runPermissionGates(
     : false;
   if (!recoveryAllows) run.skip("health_gate", "recovery_gate_closed");
   return { subreddit, permissionWorkAllowed: recoveryAllows && healthAllows };
+}
+
+function communityActivityOutcome(
+  subreddit: CurrentSubreddit | null,
+): CronActionOutcome {
+  return subreddit
+    ? { status: "acted", detail: "observed" }
+    : { status: "skipped", reason: "subreddit_unavailable" };
 }
 
 function gateOutcome({ allowed, reason }: GateResult): CronActionOutcome {

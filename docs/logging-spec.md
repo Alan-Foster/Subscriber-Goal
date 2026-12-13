@@ -114,16 +114,23 @@ await run.finish();
   `skipped(reason)` or `idle` instead of `ran`. Gates print
   `acted(open:<reason>)` or `skipped(gate_closed:<reason>)`. Actions that
   dispatch due jobs pass the runner's result map to `dueJobsOutcome`
-  (`src/server/jobs/dueJobsOutcome.ts`): each result is listed, all-busy is
-  `skipped(lock_busy)`, and `retry` or `exhausted` calls `fail`.
+  (`src/server/jobs/dueJobsOutcome.ts`): each result is listed, a saved
+  deferral is `deferred` (not a failure), all-busy is `skipped(lock_busy)`,
+  a deadline before any job finished is `skipped(budget_exhausted)`, and
+  `retry` or `exhausted` calls `fail`. When an action reports a failure, its
+  typed detail stays in the summary:
+  `failed(x2 first recorded <time>; <detail>)`.
 - **Run marks (observational).** `run.annotate(fields)` adds fields to the
   summary. The posts updater passes `observeCronRunStart` and calls
   `recordCronRunFinish` before `run.finish()`
   (`src/server/utils/cronRunMarks.ts`). The hash
   `cron_run_marks_v1:<job>` holds `startedMs` and `finishedStartedMs` with a
-  7-day TTL. The next summary reports `previousRun` (`none`, `finished`,
-  `unfinished`, `overlapping` or `unknown`) and, after a gap over 90 seconds,
-  `previousRunGapMs` and `missedRuns`. A failed mark logs
+  7-day TTL set in the same MULTI as each write. Writes are WATCH/MULTI
+  guarded: a start never replaces a newer start, a finish is saved only
+  while its own start is the latest, and nothing is written after the
+  2-second mark deadline. The next summary reports `previousRun` (`none`,
+  `finished`, `unfinished`, `overlapping` or `unknown`) and, after a gap over
+  90 seconds, `previousRunGapMs` and `missedRuns`. A failed mark logs
   `cron_run_marks_unavailable` at `warn` and never stops the run. A cron that
   stops entirely still shows only as missing summary lines.
 - **Step lines** (`[posts-updater] step=<action> ...`) print only for failed
