@@ -43,7 +43,10 @@ import {
   type CreationSubreddit,
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
+  SubscriberGoalCreationInProgressError,
+  canStartBudgetedCreationStep,
   createTerminalCreationResult,
+  goalCreationRequestBudgetMs,
 } from "./subscriberGoalCreationModel";
 import { reconcileAmbiguousSubmissionUnderLock } from "../jobs/submissionReconciliation";
 import { createSubscriberGoalInternal } from "./subscriberGoalCreationSteps";
@@ -59,12 +62,7 @@ export {
 } from "./subscriberGoalCreationModel";
 export type { CreateSubscriberGoalResult } from "./subscriberGoalCreationModel";
 
-export class SubscriberGoalCreationInProgressError extends Error {
-  constructor(language?: SubGoalLanguage) {
-    super(translate(language, "errors.create.inProgress"));
-    this.name = "SubscriberGoalCreationInProgressError";
-  }
-}
+export { SubscriberGoalCreationInProgressError } from "./subscriberGoalCreationModel";
 
 export const subscriberGoalCreationOperationRetentionSeconds = 24 * 60 * 60;
 export {
@@ -120,6 +118,10 @@ export async function createSubscriberGoal({
   appSettings: ServerAppSettings;
   options: CreateSubscriberGoalOptions;
 }): Promise<CreateSubscriberGoalResult> {
+  // #396: the deadline starts before the lease wait, so a long wait leaves
+  // the later steps less time, not more.
+  const requestDeadlineMs =
+    options.requestDeadlineMs ?? Date.now() + goalCreationRequestBudgetMs;
   try {
     return await withCommunityGoalMutationLease(
       redis,
@@ -128,7 +130,7 @@ export async function createSubscriberGoal({
           reddit,
           redis,
           appSettings,
-          options: { ...options, mutationLease },
+          options: { ...options, requestDeadlineMs, mutationLease },
         }),
       options.mutationLease,
       // #348 (R-S7-01): a moderator's form waits briefly, like Delete;
@@ -146,6 +148,9 @@ export async function createSubscriberGoal({
     if (
       options.automaticPermissionCheck &&
       !(error instanceof SubscriberGoalCreationOutcomeUnknownError) &&
+      // #396: a deadline deferral before submission is the same expected
+      // wait as a busy lease, not a prerequisite failure.
+      !(error instanceof SubscriberGoalCreationInProgressError) &&
       !(error instanceof PostTemporarilyUnavailableError) &&
       !(error instanceof SubscriberGoalModeratorPermissionError) &&
       !(error instanceof ProhibitedSubredditError)
@@ -390,7 +395,7 @@ async function recoverUncertainSubmission(
       raw: reloaded,
       language: options.language,
       nowMs: options.reconciliationNowMs ?? Date.now(),
-      canStart: options.canStartSubmissionReconciliation,
+      canStart: () => canStartBudgetedCreationStep(options),
       persist: (fields) => writeCreationOperation(redis, operationKey, fields),
     });
     const recoveredPost = reconciliation.post;

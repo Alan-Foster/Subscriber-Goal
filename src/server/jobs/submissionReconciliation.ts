@@ -248,8 +248,15 @@ async function findSubmissionMarkerMatch({
     })
     .all();
   const matches: typeof posts = [];
+  // #396: the caller reserved this attempt only after `canStart` allowed it.
+  // Read at least one marker before a deadline may stop the scan, so a
+  // reserved attempt (possibly the last) is never spent without scanning.
+  let markersRead = 0;
   for (const [index, post] of posts.entries()) {
-    if (Date.now() >= scanDeadlineMs || (canStart && !canStart())) {
+    if (
+      markersRead > 0 &&
+      (Date.now() >= scanDeadlineMs || (canStart && !canStart()))
+    ) {
       // An unfinished scan proves nothing: the operation stays pending and the
       // next attempt scans the newest posts again.
       logDiagnostic("info", "goal_creation_submission_scan_deferred", {
@@ -268,6 +275,7 @@ async function findSubmissionMarkerMatch({
     ) {
       continue;
     }
+    markersRead += 1;
     const postData = await reddit.getPostData(post.id);
     if (postData?.submissionMarker === marker) matches.push(post);
   }

@@ -79,7 +79,10 @@ import {
   type CreationSubreddit,
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
+  SubscriberGoalCreationInProgressError,
+  budgetedCreationStepBlocker,
   createTerminalCreationResult,
+  deferBudgetedCreationStep,
 } from "./subscriberGoalCreationModel";
 
 export async function createSubscriberGoalInternal(
@@ -284,6 +287,16 @@ async function submitGoalOrUseRecoveredPost(
 ): Promise<GoalPost> {
   let post = recovery?.recoveredPost;
   if (!post) {
+    // #396: a post submitted without the finishing reserve may never be
+    // recorded. Stop before the operation is marked as submitting; callers
+    // already treat this error as "try again" (automatic: an expected wait).
+    if (
+      deferBudgetedCreationStep(options, "goal_creation_submission_deferred", {
+        phase: "submission",
+        subredditName: subreddit.name,
+      })
+    )
+      throw new SubscriberGoalCreationInProgressError(options.language);
     await recovery?.onSubmissionStarted(subreddit.name, subreddit.id);
     try {
       post = await createGoalPost({
@@ -465,6 +478,17 @@ async function updateOlderGoalPosts(
     }
   }
 
+  // #396: the inventory reads are optional work too; skip them when the
+  // finishing reserve no longer fits.
+  if (
+    !recovery?.recoveredPost &&
+    deferBudgetedCreationStep(options, "goal_backfill_deferred", {
+      phase: "display_name_backfill",
+      postId: post.id,
+      attempted: 0,
+    })
+  )
+    return;
   const trackedPosts = recovery?.recoveredPost
     ? []
     : await getTrackedPosts(redis);
@@ -474,7 +498,12 @@ async function updateOlderGoalPosts(
   const activePostIds = [...new Set([...trackedPosts, ...queuedPosts])];
   const backfillDeadlineMs = Date.now() + displayNameBackfillBudgetMs;
   for (const [index, activePostId] of activePostIds.entries()) {
-    if (Date.now() >= backfillDeadlineMs) {
+    // #396: the request deadline can end the backfill before its own cap.
+    const reason =
+      Date.now() >= backfillDeadlineMs
+        ? "budget_exhausted"
+        : budgetedCreationStepBlocker(options);
+    if (reason) {
       // The rest stay tracked and are backfilled by the next creation.
       logDiagnostic("info", "goal_backfill_deferred", {
         workflow: "create_subscriber_goal",
@@ -482,7 +511,7 @@ async function updateOlderGoalPosts(
         postId: post.id,
         attempted: index,
         deferred: activePostIds.length - index,
-        reason: "budget_exhausted",
+        reason,
       });
       break;
     }
