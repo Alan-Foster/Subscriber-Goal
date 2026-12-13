@@ -137,7 +137,11 @@ and a stable `reason`, and never logs the request body or the user.
 
 AutoGoal logs `auto_goal_worker_index_restored` at `info` when it rebuilds a
 missing worker due-index entry from the recorded retry deadline. The event
-includes the saved `nextRunAt` and `attempts`.
+includes the saved `nextRunAt` and `attempts`. An interrupted processing
+record can be reindexed after the source queue head changes. The runner
+checks the existing job lock before reclaiming it. Failed index repairs log
+`job_runner_job_failed` with `phase: index` and report
+`automatic_goal_retry:index` to the cron failure counter.
 
 `src/server/utils/cronRun.ts` implements the cron rule. `onPostsUpdaterJob`
 (`src/server/triggers/scheduler.ts`) is the reference implementation.

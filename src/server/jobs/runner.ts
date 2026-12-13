@@ -73,7 +73,8 @@ export async function dispatchDueJobs(
   {
     now = Date.now,
     deadlineMs = now() + jobRunnerBudgetMs,
-  }: Partial<RunWindow> = {},
+    onIndexFailure,
+  }: Partial<RunWindow> & { onIndexFailure?: (jobId: string) => void } = {},
 ): Promise<Map<string, RunResult>> {
   const results = new Map<string, RunResult>();
   const budgetExit = () => {
@@ -96,6 +97,7 @@ export async function dispatchDueJobs(
         },
         error,
       );
+      onIndexFailure?.(job.id);
     }
   }
   if (now() >= deadlineMs) return budgetExit();
