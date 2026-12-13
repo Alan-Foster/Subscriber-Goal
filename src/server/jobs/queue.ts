@@ -1,5 +1,8 @@
 import type { RedisClient } from "../types";
-import { runWatchedTransaction } from "../utils/watchedTransaction";
+import {
+  runWatchedTransaction,
+  type WatchedTransactionUpdate,
+} from "../utils/watchedTransaction";
 import type { JobCodec, JobRecord } from "./record";
 
 export const dueJobsKey = "server_due_jobs_v1";
@@ -28,6 +31,7 @@ export async function updateJobRecord<T extends JobRecord>(
   update: (
     record: Partial<T>,
   ) => Partial<JobRecord> | Partial<T> | null | undefined,
+  writeWithRecord?: WatchedTransactionUpdate<unknown>["write"],
 ): Promise<Partial<T> | undefined> {
   const dueKey = job.dueKey ?? dueJobsKey;
   return runWatchedTransaction({
@@ -47,6 +51,7 @@ export async function updateJobRecord<T extends JobRecord>(
       return {
         result: record,
         write: async (tx) => {
+          await writeWithRecord?.(tx);
           if (patch === null) await tx.del(job.stateKey);
           else if (Object.keys(fields).length > 0)
             await tx.hSet(job.stateKey, fields);

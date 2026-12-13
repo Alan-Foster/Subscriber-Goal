@@ -1,12 +1,12 @@
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   clearAutomaticSuccessorSuppression,
-  autoCreateNextGoalSuccessorsKey,
   repairAutoCreateNextGoal,
   type AutoCreateNextGoalRepairResult,
 } from "../data/subGoalData";
 import { getAppSettings, type ServerAppSettings } from "../settings";
-import { isLinkId, type RedditClient, type RedisClient } from "../types";
+import type { RedditClient, RedisClient } from "../types";
 import { runAutoGoalSuccessorQueue } from "../jobs/automaticGoalRetry";
 import type { OnboardingLifecycleSource } from "./goalDiscovery";
 import {
@@ -95,11 +95,11 @@ async function reconcileCompletedGoalUnderLease({
   appSettings: ServerAppSettings;
   mutationLease: CommunityGoalMutationLease;
 }): Promise<CompletedGoalReconciliationResult> {
-  const existingSuccessor = await redis.hGet(
-    autoCreateNextGoalSuccessorsKey,
+  const existingSuccessor = await getUnretiredGoalSuccessor(
+    redis,
     sourcePostId,
   );
-  if (existingSuccessor && isLinkId(existingSuccessor)) {
+  if (existingSuccessor) {
     return {
       outcome: "replacement_created",
       sourcePostId,
@@ -151,12 +151,7 @@ async function reconcileCompletedGoalUnderLease({
     nowMs,
     mutationLease,
   });
-  const mappedSuccessor = await redis.hGet(
-    autoCreateNextGoalSuccessorsKey,
-    sourcePostId,
-  );
-  const successorPostId =
-    mappedSuccessor && isLinkId(mappedSuccessor) ? mappedSuccessor : undefined;
+  const successorPostId = await getUnretiredGoalSuccessor(redis, sourcePostId);
   const outcome: CompletedGoalReconciliationOutcome =
     (summary?.created ?? 0) > 0 || successorPostId
       ? "replacement_created"

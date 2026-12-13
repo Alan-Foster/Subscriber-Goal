@@ -60,16 +60,31 @@ async function enqueueRetirement(
   reason: string,
   nowMs: number,
 ): Promise<void> {
-  await updateJobRecord(redis, retirementStorage(postId), (current) =>
-    current.status
-      ? undefined
-      : {
-          version: "1",
-          status: "pending",
-          nextRunAt: nowMs,
-          reason,
-          retiredAt: nowMs,
+  await updateJobRecord(
+    redis,
+    retirementStorage(postId),
+    (current) =>
+      current.status
+        ? undefined
+        : {
+            version: "1",
+            status: "pending",
+            nextRunAt: nowMs,
+            reason,
+            retiredAt: nowMs,
+          },
+    async (tx) => {
+      await tx.set(
+        retirementTombstoneKey(postId),
+        JSON.stringify({ reason, retiredAt: nowMs }),
+        {
+          nx: true,
+          expiration: new Date(
+            Date.now() + retiredSubscriberGoalTtlSeconds * 1000,
+          ),
         },
+      );
+    },
   );
 }
 
@@ -214,7 +229,7 @@ async function runRetirementCleanup(
     workflow: "post_retirement",
     postId,
     reason,
-    replay: existingTombstone !== undefined,
+    replay: record.startedAt != null || reason === "retirement_replay",
   });
   return { status: "complete" as const };
 }

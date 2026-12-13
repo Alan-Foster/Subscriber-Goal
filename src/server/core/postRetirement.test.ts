@@ -387,7 +387,7 @@ describe("subscriber goal post retirement", () => {
     ).toBeUndefined();
   });
 
-  it("recovers when the request stops after enqueue and before writing the tombstone", async () => {
+  it("publishes the tombstone with the queue entry even if the inline claim fails", async () => {
     const redis = new FakeRedisImpl();
     const postId = "t3_lost";
     const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
@@ -395,14 +395,24 @@ describe("subscriber goal post retirement", () => {
       member: postId,
       score: 1,
     });
-    vi.spyOn(redis, "set").mockRejectedValueOnce(new Error("lock unavailable"));
+    const set = redis.set.bind(redis);
+    const setSpy = vi
+      .spyOn(redis, "set")
+      .mockImplementation(async (key, value, options) => {
+        if (key.startsWith("post_retirement_lock_v1:"))
+          throw new Error("lock unavailable");
+        return set(key, value, options);
+      });
 
     await expect(
       retireSubscriberGoalPost(redis as never, postId, "deleted"),
     ).rejects.toThrow("lock unavailable");
-    expect(await redis.get(tombstoneKey)).toBeUndefined();
+    expect(await redis.get(tombstoneKey)).toBe(
+      JSON.stringify({ reason: "deleted", retiredAt: 1_000 }),
+    );
     expect(await redis.zScore(subscriberGoalPostRegistryKey, postId)).toBe(1);
 
+    setSpy.mockRestore();
     await processDue(redis);
     expect(await redis.get(tombstoneKey)).toBe(
       JSON.stringify({ reason: "deleted", retiredAt: 1_000 }),

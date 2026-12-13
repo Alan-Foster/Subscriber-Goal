@@ -1,16 +1,13 @@
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import type { LinkId } from "../types";
-import {
-  autoCreateNextGoalSuccessorsKey,
-  cancelAutoCreateNextGoal,
-} from "../data/subGoalData";
+import { cancelAutoCreateNextGoal } from "../data/subGoalData";
 import { getStoredTerminalSubscriberGoalCreation } from "./createSubscriberGoal";
 import {
   getPostAvailability,
   PostTemporarilyUnavailableError,
 } from "../utils/postStatus";
-import { isLinkId } from "../types";
 import {
   confirmPostDeleted,
   isPostAbsenceCandidate,
@@ -234,11 +231,11 @@ async function hasRecordedSuccessorOrTerminalCreation(
   attempt: AutoGoalAttempt,
 ): Promise<boolean> {
   const { redis, sourcePostId, operationId, summary } = attempt;
-  const reconciledSuccessor = await redis.hGet(
-    autoCreateNextGoalSuccessorsKey,
+  const reconciledSuccessor = await getUnretiredGoalSuccessor(
+    redis,
     sourcePostId,
   );
-  if (reconciledSuccessor && isLinkId(reconciledSuccessor)) {
+  if (reconciledSuccessor) {
     await cancelAutoCreateNextGoal(redis, sourcePostId);
     summary.skipped += 1;
     logDiagnostic("info", "auto_create_goal_suppressed", {

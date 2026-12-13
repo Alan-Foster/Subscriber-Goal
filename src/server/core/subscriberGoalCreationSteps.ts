@@ -1,11 +1,13 @@
-import { saveLiveGoalSuccessor } from "../data/postRetirementState";
+import {
+  getUnretiredGoalSuccessor,
+  saveLiveGoalSuccessor,
+} from "../data/postRetirementState";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalPostHeight } from "../../shared/subGoalPostHeight";
 import { applyGoalPostFrameStyle, createGoalPost } from "./post";
 import {
   cancelAllAutoCreateNextGoals,
   cancelAutoCreateNextGoal,
-  autoCreateNextGoalSuccessorsKey,
   postHeightSuffix,
   postKindSuffix,
   postCompletedTimeSuffix,
@@ -656,16 +658,12 @@ async function revalidateRecoveredCreation({
     return createTerminalCreationResult("retired", post.id);
   }
   const [successor, completedTime, pointer] = await Promise.all([
-    redis.hGet(autoCreateNextGoalSuccessorsKey, post.id),
+    getUnretiredGoalSuccessor(redis, post.id),
     redis.hGet(subscriberGoalsKey, `${post.id}${postCompletedTimeSuffix}`),
     getCanonicalGoalPointer(redis),
   ]);
-  if (isLinkId(successor ?? "")) {
-    return createTerminalCreationResult(
-      "superseded",
-      post.id,
-      successor as `t3_${string}`,
-    );
+  if (successor) {
+    return createTerminalCreationResult("superseded", post.id, successor);
   }
   if (Number(completedTime) > 0) {
     return createTerminalCreationResult("superseded", post.id);

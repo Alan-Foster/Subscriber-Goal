@@ -1,6 +1,6 @@
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import { reddit, redis } from "@devvit/web/server";
 import {
-  autoCreateNextGoalSuccessorsKey,
   cancelAutoCreateNextGoal,
   checkCompletionStatus,
   clearAutomaticSuccessorSuppression,
@@ -89,7 +89,7 @@ async function prepareCompletedUpdateCleanup(
 
       const [successor, onboardingIntent, replacementSourcePostId, status] =
         await Promise.all([
-          redis.hGet(autoCreateNextGoalSuccessorsKey, postId),
+          getUnretiredGoalSuccessor(redis, postId),
           redis.hGet(onboardingSubscriberGoalStateKey, "intent"),
           redis.hGet(
             onboardingSubscriberGoalStateKey,

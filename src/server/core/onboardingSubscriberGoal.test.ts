@@ -138,6 +138,10 @@ class InMemoryRedis {
     return this.values.get(key);
   }
 
+  async mGet(keys: string[]): Promise<(string | null)[]> {
+    return keys.map((key) => this.values.get(key) ?? null);
+  }
+
   async del(key: string): Promise<void> {
     this.values.delete(key);
   }

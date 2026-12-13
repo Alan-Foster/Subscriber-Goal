@@ -168,6 +168,16 @@ describe("internalUi deleteGoal routes", () => {
           queuedDelete = key;
           return transaction;
         }),
+        set: vi.fn(
+          async (
+            key: string,
+            value: string,
+            options?: { nx?: boolean; expiration?: Date },
+          ) => {
+            queuedWrites.push(() => hoisted.redis.set(key, value, options));
+            return transaction;
+          },
+        ),
         hSet: vi.fn(async (key: string, fields: Record<string, string>) => {
           queuedWrites.push(() => hoisted.redis.hSet(key, fields));
           return transaction;

@@ -1,6 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoalSchedule";
-import type { LinkId, RedisClient } from "../types";
+import { isLinkId, type LinkId, type RedisClient } from "../types";
 import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export const retiredSubscriberGoalKeyPrefix = "retired_subscriber_goal_v1";
@@ -8,6 +8,23 @@ export const retiredSubscriberGoalTtlSeconds = 30 * 24 * 60 * 60;
 
 export function retirementTombstoneKey(postId: string): string {
   return `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+}
+
+// Cleanup removes old mappings in pages, after the tombstone is visible.
+export async function getUnretiredGoalSuccessor(
+  redis: RedisClient,
+  sourcePostId: string,
+): Promise<LinkId | undefined> {
+  const successor = await redis.hGet(
+    autoCreateNextGoalSuccessorsKey,
+    sourcePostId,
+  );
+  if (
+    successor &&
+    isLinkId(successor) &&
+    (await redis.get(retirementTombstoneKey(successor))) === undefined
+  )
+    return successor;
 }
 
 // Maintenance is the only caller. One scan page per claim, with deletion

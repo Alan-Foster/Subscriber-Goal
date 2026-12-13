@@ -1,4 +1,7 @@
-import { saveLiveGoalSuccessor } from "../data/postRetirementState";
+import {
+  getUnretiredGoalSuccessor,
+  saveLiveGoalSuccessor,
+} from "../data/postRetirementState";
 import { hasUnreadableStoredGoal } from "../data/storedGoalReadability";
 import {
   resetAutomaticGoalPrerequisiteRetry,
@@ -8,7 +11,6 @@ import { isKnownSubscriberCount } from "./onboardingEligibility";
 import type { ServerAppSettings } from "../settings";
 import type { LinkId, RedditClient, RedisClient } from "../types";
 import {
-  autoCreateNextGoalSuccessorsKey,
   cancelAutoCreateNextGoal,
   getAutoCreateNextGoalRunAt,
   getDueAutoCreateNextGoalPostIds,
@@ -239,11 +241,11 @@ async function loadCompletedSourceGoal(
     return;
   }
 
-  const existingSuccessor = await redis.hGet(
-    autoCreateNextGoalSuccessorsKey,
+  const existingSuccessor = await getUnretiredGoalSuccessor(
+    redis,
     sourcePostId,
   );
-  if (existingSuccessor && isLinkId(existingSuccessor)) {
+  if (existingSuccessor) {
     summary.skipped += 1;
     await cancelAutoCreateNextGoal(redis, sourcePostId);
     return;
