@@ -38,11 +38,10 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
     error,
   );
 
-  // Headers already sent: end the request the way Express would (destroy the
-  // socket), but without delegating, so Express doesn't print the raw error a
-  // second time. Express is told nothing more about this request.
+  // Headers already sent: end the request the way Express would, but without
+  // delegating, so Express doesn't print the raw error a second time.
   if (res.headersSent) {
-    req.socket?.destroy();
+    closeUnfinishedResponse(req, res);
     return;
   }
   try {
@@ -54,9 +53,30 @@ export const unhandledRequestErrorHandler: ErrorRequestHandler = async (
       { operationId, route: req.path, phase: "response" },
       responseError,
     );
-    req.socket?.destroy();
+    sendBareFailure(req, res);
   }
 };
+
+// A response that already finished is left alone (its connection may serve
+// the next request); a partial one can't be completed, so its socket closes.
+function closeUnfinishedResponse(req: Request, res: Response): void {
+  if (!res.writableEnded) req.socket?.destroy();
+}
+
+// The full error response failed: send a bare 500 if nothing was written yet,
+// otherwise close the partial response.
+function sendBareFailure(req: Request, res: Response): void {
+  if (res.headersSent) {
+    closeUnfinishedResponse(req, res);
+    return;
+  }
+  try {
+    res.status(500).end();
+  } catch {
+    // diagnostic-allow-silent: request_error_response_failed was logged above.
+    req.socket?.destroy();
+  }
+}
 
 async function sendErrorResponse(
   req: Request,

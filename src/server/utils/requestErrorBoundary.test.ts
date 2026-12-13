@@ -77,12 +77,34 @@ describe("unhandled request error boundary", () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
+  it("leaves a finished response's connection open", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const destroy = vi.fn();
+    await unhandledRequestErrorHandler(
+      new Error("after the response"),
+      {
+        path: "/api/refresh",
+        method: "POST",
+        socket: { destroy },
+      } as unknown as Request,
+      {
+        headersSent: true,
+        writableEnded: true,
+        status: vi.fn(),
+      } as unknown as Response,
+      vi.fn() as NextFunction,
+    );
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
   it("does not throw when headers were sent and there is no socket", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(invoke("/api/refresh", true)).resolves.toBeDefined();
   });
 
   it("logs a failed error response once instead of throwing it to Express", async () => {
+    const bareStatus = vi.fn();
+    const end = vi.fn();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const next = vi.fn();
@@ -92,11 +114,14 @@ describe("unhandled request error boundary", () => {
         { path: "/api/refresh", method: "POST" } as Request,
         {
           headersSent: false,
-          status: () => ({
-            json: () => {
-              throw new Error("socket closed");
-            },
-          }),
+          status: (code: number) =>
+            code === 500
+              ? (bareStatus(code), { end })
+              : {
+                  json: () => {
+                    throw new Error("serialization failed");
+                  },
+                },
         } as unknown as Response,
         next as NextFunction,
       ),
@@ -106,6 +131,8 @@ describe("unhandled request error boundary", () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('"event":"request_error_response_failed"'),
     );
+    expect(bareStatus).toHaveBeenCalledWith(500);
+    expect(end).toHaveBeenCalledOnce();
   });
 });
 
