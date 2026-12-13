@@ -3,7 +3,10 @@ import { redis } from "@devvit/web/server";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
-import { automaticGoalPrerequisiteRetriesKey } from "../core/automaticGoalRetry";
+import {
+  automaticGoalPrerequisiteRetriesKey,
+  automaticGoalRetryGenerationsKey,
+} from "../core/automaticGoalRetry";
 import {
   autoCreateNextGoalDelayMs,
   autoCreateNextGoalExhaustedKey,
@@ -60,6 +63,31 @@ function failNextWrite(method: WriteMethod): void {
     });
   });
 }
+
+// Makes the next queued `method` vanish: EXEC succeeds without it, as when a
+// command fails inside EXEC and Redis still runs the others.
+function dropNextQueuedWrite(method: WriteMethod): void {
+  const watch = redis.watch.bind(redis);
+  let dropped = false;
+  vi.spyOn(redis, "watch").mockImplementation(async (...keys: string[]) => {
+    const tx = await watch(...keys);
+    return new Proxy(tx, {
+      get(target, property, receiver) {
+        if (property === method && !dropped) {
+          dropped = true;
+          return () => Promise.resolve(target);
+        }
+        const value: unknown = Reflect.get(target, property, receiver);
+        return typeof value === "function"
+          ? (value as (...args: unknown[]) => unknown).bind(target)
+          : value;
+      },
+    });
+  });
+}
+
+const generation = (field: string) =>
+  redis.hGet(automaticGoalRetryGenerationsKey, field);
 
 async function state() {
   return {
@@ -201,7 +229,7 @@ test("replaying a schedule or cancel leaves the same state", async () => {
 
 const lastRetry = autoCreateNextGoalRetryDelayMs.length;
 
-test.each(["abc", "-3", "2.5"])(
+test.each(["abc", "-3", "2.5", "", "007"])(
   "counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
   async (corrupt) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -303,3 +331,117 @@ test.each([
     ).toHaveLength(expectedLines);
   },
 );
+
+test.each([
+  ["exhaustion", () => markAutoCreateNextGoalExhausted(client, postId, 6)],
+  [
+    "reconciliation exhaustion",
+    () => markAutoCreateNextGoalReconciliationExhausted(client, postId, "op-1"),
+  ],
+])(
+  "keeps the due entry when the %s record doesn't persist inside EXEC",
+  async (_case, mark) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await seedRetrying();
+    dropNextQueuedWrite("hSet");
+
+    await expect(mark()).rejects.toThrow("not confirmed");
+
+    vi.restoreAllMocks();
+    expect(await state()).toMatchObject({
+      queuedAt: nowMs,
+      exhausted: undefined,
+      reconciliationExhausted: undefined,
+    });
+    expect(
+      warnLines(warn).some((line) =>
+        line.includes('"event":"auto_goal_state_unconfirmed"'),
+      ),
+    ).toBe(true);
+  },
+);
+
+test("a failed ordinary re-arm changes nothing and replays once", async () => {
+  await redis.hSet(autoCreateNextGoalExhaustedKey, { [postId]: "6" });
+  await redis.hSet(autoCreateNextGoalRetryAttemptsKey, { [postId]: "6" });
+  await redis.hSet(automaticGoalRetryGenerationsKey, {
+    [`auto-next:${postId}`]: "2",
+  });
+  failNextWrite("zAdd");
+
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true),
+  ).rejects.toThrow("redis write failed");
+
+  vi.restoreAllMocks();
+  expect(await state()).toMatchObject({
+    queuedAt: undefined,
+    attempts: "6",
+    exhausted: "6",
+  });
+  expect(await generation(`auto-next:${postId}`)).toBe("2");
+
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true),
+  ).resolves.toMatchObject({ status: "scheduled" });
+  expect(await state()).toMatchObject({
+    queuedAt: nowMs + autoCreateNextGoalDelayMs,
+    attempts: undefined,
+    exhausted: undefined,
+  });
+  expect(await generation(`auto-next:${postId}`)).toBe("3");
+});
+
+test("a failed reconciliation re-arm leaves the operation exhausted and replays once", async () => {
+  await seedReconciliationExhausted();
+  failNextWrite("zAdd");
+
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true),
+  ).rejects.toThrow("redis write failed");
+
+  vi.restoreAllMocks();
+  expect(
+    await redis.hGet(
+      "subscriber_goal_creation_v1:op-1",
+      "reconciliationStatus",
+    ),
+  ).toBe("exhausted");
+  expect(await generation("op-1")).toBeUndefined();
+
+  await repairAutoCreateNextGoal(client, postId, nowMs, nowMs, true);
+  expect(
+    await redis.hGet(
+      "subscriber_goal_creation_v1:op-1",
+      "reconciliationStatus",
+    ),
+  ).toBe("pending");
+  expect(await generation("op-1")).toBe("1");
+});
+
+test("saves a failure count only with its next due score, and replays after a failed write", async () => {
+  await redis.hSet(autoCreateNextGoalRetryAttemptsKey, { [postId]: "3" });
+  await redis.zAdd(autoCreateNextGoalQueueKey, {
+    member: postId,
+    score: nowMs,
+  });
+  failNextWrite("zAdd");
+
+  await expect(
+    recordAutoCreateNextGoalFailure(client, postId, nowMs),
+  ).rejects.toThrow("redis write failed");
+
+  vi.restoreAllMocks();
+  expect(await state()).toMatchObject({ queuedAt: nowMs, attempts: "3" });
+
+  await expect(
+    recordAutoCreateNextGoalFailure(client, postId, nowMs),
+  ).resolves.toEqual({
+    failureCount: 4,
+    retryAt: nowMs + autoCreateNextGoalRetryDelayMs[3],
+  });
+  expect(await state()).toMatchObject({
+    queuedAt: nowMs + autoCreateNextGoalRetryDelayMs[3],
+    attempts: "4",
+  });
+});

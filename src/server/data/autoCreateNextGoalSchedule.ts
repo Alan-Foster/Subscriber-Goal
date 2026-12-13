@@ -1,12 +1,13 @@
 import {
   automaticGoalPrerequisiteRetriesKey,
   automaticGoalPrerequisiteRetryFields,
-  rearmAutomaticGoalReconciliation,
-  beginAutomaticGoalRetryGeneration,
+  prepareAutomaticGoalReconciliationRearm,
+  prepareAutomaticGoalRetryGeneration,
 } from "../core/automaticGoalRetry";
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
-import { execWatchedTransaction } from "../utils/watchedTransaction";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
+import { writeAutoGoalState } from "./autoGoalStateWrite";
 
 export const autoCreateNextGoalQueueKey = "auto_create_next_goal_queue";
 
@@ -32,52 +33,25 @@ export const autoCreateNextGoalRetryDelayMs = [
 
 export const autoCreateNextGoalDelayMs = 24 * 60 * 60 * 1000;
 
-type AutoGoalTransaction = Awaited<ReturnType<RedisClient["watch"]>>;
-
-// One source's due entry and state hashes change together or not at all
-// (R-S7-04). An error while queuing discards the transaction and is rethrown
-// to the caller.
-async function writeAutoGoalState(
-  redis: RedisClient,
-  write: (tx: AutoGoalTransaction) => Promise<void>,
-): Promise<void> {
-  const tx = await redis.watch();
-  await tx.multi();
-  try {
-    await write(tx);
-  } catch (error) {
-    try {
-      await tx.discard();
-    } catch (cleanupError) {
-      logDiagnostic(
-        "warn",
-        "watched_transaction_cleanup_failed",
-        { workflow: "auto_create_next_goal", phase: "discard" },
-        cleanupError,
-      );
-    }
-    throw error;
-  }
-  // Nothing is watched, so a conflict (an empty result) is not expected; if
-  // one happens nothing was written, and the caller must not assume it was.
-  const results = await execWatchedTransaction(tx);
-  if (results.length === 0) {
-    throw new Error("AutoGoal state transaction was not applied");
-  }
-}
-
 const prerequisiteResetFields = (postId: string) =>
   automaticGoalPrerequisiteRetryFields(`auto-next:${postId}`);
 
-// The retry counter is written only by hIncrBy and repair, so anything other
-// than a non-negative integer is corrupt (R-S9-15). A corrupt counter counts
-// as the last retry: never a fresh window, and never exhausted outright.
+const dueAt = (redis: RedisClient, postId: string) =>
+  redis.zScore(autoCreateNextGoalQueueKey, postId);
+
+// The retry counter is written by this module only, always as a canonical
+// non-negative integer; a missing field is 0. Anything else (blank,
+// zero-padded, signed, fractional, text) is corrupt (R-S9-15) and counts as
+// the last retry: never a fresh window, and never exhausted outright.
 const lastAutoGoalRetry = autoCreateNextGoalRetryDelayMs.length;
 
-function parseFailureCount(raw: string | undefined, postId: string): number {
-  if (raw === undefined || raw === "") return 0;
-  if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) {
-    return Number(raw);
+function parseFailureCount(
+  raw: string | undefined,
+  postId: string,
+): { count: number; corrupt: boolean } {
+  if (raw === undefined) return { count: 0, corrupt: false };
+  if (/^(0|[1-9]\d*)$/.test(raw) && Number.isSafeInteger(Number(raw))) {
+    return { count: Number(raw), corrupt: false };
   }
   logDiagnosticOnce(
     `${postId}:failure_count`,
@@ -91,7 +65,28 @@ function parseFailureCount(raw: string | undefined, postId: string): number {
       treatedAs: lastAutoGoalRetry,
     },
   );
-  return -1;
+  return { count: lastAutoGoalRetry, corrupt: true };
+}
+
+// Confirms a due entry at `runAt` and the absence of the cleared fields.
+function confirmQueued(
+  redis: RedisClient,
+  postId: string,
+  runAt: number,
+  phase: string,
+  cleared: string[],
+) {
+  return {
+    phase,
+    postId,
+    check: async () => {
+      const [score, ...fields] = await Promise.all([
+        dueAt(redis, postId),
+        ...cleared.map((key) => redis.hGet(key, postId)),
+      ]);
+      return score === runAt && fields.every((value) => value === undefined);
+    },
+  };
 }
 
 export async function scheduleAutoCreateNextGoal(
@@ -99,18 +94,26 @@ export async function scheduleAutoCreateNextGoal(
   postId: string,
   completedTime: number,
 ): Promise<void> {
-  await writeAutoGoalState(redis, async (tx) => {
-    await tx.hDel(
-      automaticGoalPrerequisiteRetriesKey,
-      prerequisiteResetFields(postId),
-    );
-    await tx.zAdd(autoCreateNextGoalQueueKey, {
-      member: postId,
-      score: completedTime + autoCreateNextGoalDelayMs,
-    });
-    await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
-    await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
-  });
+  const runAt = completedTime + autoCreateNextGoalDelayMs;
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await tx.hDel(
+        automaticGoalPrerequisiteRetriesKey,
+        prerequisiteResetFields(postId),
+      );
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: runAt,
+      });
+      await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
+      await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
+    },
+    confirmQueued(redis, postId, runAt, "schedule", [
+      autoCreateNextGoalRetryAttemptsKey,
+      autoCreateNextGoalExhaustedKey,
+    ]),
+  );
 }
 
 export type AutoCreateNextGoalRepairResult = {
@@ -118,6 +121,101 @@ export type AutoCreateNextGoalRepairResult = {
   runAt?: number;
   failureCount: number;
 };
+
+// Re-arms an exhausted reconciliation: the creation operation, its retry
+// generation, the cleared marker and the new due entry commit together, so a
+// failed re-arm can be replayed without advancing the generation twice.
+async function rearmReconciliation(
+  redis: RedisClient,
+  postId: string,
+  operationId: string,
+  runAt: number,
+  nowMs: number,
+): Promise<boolean> {
+  const rearm = await prepareAutomaticGoalReconciliationRearm(
+    redis,
+    operationId,
+    nowMs,
+    true,
+  );
+  if (!rearm) return false;
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await rearm(tx);
+      await tx.hDel(autoCreateNextGoalReconciliationExhaustedKey, [postId]);
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: runAt,
+      });
+    },
+    confirmQueued(redis, postId, runAt, "reconciliation_rearm", [
+      autoCreateNextGoalReconciliationExhaustedKey,
+    ]),
+  );
+  return true;
+}
+
+// Re-arms ordinary exhaustion in one transaction: generation, cleared
+// exhaustion and attempts, and the new due entry.
+async function rearmExhaustedSource(
+  redis: RedisClient,
+  postId: string,
+  runAt: number,
+): Promise<void> {
+  const advanceGeneration = await prepareAutomaticGoalRetryGeneration(
+    redis,
+    `auto-next:${postId}`,
+  );
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await advanceGeneration(tx);
+      await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
+      await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: runAt,
+      });
+    },
+    confirmQueued(redis, postId, runAt, "exhaustion_rearm", [
+      autoCreateNextGoalExhaustedKey,
+      autoCreateNextGoalRetryAttemptsKey,
+    ]),
+  );
+}
+
+async function requeueRetry(
+  redis: RedisClient,
+  postId: string,
+  runAt: number,
+  failureCount: number,
+  corrupt: boolean,
+): Promise<void> {
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: runAt,
+      });
+      // Replace a corrupt counter with the value it was counted as.
+      if (corrupt) {
+        await tx.hSet(autoCreateNextGoalRetryAttemptsKey, {
+          [postId]: String(failureCount),
+        });
+      }
+    },
+    {
+      ...confirmQueued(redis, postId, runAt, "retry_repair", []),
+      check: async () =>
+        (await dueAt(redis, postId)) === runAt &&
+        (!corrupt ||
+          (await redis.hGet(autoCreateNextGoalRetryAttemptsKey, postId)) ===
+            String(failureCount)),
+    },
+  );
+}
 
 export async function repairAutoCreateNextGoal(
   redis: RedisClient,
@@ -133,34 +231,24 @@ export async function repairAutoCreateNextGoal(
       redis.hGet(autoCreateNextGoalExhaustedKey, postId),
       redis.hGet(autoCreateNextGoalReconciliationExhaustedKey, postId),
     ]);
-  const parsedFailureCount = parseFailureCount(rawFailureCount, postId);
-  const corruptFailureCount = parsedFailureCount < 0;
-  let failureCount = corruptFailureCount
-    ? lastAutoGoalRetry
-    : parsedFailureCount;
-  if (
-    reconciliationExhausted &&
-    rearmExhausted &&
-    (await rearmAutomaticGoalReconciliation(
-      redis,
-      reconciliationExhausted,
-      nowMs,
-      true,
-    ))
-  ) {
-    const runAt = Math.max(
-      queuedAt ?? nowMs,
-      completedTime + autoCreateNextGoalDelayMs,
-    );
-    // Clear the marker only together with the new due entry (R-S7-04).
-    await writeAutoGoalState(redis, async (tx) => {
-      await tx.hDel(autoCreateNextGoalReconciliationExhaustedKey, [postId]);
-      await tx.zAdd(autoCreateNextGoalQueueKey, {
-        member: postId,
-        score: runAt,
-      });
-    });
-    return { status: "scheduled", runAt, failureCount };
+  const { count: failureCount, corrupt } = parseFailureCount(
+    rawFailureCount,
+    postId,
+  );
+  const ordinaryRunAt = completedTime + autoCreateNextGoalDelayMs;
+  if (reconciliationExhausted && rearmExhausted) {
+    const runAt = Math.max(queuedAt ?? nowMs, ordinaryRunAt);
+    if (
+      await rearmReconciliation(
+        redis,
+        postId,
+        reconciliationExhausted,
+        runAt,
+        nowMs,
+      )
+    ) {
+      return { status: "scheduled", runAt, failureCount };
+    }
   }
   if (reconciliationExhausted) {
     await redis.zRem(autoCreateNextGoalQueueKey, [postId]);
@@ -177,13 +265,10 @@ export async function repairAutoCreateNextGoal(
     rearmExhausted &&
     (exhausted || failureCount > autoCreateNextGoalRetryDelayMs.length)
   ) {
-    await beginAutomaticGoalRetryGeneration(redis, `auto-next:${postId}`);
-    await writeAutoGoalState(redis, async (tx) => {
-      await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
-      await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
-    });
-    failureCount = 0;
-  } else if (exhausted) {
+    await rearmExhaustedSource(redis, postId, ordinaryRunAt);
+    return { status: "scheduled", runAt: ordinaryRunAt, failureCount: 0 };
+  }
+  if (exhausted) {
     return {
       status: "exhausted",
       failureCount: Number(exhausted) || failureCount,
@@ -192,18 +277,7 @@ export async function repairAutoCreateNextGoal(
   const retryDelay = autoCreateNextGoalRetryDelayMs[failureCount - 1];
   if (failureCount > 0 && retryDelay !== undefined) {
     const runAt = nowMs + retryDelay;
-    await writeAutoGoalState(redis, async (tx) => {
-      await tx.zAdd(autoCreateNextGoalQueueKey, {
-        member: postId,
-        score: runAt,
-      });
-      // Replace a corrupt counter with the value it was counted as.
-      if (corruptFailureCount) {
-        await tx.hSet(autoCreateNextGoalRetryAttemptsKey, {
-          [postId]: String(failureCount),
-        });
-      }
-    });
+    await requeueRetry(redis, postId, runAt, failureCount, corrupt);
     return { status: "retrying", runAt, failureCount };
   }
   if (failureCount > autoCreateNextGoalRetryDelayMs.length) {
@@ -213,12 +287,20 @@ export async function repairAutoCreateNextGoal(
     return { status: "exhausted", failureCount };
   }
 
-  const runAt = completedTime + autoCreateNextGoalDelayMs;
-  await writeAutoGoalState(redis, async (tx) => {
-    await tx.zAdd(autoCreateNextGoalQueueKey, { member: postId, score: runAt });
-    await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
-  });
-  return { status: "scheduled", runAt, failureCount: 0 };
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await tx.zAdd(autoCreateNextGoalQueueKey, {
+        member: postId,
+        score: ordinaryRunAt,
+      });
+      await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
+    },
+    confirmQueued(redis, postId, ordinaryRunAt, "repair_schedule", [
+      autoCreateNextGoalRetryAttemptsKey,
+    ]),
+  );
+  return { status: "scheduled", runAt: ordinaryRunAt, failureCount: 0 };
 }
 
 export async function scheduleAutoCreateNextGoalReconciliation(
@@ -232,17 +314,57 @@ export async function scheduleAutoCreateNextGoalReconciliation(
   });
 }
 
+// Ends a source's retries: the terminal record is written with the removal of
+// its due entry. If the record can't be confirmed, the due entry comes back,
+// so the source is never left neither queued nor terminal.
+async function markTerminal(
+  redis: RedisClient,
+  postId: string,
+  key: string,
+  value: string,
+  phase: string,
+): Promise<void> {
+  const priorRunAt = await dueAt(redis, postId);
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await tx.hSet(key, { [postId]: value });
+      await tx.zRem(autoCreateNextGoalQueueKey, [postId]);
+    },
+    {
+      phase,
+      postId,
+      check: async () => {
+        const [stored, score] = await Promise.all([
+          redis.hGet(key, postId),
+          dueAt(redis, postId),
+        ]);
+        return stored === value && score === undefined;
+      },
+      restore: async () => {
+        if (priorRunAt === undefined) return;
+        if ((await redis.hGet(key, postId)) === value) return;
+        await redis.zAdd(autoCreateNextGoalQueueKey, {
+          member: postId,
+          score: priorRunAt,
+        });
+      },
+    },
+  );
+}
+
 export async function markAutoCreateNextGoalReconciliationExhausted(
   redis: RedisClient,
   postId: string,
   operationId: string,
 ): Promise<void> {
-  await writeAutoGoalState(redis, async (tx) => {
-    await tx.zRem(autoCreateNextGoalQueueKey, [postId]);
-    await tx.hSet(autoCreateNextGoalReconciliationExhaustedKey, {
-      [postId]: operationId,
-    });
-  });
+  await markTerminal(
+    redis,
+    postId,
+    autoCreateNextGoalReconciliationExhaustedKey,
+    operationId,
+    "reconciliation_exhausted",
+  );
 }
 
 export async function markAutoCreateNextGoalExhausted(
@@ -250,61 +372,91 @@ export async function markAutoCreateNextGoalExhausted(
   postId: string,
   failureCount: number,
 ): Promise<void> {
-  await writeAutoGoalState(redis, async (tx) => {
-    await tx.zRem(autoCreateNextGoalQueueKey, [postId]);
-    await tx.hSet(autoCreateNextGoalExhaustedKey, {
-      [postId]: String(failureCount),
-    });
-  });
+  await markTerminal(
+    redis,
+    postId,
+    autoCreateNextGoalExhaustedKey,
+    String(failureCount),
+    "exhausted",
+  );
 }
 
-// Counts one more failure. A corrupt counter is replaced by the last retry
-// instead of being incremented (Redis rejects HINCRBY on a non-integer).
-async function incrementFailureCount(
-  redis: RedisClient,
-  postId: string,
-): Promise<number> {
-  const raw = await redis.hGet(autoCreateNextGoalRetryAttemptsKey, postId);
-  if (parseFailureCount(raw, postId) >= 0) {
-    return redis.hIncrBy(autoCreateNextGoalRetryAttemptsKey, postId, 1);
-  }
-  await redis.hSet(autoCreateNextGoalRetryAttemptsKey, {
-    [postId]: String(lastAutoGoalRetry),
-  });
-  return lastAutoGoalRetry;
-}
-
+// Saves the new count together with the next due score (or alone when the
+// retries are used up). WATCH on the counter hash keeps a concurrent change
+// from being overwritten; a conflict re-reads and tries again.
 export async function recordAutoCreateNextGoalFailure(
   redis: RedisClient,
   postId: string,
   nowMs: number,
 ): Promise<{ failureCount: number; retryAt: number | null }> {
-  const failureCount = await incrementFailureCount(redis, postId);
-  const retryDelay = autoCreateNextGoalRetryDelayMs[failureCount - 1];
-  if (retryDelay === undefined) {
-    return { failureCount, retryAt: null };
-  }
-  const retryAt = nowMs + retryDelay;
-  await redis.zAdd(autoCreateNextGoalQueueKey, {
-    member: postId,
-    score: retryAt,
+  const outcome = await runWatchedTransaction({
+    redis,
+    keys: [autoCreateNextGoalRetryAttemptsKey],
+    attempts: 3,
+    exhaustedError: () =>
+      new Error("AutoGoal failure count kept changing; not recorded"),
+    prepare: async () => {
+      const raw = await redis.hGet(autoCreateNextGoalRetryAttemptsKey, postId);
+      const parsed = parseFailureCount(raw, postId);
+      // A corrupt counter is replaced by the last retry, not incremented.
+      const failureCount = parsed.corrupt ? parsed.count : parsed.count + 1;
+      const retryDelay = autoCreateNextGoalRetryDelayMs[failureCount - 1];
+      const retryAt = retryDelay === undefined ? null : nowMs + retryDelay;
+      return {
+        result: { failureCount, retryAt },
+        write: async (tx) => {
+          await tx.hSet(autoCreateNextGoalRetryAttemptsKey, {
+            [postId]: String(failureCount),
+          });
+          if (retryAt !== null) {
+            await tx.zAdd(autoCreateNextGoalQueueKey, {
+              member: postId,
+              score: retryAt,
+            });
+          }
+        },
+      };
+    },
   });
-  return { failureCount, retryAt };
+  const [storedCount, score] = await Promise.all([
+    redis.hGet(autoCreateNextGoalRetryAttemptsKey, postId),
+    dueAt(redis, postId),
+  ]);
+  if (
+    storedCount !== String(outcome.failureCount) ||
+    (outcome.retryAt !== null && score !== outcome.retryAt)
+  ) {
+    logDiagnostic("warn", "auto_goal_state_unconfirmed", {
+      workflow: "auto_create_next_goal",
+      phase: "record_failure",
+      postId,
+    });
+    throw new Error("AutoGoal state write was not confirmed");
+  }
+  return outcome;
 }
 
 export async function cancelAutoCreateNextGoal(
   redis: RedisClient,
   postId: string,
 ): Promise<void> {
-  await writeAutoGoalState(redis, async (tx) => {
-    await tx.hDel(
-      automaticGoalPrerequisiteRetriesKey,
-      prerequisiteResetFields(postId),
-    );
-    await tx.zRem(autoCreateNextGoalQueueKey, [postId]);
-    await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
-    await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
-  });
+  await writeAutoGoalState(
+    redis,
+    async (tx) => {
+      await tx.hDel(
+        automaticGoalPrerequisiteRetriesKey,
+        prerequisiteResetFields(postId),
+      );
+      await tx.zRem(autoCreateNextGoalQueueKey, [postId]);
+      await tx.hDel(autoCreateNextGoalRetryAttemptsKey, [postId]);
+      await tx.hDel(autoCreateNextGoalExhaustedKey, [postId]);
+    },
+    {
+      phase: "cancel",
+      postId,
+      check: async () => (await dueAt(redis, postId)) === undefined,
+    },
+  );
 }
 
 export async function cancelAllAutoCreateNextGoals(

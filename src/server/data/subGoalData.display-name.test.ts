@@ -53,7 +53,12 @@ type ZEntry = { member: string; score: number };
 class InMemoryRedis {
   async watch(...keys: string[]) {
     const [key] = keys;
-    if (keys.length === 1 && key !== undefined)
+    // The AutoGoal retry counter is a hash watched alone (07A, #420).
+    if (
+      keys.length === 1 &&
+      key !== undefined &&
+      key !== autoCreateNextGoalRetryAttemptsKey
+    )
       return watchTestString(this, key);
 
     const snapshot = () =>

@@ -71,18 +71,45 @@ export async function resetAutomaticGoalPrerequisiteRetry(
   );
 }
 
+/**
+ * The hash writes a re-arm makes. Both the client and a transaction fit, so a
+ * caller can queue a re-arm in the same MULTI as its own state (R-S7-04).
+ */
+export type AutomaticGoalHashWriter = {
+  hSet(key: string, fields: Record<string, string>): Promise<unknown>;
+  hDel(key: string, fields: string[]): Promise<unknown>;
+};
+
+export type AutomaticGoalRearmWrite = (
+  writer: AutomaticGoalHashWriter,
+) => Promise<void>;
+
+// Reads the current generation; the returned write advances it by one.
+export async function prepareAutomaticGoalRetryGeneration(
+  redis: RedisClient,
+  operationId: string,
+): Promise<AutomaticGoalRearmWrite> {
+  const generation =
+    Number(await redis.hGet(automaticGoalRetryGenerationsKey, operationId)) ||
+    0;
+  return async (writer) => {
+    await writer.hSet(automaticGoalRetryGenerationsKey, {
+      [operationId]: String(generation + 1),
+    });
+    await writer.hDel(
+      automaticGoalPrerequisiteRetriesKey,
+      automaticGoalPrerequisiteRetryFields(operationId),
+    );
+  };
+}
+
 // Called only for an actual lifecycle re-arm while the community lease is held.
 export async function beginAutomaticGoalRetryGeneration(
   redis: RedisClient,
   operationId: string,
 ): Promise<void> {
-  const generation =
-    Number(await redis.hGet(automaticGoalRetryGenerationsKey, operationId)) ||
-    0;
-  await redis.hSet(automaticGoalRetryGenerationsKey, {
-    [operationId]: String(generation + 1),
-  });
-  await resetAutomaticGoalPrerequisiteRetry(redis, operationId);
+  const write = await prepareAutomaticGoalRetryGeneration(redis, operationId);
+  await write(redis);
 }
 
 export function isAutomaticGoalPrerequisiteError(error: unknown): boolean {
@@ -112,6 +139,25 @@ export async function rearmAutomaticGoalReconciliation(
   nowMs: number,
   restartPrerequisites = false,
 ): Promise<boolean> {
+  const write = await prepareAutomaticGoalReconciliationRearm(
+    redis,
+    operationId,
+    nowMs,
+    restartPrerequisites,
+  );
+  if (!write) return false;
+  await write(redis);
+  return true;
+}
+
+// Undefined when the operation can't be re-armed. Otherwise the returned
+// write restarts reconciliation (it writes nothing when already pending).
+export async function prepareAutomaticGoalReconciliationRearm(
+  redis: RedisClient,
+  operationId: string,
+  nowMs: number,
+  restartPrerequisites = false,
+): Promise<AutomaticGoalRearmWrite | undefined> {
   const key = `subscriber_goal_creation_v1:${operationId}`;
   const raw = await redis.hGetAll(key);
   if (
@@ -120,17 +166,22 @@ export async function rearmAutomaticGoalReconciliation(
     !raw.subredditId ||
     !raw.subredditName
   )
-    return false;
+    return undefined;
   if (raw.reconciliationStatus !== "exhausted" && !restartPrerequisites)
-    return true;
-  await beginAutomaticGoalRetryGeneration(redis, operationId);
-  await redis.hSet(key, {
-    reconciliationStatus: "pending",
-    reconciliationAttempts: "0",
-    reconciliationNextAt: String(nowMs),
-    reconciliationCompletedAt: "",
-  });
-  return true;
+    return () => Promise.resolve();
+  const advanceGeneration = await prepareAutomaticGoalRetryGeneration(
+    redis,
+    operationId,
+  );
+  return async (writer) => {
+    await advanceGeneration(writer);
+    await writer.hSet(key, {
+      reconciliationStatus: "pending",
+      reconciliationAttempts: "0",
+      reconciliationNextAt: String(nowMs),
+      reconciliationCompletedAt: "",
+    });
+  };
 }
 
 // Reserve delivery before Modmail: a lost response must not send a second
