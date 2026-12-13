@@ -855,6 +855,60 @@ describe("#134 unified onboarding", () => {
     ).toMatchObject({ operationId: recovered.operationId });
   });
 
+  it.each(["install", "upgrade"] as const)(
+    "reports %s onboarding setup failure and leaves the due worker to recover",
+    async (lifecycleSource) => {
+      vi.setSystemTime(T0);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const error = new Error("13 INTERNAL: upstream unavailable");
+        world.plan.add({
+          target: "redis",
+          method: "hSet",
+          match: ([key]) => key === onboardingSubscriberGoalStateKey,
+          error,
+        });
+
+        await expect(onAppChanged({ lifecycleSource })).rejects.toThrow(error);
+        expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+          status: "pending",
+          reason: `lifecycle_${lifecycleSource}`,
+        });
+        expect(
+          await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+        ).toEqual({});
+
+        await runOnboarding(T0 + minute);
+        const recovered = await world.redisImpl.hGetAll(
+          onboardingSubscriberGoalStateKey,
+        );
+        expect(recovered).toMatchObject({ status: "awaiting_warning" });
+        expect(recovered.operationId).toBeTruthy();
+        const { nextRunAt } = await readOnboardingWarningFields(
+          world.redis as never,
+        );
+        await runOnboarding(Number(nextRunAt));
+        await runOnboarding(Number(nextRunAt) + minute);
+        expect(world.redditImpl.modmailNotifications).toHaveLength(1);
+        expect(
+          await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+        ).toMatchObject({
+          status: "pending",
+          operationId: recovered.operationId,
+        });
+        expect(goalPosts()).toHaveLength(0);
+
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining(
+            `"event":"app_changed_phase_failed","workflow":"app_changed","phase":"onboarding_setup","lifecycleSource":"${lifecycleSource}"`,
+          ),
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
   it("resumes a warning at the recorded retry deadline after a pre-dispatch failure", async () => {
     vi.setSystemTime(T0);
     await onAppChanged({ lifecycleSource: "install" });

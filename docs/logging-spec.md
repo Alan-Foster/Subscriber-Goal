@@ -122,6 +122,11 @@ and a stable `reason`, and never logs the request body or the user.
   with the route's staged body headers removed (or closes a partial
   response). The handler keeps four parameters, or
   Express won't treat it as error middleware.
+- **Install and upgrade setup:** when onboarding setup throws after the
+  lifecycle repair marker is written, the trigger warns
+  `app_changed_phase_failed` with `phase: onboarding_setup` and the
+  `lifecycleSource`. The route still logs `internal_trigger_failed` and
+  returns 503. The existing due worker can recover a failed arm write.
 - **Scheduler job routes** log their result once per run. The app-account
   recovery route logs `app_account_recovery_job_result` with `outcome` (the
   returned status), at `warn` for `missing`, `acceptance_failed` and
@@ -129,6 +134,10 @@ and a stable `reason`, and never logs the request body or the user.
   payload it rejects. A thrown job logs only `scheduler_route_failed`.
 
 ## Cron jobs: `startCronRun`
+
+AutoGoal logs `auto_goal_worker_index_restored` at `info` when it rebuilds a
+missing worker due-index entry from the recorded retry deadline. The event
+includes the saved `nextRunAt` and `attempts`.
 
 `src/server/utils/cronRun.ts` implements the cron rule. `onPostsUpdaterJob`
 (`src/server/triggers/scheduler.ts`) is the reference implementation.

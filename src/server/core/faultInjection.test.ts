@@ -224,6 +224,66 @@ describe("harness sanity", () => {
 });
 
 describe("scheduled automatic goal retries", () => {
+  it("reindexes a missing AutoGoal job without advancing its saved retry", async () => {
+    const { source, dueAt } = await seedCompletedSource();
+    const { retryAt } = await recordAutoCreateNextGoalFailure(
+      world.redis as never,
+      source.id,
+      dueAt,
+    );
+    expect(retryAt).toBe(dueAt + 5 * minute);
+    const sourceDueAt = retryAt!;
+    const worker = "automatic_goal_retry";
+    const stateKey = "automatic_goal_retry_job_v1_state";
+    world.plan.add({
+      target: "redis",
+      method: "zRange",
+      match: ([key, min]) =>
+        key === autoCreateNextGoalQueueKey && min === "-inf",
+      error: new Error("13 INTERNAL: upstream unavailable"),
+    });
+
+    vi.setSystemTime(sourceDueAt);
+    const fail = vi.fn();
+    await dispatchAutomaticGoalRetryJob(
+      world.reddit as never,
+      world.redis as never,
+      appSettings,
+      sourceDueAt + 20_000,
+      fail,
+    );
+    expect(fail).toHaveBeenCalledExactlyOnceWith("automatic_goal_retry:retry");
+    const retry = await world.redisImpl.hGetAll(stateKey);
+    const workerDueAt = sourceDueAt + minute;
+    expect(retry).toMatchObject({
+      status: "pending",
+      attempts: "1",
+      nextRunAt: String(workerDueAt),
+      sourceDueAt: String(sourceDueAt),
+    });
+    expect(await world.redisImpl.zScore(dueJobsKey, worker)).toBe(workerDueAt);
+    await world.redisImpl.zRem(dueJobsKey, [worker]);
+
+    // Replay concurrently before the worker's recorded retry time.
+    await Promise.all([
+      scheduledTick(workerDueAt - 1),
+      scheduledTick(workerDueAt - 1),
+    ]);
+    expect(await world.redisImpl.zScore(dueJobsKey, worker)).toBe(workerDueAt);
+    expect(await world.redisImpl.hGetAll(stateKey)).toEqual(retry);
+    expect(await queuedAt(source.id)).toBe(sourceDueAt);
+    expect(
+      await world.redisImpl.hGet(autoCreateNextGoalRetryAttemptsKey, source.id),
+    ).toBe("1");
+    expect(successorPosts(source)).toHaveLength(0);
+
+    await scheduledTick(workerDueAt);
+    await scheduledTick(workerDueAt + minute);
+    expect(successorPosts(source)).toHaveLength(1);
+    expect(await queuedAt(source.id)).toBeUndefined();
+    expect(await world.redisImpl.zScore(dueJobsKey, worker)).toBeUndefined();
+  });
+
   it("preserves a queued legacy retry and dispatches it once across overlapping ticks", async () => {
     const { source, dueAt } = await seedCompletedSource();
     const operationId = `auto-next:${source.id}`;

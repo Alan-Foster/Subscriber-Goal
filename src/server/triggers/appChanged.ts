@@ -47,11 +47,21 @@ export async function onAppChanged({
   );
   await saveLifecycleDisplayName(community.subredditName);
   if (lifecycleSource === "install" || lifecycleSource === "upgrade") {
-    await setUpLifecycleOnboarding(
-      lifecycleSource,
-      installerUsername,
-      community.currentSubreddit,
-    );
+    try {
+      await setUpLifecycleOnboarding(
+        lifecycleSource,
+        installerUsername,
+        community.currentSubreddit,
+      );
+    } catch (error) {
+      logDiagnostic(
+        "warn",
+        "app_changed_phase_failed",
+        { workflow: "app_changed", phase: "onboarding_setup", lifecycleSource },
+        error,
+      );
+      throw error;
+    }
   }
 }
 

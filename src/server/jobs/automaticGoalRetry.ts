@@ -13,7 +13,7 @@ import type { CommunityGoalMutationLease } from "../core/communityGoalMutation";
 import { autoCreateNextGoalQueueKey } from "../data/subGoalData";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
-import { dueJobsKey, updateJobRecord } from "./queue";
+import { dueJobsKey, isDueJobRecord, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields, timeField } from "./record";
 import {
   defineDueJob,
@@ -39,10 +39,16 @@ async function indexAutomaticGoalJob(redis: RedisClient): Promise<void> {
   const indexedAt = await redis.zScore(dueJobsKey, automaticGoalJob.id);
   if (sourceDueAt === indexedAt) return;
 
-  await updateJobRecord(redis, automaticGoalJob, (record) => {
+  const previous = await updateJobRecord(redis, automaticGoalJob, (record) => {
+    if (sourceDueAt !== undefined && record.sourceDueAt === sourceDueAt) {
+      if (indexedAt != null) return;
+      if (isDueJobRecord(record, automaticGoalJob.version, Infinity)) {
+        // Restore the derived index with the saved backoff and attempt count.
+        return {};
+      }
+    }
     if (record.status === "processing") return;
     if (sourceDueAt === undefined) return null;
-    if (record.sourceDueAt === sourceDueAt && indexedAt != null) return;
     return {
       version: automaticGoalJob.version,
       status: "pending",
@@ -51,6 +57,18 @@ async function indexAutomaticGoalJob(redis: RedisClient): Promise<void> {
       attempts: 0,
     };
   });
+  if (
+    indexedAt == null &&
+    previous &&
+    previous.sourceDueAt === sourceDueAt &&
+    isDueJobRecord(previous, automaticGoalJob.version, Infinity)
+  ) {
+    logDiagnostic("info", "auto_goal_worker_index_restored", {
+      workflow: "auto_create_next_goal",
+      nextRunAt: previous.nextRunAt ?? undefined,
+      attempts: previous.attempts,
+    });
+  }
 }
 
 type SuccessorQueueOptions = {
