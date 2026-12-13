@@ -138,6 +138,7 @@ async function processDueSource(
     if (!mutationLease) {
       // Leave scheduler state untouched so the same due work is retried.
       summary.skipped += 1;
+      logAutoGoalSkipped(sourcePostId, "community_lease_busy");
       return "continue";
     }
     acquiredMutationLease = existingMutationLease === undefined;
@@ -147,6 +148,7 @@ async function processDueSource(
       // The initial due list is only a snapshot. Another serialized worker
       // may have removed the source or moved it into retry backoff.
       summary.skipped += 1;
+      logAutoGoalSkipped(sourcePostId, "not_due");
       return "continue";
     }
     attempt.scheduledAt = currentRunAt;
@@ -155,6 +157,7 @@ async function processDueSource(
     // serialize through the community lease and the creation operation lock.
     if (await redis.get(lockKey)) {
       summary.skipped += 1;
+      logAutoGoalSkipped(sourcePostId, "legacy_source_lock");
       return "continue";
     }
     return await processLeasedSource(attempt, sourcePostId, mutationLease);
@@ -189,6 +192,19 @@ async function processDueSource(
       await releaseCommunityGoalMutationLease(redis, mutationLease);
     }
   }
+}
+
+// A skipped source stays due (R-W5-08); the line says why.
+function logAutoGoalSkipped(
+  sourcePostId: string,
+  reason: "community_lease_busy" | "not_due" | "legacy_source_lock",
+): void {
+  logDiagnostic("info", "auto_create_goal_skipped", {
+    workflow: "auto_create_next_goal",
+    phase: "due_check",
+    postId: sourcePostId,
+    reason,
+  });
 }
 
 async function processLeasedSource(

@@ -25,13 +25,14 @@
       "evidence": "src/server/core/autoCreateNextGoal.ts:165"
     },
     "1.04": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:165"
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
     "1.05": {
       "tests": "not_relevant",
@@ -57,13 +58,14 @@
       "note": "No external API."
     },
     "1.08": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15", "R-W5-07", "R-W5-17"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: still cancels a source with no completedTime, and now logs why (R-W5-07)",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:250"
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
+      "note": "07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15)."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -209,11 +211,12 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-08"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: skips a stale due snapshot after another worker removes the source",
-      "note": "Lease busy (:171), stale run time (:180) and old source lock (:188) count as skipped in the summary but print no reason."
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "note": "Lease busy (:171), stale run time (:180) and old source lock (:188) count as skipped in the summary but print no reason. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
     "4.03": {
       "tests": "covered",
@@ -287,23 +290,23 @@
       "evidence": "src/server/core/autoCreateNextGoal.ts:165"
     },
     "5.01": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: skips due jobs whose source post is missing",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:165",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15).",
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: allows only one overlapping successor creation",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:165",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S5"
     },
     "5.03": {
@@ -360,13 +363,13 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:165",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15).",
       "by": "S5"
     },
     "5.10": {
@@ -431,13 +434,14 @@
       "note": "A terminal source post cancels the successor with console.info only (:379, :393)."
     },
     "6.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:351"
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
     "6.08": {
       "tests": "covered",
@@ -476,13 +480,14 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-08"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: leaves a due source queued while a pre-upgrade worker still owns its source lock",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
+      "by": "S7",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
     "7.05": {
       "tests": "partial",
@@ -505,13 +510,13 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/core/automaticGoalRetry.test.ts: deletes both fields on success and starts a fresh window on re-arm",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:165",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S7"
     },
     "7.08": {
@@ -535,13 +540,14 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-08"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: honors the reconciliation score on a stale scheduler tick",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
+      "by": "S8",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
     "8.02": {
       "tests": "partial",
@@ -632,11 +638,12 @@
     "9.03": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-15", "R-S5-02", "R-W5-17"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: creates the next milestone below the onboarding minimum and carries display settings forward",
-      "note": "Corrupt goal fields parse to NaN or 0; the blacklist check fails open.",
-      "by": "S9"
+      "note": "Corrupt goal fields parse to NaN or 0; the blacklist check fails open. 07A (#420): an unparseable stored goal now logs stored_state_conflict (goal_parse) once per post. The blacklist fail-open is not in this part.",
+      "by": "S9",
+      "evidence": "src/server/data/subGoalStorage.ts:140"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -664,13 +671,14 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: notifies moderators when an auto-created goal cannot be highlighted",
-      "evidence": "src/server/core/autoCreateNextGoal.ts:351",
-      "by": "S9"
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "by": "S9",
+      "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
     "9.08": {
       "tests": "covered",
@@ -765,13 +773,14 @@
       "note": "03A (#338): an unusable count defers through the prerequisite retry; no target is computed or stored (R-W5-09)."
     },
     "10.10": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-S9-15"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: skips due jobs whose source post is missing",
-      "evidence": "src/server/core/autoCreateNextGoalPrerequisites.ts:100"
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
+      "note": "07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15)."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -888,29 +897,34 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-08"],
       "by": "W5",
-      "note": "The lease-busy skip (:171) happens before any per-source log."
+      "note": "The lease-busy skip (:171) happens before any per-source log. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
     "13.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-08"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: leaves a due source queued while a pre-upgrade worker still owns its source lock"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198",
+      "note": "07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08)."
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-08", "R-W5-17"],
       "by": "W5",
-      "evidence": "src/server/jobs/automaticGoalRetry.ts:120",
-      "note": "Skipped branches are counted in the scheduler summary, without reasons."
+      "evidence": "src/server/core/autoCreateNextGoal.ts:198",
+      "note": "Skipped branches are counted in the scheduler summary, without reasons. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped"
     },
     "13.04": {
       "tests": "not_relevant",

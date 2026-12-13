@@ -56,14 +56,19 @@ export async function nextAutomaticGoalPrerequisiteRetry(
   };
 }
 
+/** The prerequisite-retry fields one operation owns. */
+export const automaticGoalPrerequisiteRetryFields = (
+  operationId: string,
+): string[] => [operationId, operationId + ":firstDeferredAt"];
+
 export async function resetAutomaticGoalPrerequisiteRetry(
   redis: RedisClient,
   operationId: string,
 ): Promise<void> {
-  await redis.hDel(automaticGoalPrerequisiteRetriesKey, [
-    operationId,
-    operationId + ":firstDeferredAt",
-  ]);
+  await redis.hDel(
+    automaticGoalPrerequisiteRetriesKey,
+    automaticGoalPrerequisiteRetryFields(operationId),
+  );
 }
 
 // Called only for an actual lifecycle re-arm while the community lease is held.

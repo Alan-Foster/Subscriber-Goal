@@ -70,6 +70,13 @@ class InMemoryRedis {
       hDel: async (key: string, fields: string[]) => {
         commands.push(() => this.hDel(key, fields));
       },
+      // AutoGoal state writes queue sorted-set commands too (07A, #420).
+      zAdd: async (key: string, ...entries: ZEntry[]) => {
+        commands.push(() => this.zAdd(key, ...entries));
+      },
+      zRem: async (key: string, members: string[]) => {
+        commands.push(() => this.zRem(key, members));
+      },
       exec: async () => {
         if (snapshot() !== before) return [];
         const results = [];
@@ -1603,7 +1610,7 @@ describe("subGoalData subreddit display name", () => {
     ).resolves.toMatchObject({ completedTime: 1_000 });
   });
 
-  it("preserves a queued original due time when successor metadata cleanup fails", async () => {
+  it("repairs the original due time when successor metadata cleanup fails", async () => {
     const redis = new InMemoryRedis();
     const originalHDel = redis.hDel.bind(redis);
     redis.hDel = vi
@@ -1636,14 +1643,14 @@ describe("subGoalData subreddit display name", () => {
         },
       ),
     ).resolves.toBe(1_000);
-    expect(await redis.zRange(autoCreateNextGoalQueueKey, 0, -1)).toEqual([
-      { member: "t3_recover_metadata", score: 86_401_000 },
-    ]);
+    // 07A (#420): the cleanup and the due entry are one transaction, so a
+    // failed cleanup writes neither. Before, the due entry landed alone.
+    expect(await redis.zRange(autoCreateNextGoalQueueKey, 0, -1)).toEqual([]);
 
     await expect(
       repairAutoCreateNextGoal(redis as never, "t3_recover_metadata", 1_000),
     ).resolves.toEqual({
-      status: "queued",
+      status: "scheduled",
       runAt: 86_401_000,
       failureCount: 0,
     });

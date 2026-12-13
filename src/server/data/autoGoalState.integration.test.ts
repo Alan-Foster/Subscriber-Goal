@@ -1,0 +1,266 @@
+import { createDevvitTest } from "@devvit/test/server/vitest";
+import { redis } from "@devvit/web/server";
+import { afterEach, beforeEach, expect, vi } from "vitest";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
+import type { RedditClient, RedisClient } from "../types";
+import { automaticGoalPrerequisiteRetriesKey } from "../core/automaticGoalRetry";
+import {
+  autoCreateNextGoalDelayMs,
+  autoCreateNextGoalExhaustedKey,
+  autoCreateNextGoalQueueKey,
+  autoCreateNextGoalReconciliationExhaustedKey,
+  autoCreateNextGoalRetryAttemptsKey,
+  autoCreateNextGoalRetryDelayMs,
+  cancelAutoCreateNextGoal,
+  markAutoCreateNextGoalExhausted,
+  markAutoCreateNextGoalReconciliationExhausted,
+  recordAutoCreateNextGoalFailure,
+  repairAutoCreateNextGoal,
+  scheduleAutoCreateNextGoal,
+} from "./autoCreateNextGoalSchedule";
+import { checkCompletionStatus } from "./goalCompletionStatus";
+import {
+  getSubGoalData,
+  postCompletedTimeSuffix,
+  postGoalSuffix,
+  subscriberGoalsKey,
+} from "./subGoalStorage";
+
+const test = createDevvitTest();
+const client: RedisClient = redis;
+const postId = "t3_source";
+const nowMs = Date.UTC(2026, 11, 13, 12, 0, 0);
+
+beforeEach(() => resetDiagnosticOnceKeys());
+afterEach(() => vi.restoreAllMocks());
+
+type WriteMethod = "hSet" | "hDel" | "zAdd" | "zRem";
+
+// Fails the next call to `method`, whether it is made on the client directly
+// or queued in a transaction, so the same test runs against both designs.
+function failNextWrite(method: WriteMethod): void {
+  vi.spyOn(redis, method).mockRejectedValueOnce(
+    new Error("redis write failed"),
+  );
+  const watch = redis.watch.bind(redis);
+  let failed = false;
+  vi.spyOn(redis, "watch").mockImplementation(async (...keys: string[]) => {
+    const tx = await watch(...keys);
+    return new Proxy(tx, {
+      get(target, property, receiver) {
+        if (property === method && !failed) {
+          failed = true;
+          return () => Promise.reject(new Error("redis write failed"));
+        }
+        const value: unknown = Reflect.get(target, property, receiver);
+        return typeof value === "function"
+          ? (value as (...args: unknown[]) => unknown).bind(target)
+          : value;
+      },
+    });
+  });
+}
+
+async function state() {
+  return {
+    queuedAt: await redis.zScore(autoCreateNextGoalQueueKey, postId),
+    attempts: await redis.hGet(autoCreateNextGoalRetryAttemptsKey, postId),
+    exhausted: await redis.hGet(autoCreateNextGoalExhaustedKey, postId),
+    reconciliationExhausted: await redis.hGet(
+      autoCreateNextGoalReconciliationExhaustedKey,
+      postId,
+    ),
+    prerequisite: await redis.hGet(
+      automaticGoalPrerequisiteRetriesKey,
+      `auto-next:${postId}`,
+    ),
+  };
+}
+
+async function seedRetrying(): Promise<void> {
+  await redis.zAdd(autoCreateNextGoalQueueKey, {
+    member: postId,
+    score: nowMs,
+  });
+  await redis.hSet(autoCreateNextGoalRetryAttemptsKey, { [postId]: "2" });
+  await redis.hSet(automaticGoalPrerequisiteRetriesKey, {
+    [`auto-next:${postId}`]: "1",
+  });
+}
+
+const warnLines = (spy: { mock: { calls: unknown[][] } }) =>
+  spy.mock.calls.map((call) => String(call[0]));
+
+test("writes every AutoGoal state change for a source (positive control)", async () => {
+  await seedRetrying();
+  await markAutoCreateNextGoalExhausted(client, postId, 6);
+  expect(await state()).toMatchObject({
+    queuedAt: undefined,
+    exhausted: "6",
+  });
+  await scheduleAutoCreateNextGoal(client, postId, nowMs);
+  expect(await state()).toEqual({
+    queuedAt: nowMs + autoCreateNextGoalDelayMs,
+    attempts: undefined,
+    exhausted: undefined,
+    reconciliationExhausted: undefined,
+    prerequisite: undefined,
+  });
+});
+
+test.each([
+  [
+    "marking a source exhausted",
+    "hSet" as const,
+    () => markAutoCreateNextGoalExhausted(client, postId, 6),
+  ],
+  [
+    "marking reconciliation exhausted",
+    "hSet" as const,
+    () => markAutoCreateNextGoalReconciliationExhausted(client, postId, "op-1"),
+  ],
+  [
+    "cancelling a source",
+    "hDel" as const,
+    () => cancelAutoCreateNextGoal(client, postId),
+  ],
+  [
+    "scheduling a source",
+    "zAdd" as const,
+    () => scheduleAutoCreateNextGoal(client, postId, nowMs),
+  ],
+])(
+  "leaves no partial state when one write fails while %s (R-S7-04)",
+  async (_case, method, change) => {
+    await seedRetrying();
+    const before = await state();
+    failNextWrite(method);
+
+    await expect(change()).rejects.toThrow("redis write failed");
+
+    vi.restoreAllMocks();
+    expect(await state()).toEqual(before);
+  },
+);
+
+test("replaying a schedule or cancel leaves the same state", async () => {
+  await seedRetrying();
+  await scheduleAutoCreateNextGoal(client, postId, nowMs);
+  const once = await state();
+  await scheduleAutoCreateNextGoal(client, postId, nowMs);
+  expect(await state()).toEqual(once);
+  await cancelAutoCreateNextGoal(client, postId);
+  await cancelAutoCreateNextGoal(client, postId);
+  expect(await state()).toEqual({
+    queuedAt: undefined,
+    attempts: undefined,
+    exhausted: undefined,
+    reconciliationExhausted: undefined,
+    prerequisite: undefined,
+  });
+});
+
+const lastRetry = autoCreateNextGoalRetryDelayMs.length;
+
+test.each(["abc", "-3", "2.5"])(
+  "counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
+  async (corrupt) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await redis.hSet(autoCreateNextGoalRetryAttemptsKey, { [postId]: corrupt });
+
+    await expect(
+      recordAutoCreateNextGoalFailure(client, postId, nowMs),
+    ).resolves.toEqual({
+      failureCount: lastRetry,
+      retryAt: nowMs + autoCreateNextGoalRetryDelayMs[lastRetry - 1]!,
+    });
+    await expect(
+      recordAutoCreateNextGoalFailure(client, postId, nowMs),
+    ).resolves.toEqual({ failureCount: lastRetry + 1, retryAt: null });
+
+    expect(
+      warnLines(warn).filter((line) =>
+        line.includes('"phase":"auto_goal_failure_count"'),
+      ),
+    ).toHaveLength(1);
+  },
+);
+
+test("repair keeps a corrupt counter's retry window instead of starting over (R-S9-15)", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await redis.hSet(autoCreateNextGoalRetryAttemptsKey, { [postId]: "abc" });
+
+  await expect(
+    repairAutoCreateNextGoal(client, postId, nowMs - 1000, nowMs),
+  ).resolves.toEqual({
+    status: "retrying",
+    runAt: nowMs + autoCreateNextGoalRetryDelayMs[lastRetry - 1]!,
+    failureCount: lastRetry,
+  });
+  expect(
+    warnLines(warn).some((line) =>
+      line.includes('"phase":"auto_goal_failure_count"'),
+    ),
+  ).toBe(true);
+});
+
+const reddit = {
+  getCurrentSubreddit: async () => ({ numberOfSubscribers: 10 }),
+} as unknown as RedditClient;
+
+test("completes a usable goal (positive control)", async () => {
+  vi.spyOn(console, "info").mockImplementation(() => undefined);
+  await redis.hSet(subscriberGoalsKey, { [`${postId}${postGoalSuffix}`]: "5" });
+  const completedTime = await checkCompletionStatus(reddit, client, postId, {
+    scheduleMilestoneNotification: vi.fn().mockResolvedValue("suppressed"),
+    scheduleAutomaticSuccessor: false,
+    automaticSuccessorSuppression: "auto_goal_reconciliation",
+  });
+  expect(completedTime).toBeGreaterThan(0);
+});
+
+test("never completes a goal that is unusable when re-read under the lease (R-S9-12)", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await redis.hSet(subscriberGoalsKey, {
+    [`${postId}${postGoalSuffix}`]: "abc",
+  });
+
+  await expect(
+    checkCompletionStatus(reddit, client, postId, {
+      scheduleMilestoneNotification: vi.fn().mockResolvedValue("suppressed"),
+    }),
+  ).resolves.toBe(0);
+
+  expect(
+    await redis.hGet(subscriberGoalsKey, `${postId}${postCompletedTimeSuffix}`),
+  ).toBeUndefined();
+  expect(
+    warnLines(warn).some(
+      (line) =>
+        line.includes('"event":"goal_completion_skipped"') &&
+        line.includes('"reason":"goal_unusable"'),
+    ),
+  ).toBe(true);
+});
+
+test.each([
+  ["abc", 1],
+  ["-5", 1],
+  ["0", 0],
+  ["", 0],
+])(
+  "detects a stored goal of %j that can't be parsed, once per post (R-W5-17)",
+  async (stored, expectedLines) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await redis.hSet(subscriberGoalsKey, {
+      [`${postId}${postGoalSuffix}`]: stored,
+    });
+
+    await getSubGoalData(client, postId);
+    await getSubGoalData(client, postId);
+
+    expect(
+      warnLines(warn).filter((line) => line.includes('"phase":"goal_parse"')),
+    ).toHaveLength(expectedLines);
+  },
+);

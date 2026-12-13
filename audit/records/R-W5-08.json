@@ -17,7 +17,7 @@
     "9.05"
   ],
   "paths": ["C5-autogoal-successor"],
-  "evidence": "main e8de3ce: lease busy (:171), stale run time (:180) and an old source lock (:188) return 'continue' with summary.skipped += 1 and no reason; an existing successor cancels the queue entry at :276-:282 with no log. The scheduler summary (automaticGoalRetry.ts:120) is console.info, printed only when due > 0. A terminal or missing source post cancels the successor permanently with console.info only (:379, :393).",
+  "evidence": "main e8de3ce: lease busy (:171), stale run time (:180) and an old source lock (:188) return 'continue' with summary.skipped += 1 and no reason; an existing successor cancels the queue entry at :276-:282 with no log. The scheduler summary (automaticGoalRetry.ts:120) is console.info, printed only when due > 0. A terminal or missing source post cancels the successor permanently with console.info only (:379, :393). 07A (#420): the lease-busy, not-due and old-lock skips log auto_create_goal_skipped (info) with a reason.",
   "required": "info lines with a reason via the #237 cron action helper.",
   "investigate": [
     "Count how often a due source is skipped for lock contention (related to R-S7-01)."
@@ -26,5 +26,6 @@
     "score": 4,
     "why": "Delays to the next goal would be invisible, though they self-recover."
   },
-  "related": ["R-S7-01", "#245"]
+  "related": ["R-S7-01", "#245"],
+  "outcome": "Fixed in 07A (#420)."
 }

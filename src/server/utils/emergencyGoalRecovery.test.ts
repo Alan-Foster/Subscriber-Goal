@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RedisClient } from "../types";
 import { subscriberDailyStatsKey } from "../data/subscriberDailyStats";
 import { recoverEmergencySubscriberGoal } from "./emergencyGoalRecovery";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 
 const createRedis = (fields: Record<string, string> = {}) =>
   ({
@@ -13,6 +14,31 @@ const createRedis = (fields: Record<string, string> = {}) =>
 describe("recoverEmergencySubscriberGoal", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    resetDiagnosticOnceKeys();
+  });
+
+  it("logs the fallback error once per post and workflow (R-S9-12)", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const recover = (postId: string) =>
+      recoverEmergencySubscriberGoal({
+        redis: createRedis(),
+        postId,
+        workflow: "post_update",
+        currentSubscribers: 100,
+        completed: false,
+      });
+
+    await expect(recover("t3_a")).resolves.toMatchObject({ goal: 150 });
+    await expect(recover("t3_a")).resolves.toMatchObject({ goal: 150 });
+    await recover("t3_b");
+
+    expect(
+      errorSpy.mock.calls.map(
+        (call) => String(call[0]).match(/"postId":"(t3_\w+)"/)?.[1],
+      ),
+    ).toEqual(["t3_a", "t3_b"]);
   });
 
   it("uses the current count and advances exact milestone boundaries", async () => {

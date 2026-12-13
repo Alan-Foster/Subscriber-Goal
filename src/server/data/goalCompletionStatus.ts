@@ -145,6 +145,18 @@ async function checkCompletionStatusUnderLease(
     if (lockedSubGoalData.completedTime) {
       return lockedSubGoalData.completedTime;
     }
+    // Callers check the goal before asking, but it is re-read here. An
+    // unusable goal reads as 0, which every count would reach: never complete
+    // on it (no fake completion, R-S9-12).
+    if (!(lockedSubGoalData.goal > 0)) {
+      logDiagnostic("warn", "goal_completion_skipped", {
+        workflow: "sub_goal_completion",
+        phase: "goal_check",
+        postId,
+        reason: "goal_unusable",
+      });
+      return 0;
+    }
 
     lockedSubGoalData.completedTime = now();
     lockedSubGoalData.automaticSuccessorSuppression =

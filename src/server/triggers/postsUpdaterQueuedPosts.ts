@@ -453,6 +453,9 @@ async function updateQueuedPost(
       });
       effectiveGoal = recovery.goal;
       effectiveSubscribers = recovery.subscribers;
+      // The post still renders; the run counts the unusable goal every
+      // minute, with a repeat count and first-seen time (cron rule).
+      fail(`goal_unusable:post:${postId}`);
     }
 
     if (effectiveSubscribers >= effectiveGoal && !subGoalData.completedTime) {

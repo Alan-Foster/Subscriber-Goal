@@ -59,12 +59,14 @@
       "note": "No external API."
     },
     "1.08": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "silent",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-15", "R-W5-17"],
       "by": "W5",
-      "note": "A corrupt goal field parses to NaN or 0, and the comparison then decides completion."
+      "note": "A corrupt goal field parses to NaN or 0, and the comparison then decides completion. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
+      "evidence": "src/server/data/goalCompletionStatus.ts:152"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -247,12 +249,14 @@
       "evidence": "src/server/data/goalCompletionStatus.ts:201"
     },
     "4.07": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "silent",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-15", "R-W5-17"],
       "by": "W5",
-      "note": "Missing goal fields default through parsing; see R-S9-15."
+      "note": "Missing goal fields default through parsing; see R-S9-15. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
+      "evidence": "src/server/data/goalCompletionStatus.ts:152"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -290,12 +294,12 @@
     },
     "5.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S5"
     },
     "5.03": {
@@ -424,12 +428,13 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04", "R-S7-03"],
       "by": "W5",
-      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
     "6.08": {
       "tests": "covered",
@@ -500,13 +505,13 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S7"
     },
     "7.08": {
@@ -619,12 +624,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-15", "R-W5-17"],
-      "note": "A corrupt completedTime parses to NaN and reads as not completed.",
-      "by": "S9"
+      "note": "A corrupt completedTime parses to NaN and reads as not completed. 07A (#420): goal_parse joins the existing completed_time_parse detection (R-W5-17).",
+      "by": "S9",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal that can't be parsed",
+      "evidence": "src/server/data/subGoalStorage.ts:140"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -654,12 +661,13 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-04", "R-S7-02"],
-      "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
-      "by": "S9"
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
+      "by": "S9",
+      "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
     "9.08": {
       "tests": "not_relevant",
@@ -881,10 +889,11 @@
     "13.03": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
-      "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw."
+      "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw. 07A (#420): lease waits log through logCompletionLeaseWait (R-W5-17, already present at baseline).",
+      "evidence": "src/server/data/completionDiagnostics.ts:8"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -904,10 +913,11 @@
     "13.06": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
-      "note": "Completion itself (completedTime set) has no info line."
+      "note": "Completion itself (completedTime set) has no info line. 07A (#420): completion logs through logGoalCompleted (R-W5-17, already present at baseline).",
+      "evidence": "src/server/data/completionDiagnostics.ts:26"
     },
     "13.07": {
       "tests": "covered",
