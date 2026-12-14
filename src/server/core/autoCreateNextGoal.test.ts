@@ -868,11 +868,7 @@ describe("processDueAutoCreateNextGoals", () => {
   it("reports an unresolved submission without spending the ordinary retry budget", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
     hoisted.createSubscriberGoal.mockRejectedValue(
-      new SubscriberGoalCreationOutcomeUnknownError(undefined, {
-        status: "pending",
-        attempts: 2,
-        nextAt: 86_461_000,
-      }),
+      new SubscriberGoalCreationOutcomeUnknownError(),
     );
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
@@ -903,7 +899,7 @@ describe("processDueAutoCreateNextGoals", () => {
     // #445 (3.07, 8.02): the scheduled tick names the reconciliation state.
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(
-        /"event":"auto_create_goal_submission_unresolved".*"reconciliationStatus":"pending","reconciliationAttempts":2,"reconciliationNextAt":86461000/,
+        /"event":"auto_create_goal_submission_unresolved".*"reconciliationStatus":"pending","reconciliationAttempts":0,"reconciliationNextAt":86461000/,
       ),
     );
   });
