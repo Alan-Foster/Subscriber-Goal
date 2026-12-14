@@ -22,7 +22,6 @@ import {
   CreateGoalDraftLeaseInProgressError,
   createGoalDraftExpirationMs,
   deleteCreateGoalDraft,
-  extendCreateGoalDraft,
   getCreateGoalDraft,
   saveCreateGoalDraft,
   withCreateGoalDraftLease,
@@ -587,7 +586,9 @@ async function createFromFollowUpDraft(
 // draft is submitted again, so it is kept for the whole schedule plus the
 // normal draft lifetime. Every resubmit that is still pending renews it, early
 // ones included. That ends once the schedule runs out: the outcome is then
-// "exhausted", which does not renew.
+// "exhausted", which does not renew. The validated draft is written back, not
+// just given a new expiry, because the stored copy can expire while Reddit is
+// still answering; the draft lease is still held, so nothing else changed it.
 export const unresolvedCreateGoalDraftLifetimeMs =
   submissionReconciliationDelayMs.reduce((total, delay) => total + delay, 0) +
   createGoalDraftExpirationMs;
@@ -605,10 +606,10 @@ async function keepDraftWhileOutcomeUnknown<T>(
       error.reconciliationStatus === "pending"
     ) {
       try {
-        await extendCreateGoalDraft(
+        await saveCreateGoalDraft(
           redis,
           userId,
-          draft.creationAttemptId,
+          draft,
           unresolvedCreateGoalDraftLifetimeMs,
         );
         logDiagnostic("info", "create_goal_draft_kept_for_reconciliation", {

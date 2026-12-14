@@ -426,6 +426,13 @@ async function recoverUncertainSubmission(
         nextAt: safeNextAt,
       });
     }
+    logDiagnostic("info", "goal_creation_submission_adopted", {
+      workflow: "create_subscriber_goal",
+      phase: "submission_reconciliation",
+      subredditName: reloaded.subredditName,
+      attempts: reconciliation.reservation.attempts,
+      postId: recoveredPost.id,
+    });
     return recoveredPost;
   }
 }

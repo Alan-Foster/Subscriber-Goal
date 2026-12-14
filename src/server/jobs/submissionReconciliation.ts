@@ -98,8 +98,9 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       error,
     );
   }
-  logReconciliationOutcome(expectedSubredditName, reservation, match);
+  // A match is logged as adopted by the caller, once its post ID is saved.
   if (match) return { post: match, reservation };
+  logReconciliationOutcome(expectedSubredditName, reservation);
 
   throw new SubscriberGoalCreationOutcomeUnknownError(language, {
     status: reservation.status,
@@ -111,7 +112,6 @@ export async function reconcileAmbiguousSubmissionUnderLock({
 function logReconciliationOutcome(
   subredditName: string,
   reservation: SubmissionReconciliationReservation,
-  match: GoalPost | undefined,
 ): void {
   const context = {
     workflow: "create_subscriber_goal",
@@ -119,12 +119,7 @@ function logReconciliationOutcome(
     subredditName,
     attempts: reservation.attempts,
   };
-  if (match) {
-    logDiagnostic("info", "goal_creation_submission_adopted", {
-      ...context,
-      postId: match.id,
-    });
-  } else if (reservation.status === "exhausted") {
+  if (reservation.status === "exhausted") {
     logDiagnostic("warn", "goal_creation_reconciliation_exhausted", context);
   } else {
     logDiagnostic("info", "goal_creation_reconciliation_pending", {

@@ -1486,6 +1486,59 @@ describe("createSubscriberGoal highlight handling", () => {
     }
   });
 
+  it("does not report adoption when the recovered post ID cannot be saved (R-W4-03)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));
+    await expect(
+      createGoal({ operationId: "manual:unsaved", reconciliationNowMs: 1_000 }),
+    ).rejects.toMatchObject({
+      name: "SubscriberGoalCreationOutcomeUnknownError",
+    });
+    const operationKey = "subscriber_goal_creation_v1:manual:unsaved";
+    const marker = hoisted.redisHashes
+      .get(operationKey)
+      ?.get("submissionMarker");
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [post]),
+    });
+    hoisted.reddit.getPostData.mockResolvedValue({ submissionMarker: marker });
+    const hSet = hoisted.redis.hSet.getMockImplementation()!;
+    hoisted.redis.hSet.mockImplementation(async (key, fields) => {
+      if (key === operationKey && fields.status === "post_submitted") {
+        throw new Error("redis down");
+      }
+      return hSet(key, fields);
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(
+        createGoal({
+          operationId: "manual:unsaved",
+          reconciliationNowMs: 61_000,
+        }),
+      ).rejects.toMatchObject({
+        name: "SubscriberGoalCreationOutcomeUnknownError",
+        reconciliationStatus: "pending",
+      });
+      expect(diagnosticLines(info, "goal_creation_submission_adopted")).toEqual(
+        [],
+      );
+      expect(
+        diagnosticLines(
+          warn,
+          "goal_creation_recovered_post_id_persistence_failed",
+        ),
+      ).toEqual([expect.objectContaining({ postId: post.id })]);
+      expect(hoisted.redisHashes.get(operationKey)?.get("postId")).toBe(
+        undefined,
+      );
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("keeps a missing marker match blocked until it becomes visible", async () => {
     const post = createPost();
     hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));

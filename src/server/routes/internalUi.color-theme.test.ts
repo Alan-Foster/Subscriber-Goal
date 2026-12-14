@@ -168,6 +168,28 @@ function testDraftKey(creationAttemptId = "create-goal-test123"): string {
   return `create_goal_draft_v5:t2_mod:${creationAttemptId}`;
 }
 
+// Draft writes longer than the normal 30-minute lifetime, in minutes.
+function isLongDraftWrite(options: unknown): boolean {
+  const expiration = (options as { expiration?: Date } | undefined)?.expiration;
+  return (
+    expiration instanceof Date &&
+    expiration.getTime() - Date.now() > 31 * 60 * 1000
+  );
+}
+
+function keptDraftLifetimesMinutes(): number[] {
+  return hoisted.redis.set.mock.calls
+    .filter(
+      ([key, , options]) => key === testDraftKey() && isLongDraftWrite(options),
+    )
+    .map(([, , options]) =>
+      Math.round(
+        ((options as { expiration: Date }).expiration.getTime() - Date.now()) /
+          60_000,
+      ),
+    );
+}
+
 function deferred<T>(): {
   promise: Promise<T>;
   resolve(value: T): void;
@@ -2242,10 +2264,7 @@ describe("internalUi color theme create goal routes", () => {
       });
       expect(hoisted.redisValues.has(testDraftKey())).toBe(true);
       // The schedule's delays (231 minutes) plus the normal 30-minute draft.
-      expect(hoisted.redis.expire).toHaveBeenCalledWith(
-        testDraftKey(),
-        261 * 60,
-      );
+      expect(keptDraftLifetimesMinutes()).toEqual([261]);
       expect(
         diagnosticLines(info, "create_goal_draft_kept_for_reconciliation"),
       ).toEqual([expect.objectContaining({ keptForMinutes: 261 })]);
@@ -2258,8 +2277,12 @@ describe("internalUi color theme create goal routes", () => {
   it("still reports the unknown outcome when the draft cannot be kept (R-W4-04)", async () => {
     seedCreateGoalDraft("regular", "en");
     hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
-    hoisted.redis.expire.mockImplementation(async (key: string) => {
-      if (key === testDraftKey()) throw new Error("redis down");
+    const set = hoisted.redis.set.getMockImplementation()!;
+    hoisted.redis.set.mockImplementation(async (key, value, options) => {
+      if (key === testDraftKey() && isLongDraftWrite(options)) {
+        throw new Error("redis down");
+      }
+      return set(key, value, options);
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -2293,10 +2316,37 @@ describe("internalUi color theme create goal routes", () => {
       { body: {} } as Request,
       { json: vi.fn() } as unknown as Response,
     );
-    expect(hoisted.redis.expire).not.toHaveBeenCalledWith(
-      testDraftKey(),
-      expect.anything(),
-    );
+    expect(keptDraftLifetimesMinutes()).toEqual([]);
+  });
+
+  it("restores a draft that expired while Reddit was answering (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockImplementationOnce(async () => {
+      // The 30-minute draft runs out while the submit is in flight.
+      hoisted.redisValues.delete(testDraftKey());
+      throw new Error("response lost");
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+
+      const restored = hoisted.redisValues.get(testDraftKey());
+      expect(restored).toBeDefined();
+      expect(JSON.parse(restored!)).toMatchObject({
+        version: 5,
+        stage: "follow-up",
+        creationAttemptId: "create-goal-test123",
+      });
+      expect(keptDraftLifetimesMinutes()).toEqual([261]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
   });
 
   it("logs an unresolved submit when its form arrives after the draft expired (R-W4-04)", async () => {
