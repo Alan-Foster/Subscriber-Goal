@@ -149,7 +149,9 @@ index errors also reach the cron failure counter.
 
 Upgrade reconciliation logs `onboarding_lifecycle_reconciliation_checked` for
 legacy migration contention and pending or unrearmable submission
-reconciliation. It includes the reason and any readable operation identity.
+reconciliation. It includes the reason and any readable operation identity
+when reconciliation inspects stored state. The legacy migration contention
+decision omits goal and reminder state fields.
 
 ## Cron jobs: `startCronRun`
 

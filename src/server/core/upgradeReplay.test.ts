@@ -109,12 +109,18 @@ import {
 import { subscriberGoalPostKind } from "../../shared/postKind";
 import { dispatchOnboardingJob } from "../jobs/onboarding";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
+import * as onboardingCreation from "./onboardingGoalCreation";
+import {
+  processDueOnboardingSubscriberGoal,
+  saveOnboardingState,
+} from "./onboardingSubscriberGoal";
 import {
   migrateOnboardingWarning,
   onboardingReminderStateKey,
   onboardingSubscriberGoalLockKey,
   onboardingSubscriberGoalLockTtlMs,
   onboardingSubscriberGoalStateKey,
+  onboardingSubscriberGoalVersion,
   readOnboardingWarningFields,
 } from "./onboardingState";
 import { withRedisLock } from "../utils/redisOwnedLock";
@@ -950,6 +956,90 @@ describe("#134 unified onboarding", () => {
       ["onboarding_subscriber_goal:state_unparseable"],
     ]);
   });
+
+  it.each([
+    ["missing", "state_missing_on_reload"],
+    ["malformed", "state_unparseable"],
+    ["read_error", "state_read_failed"],
+  ] as const)(
+    "defers a due goal when the creation reload is %s",
+    async (fault, reason) => {
+      vi.setSystemTime(T0);
+      const operationId = "original-onboarding";
+      await saveOnboardingState(world.redis as never, {
+        version: onboardingSubscriberGoalVersion,
+        status: "pending",
+        nextRunAt: T0,
+        armedAt: T0 - minute,
+        lifecycleSource: "install",
+        creationStaggerMinutes: 0,
+        operationId,
+      });
+      let interruptedState: Record<string, string> | undefined;
+      const error = new Error("13 INTERNAL: upstream unavailable");
+      const runCreation = onboardingCreation.runOnboardingCreation;
+      const creation = vi
+        .spyOn(onboardingCreation, "runOnboardingCreation")
+        .mockImplementationOnce(async (work, progress) => {
+          // The due check has loaded its snapshot. Change Redis before creation reloads it.
+          if (fault === "missing")
+            await world.redisImpl.del(onboardingSubscriberGoalStateKey);
+          else
+            await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+              version: "unrecognized",
+            });
+          interruptedState = await world.redisImpl.hGetAll(
+            onboardingSubscriberGoalStateKey,
+          );
+          if (fault === "read_error") {
+            world.plan.add({
+              target: "redis",
+              method: "hGetAll",
+              match: ([key]) => key === onboardingSubscriberGoalStateKey,
+              error,
+            });
+          }
+          return runCreation(work, progress);
+        });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        await expect(
+          processDueOnboardingSubscriberGoal({
+            reddit: world.reddit as never,
+            redis: world.redis as never,
+            appSettings,
+            nowMs: T0,
+          }),
+        ).resolves.toMatchObject({
+          status: "failed",
+          stateFailureReason: reason,
+        });
+        expect(interruptedState).toBeDefined();
+        expect(
+          await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+        ).toEqual(interruptedState);
+        expect(world.plan.calls("reddit", "submitCustomPost")).toHaveLength(0);
+        const warnings = warn.mock.calls
+          .map(([line]) => String(line))
+          .filter((line) =>
+            line.startsWith(
+              '[diagnostic] {"event":"onboarding_goal_creation_deferred"',
+            ),
+          )
+          .map((line) => JSON.parse(line.slice("[diagnostic] ".length)));
+        expect(warnings).toEqual([
+          expect.objectContaining({
+            reason,
+            operationId,
+            ...(fault === "read_error" ? { errorMessage: error.message } : {}),
+          }),
+        ]);
+      } finally {
+        creation.mockRestore();
+        warn.mockRestore();
+      }
+    },
+  );
 
   it("reports a failed onboarding index read and replays the saved warning", async () => {
     vi.setSystemTime(T0);

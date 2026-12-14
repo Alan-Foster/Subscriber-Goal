@@ -199,8 +199,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       return unchangedLifecycleDecision(
         lifecycleSource,
         "unparseable_nonempty_state_preserved",
-        previousGoal,
-        previousReminder,
+        { goal: previousGoal, reminder: previousReminder },
       );
     }
 
@@ -256,8 +255,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       return unchangedLifecycleDecision(
         lifecycleSource,
         "goal_identity_unknown",
-        previousGoal,
-        previousReminder,
+        { goal: previousGoal, reminder: previousReminder },
       );
     }
 
@@ -273,8 +271,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       return unchangedLifecycleDecision(
         lifecycleSource,
         "active_workflow_preserved",
-        previousGoal,
-        previousReminder,
+        { goal: previousGoal, reminder: previousReminder },
       );
     }
 
@@ -282,8 +279,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       return unchangedLifecycleDecision(
         lifecycleSource,
         "onboarding_ineligible",
-        previousGoal,
-        previousReminder,
+        { goal: previousGoal, reminder: previousReminder },
       );
     }
 
@@ -315,8 +311,7 @@ async function reconcileLifecycleSubmission({
       return unchangedLifecycleDecision(
         lifecycleSource,
         "legacy_ambiguous_submission_preserved",
-        previousGoal,
-        previousReminder,
+        { goal: previousGoal, reminder: previousReminder },
       );
     await saveOnboardingState(redis, {
       ...previousGoal,
@@ -330,8 +325,7 @@ async function reconcileLifecycleSubmission({
     return unchangedLifecycleDecision(
       lifecycleSource,
       "submission_reconciliation_pending",
-      previousGoal,
-      previousReminder,
+      { goal: previousGoal, reminder: previousReminder },
     );
   }
 }
@@ -682,8 +676,7 @@ async function restoreGoalAfterUnknownWarning({
     return unchangedLifecycleDecision(
       lifecycleSource,
       "warning_delivery_unknown_preserved",
-      previousGoal,
-      previousReminder,
+      { goal: previousGoal, reminder: previousReminder },
     );
   }
   const anchorMs =
@@ -711,8 +704,10 @@ function createOperationId(nowMs: number): string {
 function unchangedLifecycleDecision(
   lifecycleSource: Extract<OnboardingLifecycleSource, "install" | "upgrade">,
   reason: string,
-  goal?: OnboardingSubscriberGoalState,
-  reminder?: OnboardingReminderState,
+  inspected?: {
+    goal: OnboardingSubscriberGoalState | undefined;
+    reminder: OnboardingReminderState | undefined;
+  },
 ): OnboardingLifecycleReconciliation {
   logDiagnostic("info", "onboarding_lifecycle_reconciliation_checked", {
     workflow: "onboarding_lifecycle",
@@ -720,13 +715,15 @@ function unchangedLifecycleDecision(
     lifecycleSource,
     decision: "unchanged",
     reason,
-    goalState: goal?.status ?? "missing_or_unparseable",
-    goalResult: goal?.resultStatus ?? "none",
-    goalOperationId: goal?.operationId ?? "none",
-    goalNextRunAt: goal?.nextRunAt ?? "none",
-    reminderState: reminder?.status ?? "missing_or_unparseable",
-    reminderResult: reminder?.result ?? "none",
-    reminderNextRunAt: reminder?.nextRunAt ?? "none",
+    ...(inspected && {
+      goalState: inspected.goal?.status ?? "missing_or_unparseable",
+      goalResult: inspected.goal?.resultStatus ?? "none",
+      goalOperationId: inspected.goal?.operationId ?? "none",
+      goalNextRunAt: inspected.goal?.nextRunAt ?? "none",
+      reminderState: inspected.reminder?.status ?? "missing_or_unparseable",
+      reminderResult: inspected.reminder?.result ?? "none",
+      reminderNextRunAt: inspected.reminder?.nextRunAt ?? "none",
+    }),
   });
   return { status: "unchanged", reason };
 }
