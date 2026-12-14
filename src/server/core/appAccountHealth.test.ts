@@ -1,4 +1,5 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { resolveAppAccountHealthGate } from "../jobs/appAccountHealth";
 import { dueJobsKey } from "../jobs/queue";
 import { highlightPermissionIncidentKey } from "../utils/highlightFailureNotifications";
@@ -520,6 +521,114 @@ describe("app account health", () => {
     expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
       status: "pending",
       incidentToken: "active",
+    });
+  });
+
+  describe("sweep 08A transition lines (R-W6-05)", () => {
+    let info: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      return () => {
+        info.mockRestore();
+        warn.mockRestore();
+      };
+    });
+
+    it("warns once when unknown-health retries become exhausted", async () => {
+      reddit.getAppUser.mockRejectedValue(new Error("permission denied"));
+      await check();
+      await check();
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toEqual([]);
+      await check();
+      await check();
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toEqual([
+        expect.objectContaining({
+          attempts: 3,
+          lastError: "permission denied",
+          subredditName: "ExampleSub",
+        }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthRetryStateKey)).toMatchObject({
+        status: "exhausted",
+        attempts: "4",
+      });
+    });
+
+    it("logs one restoration after an unhealthy check, and none while health stays stable", async () => {
+      permissions = [];
+      await check();
+      permissions = ["posts"];
+      await check();
+      await check();
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([
+        expect.objectContaining({
+          previousStatus: "unhealthy",
+          previousRetryStatus: "pending",
+          previousRetryAttempts: 1,
+          recoveryStatus: "none",
+        }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toMatchObject({
+        status: "healthy",
+      });
+    });
+
+    it("does not log a restoration on a first healthy check", async () => {
+      await check();
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([]);
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([]);
+    });
+
+    it("logs a superseded check when recovery changes during the permission lookup", async () => {
+      await redis.hSet(appAccountRecoveryStateKey, {
+        status: "missing",
+        incidentToken: "old",
+      });
+      reddit.getAppUser.mockResolvedValue({
+        username: "subscriber-goal",
+        getModPermissionsForSubreddit: async () => {
+          await redis.hSet(appAccountRecoveryStateKey, {
+            status: "pending",
+            incidentToken: "new",
+          });
+          return permissions;
+        },
+      });
+      await expect(check()).resolves.toMatchObject({ status: "unknown" });
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([
+        expect.objectContaining({ reason: "recovery_state_changed" }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toEqual({});
+    });
+
+    it("logs a superseded check when a new incident commits first", async () => {
+      await redis.hSet(appAccountRecoveryStateKey, {
+        status: "missing",
+        incidentToken: "old",
+      });
+      redis.beforeExec = async () => {
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "pending",
+          incidentToken: "new",
+        });
+      };
+      await expect(check()).resolves.toMatchObject({ status: "unknown" });
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([
+        expect.objectContaining({ reason: "recovery_update_conflict" }),
+      ]);
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([]);
     });
   });
 });

@@ -26,5 +26,6 @@
     "9.05",
     "9.06"
   ],
-  "paths": ["C6-app-account-health"]
+  "paths": ["C6-app-account-health"],
+  "outcome": "Fixed in 08A: app_account_health_retry_exhausted (warn, once on the transition, with attempts and the last error), app_account_health_restored (info, once per transition back to healthy) and app_account_health_check_superseded (info, reason recovery_state_changed or recovery_update_conflict)."
 }

@@ -58,6 +58,7 @@ import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import { unknownGoalIdentityStreakKey } from "./unknownGoalIdentityStreak";
 import { scheduleHighlightRepair } from "../data/highlightRepair";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import { dueJobsKey } from "../jobs/queue";
 import {
@@ -227,6 +228,43 @@ describe("scheduled app repair", () => {
         score: nextRunAt + recurringHighlightRepairIntervalMs,
       },
     ]);
+  });
+
+  it("logs the stored repair reason and target beside the highlight result (08A)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    hoisted.ensureExistingSubscriberGoalHighlighted.mockResolvedValueOnce({
+      status: "existing",
+      postId: "t3_registered",
+      selectedWasAlreadyHighlighted: false,
+      verificationResult: "highlighted",
+      eligiblePostIds: ["t3_registered"],
+      unhighlightedEligiblePostIds: [],
+    });
+    await scheduleHighlightRepair(redis as never, {
+      nowMs: 0,
+      delayMs: 0,
+      force: true,
+      reason: "permissions_restored",
+      targetPostId: "t3_registered",
+    });
+    await expect(
+      processDueAppRepair({
+        redis: redis as never,
+        reddit: reddit as never,
+        nowMs: 0,
+      }),
+    ).resolves.toBe("complete");
+    expect(diagnosticLines(info, "app_repair_highlight_checked")).toEqual([
+      expect.objectContaining({
+        repairReason: "permissions_restored",
+        targetPostId: "t3_registered",
+        outcome: "existing",
+        postId: "t3_registered",
+        selectedWasAlreadyHighlighted: false,
+        verificationResult: "highlighted",
+      }),
+    ]);
+    info.mockRestore();
   });
 
   it("waits for the recurring check with a repeat count when a goal's identity is unknown (#225, #344)", async () => {

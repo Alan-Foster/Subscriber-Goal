@@ -31,23 +31,24 @@ export async function scheduleAppAccountHealthRetry(
     AppAccountHealthRetry,
     "subredditName" | "subredditId" | "language" | "lastError"
   >,
-): Promise<void> {
+): Promise<Pick<AppAccountHealthRetry, "status" | "attempts" | "nextRunAt">> {
   // Exhaustion ends the short retry series. Periodic verification continues
   // at the one-hour ceiling in case a permission event never arrives.
   const attempts = Math.min(
     maxHealthBackoffAttempts,
     (previousAttempts ?? 0) + 1,
   );
+  const saved = {
+    status:
+      attempts < appAccountHealthMaxRetryAttempts ? "pending" : "exhausted",
+    attempts,
+    nextRunAt: nowMs + getJobBackoffDelay(appAccountHealthBackoff, attempts),
+  } as const;
   await redis.hSet(
     appAccountHealthRetryStateKey,
-    retryCodec.serialize({
-      ...fields,
-      status:
-        attempts < appAccountHealthMaxRetryAttempts ? "pending" : "exhausted",
-      attempts,
-      nextRunAt: nowMs + getJobBackoffDelay(appAccountHealthBackoff, attempts),
-    }),
+    retryCodec.serialize({ ...fields, ...saved }),
   );
+  return saved;
 }
 
 export function isActiveHealthRetry(retry: AppAccountHealthRetry): boolean {

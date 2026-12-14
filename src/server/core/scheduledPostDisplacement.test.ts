@@ -1,4 +1,5 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { dispatchDueJobs } from "../jobs/runner";
 import { dueJobsKey } from "../jobs/queue";
 import { displacementPendingKey } from "../data/scheduledPostDisplacementQueue";
@@ -432,4 +433,127 @@ describe("scheduled post displacement", () => {
       }
     },
   );
+
+  describe("sweep 08A outcome lines (R-W6-07)", () => {
+    const lines = diagnosticLines;
+    let info: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      return () => {
+        info.mockRestore();
+        warn.mockRestore();
+      };
+    });
+
+    it.each([
+      ["full", "highlights_full"],
+      ["already highlighted", "already_highlighted"],
+      ["completed", "goal_completed"],
+      ["reached", "goal_reached"],
+      ["retired", "goal_retired"],
+      ["removed", "post_temporarily_removed"],
+      ["not classic", "not_subscriber_goal"],
+      ["not the app's post", "not_app_post"],
+    ])(
+      "logs a skipped re-pin with a reason when the goal is %s",
+      async (state, reason) => {
+        const { run, post, subreddit, checks, values } = fixture();
+        switch (state) {
+          case "full":
+            subreddit.getHighlightedPosts.mockResolvedValue(
+              Array.from({ length: 6 }, (_, index) => ({
+                postId: `t3_post${index}`,
+              })),
+            );
+            break;
+          case "already highlighted":
+            subreddit.getHighlightedPosts.mockResolvedValue([{ postId }]);
+            break;
+          case "completed":
+            vi.mocked(getSubGoalData).mockResolvedValueOnce({
+              ...goal,
+              completedTime: atMinute(1),
+            } as Awaited<ReturnType<typeof getSubGoalData>>);
+            break;
+          case "reached":
+            subreddit.numberOfSubscribers = goal.goal;
+            break;
+          case "retired":
+            values.set(`${retiredSubscriberGoalKeyPrefix}:${postId}`, {
+              value: "retired",
+            });
+            break;
+          case "removed":
+            post.removed = true;
+            break;
+          case "not classic":
+            vi.mocked(getSubGoalData).mockResolvedValueOnce({
+              ...goal,
+              postKind: subscribeOnlyPostKind,
+            } as Awaited<ReturnType<typeof getSubGoalData>>);
+            break;
+          case "not the app's post":
+            post.authorId = "t2_someone";
+            break;
+        }
+        await run(15);
+        expect(post.highlight).not.toHaveBeenCalled();
+        expect(checks.has(postId)).toBe(false);
+        expect(
+          lines(info, "scheduled_post_displacement_repin_skipped"),
+        ).toEqual([expect.objectContaining({ postId, reason })]);
+        expect(lines(info, "scheduled_post_displacement_repinned")).toEqual([]);
+      },
+    );
+
+    it("logs a verified re-pin and no skip or unverified line", async () => {
+      const { run, post } = fixture();
+      await run(15);
+      expect(post.highlight).toHaveBeenCalledOnce();
+      expect(lines(info, "scheduled_post_displacement_repinned")).toEqual([
+        expect.objectContaining({ postId, listedPosition: 3 }),
+      ]);
+      expect(lines(info, "scheduled_post_displacement_repin_skipped")).toEqual(
+        [],
+      );
+      expect(
+        lines(warn, "scheduled_post_displacement_repin_unverified"),
+      ).toEqual([]);
+    });
+
+    it("warns instead of reporting a re-pin when the read-back does not list the goal", async () => {
+      const { run, post, checks } = fixture();
+      post.highlight.mockResolvedValueOnce(undefined);
+      await run(15);
+      expect(post.highlight).toHaveBeenCalledOnce();
+      expect(checks.has(postId)).toBe(false);
+      expect(
+        lines(warn, "scheduled_post_displacement_repin_unverified"),
+      ).toEqual([expect.objectContaining({ postId, highlightCount: 2 })]);
+      expect(lines(info, "scheduled_post_displacement_repinned")).toEqual([]);
+    });
+
+    it("warns once when an unrun check expires, and not while it is still retryable", async () => {
+      const { run, getLog, checks } = fixture();
+      getLog.mockRejectedValue(new Error("moderation log unavailable"));
+      await run(15);
+      await run(74);
+      expect(checks.has(postId)).toBe(true);
+      expect(lines(warn, "scheduled_post_displacement_check_dropped")).toEqual(
+        [],
+      );
+      await run(75);
+      expect(checks.has(postId)).toBe(false);
+      expect(lines(warn, "scheduled_post_displacement_check_dropped")).toEqual([
+        expect.objectContaining({
+          postId,
+          reason: "expired",
+          unpinnedAt,
+          dueAt: atMinute(15),
+        }),
+      ]);
+    });
+  });
 });

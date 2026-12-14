@@ -18,6 +18,7 @@ import {
 } from "../data/subGoalData";
 import { appRepairStateKey } from "../data/highlightRepair";
 import { FakeRedisImpl } from "../testing/faultHarness";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 import { appAccountHealthStateKey } from "./appAccountHealth";
 import { goalHealthThrottleKey, runGoalHealthCheck } from "./goalHealth";
 import { retiredSubscriberGoalKeyPrefix } from "./postRetirement";
@@ -417,6 +418,39 @@ describe("goal health check", () => {
     vi.setSystemTime(startedAt + hourMs);
     await run();
     expect(getCurrentSubreddit).toHaveBeenCalledTimes(2);
+  });
+
+  it("replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)", async () => {
+    resetDiagnosticOnceKeys();
+    await seedGoal(0);
+    await redis.set(goalHealthThrottleKey, "{not json");
+    const fail = vi.fn();
+    const check = () =>
+      runGoalHealthCheck({
+        redis: redis as never,
+        reddit: { getCurrentSubreddit } as never,
+        deadlineMs: Date.now() + 8_000,
+        fail,
+      });
+
+    await expect(check()).resolves.toMatchObject({ status: "acted" });
+    expect(fail).not.toHaveBeenCalled();
+    expect(getCurrentSubreddit).toHaveBeenCalledOnce();
+    expect(reports()).toEqual([
+      expect.objectContaining({
+        event: "persisted_record_shape_invalid",
+        reason: "unparseable",
+      }),
+    ]);
+    expect(
+      JSON.parse((await redis.get(goalHealthThrottleKey)) ?? "null"),
+    ).toMatchObject({ checkedAt: startedAt });
+
+    // The replaced value throttles again: no second check inside the hour.
+    vi.setSystemTime(startedAt + hourMs - 1);
+    await expect(check()).resolves.toEqual({ status: "idle" });
+    expect(getCurrentSubreddit).toHaveBeenCalledOnce();
+    expect(fail).not.toHaveBeenCalled();
   });
 
   it("skips a check when another updater wins the hourly claim", async () => {

@@ -31,5 +31,5 @@
     "9.06"
   ],
   "paths": ["C6-app-account-recovery"],
-  "outcome": "Partly fixed in 06C (#418): the recovery job route logs one app_account_recovery_job_result per run (warn for missing, acceptance_failed and verification_failed) and logs a rejected payload. Logging inside the transitions (retry scheduling, terminal reasons) stays with 08A."
+  "outcome": "Fixed: 06C (#418) logs one app_account_recovery_job_result per run. 08A adds app_account_recovery_retry_scheduled (info, before scheduler delivery), app_account_recovery_exhausted (warn, with the outcome, attempts and last error) and app_account_recovery_superseded (info) when a newer incident replaces this one."
 }

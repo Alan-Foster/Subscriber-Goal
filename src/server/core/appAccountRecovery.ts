@@ -671,8 +671,26 @@ async function retryOrExhaust({
         schedulerJobId: "",
       },
     );
-    if (!updated)
+    if (!updated) {
+      logRecoveryTransition("info", "app_account_recovery_superseded", state, {
+        phase: "retry",
+        reason: "state_changed",
+      });
       return { status: "stale", incidentToken: state.incidentToken };
+    }
+    // Sweep 08A (R-W6-06): the saved retry is logged before delivery, so a
+    // failed runJob still leaves this line and the pending incident.
+    logRecoveryTransition(
+      "info",
+      "app_account_recovery_retry_scheduled",
+      state,
+      {
+        attempts,
+        dueAt,
+        pendingOutcome: terminalStatus,
+        lastError: error,
+      },
+    );
     const jobId = await scheduler.runJob({
       name: appAccountRecoveryJobName,
       runAt: new Date(dueAt),
@@ -691,7 +709,7 @@ async function retryOrExhaust({
     scheduleUnknownRetry: false,
     nowMs,
   });
-  await updateRecoveryState(
+  const ended = await updateRecoveryState(
     redis,
     { ...state, status: "processing" },
     {
@@ -702,5 +720,31 @@ async function retryOrExhaust({
       lastError: error,
     },
   );
+  if (ended) {
+    logRecoveryTransition("warn", "app_account_recovery_exhausted", state, {
+      outcome: terminalStatus,
+      attempts,
+      lastError: error,
+    });
+  } else {
+    logRecoveryTransition("info", "app_account_recovery_superseded", state, {
+      phase: "exhaust",
+      reason: "state_changed",
+    });
+  }
   return { status: terminalStatus, incidentToken: state.incidentToken };
+}
+
+function logRecoveryTransition(
+  level: "info" | "warn",
+  event: string,
+  state: { incidentToken: string; subredditName: string },
+  fields: Record<string, string | number>,
+): void {
+  logDiagnostic(level, event, {
+    workflow: "app_account_recovery",
+    incidentToken: state.incidentToken,
+    subredditName: state.subredditName,
+    ...fields,
+  });
 }

@@ -125,12 +125,7 @@ export async function checkAppAccountHealth({
       (key) => currentRecovery[key] !== recovery[key],
     )
   ) {
-    return {
-      status: "unknown",
-      healthy: false,
-      permissions: [],
-      notification: "not_needed",
-    };
+    return supersededHealthCheck(subredditName, "recovery_state_changed");
   }
   const [previousHealth, previousRetry] = await Promise.all([
     redis.hGetAll(appAccountHealthStateKey),
@@ -164,17 +159,12 @@ async function inspectAppAccountPermissions(
   } catch (error) {
     if (scheduleUnknownRetry) {
       const previousRetry = await readAppAccountHealthRetry(redis);
-      await scheduleAppAccountHealthRetry(
-        redis,
-        previousRetry.attempts,
-        nowMs,
-        {
-          subredditName,
-          subredditId: subredditId ?? "",
-          language: typeof language === "string" ? language : "",
-          lastError: error instanceof Error ? error.message : String(error),
-        },
-      );
+      await scheduleHealthRetry(redis, previousRetry, nowMs, {
+        subredditName,
+        subredditId: subredditId ?? "",
+        language: typeof language === "string" ? language : "",
+        lastError: error instanceof Error ? error.message : String(error),
+      });
     }
     logDiagnostic(
       "warn",
@@ -197,13 +187,56 @@ async function inspectAppAccountPermissions(
   return { appUsername, permissions };
 }
 
+// Sweep 08A (R-W6-05): the short retry series ending is logged once, on the
+// transition. Later failures keep their own warning with the attempt count.
+async function scheduleHealthRetry(
+  redis: RedisClient,
+  previousRetry: AppAccountHealthRetry,
+  nowMs: number,
+  fields: Parameters<typeof scheduleAppAccountHealthRetry>[3],
+): Promise<void> {
+  const saved = await scheduleAppAccountHealthRetry(
+    redis,
+    previousRetry.attempts,
+    nowMs,
+    fields,
+  );
+  if (saved.status === "exhausted" && previousRetry.status !== "exhausted") {
+    logDiagnostic("warn", "app_account_health_retry_exhausted", {
+      workflow: "app_account_health",
+      subredditName: fields.subredditName,
+      attempts: saved.attempts,
+      nextRunAt: saved.nextRunAt ?? undefined,
+      lastError: fields.lastError,
+    });
+  }
+}
+
+function supersededHealthCheck(
+  subredditName: string,
+  reason: "recovery_state_changed" | "recovery_update_conflict",
+): AppAccountHealthResult {
+  logDiagnostic("info", "app_account_health_check_superseded", {
+    workflow: "app_account_health",
+    subredditName,
+    reason,
+  });
+  return {
+    status: "unknown",
+    healthy: false,
+    permissions: [],
+    notification: "not_needed",
+  };
+}
+
 async function recordHealthyAppAccount(
-  { redis, nowMs }: HealthCheck,
+  check: HealthCheck,
   { appUsername, permissions }: ModeratorPermissions,
   recovery: Record<string, string>,
   previousHealth: Record<string, string>,
   previousRetry: AppAccountHealthRetry,
 ): Promise<AppAccountHealthResult> {
+  const { redis, nowMs } = check;
   const restoredRecovery = isTerminalRecoveryStatus(recovery.status);
   if (
     restoredRecovery &&
@@ -214,12 +247,10 @@ async function recordHealthyAppAccount(
       lastError: "",
     }))
   ) {
-    return {
-      status: "unknown",
-      healthy: false,
-      permissions: [],
-      notification: "not_needed",
-    };
+    return supersededHealthCheck(
+      check.subredditName,
+      "recovery_update_conflict",
+    );
   }
 
   await redis.del(appAccountHealthRetryStateKey);
@@ -241,6 +272,15 @@ async function recordHealthyAppAccount(
     previousRetry.status === "pending" ||
     previousRetry.status === "exhausted"
   ) {
+    // Sweep 08A (R-W6-05): one line for the transition back to healthy.
+    logDiagnostic("info", "app_account_health_restored", {
+      workflow: "app_account_health",
+      subredditName: check.subredditName,
+      previousStatus: previousHealth.status || "none",
+      previousRetryStatus: previousRetry.status ?? "none",
+      previousRetryAttempts: previousRetry.attempts ?? 0,
+      recoveryStatus: restoredRecovery ? recovery.status : "none",
+    });
     await scheduleHighlightRepair(redis, {
       nowMs,
       delayMs: 0,
@@ -265,7 +305,7 @@ async function recordUnhealthyAppAccount(
 ): Promise<AppAccountHealthResult> {
   const { redis, subredditName, subredditId, nowMs } = check;
   const { appUsername, permissions } = inspection;
-  await scheduleAppAccountHealthRetry(redis, previousRetry.attempts, nowMs, {
+  await scheduleHealthRetry(redis, previousRetry, nowMs, {
     subredditName,
     subredditId: subredditId ?? "",
     lastError: "missing_posts_permission",
