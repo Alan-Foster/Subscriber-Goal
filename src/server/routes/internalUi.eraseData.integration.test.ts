@@ -190,8 +190,8 @@ describe("erase routes against the real erasure (sweep 09A)", () => {
         await redis.hGet(recentSubscriberPostsByUsernameKey, "alice"),
       ).toBeUndefined();
       expect(await displayed("t3_bob")).toBe("Bob");
-      expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_bob")).toBe(
-        undefined,
+      expect(await redis.hGet(recentSubscriberPostsByUsernameKey, "bob")).toBe(
+        JSON.stringify(["t3_bob"]),
       );
     });
 

@@ -97,6 +97,33 @@ describe("due deletion intents (sweep 09A)", () => {
     ).toBeGreaterThan(nowMs);
   });
 
+  it("still lists the other due intents when deferring an unreadable one fails", async () => {
+    const redis = new FakeRedisImpl();
+    await saveSourcePostDeletionIntent(client(redis), intent("good"));
+    await redis.hSet(sourcePostDeletionIntentsKey, { garbled: "{not json" });
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: "garbled",
+      score: 500,
+    });
+    vi.spyOn(redis, "zAdd").mockRejectedValueOnce(new Error("redis down"));
+    vi.spyOn(globalThis.console, "warn").mockImplementation(() => {});
+    const error = vi
+      .spyOn(globalThis.console, "error")
+      .mockImplementation(() => {});
+
+    const due = await listDueSourcePostDeletionIntents(client(redis), {
+      nowMs,
+    });
+
+    expect(due.map((entry) => entry.id)).toEqual(["good"]);
+    expect(await redis.zScore(sourcePostDeletionDueKey, "garbled")).toBe(500);
+    expect(
+      diagnosticLines(error, "source_post_deletion_intent_unreadable"),
+    ).toEqual([
+      expect.objectContaining({ intentId: "garbled", outcome: "defer_failed" }),
+    ]);
+  });
+
   it("still removes a due entry whose intent is gone (guard)", async () => {
     const redis = new FakeRedisImpl();
     await redis.zAdd(sourcePostDeletionDueKey, { member: "gone", score: 500 });

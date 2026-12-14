@@ -181,10 +181,27 @@ async function deferUnreadableIntent(
   nowMs: number,
 ): Promise<void> {
   const deferredUntilMs = nowMs + unreadableIntentRetryMs;
-  await redis.zAdd(sourcePostDeletionDueKey, {
-    member: id,
-    score: deferredUntilMs,
-  });
+  try {
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: id,
+      score: deferredUntilMs,
+    });
+  } catch (error) {
+    // The entry keeps its score, so the next run tries again; the other due
+    // intents in this batch still run.
+    logDiagnostic(
+      "error",
+      "source_post_deletion_intent_unreadable",
+      {
+        workflow: "source_post_deletion",
+        phase: "due_list",
+        intentId: id,
+        outcome: "defer_failed",
+      },
+      error,
+    );
+    return;
+  }
   logDiagnostic("warn", "source_post_deletion_intent_unreadable", {
     workflow: "source_post_deletion",
     phase: "due_list",
