@@ -71,7 +71,7 @@
       "selectors": [
         "server/routes/internalUi.createGoal*.ts",
         "server/routes/internalUi.common.ts",
-        "server/core/{createSubscriberGoal,createSubscriberGoalRecovery,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,storedHighlightResult,post}.ts",
+        "server/core/{createSubscriberGoal,createSubscriberGoalRecovery,subscriberGoalCreationHighlight,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,storedHighlightResult,post}.ts",
         "server/data/{createGoalDraft,goalRegistration}.ts",
         "server/jobs/submissionReconciliation.ts",
         "server/utils/{developerCommands,textFallback}.ts"
@@ -82,7 +82,7 @@
       "title": "Goal lifecycle and automatic creation",
       "yieldsTo": [],
       "selectors": [
-        "server/triggers/appChanged.ts",
+        "server/triggers/{appChanged,lifecycleSetupRecovery}.ts",
         "server/core/legacyGoalIdentity.ts",
         "server/data/storedGoalReadability.ts",
         "server/core/{onboarding*,autoCreateNextGoal,autoCreateNextGoalContext,autoCreateNextGoalPrerequisites,autoCreateNextGoalRetry,automaticGoal*,completedGoalReconciliation,postDeletionConfirmation,postRetirement,postRetirementCleanup}.ts",

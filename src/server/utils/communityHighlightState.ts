@@ -2,6 +2,7 @@ import type { HighlightLabelType, HighlightedPostInfo } from "@devvit/reddit";
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { LinkId, RedditClient } from "../types";
 import { deadlineFrom, remainingMs } from "./timeBudget";
+import { withTimeout } from "./redditUtils";
 
 export const communityHighlightLimit = 6;
 
@@ -93,7 +94,11 @@ export async function readSnapshot(
   options: TimedHighlightOptions,
 ): Promise<HighlightedPostInfo[]> {
   if (canContinue(options)) {
-    options.budget.snapshot = await subreddit.getHighlightedPosts();
+    options.budget.snapshot = await withTimeout(
+      subreddit.getHighlightedPosts(),
+      remainingMs(options.budget.deadlineMs),
+      budgetError,
+    );
   }
   return options.budget.snapshot;
 }
@@ -153,7 +158,11 @@ export async function pollForState(
       const snapshot = await readSnapshot(subreddit, options);
       if (!canContinue(options, reserveMs)) break;
       const listed = snapshot.some(({ postId }) => postId === post.id);
-      const postState = await post.isHighlighted();
+      const postState = await withTimeout(
+        post.isHighlighted(),
+        remainingMs(options.budget.deadlineMs, reserveMs),
+        budgetError,
+      );
       if (listed === expectedHighlighted && postState === expectedHighlighted) {
         return { matches: true, listed, snapshot };
       }

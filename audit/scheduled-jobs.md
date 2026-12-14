@@ -21,6 +21,13 @@ to eight successor pages with a count of 500, checks its deadline between pages,
 and commits the cursor with each page's deletions. Completion or retry exhaustion removes the due entry.
 The terminal record expires after 30 days.
 
+The permission-gated dispatcher within the updater also replays an incomplete
+install or upgrade from `app_lifecycle_setup_v1` (#425, R-W5-13). The trigger
+persists this checkpoint before setup. The dispatcher reuses the request-scoped
+owned lease, skips replay when the remaining budget is too small, and stops
+after five attempts. The checkpoint expires after one day. This does not
+register a new Devvit task.
+
 ## Known legacy names
 
 | Name                                                                                                                      | Origin                                                                                                                                                   | Expected state                                                                        |

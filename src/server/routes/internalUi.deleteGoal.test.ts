@@ -519,6 +519,47 @@ describe("internalUi deleteGoal routes", () => {
       expect(storedIntent()).not.toHaveProperty("confirmedBy");
     });
 
+    it.each([
+      {
+        label: "a removed post",
+        evidence: {},
+        lookup: () =>
+          Promise.resolve({ ...livePost, removedByCategory: "moderator" }),
+      },
+      {
+        label: "a bare 404",
+        evidence: {},
+        lookup: () =>
+          Promise.reject(
+            Object.assign(new Error("Not Found"), { status: 404 }),
+          ),
+      },
+      {
+        label: "an invalid persisted confirmation",
+        evidence: { confirmedBy: "unverified" },
+        lookup: () => Promise.resolve(livePost),
+      },
+    ])(
+      "keeps the old intent pending after $label (#389)",
+      async ({ evidence, lookup }) => {
+        seedLegacyPending(evidence);
+        hoisted.reddit.getPostById
+          .mockResolvedValueOnce(livePost)
+          .mockImplementation(lookup);
+
+        await submit();
+
+        expect(hoisted.deletePost).not.toHaveBeenCalled();
+        expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+        expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+        expect(storedIntent()).toMatchObject({
+          status: "dispatch_pending",
+          attemptCount: 1,
+        });
+        expect(storedIntent()?.confirmedBy).not.toBe("reddit_deleted");
+      },
+    );
+
     it("stays lookup-only after verification exhausts, on the next submit too", async () => {
       // One attempt short of the cap, so this submit's failed lookup exhausts.
       seedLegacyPending({ attemptCount: 19 });

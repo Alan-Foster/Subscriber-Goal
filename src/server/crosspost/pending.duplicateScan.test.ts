@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => ({
   reddit: {
@@ -47,11 +47,11 @@ function pendingItem(): PendingCrosspost {
   };
 }
 
-function run() {
+function run(atMs = nowMs) {
   return {
     appSettings: { promoSubreddit: hub } as never,
     summary: emptySummary(),
-    nowMs,
+    nowMs: atMs,
     retryWindowMs: 24 * 60 * 60 * 1000,
     retryBaseDelayMs: 60_000,
     retryMaxDelayMs: 60 * 60 * 1000,
@@ -117,6 +117,56 @@ describe("hub duplicate scan before a crosspost (R-W7-02)", () => {
     hoisted.reddit.getNewPosts.mockReturnValue(listing([]));
     await processPendingCrossposts([kept!], run());
     expect(hoisted.reddit.crosspost).toHaveBeenCalledOnce();
+  });
+
+  it("preserves retry work when a mirror was posted but persistence and the replay scan fail (#339)", async () => {
+    const impl = redis as unknown as FakeRedisImpl;
+    const write = impl.set.bind(impl);
+    const hSet = impl.hSet.bind(impl);
+    const cooldown = vi
+      .spyOn(impl, "set")
+      .mockImplementation(async (key, value, options) => {
+        if (key === "crosspostSourceCreateCooldown:t3_source") {
+          throw new Error("cooldown unavailable");
+        }
+        return write(key, value, options);
+      });
+    const transactions = vi
+      .spyOn(impl, "hSet")
+      .mockImplementation(async (key, fields) => {
+        if (
+          key === crosspostListKey ||
+          Object.values(fields).some((value) =>
+            value.includes('"createdCrosspostId"'),
+          )
+        ) {
+          throw new Error("mirror evidence unavailable");
+        }
+        return hSet(key, fields);
+      });
+    onTestFinished(() => {
+      cooldown.mockRestore();
+      transactions.mockRestore();
+    });
+
+    await processPendingCrossposts([pendingItem()], run());
+    expect(hoisted.reddit.crosspost).toHaveBeenCalledOnce();
+    expect(await redis.hGet(crosspostListKey, "t3_source")).toBeUndefined();
+    const pending = await getPendingCrosspost(redis, hub, "rev_1");
+    expect(pending).toMatchObject({ status: "crosspost_retrying" });
+    expect(pending?.createdCrosspostId).toBeUndefined();
+    if (!pending) throw new Error("Expected a pending revision");
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      get: vi.fn().mockRejectedValue(new Error("hub listing unavailable")),
+    });
+
+    await processPendingCrossposts([pending], run(pending.nextAttemptMs));
+    expect(hoisted.reddit.crosspost).toHaveBeenCalledOnce();
+    const deferred = await getPendingCrosspost(redis, hub, "rev_1");
+    expect(deferred).toMatchObject({
+      lastError: "existing_target_detection_failed",
+    });
+    expect(deferred?.nextAttemptMs).toBeGreaterThan(pending.nextAttemptMs);
   });
 
   it("adopts a matching hub post from a complete scan without submitting", async () => {

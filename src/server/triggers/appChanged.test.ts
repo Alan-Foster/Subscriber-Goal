@@ -40,6 +40,14 @@ vi.mock("@devvit/web/server", () => ({
   scheduler: {},
 }));
 
+vi.mock("./lifecycleSetupRecovery", () => ({
+  recordAndRunLifecycleSetup: async (
+    _redis: unknown,
+    input: Parameters<typeof onAppChanged>[0],
+    run: (input: Parameters<typeof onAppChanged>[0]) => Promise<void>,
+  ) => run(input),
+}));
+
 vi.mock("../data/subredditDisplayNameData", () => ({
   ensureSavedSubredditDisplayName: hoisted.ensureSavedSubredditDisplayName,
 }));

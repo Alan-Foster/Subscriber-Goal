@@ -5,6 +5,7 @@ import {
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalPostHeight } from "../../shared/subGoalPostHeight";
 import { applyGoalPostFrameStyle, createGoalPost } from "./post";
+import { approveAndHighlightGoal } from "./subscriberGoalCreationHighlight";
 import {
   cancelAllAutoCreateNextGoals,
   cancelAutoCreateNextGoal,
@@ -23,11 +24,7 @@ import { setSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
 import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
 import { isLinkId } from "../types";
 import {
-  createFailedHighlightResult,
   isCapacityOnlyHighlightFailure,
-  highlightAndVerifyPost,
-  highlightVerificationIntervalMs,
-  highlightVerificationMaxWaitMs,
   type HighlightResult,
 } from "../utils/communityHighlights";
 import {
@@ -35,7 +32,6 @@ import {
   subscribeOnlyTextFallbackMaker,
   textFallbackMaker,
 } from "../utils/textFallback";
-import { toErrorMessage } from "../utils/crosspostLogs";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { translate } from "../../shared/i18n/catalog";
 import {
@@ -547,63 +543,6 @@ async function updateOlderGoalPosts(
       );
     }
   }
-}
-
-async function approveAndHighlightGoal(
-  { reddit, redis, options }: GoalCreationInput,
-  subreddit: CreationSubreddit,
-  post: GoalPost,
-  existingClassicGoalPostIds: Array<GoalPost["id"]>,
-  isCompactActionPost: boolean,
-): Promise<HighlightResult> {
-  await post.approve();
-  let highlightResult: HighlightResult;
-  try {
-    const highlightHealth = await checkAppAccountHealth({
-      reddit,
-      redis,
-      subredditName: subreddit.name,
-      subredditId: subreddit.id,
-      language: options.language,
-      notify: false,
-    });
-    highlightResult =
-      highlightHealth.healthy && highlightHealth.status === "healthy"
-        ? await highlightAndVerifyPost(reddit, subreddit, post, {
-            maxWaitMs:
-              options.highlightVerification?.maxWaitMs ??
-              highlightVerificationMaxWaitMs,
-            intervalMs:
-              options.highlightVerification?.intervalMs ??
-              highlightVerificationIntervalMs,
-            ...(!isCompactActionPost
-              ? { removableManagedPostIds: existingClassicGoalPostIds }
-              : {}),
-          })
-        : createFailedHighlightResult(
-            post.id,
-            "permission",
-            "Manage Posts permission could not be verified, so no Community Highlight changes were attempted.",
-          );
-  } catch (error) {
-    const errorMessage = toErrorMessage(error);
-    logDiagnostic(
-      "warn",
-      "highlight_operation_failed",
-      {
-        workflow: "create_subscriber_goal",
-        phase: "replacement",
-        postId: post.id,
-      },
-      error,
-    );
-    highlightResult = createFailedHighlightResult(
-      post.id,
-      "write",
-      errorMessage,
-    );
-  }
-  return highlightResult;
 }
 
 async function recordCreationHighlightOutcome(

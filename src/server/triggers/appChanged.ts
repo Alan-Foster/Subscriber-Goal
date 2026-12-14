@@ -24,6 +24,8 @@ import {
   reconcileOnboardingForLifecycle,
 } from "../core/onboardingLifecycle";
 
+import { recordAndRunLifecycleSetup } from "./lifecycleSetupRecovery";
+
 type LifecycleSource = "install" | "upgrade" | "unknown";
 type InstallOrUpgrade = Exclude<LifecycleSource, "unknown">;
 type LifecycleSubreddit = Awaited<
@@ -37,6 +39,40 @@ export async function onAppChanged({
   lifecycleSource?: LifecycleSource;
   installerUsername?: string;
 } = {}): Promise<void> {
+  const input = {
+    lifecycleSource,
+    ...(installerUsername === undefined ? {} : { installerUsername }),
+  };
+  if (
+    lifecycleSource === "unknown" ||
+    (!context.subredditName && !context.subredditId)
+  ) {
+    await runAppLifecycleSetup(input);
+    return;
+  }
+  await recordAndRunLifecycleSetup(
+    redis,
+    { ...input, lifecycleSource },
+    resumeAppLifecycleSetup,
+  );
+}
+
+export async function resumeAppLifecycleSetup(
+  input: Parameters<typeof runAppLifecycleSetup>[0],
+): Promise<void> {
+  if (!context.subredditName && !context.subredditId) {
+    throw new Error("Lifecycle recovery requires subreddit context.");
+  }
+  await runAppLifecycleSetup(input);
+}
+
+async function runAppLifecycleSetup({
+  lifecycleSource,
+  installerUsername,
+}: {
+  lifecycleSource: LifecycleSource;
+  installerUsername?: string;
+}): Promise<void> {
   const community = await resolveLifecycleCommunity();
   if (!community) return;
 

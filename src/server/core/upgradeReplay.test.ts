@@ -11,7 +11,15 @@
  * Tests marked `it.fails` reproduce a known bug; the comment above each names
  * its GitHub issue. Remove the marker once the bug is fixed.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   activeFaultWorld,
   createFaultWorld,
@@ -73,6 +81,10 @@ vi.mock("../utils/actorAuthorization", () => ({
 }));
 
 import { onAppChanged } from "../triggers/appChanged";
+import { onPostsUpdaterJob } from "../triggers/scheduler";
+import { recentSubscriberOrderPostsByUserIdKey } from "../data/recentSubscriberOrderIndex";
+import { serializeRecentSubscriberOrder } from "../data/recentSubscriberOrder";
+import { postRecentSubscriberOrderSuffix } from "../data/subGoalStorage";
 import { runAutoGoalSuccessorQueue } from "../jobs/automaticGoalRetry";
 import { dueJobsKey } from "../jobs/queue";
 import { processDueAppRepair } from "./appRepair";
@@ -226,6 +238,114 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   delete activeFaultWorld.current;
+});
+
+describe("lifecycle repair-marker failures through the posts updater (#350, #422)", () => {
+  it.each(["install", "upgrade"] as const)(
+    "recovers %s without trigger redelivery after the initial repair marker write fails",
+    async (lifecycleSource) => {
+      vi.setSystemTime(T0);
+      const failure = new Error("repair marker unavailable");
+      const store = world.redisImpl.hSet.bind(world.redisImpl);
+      let failuresLeft = 2;
+      const spy = vi
+        .spyOn(world.redisImpl, "hSet")
+        .mockImplementation(async (key, fields) => {
+          if (key === appRepairStateKey && failuresLeft > 0) {
+            failuresLeft--;
+            throw failure;
+          }
+          return store(key, fields);
+        });
+      onTestFinished(() => spy.mockRestore());
+
+      await expect(onAppChanged({ lifecycleSource })).rejects.toThrow(failure);
+      expect(await world.redisImpl.hGetAll(appRepairStateKey)).toEqual({});
+
+      vi.setSystemTime(T0 + minute);
+      await onPostsUpdaterJob();
+      expect(await world.redisImpl.hGetAll(appRepairStateKey)).toEqual({});
+
+      vi.setSystemTime(T0 + 2 * minute);
+      await Promise.all([onPostsUpdaterJob(), onPostsUpdaterJob()]);
+      expect(await world.redisImpl.hGet(appRepairStateKey, "reason")).toBe(
+        "lifecycle_" + lifecycleSource,
+      );
+      const state = await world.redisImpl.hGetAll(
+        onboardingSubscriberGoalStateKey,
+      );
+      expect(state.operationId).toBeTruthy();
+
+      vi.setSystemTime(T0 + 3 * minute);
+      await onPostsUpdaterJob();
+      expect(
+        await world.redisImpl.hGet(
+          onboardingSubscriberGoalStateKey,
+          "operationId",
+        ),
+      ).toBe(state.operationId);
+      expect(goalPosts()).toHaveLength(0);
+      expect(world.redditImpl.modmailNotifications.length).toBeLessThanOrEqual(
+        1,
+      );
+    },
+  );
+});
+
+describe("legacy backfills through the posts updater", () => {
+  it("indexes a legacy order by subscriber ID (#382)", async () => {
+    vi.setSystemTime(T0);
+    await world.redisImpl.hSet(subscriberGoalsKey, {
+      ["t3_legacy" + postRecentSubscriberOrderSuffix]:
+        serializeRecentSubscriberOrder({
+          timestamp: T0 - minute,
+          operationId: "old-order",
+          erasureGeneration: "",
+          userId: "t2_legacy",
+        }),
+    });
+
+    await onPostsUpdaterJob();
+    expect(
+      await world.redisImpl.hGet(
+        recentSubscriberOrderPostsByUserIdKey,
+        "t2_legacy",
+      ),
+    ).toBe(JSON.stringify(["t3_legacy"]));
+    vi.setSystemTime(T0 + minute);
+    await onPostsUpdaterJob();
+    expect(
+      await world.redisImpl.hGet(
+        recentSubscriberOrderPostsByUserIdKey,
+        "t2_legacy",
+      ),
+    ).toBe(JSON.stringify(["t3_legacy"]));
+  });
+
+  it("registers a goal that predates the post registry (#357)", async () => {
+    vi.setSystemTime(T0);
+    const postId = "t3_legacy";
+    const watch = world.redisImpl.watch.bind(world.redisImpl);
+    const spy = vi
+      .spyOn(world.redisImpl, "watch")
+      .mockImplementation(async (...keys) => {
+        const transaction = await watch(...keys);
+        // The fault world's basic transaction double omits additive WATCH.
+        return { ...transaction, watch: async () => {} };
+      });
+    onTestFinished(() => spy.mockRestore());
+    await world.redisImpl.hSet(subscriberGoalsKey, { t3_legacy_goal: "1000" });
+
+    await onPostsUpdaterJob();
+    await expect(
+      getRegisteredSubscriberGoalPosts(world.redis as never),
+    ).resolves.toContain(postId);
+    vi.setSystemTime(T0 + minute);
+    await onPostsUpdaterJob();
+    await expect(
+      getRegisteredSubscriberGoalPosts(world.redis as never),
+    ).resolves.toEqual([postId]);
+  });
 });
 
 describe("upgrading a community with an active legacy goal", () => {

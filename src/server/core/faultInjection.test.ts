@@ -57,11 +57,6 @@ vi.mock("./automaticGoalRetry", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./automaticGoalRetry")>()),
   notifyAutomaticGoalExhausted: stubs.notifyExhausted,
 }));
-vi.mock("../utils/subredditBlacklist", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../utils/subredditBlacklist")>()),
-  isSubredditBlacklisted: vi.fn(async () => false),
-  getSubredditBlacklistStatus: vi.fn(async () => "allowed"),
-}));
 vi.mock("../utils/actorAuthorization", () => ({
   getCurrentActorAuthority: vi.fn(async () => ({ status: "authorized" })),
 }));
@@ -90,6 +85,7 @@ import { getRegisteredSubscriberGoalPosts } from "../data/subscriberGoalPostRegi
 import { appRepairStateKey } from "../data/highlightRepair";
 import { defaultAfterSubscribeAction } from "../../shared/afterSubscribeAction";
 import { subscriberGoalPostKind } from "../../shared/postKind";
+import { blacklistLastKnownKey } from "../utils/subredditBlacklist";
 
 const appSettings = {
   promoSubreddit: "SubscriberGoal",
@@ -176,6 +172,31 @@ async function scheduledTick(atMs: number, deadlineMs = atMs + 20_000) {
     deadlineMs,
   );
 }
+
+describe("automatic creation when the blacklist wiki is unavailable (#344)", () => {
+  it.each([true, false])(
+    "respects the saved list only when available: %s",
+    async (hasList) => {
+      const { source, dueAt } = await seedCompletedSource();
+      const wiki = vi.fn().mockRejectedValue(new Error("wiki unavailable"));
+      Object.assign(world.reddit, { getWikiPage: wiki });
+      if (hasList) {
+        await world.redisImpl.set(
+          blacklistLastKnownKey,
+          JSON.stringify(["testsub"]),
+        );
+      }
+
+      await tick(dueAt);
+
+      expect(wiki).toHaveBeenCalled();
+      expect(successorPosts(source)).toHaveLength(hasList ? 0 : 1);
+      expect(
+        await world.redisImpl.hGet(autoCreateNextGoalSuccessorsKey, source.id),
+      ).toBe(hasList ? undefined : successorPosts(source)[0]?.id);
+    },
+  );
+});
 
 /** Runs ticks at each scheduled time for the source, up to `max` runs. */
 async function runUntilSettled(sourcePostId: string, max = 12) {
