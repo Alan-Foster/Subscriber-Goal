@@ -1,6 +1,9 @@
 import type { Request, Response, Router } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRoutes } from "../../shared/routes";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
+import { diagnosticLines } from "../testing/diagnosticLines";
+import { FakeRedisImpl } from "../testing/faultHarness";
 import type {
   InitResponse,
   RefreshResponse,
@@ -108,7 +111,8 @@ vi.mock("../data/subscriptionAttempt", async (importOriginal) => {
   };
 });
 
-vi.mock("../data/subscriberDailyStats", () => ({
+vi.mock("../data/subscriberDailyStats", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../data/subscriberDailyStats")>()),
   observeDailySubscriberCount: hoisted.observeDailySubscriberCount,
   getLastKnownSubscriberCount: hoisted.getLastKnownSubscriberCount,
 }));
@@ -165,6 +169,7 @@ describe("publicApi routes", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    hoisted.recordCtaClick.mockResolvedValue({ status: "counted" });
     hoisted.context.postId = "t3_post";
     hoisted.context.userId = null;
     hoisted.context.subredditName = "ExampleSub";
@@ -3259,6 +3264,60 @@ describe("publicApi routes", () => {
       expect(json).toHaveBeenCalledWith({ status: "ok" });
     },
   );
+
+  it("logs an uncounted CTA once per reason without adding a click or exposing a viewer", async () => {
+    const redis = new FakeRedisImpl();
+    const activity = await vi.importActual<
+      typeof import("../data/ctaActivity")
+    >("../data/ctaActivity");
+    hoisted.recordCtaClick.mockImplementation((_redis, postId, identity) =>
+      activity.recordCtaClick(redis as never, postId, identity),
+    );
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "cta-only-v1",
+      afterSubscribePreset: "discord",
+      afterSubscribeAction: { type: "link" },
+    });
+    hoisted.isClickActivityPreset.mockReturnValue(true);
+    resetDiagnosticOnceKeys();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const handler = createRouteHarness().get(apiRoutes.ctaClick);
+      const respond = async (visitor?: string) => {
+        const json = vi.fn();
+        const status = vi.fn(() => ({ json }));
+        await handler?.(
+          { header: () => visitor } as unknown as Request,
+          { json, status } as unknown as Response,
+        );
+        expect(status).not.toHaveBeenCalled();
+        expect(json).toHaveBeenCalledWith({ status: "ok" });
+      };
+      const visitor = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+      await respond(visitor);
+      expect(diagnosticLines(info, "cta_click_not_counted")).toEqual([]);
+      await respond(visitor);
+      await respond(visitor);
+      await respond();
+      await respond();
+
+      const events = diagnosticLines(info, "cta_click_not_counted");
+      expect(events).toEqual([
+        expect.objectContaining({
+          postId: "t3_post",
+          reason: "already_claimed",
+        }),
+        expect.objectContaining({ postId: "t3_post", reason: "no_identity" }),
+      ]);
+      expect(JSON.stringify(events)).not.toContain(visitor);
+      await expect(
+        activity.getCtaActivityMetric(redis as never, "t3_post", "discord"),
+      ).resolves.toMatchObject({ count: 1 });
+    } finally {
+      info.mockRestore();
+      resetDiagnosticOnceKeys();
+    }
+  });
 
   it("uses the trusted signed-in identity on CTA-only posts even if the visitor header changes", async () => {
     hoisted.getSubGoalData.mockResolvedValue({
