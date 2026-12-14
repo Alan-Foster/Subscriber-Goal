@@ -634,7 +634,7 @@
       "records": ["R-W2-03", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: logs an uncounted CTA once per reason without adding a click or exposing a viewer",
       "evidence": "src/server/routes/public/ctaClick.ts:47",
-      "note": "09C (#439): an uncounted CTA logs the reason and keeps the navigation response. The counter does not increment.",
+      "note": "09C (#439): an uncounted CTA logs the reason and keeps the navigation response. The diagnostic and counter use the same UTC day, even across midnight.",
       "by": "S9"
     },
     "10.01": {

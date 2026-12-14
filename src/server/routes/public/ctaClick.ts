@@ -34,6 +34,7 @@ export function registerCtaClickRoutes(router: Router): void {
         return;
       }
       const identity = visitorIdentity(req);
+      const nowMs = Date.now();
       const outcome = identity
         ? await recordCtaClick(
             redis,
@@ -41,11 +42,12 @@ export function registerCtaClickRoutes(router: Router): void {
             context.userId
               ? `user:${context.userId}`
               : `visitor:${identity.toLowerCase()}`,
+            { nowMs },
           )
         : { status: "not_counted" as const, reason: "no_identity" };
       if (outcome.status === "not_counted") {
         logDiagnosticOnce(
-          `${postId}:${getUtcDayStartMs(Date.now())}:${outcome.reason}`,
+          `${postId}:${getUtcDayStartMs(nowMs)}:${outcome.reason}`,
           "info",
           "cta_click_not_counted",
           {

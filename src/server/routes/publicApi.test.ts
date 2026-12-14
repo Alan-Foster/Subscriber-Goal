@@ -3221,6 +3221,7 @@ describe("publicApi routes", () => {
           hoisted.redis,
           "t3_post",
           identity,
+          { nowMs: expect.any(Number) },
         );
         expect(json).toHaveBeenLastCalledWith({ status: "ok" });
       }
@@ -3258,6 +3259,7 @@ describe("publicApi routes", () => {
           hoisted.redis,
           "t3_post",
           identity,
+          { nowMs: expect.any(Number) },
         );
       else expect(hoisted.recordCtaClick).not.toHaveBeenCalled();
       expect(hoisted.isTrackedSubscriber).not.toHaveBeenCalled();
@@ -3270,8 +3272,9 @@ describe("publicApi routes", () => {
     const activity = await vi.importActual<
       typeof import("../data/ctaActivity")
     >("../data/ctaActivity");
-    hoisted.recordCtaClick.mockImplementation((_redis, postId, identity) =>
-      activity.recordCtaClick(redis as never, postId, identity),
+    hoisted.recordCtaClick.mockImplementation(
+      (_redis, postId, identity, options) =>
+        activity.recordCtaClick(redis as never, postId, identity, options),
     );
     hoisted.getSubGoalData.mockResolvedValue({
       postKind: "cta-only-v1",
@@ -3315,6 +3318,71 @@ describe("publicApi routes", () => {
       ).resolves.toMatchObject({ count: 1 });
     } finally {
       info.mockRestore();
+      resetDiagnosticOnceKeys();
+    }
+  });
+
+  it("uses the click bucket's UTC day when the diagnostic crosses midnight", async () => {
+    const redis = new FakeRedisImpl();
+    const activity = await vi.importActual<
+      typeof import("../data/ctaActivity")
+    >("../data/ctaActivity");
+    const midnight = Date.UTC(2026, 11, 15);
+    const visitor = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const identity = "visitor:" + visitor;
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "cta-only-v1",
+      afterSubscribePreset: "discord",
+      afterSubscribeAction: { type: "link" },
+    });
+    hoisted.isClickActivityPreset.mockReturnValue(true);
+    hoisted.recordCtaClick.mockImplementation(
+      (_redis, postId, viewer, options) =>
+        activity.recordCtaClick(redis as never, postId, viewer, options),
+    );
+    resetDiagnosticOnceKeys();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      vi.setSystemTime(midnight - 20);
+      await activity.recordCtaClick(redis as never, "t3_post", identity);
+      const handler = createRouteHarness().get(apiRoutes.ctaClick);
+      const respond = async () => {
+        const json = vi.fn();
+        const status = vi.fn(() => ({ json }));
+        await handler?.(
+          { header: () => visitor } as unknown as Request,
+          { json, status } as unknown as Response,
+        );
+        expect(status).not.toHaveBeenCalled();
+        expect(json).toHaveBeenCalledWith({ status: "ok" });
+      };
+
+      hoisted.recordCtaClick.mockImplementationOnce(
+        async (_redis, postId, viewer, options) => {
+          const outcome = await activity.recordCtaClick(
+            redis as never,
+            postId,
+            viewer,
+            options,
+          );
+          vi.setSystemTime(midnight);
+          return outcome;
+        },
+      );
+      await respond(); // Replayed into yesterday's claim before midnight.
+      await respond(); // The first click in today's bucket is counted.
+      await respond(); // Today's duplicate has its own diagnostic.
+      expect(diagnosticLines(info, "cta_click_not_counted")).toEqual([
+        expect.objectContaining({ reason: "already_claimed" }),
+        expect.objectContaining({ reason: "already_claimed" }),
+      ]);
+      await expect(
+        activity.getCtaActivityMetric(redis as never, "t3_post", "discord"),
+      ).resolves.toMatchObject({ count: 2 });
+    } finally {
+      info.mockRestore();
+      vi.useRealTimers();
       resetDiagnosticOnceKeys();
     }
   });
