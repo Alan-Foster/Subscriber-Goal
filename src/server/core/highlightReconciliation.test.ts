@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { diagnosticLines } from "../testing/diagnosticLines";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoal";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import {
@@ -1055,5 +1056,85 @@ describe("existing goal highlight ensurance", () => {
         bodyMarkdown: expect.stringContaining("existing valid goal"),
       }),
     );
+  });
+
+  describe("sweep 08A ensurance line (R-W6-02)", () => {
+    let info: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      return () => {
+        info.mockRestore();
+        warn.mockRestore();
+      };
+    });
+    const event = "onboarding_goal_highlight_ensurance_completed";
+    const ensure = async (post: ReturnType<typeof makePost>) => {
+      const redis = new InMemoryRedis();
+      await redis.hSet("subscriber_goals", { [`${post.id}_goal`]: "3000" });
+      return ensureExistingSubscriberGoalHighlighted({
+        reddit: makeReddit([post]) as never,
+        redis: redis as never,
+        nowMs,
+        highlightVerification: { maxWaitMs: 0, intervalMs: 0 },
+      });
+    };
+    const goalPost = (options: Partial<Parameters<typeof makePost>[0]>) =>
+      makePost({
+        id: "t3_goal",
+        createdAt: "2026-09-16T00:00:00Z",
+        postKind: "subscriber-goal-v1",
+        postHeight: "regular",
+        ...options,
+      });
+
+    it("warns when the highlight write fails verification", async () => {
+      await expect(
+        ensure(goalPost({ highlightFails: true })),
+      ).resolves.toMatchObject({ status: "existing_not_highlighted" });
+      expect(diagnosticLines(warn, event)).toEqual([
+        expect.objectContaining({
+          outcome: "existing_not_highlighted",
+          reconciliationOutcome: "failed",
+          verificationResult: "not_highlighted",
+        }),
+      ]);
+      expect(diagnosticLines(info, event)).toEqual([]);
+    });
+
+    it("keeps a goal paused by a removed goal at info, with no write", async () => {
+      const removed = { ...goalPost({}), removed: true };
+      await expect(ensure(removed)).resolves.toMatchObject({
+        status: "existing_not_highlighted",
+        pausedByRemovedGoal: true,
+      });
+      expect(removed.highlight).not.toHaveBeenCalled();
+      expect(diagnosticLines(warn, event)).toEqual([]);
+      expect(diagnosticLines(info, event)).toContainEqual(
+        expect.objectContaining({
+          outcome: "existing_not_highlighted",
+          reconciliationOutcome: "not_attempted",
+          verificationResult: "not_highlighted",
+        }),
+      );
+    });
+
+    it("reports a verified re-pin at info, distinct from an already pinned goal", async () => {
+      await ensure(goalPost({}));
+      await ensure(goalPost({ highlighted: true }));
+      expect(diagnosticLines(warn, event)).toEqual([]);
+      expect(diagnosticLines(info, event)).toEqual([
+        expect.objectContaining({
+          outcome: "existing",
+          verificationResult: "highlighted",
+          selectedWasAlreadyHighlighted: false,
+        }),
+        expect.objectContaining({
+          outcome: "existing",
+          selectedWasAlreadyHighlighted: true,
+        }),
+      ]);
+    });
   });
 });

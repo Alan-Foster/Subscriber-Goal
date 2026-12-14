@@ -590,7 +590,15 @@ function logHighlightEnsurance(
     | OnboardingHighlightEnsuranceResult,
   reconciliationContext: HighlightReconciliationContext,
 ): void {
-  logDiagnostic("info", "onboarding_goal_highlight_ensurance_completed", {
+  // Sweep 08A (R-W6-02): a degraded or failed write reaches a warn/error
+  // filter. A goal left unhighlighted with no write attempted (a paused
+  // removed goal) is a policy decision and stays at info.
+  const level =
+    result.reconciliationOutcome === "degraded" ||
+    result.reconciliationOutcome === "failed"
+      ? "warn"
+      : "info";
+  logDiagnostic(level, "onboarding_goal_highlight_ensurance_completed", {
     workflow: "onboarding_highlight_ensurance",
     phase: "reconcile",
     reconciliationContext,
@@ -599,6 +607,8 @@ function logHighlightEnsurance(
     selectedPostId: result.postId ?? "none",
     selectedType: result.classification ?? "none",
     highlightSelectedPostId: result.highlightSelectedPostId ?? "none",
+    // Sweep 08A: an already pinned goal is not reported as a re-pin.
+    selectedWasAlreadyHighlighted: result.selectedWasAlreadyHighlighted,
     managedHighlightsRemoved:
       result.managedHighlightsRemoved?.join(",") || "none",
     highlightedClassicCount: result.highlightedClassicCount,

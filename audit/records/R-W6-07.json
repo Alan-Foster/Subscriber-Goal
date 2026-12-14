@@ -15,5 +15,6 @@
   },
   "related": ["R-S9-10", "#246"],
   "areas": ["4.02", "4.04", "6.06", "10.09", "13.02", "13.03", "9.05"],
-  "paths": ["C6-scheduled-post-displacement"]
+  "paths": ["C6-scheduled-post-displacement"],
+  "outcome": "Fixed in 08A: every re-pin that does not happen logs scheduled_post_displacement_repin_skipped with a reason; a dropped check logs scheduled_post_displacement_check_dropped (warn for expired or invalid, info when the check was already gone); a highlight that the read-back does not list logs scheduled_post_displacement_repin_unverified instead of repinned."
 }

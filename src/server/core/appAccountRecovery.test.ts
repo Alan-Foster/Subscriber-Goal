@@ -1,6 +1,7 @@
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { dueJobsKey } from "../jobs/queue";
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1123,5 +1124,160 @@ describe("app account recovery", () => {
     });
     expect(reddit.sendPrivateMessage).toHaveBeenCalledOnce();
     expect(acceptInvite).toHaveBeenCalledOnce();
+  });
+
+  describe("sweep 08A transition lines (R-W6-06)", () => {
+    let info: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      return () => {
+        info.mockRestore();
+        warn.mockRestore();
+      };
+    });
+    const schedule = () =>
+      scheduleAppAccountRecovery({
+        redis: redis as never,
+        scheduler,
+        reason: "removal",
+        subredditName: "ExampleSub",
+        nowMs: 0,
+        dueAtMs: 0,
+      });
+    const run = (
+      incidentToken: string,
+      nowMs: number,
+      acceptInvite: (subredditName: string) => Promise<void>,
+    ) =>
+      processAppAccountRecovery({
+        reddit: reddit as never,
+        redis: redis as never,
+        scheduler,
+        incidentToken,
+        nowMs,
+        acceptInvite,
+      });
+
+    it("logs the scheduled retry, then one exhaustion warning with attempts and the error", async () => {
+      moderatorResponses = [[], []];
+      const acceptInvite = vi.fn().mockRejectedValue(new Error("gateway down"));
+      const token = await schedule();
+
+      await expect(run(token, 0, acceptInvite)).resolves.toMatchObject({
+        status: "pending",
+      });
+      expect(
+        diagnosticLines(info, "app_account_recovery_retry_scheduled"),
+      ).toEqual([
+        expect.objectContaining({
+          incidentToken: token,
+          attempts: 1,
+          dueAt: 60_000,
+          pendingOutcome: "acceptance_failed",
+        }),
+      ]);
+      expect(diagnosticLines(warn, "app_account_recovery_exhausted")).toEqual(
+        [],
+      );
+
+      await expect(run(token, 60_000, acceptInvite)).resolves.toMatchObject({
+        status: "acceptance_failed",
+      });
+      expect(diagnosticLines(warn, "app_account_recovery_exhausted")).toEqual([
+        expect.objectContaining({
+          incidentToken: token,
+          outcome: "acceptance_failed",
+          attempts: 2,
+          lastError: expect.stringContaining("gateway down"),
+        }),
+      ]);
+      expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+        status: "acceptance_failed",
+        attempts: "2",
+      });
+    });
+
+    it("keeps the pending incident and its retry line when scheduler delivery fails", async () => {
+      moderatorResponses = [[]];
+      const token = await schedule();
+      scheduler.runJob.mockRejectedValueOnce(
+        new Error("scheduler unavailable"),
+      );
+      await expect(
+        run(token, 0, vi.fn().mockRejectedValue(new Error("gateway down"))),
+      ).rejects.toThrow("scheduler unavailable");
+      expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "1",
+        dueAt: "60000",
+        schedulerJobId: "",
+      });
+      expect(
+        diagnosticLines(info, "app_account_recovery_retry_scheduled"),
+      ).toHaveLength(1);
+    });
+
+    it("logs a superseded retry and schedules nothing when a new incident replaces this one", async () => {
+      moderatorResponses = [[]];
+      const token = await schedule();
+      const jobs = scheduler.runJob.mock.calls.length;
+      const acceptInvite = vi.fn(async () => {
+        await redis.hSet(appAccountRecoveryStateKey, {
+          incidentToken: "newer",
+        });
+        throw new Error("gateway down");
+      });
+      await expect(run(token, 0, acceptInvite)).resolves.toMatchObject({
+        status: "stale",
+      });
+      expect(diagnosticLines(info, "app_account_recovery_superseded")).toEqual([
+        expect.objectContaining({ phase: "retry", incidentToken: token }),
+      ]);
+      expect(
+        diagnosticLines(info, "app_account_recovery_retry_scheduled"),
+      ).toEqual([]);
+      expect(scheduler.runJob).toHaveBeenCalledTimes(jobs);
+    });
+
+    it("returns stale, not a terminal failure, when a newer incident wins the final attempt", async () => {
+      moderatorResponses = [[], []];
+      const token = await schedule();
+      await run(token, 0, vi.fn().mockRejectedValue(new Error("gateway down")));
+      const acceptInvite = vi.fn(async () => {
+        await redis.hSet(appAccountRecoveryStateKey, {
+          incidentToken: "newer",
+        });
+        throw new Error("gateway down");
+      });
+      await expect(run(token, 60_000, acceptInvite)).resolves.toEqual({
+        status: "stale",
+        incidentToken: token,
+      });
+      const state = await redis.hGetAll(appAccountRecoveryStateKey);
+      expect(state.incidentToken).toBe("newer");
+      expect(state.status).not.toBe("acceptance_failed");
+      expect(diagnosticLines(warn, "app_account_recovery_exhausted")).toEqual(
+        [],
+      );
+      expect(diagnosticLines(info, "app_account_recovery_superseded")).toEqual([
+        expect.objectContaining({ phase: "exhaust", incidentToken: token }),
+      ]);
+    });
+
+    it("logs no retry or exhaustion line for a recovery that succeeds", async () => {
+      moderatorResponses = [[], [moderator()]];
+      const token = await schedule();
+      await expect(
+        run(token, 0, vi.fn().mockResolvedValue(undefined)),
+      ).resolves.toMatchObject({ status: "healthy" });
+      expect(
+        diagnosticLines(info, "app_account_recovery_retry_scheduled"),
+      ).toEqual([]);
+      expect(diagnosticLines(warn, "app_account_recovery_exhausted")).toEqual(
+        [],
+      );
+    });
   });
 });

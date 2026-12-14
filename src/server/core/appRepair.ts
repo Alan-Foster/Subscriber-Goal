@@ -234,7 +234,7 @@ async function runRepairPhases(
       async () => {
         recurringHighlightCheck = await reconcileRepairHighlights(
           work,
-          state.targetPostId,
+          state,
           nowMs,
           budget.deadlineMs,
         );
@@ -440,7 +440,7 @@ async function resumeFlairBackfill({
 
 async function reconcileRepairHighlights(
   { reddit, redis }: RepairWork,
-  targetPostId: string | undefined,
+  { targetPostId, reason }: Pick<AppRepairRecord, "targetPostId" | "reason">,
   nowMs: number,
   deadlineMs: number,
 ): Promise<boolean> {
@@ -456,6 +456,7 @@ async function reconcileRepairHighlights(
       mutationLease,
     }),
   );
+  logRepairHighlightResult(result, reason, targetPostId);
   const recurringHighlightCheck =
     result.capacityOnly === true || (result.eligiblePostIds?.length ?? 0) > 0;
   const onlyRemovedGoalsUnhighlighted =
@@ -489,4 +490,22 @@ async function reconcileRepairHighlights(
     );
   }
   return recurringHighlightCheck;
+}
+
+// Sweep 08A: the repair's stored reason and target, beside what it found.
+function logRepairHighlightResult(
+  result: Awaited<ReturnType<typeof ensureExistingSubscriberGoalHighlighted>>,
+  reason: string | undefined,
+  targetPostId: string | undefined,
+): void {
+  logDiagnostic("info", "app_repair_highlight_checked", {
+    workflow: "app_repair",
+    phase: "highlight_reconciliation",
+    repairReason: reason || "unknown",
+    targetPostId: targetPostId || "none",
+    outcome: result.status,
+    postId: result.postId ?? "none",
+    selectedWasAlreadyHighlighted: result.selectedWasAlreadyHighlighted,
+    verificationResult: result.verificationResult ?? "not_attempted",
+  });
 }

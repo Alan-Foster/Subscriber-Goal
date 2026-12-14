@@ -169,14 +169,31 @@ async function checkGoalHealth({
 
 function readState(raw: string | undefined): CheckState | undefined {
   if (raw === undefined) return;
-  const state = JSON.parse(raw) as CheckState;
+  const state = parseCheckState(raw);
+  if (state === undefined) {
+    // Sweep 08A (R-W6-04): this value is the check's own throttle cache, so
+    // an unparseable one is reported and replaced by the next claim. Thrown,
+    // it stopped every check until the 48-hour expiry and failed each tick.
+    logDiagnosticOnce(
+      "check_state_unparseable",
+      "warn",
+      "persisted_record_shape_invalid",
+      {
+        workflow: "goal_health",
+        phase: "check_state_decode",
+        reason: "unparseable",
+        record: "R-W6-04",
+      },
+    );
+    return;
+  }
   if (
     !state ||
     typeof state !== "object" ||
     !Number.isFinite(state.checkedAt)
   ) {
-    // Detection only: the value is still used as before. A JSON error still
-    // throws to the cron action, which logs it.
+    // Detection only: the value is still used, and the next claim rewrites
+    // it. Unparseable JSON is handled above.
     logDiagnosticOnce("check_state", "warn", "persisted_record_shape_invalid", {
       workflow: "goal_health",
       phase: "check_state_decode",
@@ -184,6 +201,15 @@ function readState(raw: string | undefined): CheckState | undefined {
     });
   }
   return state;
+}
+
+function parseCheckState(raw: string): CheckState | undefined {
+  try {
+    return JSON.parse(raw) as CheckState;
+  } catch {
+    // diagnostic-allow-silent: readState logs the unparseable value once.
+    return undefined;
+  }
 }
 
 async function claimHealthCheck(

@@ -670,11 +670,12 @@
     "9.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W6-02", "R-S7-02"],
-      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it",
+      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it; src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; keeps a goal paused by a removed goal at info, with no write",
       "note": "A degraded or failed reconciliation is logged at info.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/highlightReconciliation.ts:596"
     },
     "10.01": {
       "tests": "partial",
@@ -911,11 +912,12 @@
     "13.05": {
       "tests": "partial",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W6-02"],
-      "evidence": "src/server/core/highlightReconciliation.ts:585",
+      "evidence": "src/server/core/highlightReconciliation.ts:596",
       "note": "A degraded or failed outcome is reported inside an info line.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; keeps a goal paused by a removed goal at info, with no write"
     },
     "13.06": {
       "tests": "partial",

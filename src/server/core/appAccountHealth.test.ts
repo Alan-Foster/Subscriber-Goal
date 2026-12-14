@@ -1,9 +1,11 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { resolveAppAccountHealthGate } from "../jobs/appAccountHealth";
 import { dueJobsKey } from "../jobs/queue";
 import { highlightPermissionIncidentKey } from "../utils/highlightFailureNotifications";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { appAccountRecoveryStateKey } from "./appAccountRecoveryState";
+import * as highlightRepair from "../data/highlightRepair";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   appAccountHealthStateKey,
@@ -22,9 +24,27 @@ class TestRedis {
   hashes = new Map<string, Map<string, string>>();
 
   beforeExec?: () => Promise<void>;
-  async watch(key: string) {
+  private execChain: Promise<unknown> = Promise.resolve();
+  async watch(key: string, ...otherKeys: string[]) {
     if (this.values.has(key)) return watchTestString(this, key);
-    return watchTestHash(this, key, () => this.beforeExec?.());
+    // Every watched hash takes part in the conflict check, like Redis WATCH.
+    const others = async () =>
+      JSON.stringify(await Promise.all(otherKeys.map((k) => this.hGetAll(k))));
+    const snapshot = await others();
+    const tx = await watchTestHash(this, key, async () => {
+      await this.beforeExec?.();
+      if ((await others()) !== snapshot)
+        throw new Error("2 UNKNOWN: redis: transaction failed");
+    });
+    // EXEC is atomic in Redis: one transaction's check and writes finish
+    // before the next transaction's check starts.
+    const exec = tx.exec;
+    tx.exec = () => {
+      const run = this.execChain.then(exec, exec);
+      this.execChain = run.catch(() => undefined);
+      return run;
+    };
+    return tx;
   }
 
   async set(
@@ -520,6 +540,144 @@ describe("app account health", () => {
     expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
       status: "pending",
       incidentToken: "active",
+    });
+  });
+
+  describe("sweep 08A transition lines (R-W6-05)", () => {
+    let info: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      return () => {
+        info.mockRestore();
+        warn.mockRestore();
+      };
+    });
+
+    it("warns once when unknown-health retries become exhausted", async () => {
+      reddit.getAppUser.mockRejectedValue(new Error("permission denied"));
+      await check();
+      await check();
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toEqual([]);
+      await check();
+      await check();
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toEqual([
+        expect.objectContaining({
+          attempts: 3,
+          lastError: "permission denied",
+          subredditName: "ExampleSub",
+        }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthRetryStateKey)).toMatchObject({
+        status: "exhausted",
+        attempts: "4",
+      });
+    });
+
+    it("logs one restoration after an unhealthy check, and none while health stays stable", async () => {
+      permissions = [];
+      await check();
+      permissions = ["posts"];
+      await check();
+      await check();
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([
+        expect.objectContaining({
+          previousStatus: "unhealthy",
+          previousRetryStatus: "pending",
+          previousRetryAttempts: 1,
+          recoveryStatus: "none",
+        }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toMatchObject({
+        status: "healthy",
+      });
+    });
+
+    it("logs one exhaustion when two failing checks overlap at the last pending attempt", async () => {
+      reddit.getAppUser.mockRejectedValue(new Error("permission denied"));
+      await check();
+      await check();
+      await Promise.all([check(), check()]);
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toHaveLength(1);
+      expect(await redis.hGetAll(appAccountHealthRetryStateKey)).toMatchObject({
+        status: "exhausted",
+        attempts: "4",
+      });
+    });
+
+    it("logs one restoration and one repair request when two healthy checks overlap", async () => {
+      permissions = [];
+      await check();
+      permissions = ["posts"];
+      const repairs = vi.spyOn(highlightRepair, "scheduleHighlightRepair");
+      await Promise.all([check(), check()]);
+      expect(diagnosticLines(info, "app_account_health_restored")).toHaveLength(
+        1,
+      );
+      expect(repairs).toHaveBeenCalledTimes(1);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toMatchObject({
+        status: "healthy",
+      });
+      repairs.mockRestore();
+    });
+
+    it("does not log a restoration on a first healthy check", async () => {
+      await check();
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([]);
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([]);
+    });
+
+    it("logs a superseded check when recovery changes during the permission lookup", async () => {
+      await redis.hSet(appAccountRecoveryStateKey, {
+        status: "missing",
+        incidentToken: "old",
+      });
+      reddit.getAppUser.mockResolvedValue({
+        username: "subscriber-goal",
+        getModPermissionsForSubreddit: async () => {
+          await redis.hSet(appAccountRecoveryStateKey, {
+            status: "pending",
+            incidentToken: "new",
+          });
+          return permissions;
+        },
+      });
+      await expect(check()).resolves.toMatchObject({ status: "unknown" });
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([
+        expect.objectContaining({ reason: "recovery_state_changed" }),
+      ]);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toEqual({});
+    });
+
+    it("logs a superseded check when a new incident commits first", async () => {
+      await redis.hSet(appAccountRecoveryStateKey, {
+        status: "missing",
+        incidentToken: "old",
+      });
+      redis.beforeExec = async () => {
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "pending",
+          incidentToken: "new",
+        });
+      };
+      await expect(check()).resolves.toMatchObject({ status: "unknown" });
+      expect(
+        diagnosticLines(info, "app_account_health_check_superseded"),
+      ).toEqual([
+        expect.objectContaining({ reason: "recovery_update_conflict" }),
+      ]);
+      expect(diagnosticLines(info, "app_account_health_restored")).toEqual([]);
     });
   });
 });

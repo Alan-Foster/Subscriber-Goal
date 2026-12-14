@@ -60,10 +60,11 @@
     "1.08": {
       "tests": "partial",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S5-03", "R-W6-05"],
-      "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks",
-      "by": "W6"
+      "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -209,11 +210,12 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "test": "src/server/core/appAccountHealth.test.ts: rejects a new incident arriving between the comparison and transaction commit",
+      "test": "src/server/core/appAccountHealth.test.ts: rejects a new incident arriving between the comparison and transaction commit; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
       "note": "A recovery-state change mid-check returns unknown (:113-:124, :211-:223) with no line.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "4.03": {
       "tests": "covered",
@@ -405,19 +407,21 @@
     "6.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W6-05", "R-S8-03"],
-      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
       "note": "Reaching 'exhausted' (appAccountHealthRetry.ts:46) prints nothing.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "6.06": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
-      "by": "W6"
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "6.07": {
       "tests": "covered",
@@ -431,11 +435,12 @@
     "6.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "test": "src/server/core/appAccountHealth.test.ts: does not clear active recovery on a healthy permission event",
+      "test": "src/server/core/appAccountHealth.test.ts: does not clear active recovery on a healthy permission event; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
       "note": "Restoring healthy state schedules repair but prints no line.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "7.01": {
       "tests": "covered",
@@ -633,19 +638,21 @@
     "9.05": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
       "note": "Reaching 'exhausted' prints nothing.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "9.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W6-05", "R-S8-03"],
-      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff",
-      "by": "S9"
+      "test": "src/server/core/appAccountHealth.test.ts: marks repeated unknown-health failures for continued backoff; src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup",
+      "by": "S9",
+      "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "9.07": {
       "tests": "covered",
@@ -874,16 +881,20 @@
     "13.02": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205",
+      "test": "src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup"
     },
     "13.03": {
       "tests": "partial",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-05"],
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205",
+      "test": "src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -903,10 +914,12 @@
     "13.06": {
       "tests": "partial",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W6-05", "R-S8-03"],
       "note": "#277 prints step=app_account_health_gate permissionWorkAllowed=; a healthy result has no line of its own.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/core/appAccountHealth.ts:205",
+      "test": "src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; logs one restoration after an unhealthy check, and none while health stays stable; logs a superseded check when recovery changes during the permission lookup"
     },
     "13.07": {
       "tests": "covered",

@@ -1,8 +1,8 @@
 import {
   appAccountHealthRetryStateKey,
+  isActiveHealthRetry,
   readAppAccountHealthRetry,
   scheduleAppAccountHealthRetry,
-  type AppAccountHealthRetry,
 } from "../data/appAccountHealthRetry";
 import {
   appAccountRecoveryStateKey,
@@ -19,6 +19,7 @@ import {
 } from "../utils/highlightFailureNotifications";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { boundedLockTtlMs, userFacingLockTtlMs } from "../utils/lockTtl";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export const appAccountInstallerKey = "app_account_health_v1_installer";
 export const appAccountHealthStateKey = "app_account_health_v1_state";
@@ -125,29 +126,11 @@ export async function checkAppAccountHealth({
       (key) => currentRecovery[key] !== recovery[key],
     )
   ) {
-    return {
-      status: "unknown",
-      healthy: false,
-      permissions: [],
-      notification: "not_needed",
-    };
+    return supersededHealthCheck(subredditName, "recovery_state_changed");
   }
-  const [previousHealth, previousRetry] = await Promise.all([
-    redis.hGetAll(appAccountHealthStateKey),
-    readAppAccountHealthRetry(redis),
-  ]);
-
   const healthy = permissions.includes("all") || permissions.includes("posts");
-  if (healthy) {
-    return recordHealthyAppAccount(
-      check,
-      inspection,
-      recovery,
-      previousHealth,
-      previousRetry,
-    );
-  }
-  return recordUnhealthyAppAccount(check, inspection, previousRetry, notify);
+  if (healthy) return recordHealthyAppAccount(check, inspection, recovery);
+  return recordUnhealthyAppAccount(check, inspection, notify);
 }
 
 async function inspectAppAccountPermissions(
@@ -163,18 +146,12 @@ async function inspectAppAccountPermissions(
     permissions = await appUser.getModPermissionsForSubreddit(subredditName);
   } catch (error) {
     if (scheduleUnknownRetry) {
-      const previousRetry = await readAppAccountHealthRetry(redis);
-      await scheduleAppAccountHealthRetry(
-        redis,
-        previousRetry.attempts,
-        nowMs,
-        {
-          subredditName,
-          subredditId: subredditId ?? "",
-          language: typeof language === "string" ? language : "",
-          lastError: error instanceof Error ? error.message : String(error),
-        },
-      );
+      await scheduleHealthRetry(redis, nowMs, {
+        subredditName,
+        subredditId: subredditId ?? "",
+        language: typeof language === "string" ? language : "",
+        lastError: error instanceof Error ? error.message : String(error),
+      });
     }
     logDiagnostic(
       "warn",
@@ -197,13 +174,49 @@ async function inspectAppAccountPermissions(
   return { appUsername, permissions };
 }
 
+// Sweep 08A (R-W6-05): the short retry series ending is logged once, by the
+// check whose watched write made the transition. Later failures keep their
+// own warning with the attempt count.
+async function scheduleHealthRetry(
+  redis: RedisClient,
+  nowMs: number,
+  fields: Parameters<typeof scheduleAppAccountHealthRetry>[2],
+): Promise<void> {
+  const saved = await scheduleAppAccountHealthRetry(redis, nowMs, fields);
+  if (saved.status === "exhausted" && saved.previousStatus !== "exhausted") {
+    logDiagnostic("warn", "app_account_health_retry_exhausted", {
+      workflow: "app_account_health",
+      subredditName: fields.subredditName,
+      attempts: saved.attempts,
+      nextRunAt: saved.nextRunAt ?? undefined,
+      lastError: fields.lastError,
+    });
+  }
+}
+
+function supersededHealthCheck(
+  subredditName: string,
+  reason: "recovery_state_changed" | "recovery_update_conflict",
+): AppAccountHealthResult {
+  logDiagnostic("info", "app_account_health_check_superseded", {
+    workflow: "app_account_health",
+    subredditName,
+    reason,
+  });
+  return {
+    status: "unknown",
+    healthy: false,
+    permissions: [],
+    notification: "not_needed",
+  };
+}
+
 async function recordHealthyAppAccount(
-  { redis, nowMs }: HealthCheck,
+  check: HealthCheck,
   { appUsername, permissions }: ModeratorPermissions,
   recovery: Record<string, string>,
-  previousHealth: Record<string, string>,
-  previousRetry: AppAccountHealthRetry,
 ): Promise<AppAccountHealthResult> {
+  const { redis, nowMs } = check;
   const restoredRecovery = isTerminalRecoveryStatus(recovery.status);
   if (
     restoredRecovery &&
@@ -214,33 +227,31 @@ async function recordHealthyAppAccount(
       lastError: "",
     }))
   ) {
-    return {
-      status: "unknown",
-      healthy: false,
-      permissions: [],
-      notification: "not_needed",
-    };
+    return supersededHealthCheck(
+      check.subredditName,
+      "recovery_update_conflict",
+    );
   }
 
-  await redis.del(appAccountHealthRetryStateKey);
-  if (previousHealth.status === "unhealthy" || previousRetry.lastError) {
-    await redis.del(highlightPermissionIncidentKey);
-  }
-  await redis.hSet(appAccountHealthStateKey, {
-    status: "healthy",
-    checkedAt: String(nowMs),
-    appUsername: appUsername ?? "",
-    permissions: permissions.join(","),
-    incidentFingerprint: "",
-    incidentToken: "",
-    notification: "not_needed",
-  });
+  const { previousHealth, previousRetry } = await saveHealthyState(
+    redis,
+    nowMs,
+    { appUsername, permissions },
+  );
   if (
     restoredRecovery ||
     previousHealth.status === "unhealthy" ||
-    previousRetry.status === "pending" ||
-    previousRetry.status === "exhausted"
+    isActiveHealthRetry(previousRetry)
   ) {
+    // Sweep 08A (R-W6-05): one line for the transition back to healthy.
+    logDiagnostic("info", "app_account_health_restored", {
+      workflow: "app_account_health",
+      subredditName: check.subredditName,
+      previousStatus: previousHealth.status || "none",
+      previousRetryStatus: previousRetry.status ?? "none",
+      previousRetryAttempts: previousRetry.attempts ?? 0,
+      recoveryStatus: restoredRecovery ? recovery.status : "none",
+    });
     await scheduleHighlightRepair(redis, {
       nowMs,
       delayMs: 0,
@@ -257,15 +268,56 @@ async function recordHealthyAppAccount(
   };
 }
 
+/**
+ * Writes the healthy state under WATCH and returns what it replaced, so of
+ * two overlapping checks only the one that made the transition reports it.
+ */
+async function saveHealthyState(
+  redis: RedisClient,
+  nowMs: number,
+  { appUsername, permissions }: ModeratorPermissions,
+) {
+  return runWatchedTransaction({
+    redis,
+    keys: [appAccountHealthStateKey, appAccountHealthRetryStateKey],
+    attempts: 3,
+    exhaustedError: () => new Error("app_account_health_state_conflict"),
+    prepare: async () => {
+      const [previousHealth, previousRetry] = await Promise.all([
+        redis.hGetAll(appAccountHealthStateKey),
+        readAppAccountHealthRetry(redis),
+      ]);
+      const clearIncident =
+        previousHealth.status === "unhealthy" ||
+        Boolean(previousRetry.lastError);
+      return {
+        result: { previousHealth, previousRetry },
+        write: async (tx) => {
+          await tx.del(appAccountHealthRetryStateKey);
+          if (clearIncident) await tx.del(highlightPermissionIncidentKey);
+          await tx.hSet(appAccountHealthStateKey, {
+            status: "healthy",
+            checkedAt: String(nowMs),
+            appUsername: appUsername ?? "",
+            permissions: permissions.join(","),
+            incidentFingerprint: "",
+            incidentToken: "",
+            notification: "not_needed",
+          });
+        },
+      };
+    },
+  });
+}
+
 async function recordUnhealthyAppAccount(
   check: HealthCheck,
   inspection: ModeratorPermissions,
-  previousRetry: AppAccountHealthRetry,
   notify: boolean,
 ): Promise<AppAccountHealthResult> {
   const { redis, subredditName, subredditId, nowMs } = check;
   const { appUsername, permissions } = inspection;
-  await scheduleAppAccountHealthRetry(redis, previousRetry.attempts, nowMs, {
+  await scheduleHealthRetry(redis, nowMs, {
     subredditName,
     subredditId: subredditId ?? "",
     lastError: "missing_posts_permission",

@@ -13,6 +13,7 @@ import {
 import { subscriberGoalPostKind } from "../../shared/postKind";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { getSubGoalData } from "../data/subGoalData";
+import { scheduleHighlightRepair } from "../data/highlightRepair";
 import {
   isLinkId,
   type LinkId,
@@ -67,6 +68,7 @@ async function repinGoal(
   redis: RedisClient,
   subreddit: Subreddit,
   postId: LinkId,
+  nowMs: number,
 ): Promise<void> {
   const post = await reddit.getPostById(postId).catch((error: unknown) => {
     if (!isPostAbsenceCandidate(error, postId)) throw error;
@@ -85,46 +87,113 @@ async function repinGoal(
       error,
     );
   });
-  if (
-    !post ||
-    post.id !== postId ||
-    post.subredditId !== subreddit.id ||
-    post.archived ||
-    getPostAvailability(post).status !== "active"
-  )
-    return;
+  if (!post) return;
+  const postSkip = repinPostSkipReason(post, postId, subreddit);
+  if (postSkip) return logRepinSkipped(postId, postSkip);
 
   const [appUser, goal, retired] = await Promise.all([
     reddit.getAppUser(),
     getSubGoalData(redis, postId),
     isSubscriberGoalPostRetired(redis, postId),
   ]);
-  if (
-    !appUser?.id ||
-    post.authorId !== appUser.id ||
-    retired ||
-    goal.postKind !== subscriberGoalPostKind ||
-    goal.goal <= 0 ||
-    goal.completedTime ||
-    subreddit.numberOfSubscribers >= goal.goal
-  )
-    return;
+  const goalSkip = repinGoalSkipReason(
+    post,
+    appUser?.id,
+    goal,
+    retired,
+    subreddit,
+  );
+  if (goalSkip) return logRepinSkipped(postId, goalSkip);
 
   const highlights = await getCommunityHighlights(subreddit);
-  if (
-    highlights.length >= communityHighlightLimit ||
-    highlights.some((highlight) => highlight.postId === postId)
-  )
-    return;
+  if (highlights.some((highlight) => highlight.postId === postId))
+    return logRepinSkipped(postId, "already_highlighted");
+  if (highlights.length >= communityHighlightLimit)
+    return logRepinSkipped(postId, "highlights_full");
 
   await post.highlight();
   const after = await getCommunityHighlights(subreddit);
   const position = after.findIndex((highlight) => highlight.postId === postId);
+  // Sweep 08A (R-W6-07): only a read-back that lists the goal is a re-pin.
+  // The check was consumed before the write, so an unlisted goal goes to the
+  // durable repair job, which verifies and reconciles it without replaying
+  // this write.
+  if (position === -1)
+    return handOffUnverifiedRepin(redis, postId, nowMs, after.length);
   logDiagnostic("info", "scheduled_post_displacement_repinned", {
     workflow,
     postId,
-    listedPosition: position === -1 ? undefined : position + 1,
+    listedPosition: position + 1,
     highlightCount: after.length,
+  });
+}
+
+async function handOffUnverifiedRepin(
+  redis: RedisClient,
+  postId: LinkId,
+  nowMs: number,
+  highlightCount: number,
+): Promise<void> {
+  const diagnostic = { workflow, postId, highlightCount };
+  try {
+    await scheduleHighlightRepair(redis, {
+      nowMs,
+      delayMs: 5 * 60 * 1000,
+      force: true,
+      reason: "scheduled_post_displacement_repin_unverified",
+      targetPostId: postId,
+    });
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "scheduled_post_displacement_repin_unverified",
+      { ...diagnostic, repairRequested: false },
+      error,
+    );
+    return;
+  }
+  logDiagnostic("warn", "scheduled_post_displacement_repin_unverified", {
+    ...diagnostic,
+    repairRequested: true,
+  });
+}
+
+type RepinPost = Awaited<ReturnType<RedditClient["getPostById"]>>;
+
+function repinPostSkipReason(
+  post: RepinPost,
+  postId: LinkId,
+  subreddit: Subreddit,
+): string | undefined {
+  if (post.id !== postId || post.subredditId !== subreddit.id)
+    return "post_mismatch";
+  if (post.archived) return "post_archived";
+  const availability = getPostAvailability(post).status;
+  return availability === "active" ? undefined : `post_${availability}`;
+}
+
+function repinGoalSkipReason(
+  post: RepinPost,
+  appUserId: string | undefined,
+  goal: Awaited<ReturnType<typeof getSubGoalData>>,
+  retired: boolean,
+  subreddit: Subreddit,
+): string | undefined {
+  if (!appUserId) return "app_account_unavailable";
+  if (post.authorId !== appUserId) return "not_app_post";
+  if (retired) return "goal_retired";
+  if (goal.postKind !== subscriberGoalPostKind) return "not_subscriber_goal";
+  if (goal.goal <= 0) return "goal_invalid";
+  if (goal.completedTime) return "goal_completed";
+  if (subreddit.numberOfSubscribers >= goal.goal) return "goal_reached";
+}
+
+// Sweep 08A (R-W6-07): every re-pin that does not happen says why.
+function logRepinSkipped(postId: LinkId, reason: string): void {
+  logDiagnostic("info", "scheduled_post_displacement_repin_skipped", {
+    workflow,
+    postId,
+    reason,
   });
 }
 
@@ -247,13 +316,24 @@ async function checkScheduledDisplacement(
   const raw = await redis.hGet(scheduledPostDisplacementKey, postId);
   const unpinnedAt = Number(raw);
   const dueAt = unpinnedAt + waitMs;
-  if (
-    !isLinkId(postId) ||
-    raw === undefined ||
-    !Number.isFinite(unpinnedAt) ||
-    nowMs >= dueAt + retryWindowMs
-  ) {
-    await updateDisplacementCheck(redis, postId, raw);
+  const dropReason = !isLinkId(postId)
+    ? "invalid_post_id"
+    : raw === undefined
+      ? "check_missing"
+      : !Number.isFinite(unpinnedAt)
+        ? "invalid_unpin_time"
+        : nowMs >= dueAt + retryWindowMs
+          ? "expired"
+          : undefined;
+  if (dropReason || !isLinkId(postId)) {
+    // A newer unpin that replaced the check keeps it, and is not a drop.
+    if (!(await updateDisplacementCheck(redis, postId, raw))) return;
+    logDisplacementDropped(
+      postId,
+      dropReason ?? "invalid_post_id",
+      unpinnedAt,
+      dueAt,
+    );
     return;
   }
   if (nowMs < dueAt) {
@@ -310,7 +390,7 @@ async function checkScheduledDisplacement(
 
         // Consume before the write so a failed or ambiguous attempt cannot repeat.
         if ((await updateDisplacementCheck(redis, postId, raw)) && match) {
-          await repinGoal(reddit, redis, subreddit, postId);
+          await repinGoal(reddit, redis, subreddit, postId, nowMs);
         }
         return true;
       },
@@ -332,4 +412,24 @@ async function checkScheduledDisplacement(
 
   // The next cron tick can retry. Place this failure behind checks that were already due.
   await updateDisplacementCheck(redis, postId, raw, nowMs + 1);
+}
+
+// Sweep 08A (R-W6-07): a check dropped before it could re-pin is a warning;
+// an index entry whose check is already gone is routine cleanup.
+function logDisplacementDropped(
+  postId: string,
+  reason: string,
+  unpinnedAt: number,
+  dueAt: number,
+): void {
+  logDiagnostic(
+    reason === "check_missing" ? "info" : "warn",
+    "scheduled_post_displacement_check_dropped",
+    {
+      workflow,
+      postId,
+      reason,
+      ...(Number.isFinite(unpinnedAt) ? { unpinnedAt, dueAt } : {}),
+    },
+  );
 }
