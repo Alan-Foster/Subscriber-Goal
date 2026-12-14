@@ -924,7 +924,9 @@
       "output": "logged",
       "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by processDueOnboardingReminder and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
+      "note": "PR #427 self-review: the cron counts a caught warning execution error and the next healthy index lookup still dispatches the saved warning."
     },
     "13.07": {
       "tests": "covered",

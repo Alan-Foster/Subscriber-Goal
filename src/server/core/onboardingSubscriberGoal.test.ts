@@ -562,6 +562,7 @@ describe("onboarding subscriber goal", () => {
   });
 
   it("creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -620,6 +621,9 @@ describe("onboarding subscriber goal", () => {
       postId: "t3_created",
     });
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledTimes(1);
+    expect(info).not.toHaveBeenCalledWith(
+      expect.stringContaining('"event":"onboarding_goal_processing_resumed"'),
+    );
   });
 
   it("ignores the expected completed predecessor and maps the delayed successor", async () => {
@@ -2015,6 +2019,7 @@ describe("onboarding subscriber goal", () => {
   });
 
   it("recovers a processing state after its prior lock expires", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -2033,6 +2038,9 @@ describe("onboarding subscriber goal", () => {
       }),
     ).resolves.toMatchObject({ status: "created" });
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining('"event":"onboarding_goal_processing_resumed"'),
+    );
   });
 
   it("does not arm onboarding from malformed state", async () => {
@@ -2048,7 +2056,10 @@ describe("onboarding subscriber goal", () => {
         appSettings: settings,
         nowMs,
       }),
-    ).resolves.toMatchObject({ status: "not_due" });
+    ).resolves.toMatchObject({
+      status: "failed",
+      stateFailureReason: "state_unparseable",
+    });
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toMatchObject({

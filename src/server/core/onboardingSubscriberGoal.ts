@@ -3,7 +3,7 @@ import {
   saveOnboardingState,
   type OnboardingSubscriberGoalState,
   type OnboardingSubscriberGoalSummary,
-  getOnboardingSubscriberGoalState,
+  readOnboardingGoalState,
 } from "./onboardingGoalState";
 import {
   findPendingLegacyOnboardingWork,
@@ -412,10 +412,16 @@ async function processDueOnboardingSubscriberGoalUnderLease({
     automationEnabled,
     workflowLockHeld: true,
   });
-  let state = await getOnboardingSubscriberGoalState(redis);
-  if (!state) {
-    return { status: "not_due", ...base };
+  const loaded = await readOnboardingGoalState(redis);
+  let state = loaded.state;
+  if (loaded.malformed) {
+    return {
+      status: "failed",
+      stateFailureReason: "state_unparseable",
+      ...base,
+    };
   }
+  if (!state) return { status: "not_due", ...base };
   if (state.status === "complete") {
     return {
       status: "complete",

@@ -1,5 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import type { ServerAppSettings } from "../settings";
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import type { RedditClient, RedisClient } from "../types";
 import { processDueOnboardingSubscriberGoal } from "./onboardingSubscriberGoal";
 import { processDueOnboardingReminder } from "./onboardingWarning";
@@ -9,6 +10,7 @@ export async function processDueOnboarding({
   redis,
   appSettings,
   permissionWorkAllowed,
+  fail = ignoreCronFailure,
   nowMs = Date.now(),
   canStart = () => true,
 }: {
@@ -16,6 +18,7 @@ export async function processDueOnboarding({
   redis: RedisClient;
   appSettings: ServerAppSettings;
   permissionWorkAllowed: boolean;
+  fail?: CronFailureReporter;
   nowMs?: number;
   canStart?: () => boolean;
 }): Promise<void> {
@@ -29,16 +32,19 @@ export async function processDueOnboarding({
       { workflow: "onboarding_reminder" },
       error,
     );
+    fail("onboarding_reminder:execution");
   }
   if (!permissionWorkAllowed || !canStart()) return;
   try {
-    await processDueOnboardingSubscriberGoal({
+    const goal = await processDueOnboardingSubscriberGoal({
       reddit,
       redis,
       appSettings,
       nowMs,
       canStart,
     });
+    if (goal.stateFailureReason)
+      fail(`onboarding_subscriber_goal:${goal.stateFailureReason}`);
   } catch (error) {
     logDiagnostic(
       "error",
@@ -46,5 +52,6 @@ export async function processDueOnboarding({
       { workflow: "onboarding_subscriber_goal" },
       error,
     );
+    fail("onboarding_subscriber_goal:execution");
   }
 }

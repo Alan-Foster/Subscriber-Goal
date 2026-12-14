@@ -87,7 +87,7 @@ export async function dispatchOnboardingJob(
     backoff: { baseMs: 60_000, maxMs: 60_000 },
     index: indexOnboardingJob,
     handle: async (_record, nowMs, canStart) => {
-      await processDueOnboarding({ ...options, nowMs, canStart });
+      await processDueOnboarding({ ...options, nowMs, canStart, fail });
       const nextRunAt = await nextOnboardingDeadline(redis);
       return nextRunAt === undefined
         ? { status: "remove" }
@@ -104,14 +104,18 @@ export async function dispatchOnboardingJob(
   });
   try {
     // R-S9-08 (sweep 06A): the runner's result reaches the run summary.
-    return dueJobsOutcome(
-      await dispatchDueJobs(
-        redis,
-        [worker],
-        deadlineMs === undefined ? {} : { deadlineMs },
-      ),
-      fail,
-    );
+    let indexFailed = false;
+    const results = await dispatchDueJobs(redis, [worker], {
+      ...(deadlineMs === undefined ? {} : { deadlineMs }),
+      onIndexFailure: (jobId) => {
+        indexFailed = true;
+        fail(`${jobId}:index`);
+      },
+    });
+    const outcome = dueJobsOutcome(results, fail);
+    return indexFailed && outcome.status === "idle"
+      ? { status: "skipped", reason: "index_failed" }
+      : outcome;
   } catch (error) {
     logDiagnostic(
       "error",

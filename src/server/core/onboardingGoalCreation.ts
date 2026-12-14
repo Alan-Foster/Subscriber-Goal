@@ -4,13 +4,12 @@ import {
   type OnboardingEligibility,
 } from "./onboardingEligibility";
 import {
-  parseOnboardingState,
+  readOnboardingGoalState,
   type OnboardingSubscriberGoalState,
   type OnboardingSubscriberGoalSummary,
   saveOnboardingState,
   isExpectedCompletedReplacement,
 } from "./onboardingGoalState";
-import { onboardingSubscriberGoalStateKey } from "./onboardingState";
 import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import {
   createDefaultAfterSubscribeAction,
@@ -75,18 +74,50 @@ type OnboardingCreationSubreddit = Awaited<
   ReturnType<RedditClient["getCurrentSubreddit"]>
 >;
 
+function deferUnreadableCreationState(
+  progress: OnboardingCreationProgress,
+  reason: NonNullable<OnboardingSubscriberGoalSummary["stateFailureReason"]>,
+  error?: unknown,
+): OnboardingSubscriberGoalSummary {
+  logDiagnostic(
+    "warn",
+    "onboarding_goal_creation_deferred",
+    {
+      workflow: "onboarding_subscriber_goal",
+      phase: "creation_reload",
+      reason,
+      operationId: progress.activeState.operationId,
+    },
+    error,
+  );
+  return {
+    status: "failed",
+    stateFailureReason: reason,
+    ...progress.inspected,
+  };
+}
+
 export async function runOnboardingCreation(
   work: OnboardingCreationWork,
   progress: OnboardingCreationProgress,
 ): Promise<OnboardingSubscriberGoalSummary> {
   const { reddit, redis, nowMs, automationEnabled } = work;
   const base = progress.inspected;
-  const reloaded = parseOnboardingState(
-    await redis.hGetAll(onboardingSubscriberGoalStateKey),
-  );
-  if (!reloaded || reloaded.status === "complete") {
-    return { status: "complete", ...base };
+  let loaded: Awaited<ReturnType<typeof readOnboardingGoalState>>;
+  try {
+    loaded = await readOnboardingGoalState(redis);
+  } catch (error) {
+    // diagnostic-allow-silent: deferUnreadableCreationState logs the read error.
+    // Without a confirmed reload, the earlier snapshot cannot be used to write retry state.
+    return deferUnreadableCreationState(progress, "state_read_failed", error);
   }
+  const { state: reloaded, malformed } = loaded;
+  if (!reloaded)
+    return deferUnreadableCreationState(
+      progress,
+      malformed ? "state_unparseable" : "state_missing_on_reload",
+    );
+  if (reloaded.status === "complete") return { status: "complete", ...base };
   if (
     reloaded.status === "awaiting_warning" ||
     reloaded.nextRunAt === undefined ||
@@ -103,6 +134,15 @@ export async function runOnboardingCreation(
     status: "processing",
     startedAt: nowMs,
   });
+  if (reloaded.status === "processing") {
+    logDiagnostic("info", "onboarding_goal_processing_resumed", {
+      workflow: "onboarding_subscriber_goal",
+      phase: "creation_check",
+      lifecycleSource: reloaded.lifecycleSource,
+      operationId: reloaded.operationId,
+      attempts: reloaded.attempts,
+    });
+  }
 
   if (!automationEnabled) {
     logOnboardingPaused("onboarding_subscriber_goal", "creation_check");

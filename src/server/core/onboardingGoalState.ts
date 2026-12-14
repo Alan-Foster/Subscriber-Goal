@@ -93,6 +93,8 @@ export type OnboardingSubscriberGoalSummary = {
   creationStaggerMinutes?: number;
   eligibilitySubscriberCount?: number;
   errorMessage?: string;
+  stateFailureReason?:
+    "state_unparseable" | "state_missing_on_reload" | "state_read_failed";
 };
 
 export function isExpectedCompletedReplacement(
@@ -272,10 +274,17 @@ export function serializeOnboardingState(
 export async function getOnboardingSubscriberGoalState(
   redis: RedisClient,
 ): Promise<OnboardingSubscriberGoalState | undefined> {
+  return (await readOnboardingGoalState(redis)).state;
+}
+
+export async function readOnboardingGoalState(redis: RedisClient): Promise<{
+  state: OnboardingSubscriberGoalState | undefined;
+  malformed: boolean;
+}> {
   const raw = await redis.hGetAll(onboardingSubscriberGoalStateKey);
   const state = parseOnboardingState(raw);
-  if (!state && hasOnboardingGoalFields(raw)) {
-    // Detection only: an unreadable state is still treated as absent.
+  const malformed = !state && hasOnboardingGoalFields(raw);
+  if (malformed) {
     logDiagnosticOnce("onboarding_state", "warn", "stored_state_conflict", {
       workflow: "onboarding_subscriber_goal",
       phase: "state_parse",
@@ -284,7 +293,7 @@ export async function getOnboardingSubscriberGoalState(
       record: "R-W5-02",
     });
   }
-  return state;
+  return { state, malformed };
 }
 
 export async function saveOnboardingState(

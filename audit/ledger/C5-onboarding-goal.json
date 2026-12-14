@@ -31,9 +31,9 @@
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state; src/server/core/upgradeReplay.test.ts: reports unreadable onboarding state on each tick without replacing it; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is missing; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is malformed; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is read_error",
       "evidence": "src/server/core/onboardingSubscriberGoal.ts:264",
-      "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed."
+      "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed. 07C (#426): malformed state is distinct from an empty initial read or a confirmed completion. A missing or malformed creation reload defers this attempt. The real cron dispatcher reports each unreadable-state outcome without replacing the stored hash. A thrown creation reload also defers without applying retry state from the earlier snapshot. Faults are injected at the creation boundary, and each warning is checked for the original operation ID and reason."
     },
     "1.05": {
       "tests": "not_relevant",
@@ -420,7 +420,8 @@
       "output": "partial",
       "records": ["R-W5-02", "R-W5-05", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
+      "note": "07C (#426): the processing-replay guard now checks onboarding_goal_processing_resumed in addition to exactly one creation after the prior lock is gone. A fresh creation does not emit the resumed event."
     },
     "6.06": {
       "tests": "partial",
@@ -936,7 +937,10 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-W5-03", "R-W5-10", "R-S9-08"],
-      "by": "W5"
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by processDueOnboardingSubscriberGoal and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
+      "evidence": "src/server/core/onboarding.ts:53",
+      "note": "PR #427 self-review: caught execution and onboarding index errors reach the cron reporter."
     },
     "13.07": {
       "tests": "partial",

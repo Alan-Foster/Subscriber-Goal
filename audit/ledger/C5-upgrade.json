@@ -427,8 +427,8 @@
       "output": "partial",
       "records": ["R-W5-14", "R-W5-02", "R-W5-11", "R-W5-13"],
       "by": "W5",
-      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: keeps the deferral when the reconciliation fails partway, and finishes it on the retry",
-      "note": "Submission recovery returns at :286 and :299 print no reason. 05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry."
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: keeps the deferral when the reconciliation fails partway, and finishes it on the retry; src/server/core/onboardingLifecycle.test.ts: resumes exhausted onboarding lookup only with complete original metadata (safe=%s); src/server/core/onboardingLifecycle.test.ts: defers migration and releases the workflow lock when the old warning lock is busy",
+      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry. 07C (#426): blocked legacy warning migration and pending or unrearmable submission reconciliation emit their exact unchanged reasons. Submission skips include the original operation ID. Contention omits uninspected state and retains live legacy lock ownership."
     },
     "6.06": {
       "tests": "partial",

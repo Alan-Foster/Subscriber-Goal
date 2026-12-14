@@ -175,7 +175,10 @@ async function reconcileOnboardingForLifecycleUnderLease(
   }
   try {
     if (!(await migrateOnboardingWarning(redis, nowMs, true)))
-      return { status: "unchanged", reason: "legacy_workflow_in_progress" };
+      return unchangedLifecycleDecision(
+        lifecycleSource,
+        "legacy_workflow_in_progress",
+      );
     let rawGoal = await redis.hGetAll(onboardingSubscriberGoalStateKey);
     if (!hasOnboardingGoalFields(rawGoal)) {
       await initializeOnboardingSubscriberGoal(redis, {
@@ -193,15 +196,11 @@ async function reconcileOnboardingForLifecycleUnderLease(
       (!previousGoal && hasOnboardingGoalFields(rawGoal)) ||
       (!previousReminder && Object.keys(rawReminder).length > 0)
     ) {
-      const reason = "unparseable_nonempty_state_preserved";
-      logReconciliationDecision(
+      return unchangedLifecycleDecision(
         lifecycleSource,
-        "unchanged",
-        reason,
-        previousGoal,
-        previousReminder,
+        "unparseable_nonempty_state_preserved",
+        { goal: previousGoal, reminder: previousReminder },
       );
-      return { status: "unchanged", reason };
     }
 
     const work = {
@@ -216,6 +215,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       previousReminder,
     };
     const submission = await reconcileLifecycleSubmission(work);
+
     if (submission) return submission;
 
     const highlighted = await ensureExistingSubscriberGoalHighlighted({
@@ -252,15 +252,11 @@ async function reconcileOnboardingForLifecycleUnderLease(
       highlighted.status === "missing" &&
       highlighted.unknownPostIds?.length
     ) {
-      const reason = "goal_identity_unknown";
-      logReconciliationDecision(
+      return unchangedLifecycleDecision(
         lifecycleSource,
-        "unchanged",
-        reason,
-        previousGoal,
-        previousReminder,
+        "goal_identity_unknown",
+        { goal: previousGoal, reminder: previousReminder },
       );
-      return { status: "unchanged", reason };
     }
 
     const completed = await reconcileLifecycleCompletedGoal(work, highlighted);
@@ -272,27 +268,19 @@ async function reconcileOnboardingForLifecycleUnderLease(
       return await restoreGoalAfterUnknownWarning(work);
     }
     if (isWorkflowActive(previousGoal, previousReminder)) {
-      const reason = "active_workflow_preserved";
-      logReconciliationDecision(
+      return unchangedLifecycleDecision(
         lifecycleSource,
-        "unchanged",
-        reason,
-        previousGoal,
-        previousReminder,
+        "active_workflow_preserved",
+        { goal: previousGoal, reminder: previousReminder },
       );
-      return { status: "unchanged", reason };
     }
 
     if (!allowOnboardingRearm) {
-      const reason = "onboarding_ineligible";
-      logReconciliationDecision(
+      return unchangedLifecycleDecision(
         lifecycleSource,
-        "unchanged",
-        reason,
-        previousGoal,
-        previousReminder,
+        "onboarding_ineligible",
+        { goal: previousGoal, reminder: previousReminder },
       );
-      return { status: "unchanged", reason };
     }
 
     return await rearmLifecycleOnboarding(work);
@@ -308,7 +296,9 @@ async function reconcileOnboardingForLifecycleUnderLease(
 async function reconcileLifecycleSubmission({
   redis,
   nowMs,
+  lifecycleSource,
   previousGoal,
+  previousReminder,
 }: LifecycleWork): Promise<OnboardingLifecycleReconciliation | undefined> {
   if (previousGoal?.resultStatus === "submission_reconciliation_exhausted") {
     const rearmed = await rearmAutomaticGoalReconciliation(
@@ -318,10 +308,11 @@ async function reconcileLifecycleSubmission({
       true,
     );
     if (!rearmed)
-      return {
-        status: "unchanged",
-        reason: "legacy_ambiguous_submission_preserved",
-      };
+      return unchangedLifecycleDecision(
+        lifecycleSource,
+        "legacy_ambiguous_submission_preserved",
+        { goal: previousGoal, reminder: previousReminder },
+      );
     await saveOnboardingState(redis, {
       ...previousGoal,
       status: "pending",
@@ -331,10 +322,11 @@ async function reconcileLifecycleSubmission({
     return { status: "rearmed", operationId: previousGoal.operationId };
   }
   if (previousGoal?.resultStatus === "submission_reconciliation_pending") {
-    return {
-      status: "unchanged",
-      reason: "submission_reconciliation_pending",
-    };
+    return unchangedLifecycleDecision(
+      lifecycleSource,
+      "submission_reconciliation_pending",
+      { goal: previousGoal, reminder: previousReminder },
+    );
   }
 }
 
@@ -681,15 +673,11 @@ async function restoreGoalAfterUnknownWarning({
     previousGoal.resultStatus !== "delivery_unknown" ||
     !allowOnboardingRearm
   ) {
-    const reason = "warning_delivery_unknown_preserved";
-    logReconciliationDecision(
+    return unchangedLifecycleDecision(
       lifecycleSource,
-      "unchanged",
-      reason,
-      previousGoal,
-      previousReminder,
+      "warning_delivery_unknown_preserved",
+      { goal: previousGoal, reminder: previousReminder },
     );
-    return { status: "unchanged", reason };
   }
   const anchorMs =
     previousReminder?.completedAt ?? previousGoal.completedAt ?? nowMs;
@@ -713,25 +701,29 @@ function createOperationId(nowMs: number): string {
   return `onboarding:${onboardingSubscriberGoalVersion}:${nowMs}`;
 }
 
-function logReconciliationDecision(
+function unchangedLifecycleDecision(
   lifecycleSource: Extract<OnboardingLifecycleSource, "install" | "upgrade">,
-  decision: "unchanged",
   reason: string,
-  goal: OnboardingSubscriberGoalState | undefined,
-  reminder: OnboardingReminderState | undefined,
-): void {
+  inspected?: {
+    goal: OnboardingSubscriberGoalState | undefined;
+    reminder: OnboardingReminderState | undefined;
+  },
+): OnboardingLifecycleReconciliation {
   logDiagnostic("info", "onboarding_lifecycle_reconciliation_checked", {
     workflow: "onboarding_lifecycle",
     phase: "reconcile",
     lifecycleSource,
-    decision,
+    decision: "unchanged",
     reason,
-    goalState: goal?.status ?? "missing_or_unparseable",
-    goalResult: goal?.resultStatus ?? "none",
-    goalOperationId: goal?.operationId ?? "none",
-    goalNextRunAt: goal?.nextRunAt ?? "none",
-    reminderState: reminder?.status ?? "missing_or_unparseable",
-    reminderResult: reminder?.result ?? "none",
-    reminderNextRunAt: reminder?.nextRunAt ?? "none",
+    ...(inspected && {
+      goalState: inspected.goal?.status ?? "missing_or_unparseable",
+      goalResult: inspected.goal?.resultStatus ?? "none",
+      goalOperationId: inspected.goal?.operationId ?? "none",
+      goalNextRunAt: inspected.goal?.nextRunAt ?? "none",
+      reminderState: inspected.reminder?.status ?? "missing_or_unparseable",
+      reminderResult: inspected.reminder?.result ?? "none",
+      reminderNextRunAt: inspected.reminder?.nextRunAt ?? "none",
+    }),
   });
+  return { status: "unchanged", reason };
 }

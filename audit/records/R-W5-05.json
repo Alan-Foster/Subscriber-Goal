@@ -7,8 +7,8 @@
   "location": "src/server/core/onboardingSubscriberGoal.ts:486",
   "areas": ["6.07", "7.06", "6.05", "13.08", "9.06", "9.07"],
   "paths": ["C5-onboarding-goal"],
-  "evidence": "Recovery appears to re-run it because nextRunAt is kept, but nothing confirms that no path reads 'processing' as 'creation started'.",
-  "outcome": "Not observed.",
+  "evidence": "Recovery appears to re-run it because nextRunAt is kept, but nothing confirms that no path reads 'processing' as 'creation started'. 07C (#426): the existing processing replay fixture verifies one creation and an onboarding_goal_processing_resumed event after the prior lock is gone. The existing operation is reused.",
+  "outcome": "Processing recovery and its diagnostic are covered by the local fixture. No production occurrence was confirmed.",
   "investigate": [
     "Test: kill after line 776 (main e8de3ce) and before creation; confirm the next run proceeds and doesn't trigger unknown-creation recovery."
   ],
