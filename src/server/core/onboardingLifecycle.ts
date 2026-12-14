@@ -515,28 +515,28 @@ async function reconcileLifecycleExistingGoal(
 }
 
 // Sweep 08B (#430, R-W6-02): the decision log names the stored repair reason
-// and whether a re-pin was needed and read back. Log only: the decision and
-// stored state do not depend on it.
+// and what this run did to the pin: re-pinned and read back, re-pinned but
+// unconfirmed, no write needed, or no write attempted (paused or blocked).
+// It comes from the run's own write and read-back, not the discovery
+// snapshot, and cleanup is reported apart. Log only.
 function lifecycleDecisionContext(
   { repair }: LifecycleWork,
   highlighted: LifecycleHighlights,
 ) {
-  const alreadyHighlighted = highlighted.selectedWasAlreadyHighlighted;
-  const repin =
-    alreadyHighlighted === undefined
-      ? "unknown"
-      : alreadyHighlighted
-        ? "not_needed"
-        : highlighted.verificationResult === "highlighted" &&
-            highlighted.reconciliationOutcome === "complete"
-          ? "verified"
-          : "unverified";
+  const repin = highlighted.highlightWriteAttempted
+    ? highlighted.selectedVerifiedHighlighted
+      ? "verified"
+      : "unverified"
+    : highlighted.status === "existing"
+      ? "not_needed"
+      : "not_attempted";
   return {
     repairReason: repair?.reason || "none",
     deferredReason: repair?.deferredReason || "none",
     repin,
     verificationResult: highlighted.verificationResult ?? "not_attempted",
     reconciliationOutcome: highlighted.reconciliationOutcome ?? "not_attempted",
+    cleanupOutcome: highlighted.cleanupOutcome ?? "not_attempted",
   };
 }
 

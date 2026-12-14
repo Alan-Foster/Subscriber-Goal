@@ -2043,6 +2043,77 @@ describe("onboarding lifecycle reconciliation", () => {
       ]);
     });
 
+    // Review of #433: the outcome follows this run's own write and read-back.
+    it("logs no re-pin when another actor pinned the goal after discovery", async () => {
+      const post = await goal(false);
+      const reddit = createReddit({ posts: [post] });
+      const subreddit = await reddit.getCurrentSubreddit();
+      // Discovery's listing shows nothing; another actor pins the goal
+      // (outside the app's highlight() spy) before the next read.
+      const actorPin = post.highlight.getMockImplementation()!;
+      let listings = 0;
+      subreddit.getHighlightedPosts.mockImplementation(async () => {
+        listings += 1;
+        if (listings === 1) return [];
+        if (listings === 2) await actorPin();
+        return [{ postId: "t3_goal" as const }];
+      });
+      reddit.getCurrentSubreddit.mockResolvedValue(subreddit);
+      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      expect(listings).toBeGreaterThan(1);
+      expect(post.highlight).not.toHaveBeenCalled();
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          decision: "existing_highlighted_goal",
+          repin: "not_needed",
+        }),
+      ]);
+    });
+
+    it("logs a verified re-pin apart from a failed obsolete-highlight cleanup", async () => {
+      const post = await goal(false);
+      const old = makeLifecycleGoalPost({
+        id: "t3_old_goal",
+        createdAt: nowMs - 120_000,
+        highlighted: true,
+      });
+      await seedGoalData(redis, old.id, { goal: 3_000 });
+      old.unhighlight.mockRejectedValue(new Error("unhighlight failed"));
+      const reddit = createReddit({ posts: [old, post] });
+      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      expect(post.highlight).toHaveBeenCalledOnce();
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          postId: "t3_goal",
+          repin: "verified",
+          cleanupOutcome: "failed",
+          reconciliationOutcome: "degraded",
+        }),
+      ]);
+    });
+
+    it("logs no write attempted for a goal paused by its own removal", async () => {
+      const post = { ...(await goal(false)), removed: true };
+      const reddit = createReddit({ posts: [post] });
+      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      expect(post.highlight).not.toHaveBeenCalled();
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          decision: "existing_goal_pin_failed",
+          repin: "not_attempted",
+        }),
+      ]);
+    });
+
     it("logs an unverified re-pin when the write resolves but is never read back", async () => {
       const post = await goal(false);
       post.highlight.mockResolvedValue(undefined);

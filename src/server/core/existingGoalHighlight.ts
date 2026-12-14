@@ -31,6 +31,7 @@ export async function highlightExistingGoal({
   highlightVerification,
   removableManagedPostIds,
   nowMs = Date.now(),
+  highlightWrite,
 }: {
   reddit: RedditClient;
   redis: RedisClient;
@@ -40,6 +41,8 @@ export async function highlightExistingGoal({
   highlightVerification?: Partial<HighlightVerificationOptions>;
   removableManagedPostIds?: LinkId[];
   nowMs?: number;
+  /** Set to true when this goal's own highlight() is called. Not stored. */
+  highlightWrite?: { attempted: boolean };
 }): Promise<{
   highlightResult: HighlightResult;
   notificationOutcome: HighlightNotificationOutcome;
@@ -93,7 +96,10 @@ export async function highlightExistingGoal({
               ...(selected.post.locked === undefined
                 ? {}
                 : { locked: selected.post.locked }),
-              highlight: (options) => selected.post.highlight!(options),
+              highlight: (options) => {
+                if (highlightWrite) highlightWrite.attempted = true;
+                return selected.post.highlight!(options);
+              },
               ...(selected.post.unhighlight
                 ? { unhighlight: () => selected.post.unhighlight!() }
                 : {}),
