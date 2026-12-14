@@ -220,10 +220,12 @@
     "4.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W2-03", "R-W2-02"],
-      "test": "src/server/data/ctaActivity.test.ts: atomically claims one activation per post, viewer and UTC day; src/server/data/ctaActivity.test.ts: reports a retained claim after an increment fails before committing",
-      "by": "W2"
+      "test": "src/server/data/ctaActivity.test.ts: atomically claims one activation per post, viewer and UTC day; src/server/data/ctaActivity.test.ts: reports a retained claim after an increment fails before committing; src/server/routes/publicApi.test.ts: logs an uncounted CTA once per reason without adding a click or exposing a viewer",
+      "by": "W2",
+      "evidence": "src/server/routes/public/ctaClick.ts:47",
+      "note": "09C (#439): a repeated activation is logged by the route as already_claimed, once per post, UTC day and reason."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -689,11 +691,12 @@
     "10.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W2-03"],
-      "test": "src/server/data/ctaActivity.test.ts: caps rotating anonymous IDs per post and UTC day with fixed expiring storage",
-      "note": "09B (#436): the helper reports anonymous_limit without incrementing. Route logging is part of 09C.",
-      "by": "W2"
+      "test": "src/server/data/ctaActivity.test.ts: caps rotating anonymous IDs per post and UTC day with fixed expiring storage; src/server/routes/publicApi.test.ts: logs the anonymous daily limit at the route and still counts a signed-in viewer",
+      "note": "09C (#439): the route logs anonymous_limit once per post and UTC day, without the visitor ID. Signed-in viewers are not capped.",
+      "by": "W2",
+      "evidence": "src/server/routes/public/ctaClick.ts:47"
     },
     "10.09": {
       "tests": "not_relevant",
@@ -854,10 +857,12 @@
     "13.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W2-03", "R-W2-02"],
-      "test": "src/server/data/ctaActivity.test.ts: skips missing identity and never increments when claiming fails",
-      "by": "W2"
+      "test": "src/server/data/ctaActivity.test.ts: skips missing identity and never increments when claiming fails; src/server/routes/publicApi.test.ts: logs an uncounted CTA once per reason without adding a click or exposing a viewer",
+      "by": "W2",
+      "evidence": "src/server/routes/public/ctaClick.ts:47",
+      "note": "09C (#439): a request with no identity is logged as no_identity."
     },
     "13.04": {
       "tests": "covered",

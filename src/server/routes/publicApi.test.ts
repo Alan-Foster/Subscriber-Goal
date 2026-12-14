@@ -3322,6 +3322,67 @@ describe("publicApi routes", () => {
     }
   });
 
+  it("logs the anonymous daily limit at the route and still counts a signed-in viewer", async () => {
+    const redis = new FakeRedisImpl();
+    const activity = await vi.importActual<
+      typeof import("../data/ctaActivity")
+    >("../data/ctaActivity");
+    hoisted.recordCtaClick.mockImplementation(
+      (_redis, postId, identity, options) =>
+        activity.recordCtaClick(redis as never, postId, identity, options),
+    );
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "cta-only-v1",
+      afterSubscribePreset: "discord",
+      afterSubscribeAction: { type: "link" },
+    });
+    hoisted.isClickActivityPreset.mockReturnValue(true);
+    resetDiagnosticOnceKeys();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const handler = createRouteHarness().get(apiRoutes.ctaClick);
+      const respond = async (visitor: string) => {
+        const json = vi.fn();
+        await handler?.(
+          { header: () => visitor } as unknown as Request,
+          { json, status: vi.fn(() => ({ json })) } as unknown as Response,
+        );
+        expect(json).toHaveBeenCalledWith({ status: "ok" });
+      };
+      const visitorAt = (index: number) =>
+        `aaaaaaaa-aaaa-4aaa-8aaa-${index.toString(16).padStart(12, "0")}`;
+      const limit = activity.anonymousCtaDailyLimit;
+      for (let index = 0; index < limit; index++) {
+        await respond(visitorAt(index));
+      }
+      expect(diagnosticLines(info, "cta_click_not_counted")).toEqual([]);
+
+      await respond(visitorAt(limit));
+      await respond(visitorAt(limit + 1));
+      const events = diagnosticLines(info, "cta_click_not_counted");
+      expect(events).toEqual([
+        expect.objectContaining({
+          postId: "t3_post",
+          reason: "anonymous_limit",
+        }),
+      ]);
+      expect(JSON.stringify(events)).not.toContain(visitorAt(limit));
+      await expect(
+        activity.getCtaActivityMetric(redis as never, "t3_post", "discord"),
+      ).resolves.toMatchObject({ count: limit });
+
+      hoisted.context.userId = "t2_member";
+      await respond(visitorAt(limit + 2));
+      await expect(
+        activity.getCtaActivityMetric(redis as never, "t3_post", "discord"),
+      ).resolves.toMatchObject({ count: limit + 1 });
+      expect(diagnosticLines(info, "cta_click_not_counted")).toHaveLength(1);
+    } finally {
+      info.mockRestore();
+      resetDiagnosticOnceKeys();
+    }
+  });
+
   it("uses the click bucket's UTC day when the diagnostic crosses midnight", async () => {
     const redis = new FakeRedisImpl();
     const activity = await vi.importActual<
@@ -3684,6 +3745,102 @@ describe("notification settings routes", () => {
     );
     expect(hoisted.notifications.optInCurrentUser).not.toHaveBeenCalled();
     expect(hoisted.notifications.optOutCurrentUser).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      fault: "a rejected opt-out",
+      enabled: false,
+      arrange: () => {
+        hoisted.notifications.isOptedIn.mockResolvedValue(true);
+        hoisted.notifications.optOutCurrentUser.mockResolvedValue({
+          success: false,
+          message: "Opt-out rejected.",
+        });
+      },
+    },
+    {
+      fault: "a thrown opt-in",
+      enabled: true,
+      arrange: () => {
+        hoisted.notifications.isOptedIn.mockResolvedValue(false);
+        hoisted.notifications.optInCurrentUser.mockRejectedValue(
+          new Error("transport"),
+        );
+      },
+    },
+    {
+      fault: "an accepted opt-in that reads back unchanged",
+      enabled: true,
+      arrange: () => {
+        hoisted.notifications.isOptedIn.mockResolvedValue(false);
+        hoisted.notifications.optInCurrentUser.mockResolvedValue({
+          success: true,
+        });
+      },
+    },
+  ])(
+    "reports $fault as a failed update, never as saved",
+    async ({ enabled, arrange }) => {
+      hoisted.context.userId = "t2_private";
+      arrange();
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const { postHandler } = createHarness();
+        const json = vi.fn();
+        const status = vi.fn(() => ({ json }));
+        await postHandler?.(
+          { body: { enabled } } as Request,
+          { json, status } as unknown as Response,
+        );
+        expect(status).toHaveBeenCalledWith(503);
+        expect(json).toHaveBeenCalledOnce();
+        expect(json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            messageKey: "errors.notifications.update",
+          }),
+        );
+        expect(json).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: "notification-settings" }),
+        );
+        const failures = diagnosticLines(error, "api_request_failed");
+        expect(failures).toEqual([
+          expect.objectContaining({
+            route: apiRoutes.notificationSettings,
+            workflow: "notification_settings",
+            phase: "write",
+            status: 503,
+          }),
+        ]);
+        expect(JSON.stringify(failures)).not.toContain("t2_private");
+      } finally {
+        error.mockRestore();
+      }
+    },
+  );
+
+  it("reports a failed preference read instead of showing a default", async () => {
+    hoisted.context.userId = "t2_user";
+    hoisted.notifications.isOptedIn.mockRejectedValue(new Error("transport"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { getHandler } = createHarness();
+      const json = vi.fn();
+      const status = vi.fn(() => ({ json }));
+      await getHandler?.(
+        {} as Request,
+        { json, status } as unknown as Response,
+      );
+      expect(status).toHaveBeenCalledWith(503);
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({ messageKey: "errors.notifications.load" }),
+      );
+      expect(diagnosticLines(error, "api_request_failed")).toEqual([
+        expect.objectContaining({ phase: "read", status: 503 }),
+      ]);
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it("logs each rejected mutation once without the user ID (R-W2-02)", async () => {
