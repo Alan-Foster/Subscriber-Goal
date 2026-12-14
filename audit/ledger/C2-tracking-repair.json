@@ -600,12 +600,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-16"],
-      "note": "A wrong-shape pending record reads as absent, with no log.",
-      "by": "S9"
+      "note": "Sweep 09A guard: an unreadable pending record is removed with subscriber_tracking_unusable_removed; valid entries still apply.",
+      "by": "S9",
+      "test": "src/server/data/subscriberRecordGuards.test.ts: removes and logs the unreadable entry and still applies the valid one",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:212"
     },
     "9.04": {
       "tests": "not_relevant",

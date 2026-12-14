@@ -609,12 +609,14 @@
       "note": "04C (#353): a 404 confirms only after the app's own delete call (two sources); S1/S10 and other errors retry under the cap."
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-16"],
-      "note": "A wrong-shape deletion record reads as absent, with no log.",
-      "by": "S9"
+      "note": "Sweep 09A: an unreadable intent stays due, deferred an hour, and logs source_post_deletion_intent_unreadable.",
+      "by": "S9",
+      "test": "src/server/data/sourcePostDeletion.test.ts: keeps an unreadable intent due, deferred and logged, instead of dropping it",
+      "evidence": "src/server/data/sourcePostDeletion.ts:165"
     },
     "9.04": {
       "tests": "not_relevant",
