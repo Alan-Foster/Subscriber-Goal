@@ -4,8 +4,6 @@ import { createAppRepairJob } from "../core/appRepair";
 import { createSourcePostDeletionJob } from "../core/sourcePostDeletion";
 import { createScheduledPostDisplacementJob } from "../core/scheduledPostDisplacement";
 import { dispatchDueJobs, type RunResult } from "./runner";
-import { recoverAppLifecycleSetup } from "../triggers/lifecycleSetupRecovery";
-import { resumeAppLifecycleSetup } from "../triggers/appChanged";
 
 /** Returns each due job's result (R-S9-08), for the cron run summary. */
 export async function dispatchScheduledJobs(
@@ -17,12 +15,7 @@ export async function dispatchScheduledJobs(
     ReturnType<RedditClient["getCurrentSubreddit"]>
   >,
 ): Promise<Map<string, RunResult>> {
-  const recovery = await recoverAppLifecycleSetup(
-    redis,
-    resumeAppLifecycleSetup,
-    deadlineMs,
-  );
-  const outcomes = await dispatchDueJobs(
+  return dispatchDueJobs(
     redis,
     [
       createAppRepairJob(reddit, redis, { now: Date.now, deadlineMs }),
@@ -39,8 +32,4 @@ export async function dispatchScheduledJobs(
     ],
     { deadlineMs },
   );
-  if (recovery !== "not_due") {
-    outcomes.set("app_lifecycle_setup", recovery);
-  }
-  return outcomes;
 }

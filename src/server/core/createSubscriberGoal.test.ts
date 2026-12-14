@@ -193,7 +193,7 @@ const createPost = ({
   subredditId: "t5_example",
   subredditName: "ExampleSub",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
-  approve: vi.fn(async () => {}),
+  approve: vi.fn(),
   highlight:
     highlight ??
     vi.fn(async () => {
@@ -2025,63 +2025,6 @@ describe("createSubscriberGoal highlight handling", () => {
     });
     expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
   });
-
-  it.each(["approval", "highlight"] as const)(
-    "keeps the submitted operation pending when %s runs out of time (#425)",
-    async (phase) => {
-      const post = createPost();
-      const operationId = "manual:setup-deadline";
-      const operationKey = "subscriber_goal_creation_v1:" + operationId;
-      vi.useFakeTimers();
-      onTestFinished(() => {
-        vi.useRealTimers();
-      });
-      const deadline = Date.now() + goalCreationRequestBudgetMs;
-      hoisted.createGoalPost.mockResolvedValue(post);
-      hoisted.reddit.getPostById.mockResolvedValue(post);
-      const blocked = phase === "approval" ? post.approve : post.isHighlighted;
-      const approvalLatency =
-        phase === "highlight" ? goalCreationRequestBudgetMs - 5_000 : 0;
-      if (approvalLatency > 0) {
-        post.approve.mockImplementationOnce(
-          () =>
-            new Promise<void>((resolve) => {
-              setTimeout(resolve, approvalLatency);
-            }),
-        );
-      }
-      blocked.mockImplementationOnce(() => new Promise<never>(() => {}));
-
-      const pending = createGoal({
-        operationId,
-        requestDeadlineMs: deadline,
-      }).catch((error: unknown) => error);
-      await vi.advanceTimersByTimeAsync(approvalLatency);
-      expect(blocked).toHaveBeenCalledOnce();
-      await vi.advanceTimersByTimeAsync(
-        goalCreationRequestBudgetMs - 1_000 - approvalLatency,
-      );
-      expect(await pending).toMatchObject({
-        name: "SubscriberGoalCreationInProgressError",
-      });
-      expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
-        "registered",
-      );
-      expect(hoisted.redisHashes.get(operationKey)?.get("postId")).toBe(
-        post.id,
-      );
-      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
-
-      await expect(createGoal({ operationId })).resolves.toMatchObject({
-        outcome: "created",
-        post: { id: post.id },
-      });
-      expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
-        "complete",
-      );
-      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
-    },
-  );
 
   it("returns an automatic pre-submit deferral as the busy error, not a prerequisite failure (#396 review)", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});

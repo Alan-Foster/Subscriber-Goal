@@ -240,58 +240,6 @@ afterEach(() => {
   delete activeFaultWorld.current;
 });
 
-describe("lifecycle repair-marker failures through the posts updater (#350, #422)", () => {
-  it.each(["install", "upgrade"] as const)(
-    "recovers %s without trigger redelivery after the initial repair marker write fails",
-    async (lifecycleSource) => {
-      vi.setSystemTime(T0);
-      const failure = new Error("repair marker unavailable");
-      const store = world.redisImpl.hSet.bind(world.redisImpl);
-      let failuresLeft = 2;
-      const spy = vi
-        .spyOn(world.redisImpl, "hSet")
-        .mockImplementation(async (key, fields) => {
-          if (key === appRepairStateKey && failuresLeft > 0) {
-            failuresLeft--;
-            throw failure;
-          }
-          return store(key, fields);
-        });
-      onTestFinished(() => spy.mockRestore());
-
-      await expect(onAppChanged({ lifecycleSource })).rejects.toThrow(failure);
-      expect(await world.redisImpl.hGetAll(appRepairStateKey)).toEqual({});
-
-      vi.setSystemTime(T0 + minute);
-      await onPostsUpdaterJob();
-      expect(await world.redisImpl.hGetAll(appRepairStateKey)).toEqual({});
-
-      vi.setSystemTime(T0 + 2 * minute);
-      await Promise.all([onPostsUpdaterJob(), onPostsUpdaterJob()]);
-      expect(await world.redisImpl.hGet(appRepairStateKey, "reason")).toBe(
-        "lifecycle_" + lifecycleSource,
-      );
-      const state = await world.redisImpl.hGetAll(
-        onboardingSubscriberGoalStateKey,
-      );
-      expect(state.operationId).toBeTruthy();
-
-      vi.setSystemTime(T0 + 3 * minute);
-      await onPostsUpdaterJob();
-      expect(
-        await world.redisImpl.hGet(
-          onboardingSubscriberGoalStateKey,
-          "operationId",
-        ),
-      ).toBe(state.operationId);
-      expect(goalPosts()).toHaveLength(0);
-      expect(world.redditImpl.modmailNotifications.length).toBeLessThanOrEqual(
-        1,
-      );
-    },
-  );
-});
-
 describe("legacy backfills through the posts updater", () => {
   it("indexes a legacy order by subscriber ID (#382)", async () => {
     vi.setSystemTime(T0);
