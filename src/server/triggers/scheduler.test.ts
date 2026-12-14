@@ -523,6 +523,37 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(summary).toContain('"a_queued_post_updates":"idle');
   });
 
+  it.each([
+    ["processDueOnboardingReminder", "onboarding_reminder:execution"],
+    [
+      "processDueOnboardingSubscriberGoal",
+      "onboarding_subscriber_goal:execution",
+    ],
+  ] as const)(
+    "counts a throw caught by %s and continues the updater",
+    async (method, reason) => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted[method].mockRejectedValueOnce(
+        new Error("13 INTERNAL: upstream unavailable"),
+      );
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "info").mockImplementation(() => {});
+
+      await onPostsUpdaterJob();
+
+      expect(hoisted.processDueOnboardingSubscriberGoal).toHaveBeenCalledOnce();
+      expect(hoisted.getQueuedUpdates).toHaveBeenCalledOnce();
+      const failure = warn.mock.calls
+        .map(([line]) => String(line))
+        .find(
+          (line) =>
+            line.includes('"event":"cron_action_failed"') &&
+            line.includes('"phase":"onboarding"'),
+        );
+      expect(failure).toEqual(expect.stringContaining(`"reason":"${reason}"`));
+    },
+  );
   it("counts a failure that a real action catches itself (R-S8-02)", async () => {
     hoisted.context.subredditName = "CorporateGifts";
     hoisted.processPostKindMigrationBatch.mockRejectedValueOnce(

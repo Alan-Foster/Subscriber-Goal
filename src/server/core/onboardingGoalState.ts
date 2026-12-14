@@ -93,7 +93,8 @@ export type OnboardingSubscriberGoalSummary = {
   creationStaggerMinutes?: number;
   eligibilitySubscriberCount?: number;
   errorMessage?: string;
-  stateFailureReason?: "state_unparseable" | "state_missing_on_reload";
+  stateFailureReason?:
+    "state_unparseable" | "state_missing_on_reload" | "state_read_failed";
 };
 
 export function isExpectedCompletedReplacement(

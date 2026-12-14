@@ -74,23 +74,49 @@ type OnboardingCreationSubreddit = Awaited<
   ReturnType<RedditClient["getCurrentSubreddit"]>
 >;
 
+function deferUnreadableCreationState(
+  progress: OnboardingCreationProgress,
+  reason: NonNullable<OnboardingSubscriberGoalSummary["stateFailureReason"]>,
+  error?: unknown,
+): OnboardingSubscriberGoalSummary {
+  logDiagnostic(
+    "warn",
+    "onboarding_goal_creation_deferred",
+    {
+      workflow: "onboarding_subscriber_goal",
+      phase: "creation_reload",
+      reason,
+      operationId: progress.activeState.operationId,
+    },
+    error,
+  );
+  return {
+    status: "failed",
+    stateFailureReason: reason,
+    ...progress.inspected,
+  };
+}
+
 export async function runOnboardingCreation(
   work: OnboardingCreationWork,
   progress: OnboardingCreationProgress,
 ): Promise<OnboardingSubscriberGoalSummary> {
   const { reddit, redis, nowMs, automationEnabled } = work;
   const base = progress.inspected;
-  const { state: reloaded, malformed } = await readOnboardingGoalState(redis);
-  if (!reloaded) {
-    const reason = malformed ? "state_unparseable" : "state_missing_on_reload";
-    logDiagnostic("warn", "onboarding_goal_creation_deferred", {
-      workflow: "onboarding_subscriber_goal",
-      phase: "creation_reload",
-      reason,
-      operationId: progress.activeState.operationId,
-    });
-    return { status: "failed", stateFailureReason: reason, ...base };
+  let loaded: Awaited<ReturnType<typeof readOnboardingGoalState>>;
+  try {
+    loaded = await readOnboardingGoalState(redis);
+  } catch (error) {
+    // diagnostic-allow-silent: deferUnreadableCreationState logs the read error.
+    // Without a confirmed reload, the earlier snapshot cannot be used to write retry state.
+    return deferUnreadableCreationState(progress, "state_read_failed", error);
   }
+  const { state: reloaded, malformed } = loaded;
+  if (!reloaded)
+    return deferUnreadableCreationState(
+      progress,
+      malformed ? "state_unparseable" : "state_missing_on_reload",
+    );
   if (reloaded.status === "complete") return { status: "complete", ...base };
   if (
     reloaded.status === "awaiting_warning" ||

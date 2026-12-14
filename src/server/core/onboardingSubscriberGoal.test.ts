@@ -2039,7 +2039,7 @@ describe("onboarding subscriber goal", () => {
     );
   });
 
-  it.each(["missing", "malformed"] as const)(
+  it.each(["missing", "malformed", "read_error"] as const)(
     "defers a due goal when the creation reload is %s",
     async (fault) => {
       await initializeOnboardingSubscriberGoal(redis as never, {
@@ -2061,6 +2061,8 @@ describe("onboarding subscriber goal", () => {
               await redis.hDel(key, Object.keys(await read(key)));
             else await redis.hSet(key, { version: "unrecognized" });
             interruptedState = await read(key);
+            if (fault === "read_error")
+              throw new Error("13 INTERNAL: upstream unavailable");
           }
           return read(key);
         });
@@ -2080,8 +2082,11 @@ describe("onboarding subscriber goal", () => {
       expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         status: "failed",
-        stateFailureReason:
-          fault === "missing" ? "state_missing_on_reload" : "state_unparseable",
+        stateFailureReason: {
+          missing: "state_missing_on_reload",
+          malformed: "state_unparseable",
+          read_error: "state_read_failed",
+        }[fault],
       });
     },
   );

@@ -951,6 +951,39 @@ describe("#134 unified onboarding", () => {
     ]);
   });
 
+  it("reports a failed onboarding index read and replays the saved warning", async () => {
+    vi.setSystemTime(T0);
+    await onAppChanged({ lifecycleSource: "install" });
+    const warning = await readOnboardingWarningFields(world.redis as never);
+    const warningAt = Number(warning.nextRunAt);
+    world.plan.add({
+      target: "redis",
+      method: "hGetAll",
+      match: ([key]) => key === onboardingSubscriberGoalStateKey,
+      error: new Error("13 INTERNAL: upstream unavailable"),
+    });
+
+    const fail = vi.fn();
+    vi.setSystemTime(warningAt);
+    await expect(
+      dispatchOnboardingJob({
+        reddit: world.reddit as never,
+        redis: world.redis as never,
+        appSettings,
+        permissionWorkAllowed: true,
+        fail,
+      }),
+    ).resolves.toEqual({ status: "skipped", reason: "index_failed" });
+    expect(fail).toHaveBeenCalledExactlyOnceWith("onboarding:index");
+    expect(await readOnboardingWarningFields(world.redis as never)).toEqual(
+      warning,
+    );
+    expect(world.redditImpl.modmailNotifications).toHaveLength(0);
+
+    await runOnboarding(warningAt + minute);
+    await runOnboarding(warningAt + 2 * minute);
+    expect(world.redditImpl.modmailNotifications).toHaveLength(1);
+  });
   it("resumes a warning at the recorded retry deadline after a pre-dispatch failure", async () => {
     vi.setSystemTime(T0);
     await onAppChanged({ lifecycleSource: "install" });

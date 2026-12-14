@@ -32,6 +32,7 @@ export async function processDueOnboarding({
       { workflow: "onboarding_reminder" },
       error,
     );
+    fail("onboarding_reminder:execution");
   }
   if (!permissionWorkAllowed || !canStart()) return;
   try {
@@ -51,5 +52,6 @@ export async function processDueOnboarding({
       { workflow: "onboarding_subscriber_goal" },
       error,
     );
+    fail("onboarding_subscriber_goal:execution");
   }
 }
