@@ -80,8 +80,23 @@ vi.mock("../utils/actorAuthorization", () => ({
   getCurrentActorAuthority: vi.fn(async () => ({ status: "authorized" })),
 }));
 
+import { isSubredditId } from "../types";
 import { onAppChanged } from "../triggers/appChanged";
 import { onPostsUpdaterJob } from "../triggers/scheduler";
+import { updateQueuedPosts } from "../triggers/postsUpdaterQueuedPosts";
+import { queueUpdate, updatesKey } from "../data/updaterData";
+import { isSubscriberGoalPostRetired } from "./postRetirement";
+import {
+  createSourcePostDeletionJob,
+  queueConfirmedSourceDeletionCleanup,
+} from "./sourcePostDeletion";
+import { dispatchDueJobs } from "../jobs/runner";
+import {
+  getSourcePostDeletionIntent,
+  sourcePostDeletionDueKey,
+  sourcePostDeletionIntentId,
+  sourcePostDeletionIntentsKey,
+} from "../data/sourcePostDeletion";
 import { recentSubscriberOrderPostsByUserIdKey } from "../data/recentSubscriberOrderIndex";
 import { serializeRecentSubscriberOrder } from "../data/recentSubscriberOrder";
 import { postRecentSubscriberOrderSuffix } from "../data/subGoalStorage";
@@ -300,6 +315,94 @@ describe("legacy backfills through the posts updater", () => {
       getRegisteredSubscriberGoalPosts(world.redis as never),
     ).resolves.toEqual([postId]);
   });
+});
+
+describe("confirmed source deletion with an unreadable intent (09A)", () => {
+  it.each([false, true])(
+    "retires a confirmed deleted goal and replays cleanup safely (wiki response lost=%s)",
+    async (responseLost) => {
+      vi.setSystemTime(T0);
+      const post = await seedLegacyGoal();
+      const deleteSource = vi.fn();
+      Object.assign(post, {
+        removedByCategory: "deleted",
+        delete: deleteSource,
+      });
+      const redis = world.redis as never;
+      const reddit = world.reddit as never;
+      const subreddit = await world.reddit.getCurrentSubreddit();
+      if (!isSubredditId(subreddit.id))
+        throw new Error("Invalid test subreddit ID.");
+      const intentId = sourcePostDeletionIntentId(subreddit.id, post.id);
+      await queueUpdate(redis, post.id, new Date(T0 - minute));
+      await world.redisImpl.hSet(sourcePostDeletionIntentsKey, {
+        [intentId]: JSON.stringify({
+          status: "verify_source",
+          deleteAttemptCount: 1,
+        }),
+      });
+      await world.redisImpl.zAdd(sourcePostDeletionDueKey, {
+        member: intentId,
+        score: T0,
+      });
+      if (responseLost) {
+        world.plan.add({
+          target: "reddit",
+          method: "updateWikiPage",
+          match: ([options]) =>
+            (options as { content?: string }).content === post.id,
+          mode: "commit-then-throw",
+        });
+      }
+
+      await updateQueuedPosts(appSettings, null, T0 + 25_000);
+
+      expect(deleteSource).not.toHaveBeenCalled();
+      await expect(isSubscriberGoalPostRetired(redis, post.id)).resolves.toBe(
+        true,
+      );
+      await expect(
+        world.redisImpl.zScore(updatesKey, post.id),
+      ).resolves.toBeUndefined();
+      await expect(
+        getSourcePostDeletionIntent(redis, intentId),
+      ).resolves.toMatchObject({
+        status: responseLost ? "dispatch_pending" : "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+      if (responseLost) {
+        await expect(
+          world.redisImpl.zScore(sourcePostDeletionDueKey, intentId),
+        ).resolves.toBe(T0);
+      }
+
+      vi.setSystemTime(T0 + minute);
+      await dispatchDueJobs(redis, [
+        createSourcePostDeletionJob(reddit, redis, appSettings),
+      ]);
+      await expect(
+        getSourcePostDeletionIntent(redis, intentId),
+      ).resolves.toMatchObject({
+        status: "dispatched",
+        confirmedBy: "reddit_deleted",
+      });
+      await expect(
+        world.redisImpl.zScore(sourcePostDeletionDueKey, intentId),
+      ).resolves.toBeUndefined();
+
+      await queueConfirmedSourceDeletionCleanup(reddit, redis, appSettings, {
+        postId: post.id,
+        subredditId: subreddit.id,
+        subredditName: subreddit.name,
+      });
+      expect(
+        world.redditImpl.wikiUpdates.filter(
+          ({ content }) => content === post.id,
+        ),
+      ).toHaveLength(responseLost ? 2 : 1);
+      expect(deleteSource).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("upgrading a community with an active legacy goal", () => {

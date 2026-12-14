@@ -49,17 +49,19 @@ export async function prepareSourcePostDeletionIntent(
     subredditId: SubredditId;
     subredditName: string;
     nowMs?: number;
+    /** The updater has read this source post and confirmed author deletion. */
+    confirmedDeleted?: true;
   },
 ): Promise<SourcePostDeletionIntent> {
   const nowMs = input.nowMs ?? Date.now();
   const id = sourcePostDeletionIntentId(input.subredditId, input.postId);
   const { raw, intent } = await readSourcePostDeletionIntent(redis, id);
   if (intent) return intent;
-  // A prior delete may have reached Reddit. Preserve its evidence and let
-  // the caller's error handler defer the operation before another write.
-  if (raw !== undefined)
+  if (raw !== undefined && !input.confirmedDeleted) {
+    // The delete form cannot tell whether an earlier delete reached Reddit.
     throw new Error("Stored source deletion intent could not be read.");
-  return saveSourcePostDeletionIntent(redis, {
+  }
+  const base: SourcePostDeletionIntent = {
     id,
     postId: input.postId,
     subredditId: input.subredditId,
@@ -71,7 +73,25 @@ export async function prepareSourcePostDeletionIntent(
     attemptCount: 0,
     deleteAttemptCount: 0,
     lastError: null,
+  };
+  if (raw === undefined) return saveSourcePostDeletionIntent(redis, base);
+
+  // Persist the updater's positive evidence before enabling recovery. A
+  // replacement must never pass through a durable ready-to-delete state.
+  const recovered = await recordSourceDeletionConfirmed(
+    redis,
+    base,
+    "reddit_deleted",
+    nowMs,
+  );
+  logDiagnostic("warn", "source_post_deletion_unreadable_intent_recovered", {
+    workflow: "source_post_deletion",
+    phase: "confirmed_cleanup",
+    postId: input.postId,
+    intentId: id,
+    confirmedBy: "reddit_deleted",
   });
+  return recovered;
 }
 
 export async function recordSourceDeleteAttempt(
@@ -184,6 +204,7 @@ export async function queueConfirmedSourceDeletionCleanup(
       let intent = await prepareSourcePostDeletionIntent(redis, {
         ...input,
         nowMs,
+        confirmedDeleted: true,
       });
       if (intent.status === "dispatched") return "dispatched";
       // Callers act only on a fresh removedByCategory "deleted" read, so that

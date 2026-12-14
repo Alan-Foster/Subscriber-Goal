@@ -613,9 +613,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-16"],
-      "note": "Sweep 09A: an unreadable intent stays due with an hour deferral. The update preserves newer state and deadlines, and each due failure reaches the cron reporter.",
+      "note": "Sweep 09A: an unreadable intent stays due with an hour deferral. The update preserves newer state and deadlines, and each due failure reaches the cron reporter. Confirmed author deletion can rebuild an unreadable intent for cleanup without deleting the source again.",
       "by": "S9",
-      "test": "src/server/data/sourcePostDeletion.test.ts: keeps an unreadable intent due, deferred and logged, instead of dropping it; src/server/data/sourcePostDeletion.test.ts: keeps a newer index score when Redis reports an EXEC conflict; src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter",
+      "test": "src/server/data/sourcePostDeletion.test.ts: keeps an unreadable intent due, deferred and logged, instead of dropping it; src/server/data/sourcePostDeletion.test.ts: keeps a newer index score when Redis reports an EXEC conflict; src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter; src/server/core/upgradeReplay.test.ts: retires a confirmed deleted goal and replays cleanup safely (wiki response lost=%s)",
       "evidence": "src/server/data/sourcePostDeletion.ts:165"
     },
     "9.04": {
