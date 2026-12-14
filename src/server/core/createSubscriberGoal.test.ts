@@ -174,12 +174,15 @@ vi.mock("../utils/subredditBlacklist", async (importOriginal) => ({
 import {
   createSubscriberGoal,
   recoverSubscriberGoalCreation,
+  subscriberGoalCreationOperationRetentionSeconds,
 } from "./createSubscriberGoal";
 import {
   budgetedCreationStepBlocker,
   canStartBudgetedCreationStep,
   goalCreationFinishReserveMs,
   goalCreationRequestBudgetMs,
+  SubscriberGoalCreationOutcomeUnknownError,
+  submissionReconciliationDelayMs,
 } from "./subscriberGoalCreationModel";
 
 const createPost = ({
@@ -2668,6 +2671,54 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(hoisted.redis.expire).toHaveBeenCalledWith(
       "subscriber_goal_creation_v1:manual-v2:ttl-warning",
       86_400,
+    );
+  });
+
+  it("keeps the 24-hour expiry on a manual operation whose submit outcome is unknown (#445, 5.04)", async () => {
+    const operationKey = "subscriber_goal_creation_v1:manual-v2:ttl-unknown";
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+
+    await expect(
+      createGoal({ operationId: "manual-v2:ttl-unknown" }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "submission_unknown",
+    );
+    // Every write refreshes the expiry, the unknown-outcome write included.
+    const writes = hoisted.redis.hSet.mock.calls.filter(
+      ([key]) => key === operationKey,
+    ).length;
+    const expiries = hoisted.redis.expire.mock.calls.filter(
+      ([key, seconds]) => key === operationKey && seconds === 86_400,
+    ).length;
+    expect(writes).toBeGreaterThan(1);
+    expect(expiries).toBe(writes);
+    // The record must outlive every reconciliation attempt.
+    expect(
+      subscriberGoalCreationOperationRetentionSeconds * 1000,
+    ).toBeGreaterThan(
+      submissionReconciliationDelayMs.reduce((sum, delay) => sum + delay, 0),
+    );
+  });
+
+  it("submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01)", async () => {
+    const operationKey = "subscriber_goal_creation_v1:manual-v2:read-fail";
+    hoisted.createGoalPost.mockResolvedValue(createPost());
+    hoisted.redis.hGetAll.mockRejectedValueOnce(new Error("redis unavailable"));
+
+    await expect(
+      createGoal({ operationId: "manual-v2:read-fail" }),
+    ).rejects.toThrow("redis unavailable");
+    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    expect(hoisted.redisHashes.has(operationKey)).toBe(false);
+
+    await expect(
+      createGoal({ operationId: "manual-v2:read-fail" }),
+    ).resolves.toMatchObject({ post: { id: "t3_newpost" } });
+    expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "complete",
     );
   });
 

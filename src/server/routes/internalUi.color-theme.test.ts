@@ -2505,6 +2505,66 @@ describe("internalUi color theme create goal routes", () => {
     }
   });
 
+  it.each([
+    ["details", "internal_ui_failed"],
+    ["follow-up", "create_goal_failed"],
+  ] as const)(
+    "keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01)",
+    async (stage, failureEvent) => {
+      seedCreateGoalDraft("regular", "en", { stage });
+      const draftBefore = hoisted.redisValues.get(testDraftKey());
+      let failRead = true;
+      hoisted.redis.get.mockImplementation(async (key: string) => {
+        if (key === testDraftKey() && failRead) {
+          failRead = false;
+          throw new Error("redis unavailable");
+        }
+        return hoisted.redisValues.get(key);
+      });
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => error.mockRestore());
+      const routes = createRouteHarness();
+      const route =
+        stage === "details"
+          ? internalRoutes.forms.createSubscriberGoal
+          : internalRoutes.forms.createSubscriberGoalFollowUp;
+      const body =
+        stage === "details"
+          ? {
+              postTitle: "A New Goal",
+              subscriberGoal: 250,
+              colorTheme: ["pink"],
+            }
+          : {};
+      const failedJson = vi.fn();
+
+      await routes.get(route)?.(
+        { body } as Request,
+        { json: failedJson } as unknown as Response,
+      );
+
+      expect(failedJson).toHaveBeenCalledWith({
+        showToast: expect.any(String),
+      });
+      expect(diagnosticLines(error, failureEvent)).toHaveLength(1);
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      expect(hoisted.redisValues.get(testDraftKey())).toBe(draftBefore);
+
+      const retryJson = vi.fn();
+      await routes.get(route)?.(
+        { body } as Request,
+        { json: retryJson } as unknown as Response,
+      );
+      if (stage === "details") {
+        expect(retryJson).toHaveBeenCalledWith(
+          expect.objectContaining({ showForm: expect.anything() }),
+        );
+      } else {
+        expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+      }
+    },
+  );
+
   it("rejects a Tiny draft submitted through the subscriber-goal form", async () => {
     seedCreateGoalDraft("tiny", "en");
     const routes = createRouteHarness();
