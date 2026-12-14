@@ -1971,12 +1971,20 @@ describe("onboarding lifecycle reconciliation", () => {
         redis as never,
         { lifecycleSource: "upgrade", nowMs },
       );
-      expect(result.status).not.toBe("rearmed");
+      // The readable goal is kept as the owner; the unreadable one is left.
+      expect(result).toMatchObject({
+        status: "existing",
+        postId: "t3_goal",
+        highlightStatus: "highlighted",
+      });
       expect(post.unhighlight).not.toHaveBeenCalled();
       expect(unreadable.unhighlight).not.toHaveBeenCalled();
       await expect(
         redis.hGetAll(onboardingSubscriberGoalStateKey),
-      ).resolves.not.toMatchObject({ status: "awaiting_warning" });
+      ).resolves.toMatchObject({
+        status: "complete",
+        resultStatus: "existing",
+      });
     });
 
     it("treats a failed highlight listing as unknown, not as no goal", async () => {
@@ -1987,14 +1995,52 @@ describe("onboarding lifecycle reconciliation", () => {
         new Error("13 INTERNAL: upstream unavailable"),
       );
       reddit.getCurrentSubreddit.mockResolvedValue(subreddit);
-      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
-        lifecycleSource: "upgrade",
-        nowMs,
-      }).catch(() => undefined);
+      // The failure reaches the trigger's phase logging; nothing is decided.
+      await expect(
+        reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+          lifecycleSource: "upgrade",
+          nowMs,
+        }),
+      ).rejects.toThrow("13 INTERNAL: upstream unavailable");
+      expect(subreddit.getHighlightedPosts).toHaveBeenCalled();
       await expect(
         redis.hGetAll(onboardingSubscriberGoalStateKey),
-      ).resolves.not.toMatchObject({ status: "awaiting_warning" });
+      ).resolves.toEqual({});
       expect(post.unhighlight).not.toHaveBeenCalled();
+    });
+
+    it("logs an unverified re-pin when the listing shows the goal but the post does not confirm it", async () => {
+      const post = await goal(false);
+      let written = false;
+      post.highlight.mockImplementation(async () => {
+        written = true;
+      });
+      const reddit = createReddit({ posts: [post] });
+      const subreddit = await reddit.getCurrentSubreddit();
+      // Listed after the write, while post.isHighlighted() stays false.
+      subreddit.getHighlightedPosts.mockImplementation(async () =>
+        written ? [{ postId: "t3_goal" as const }] : [],
+      );
+      reddit.getCurrentSubreddit.mockResolvedValue(subreddit);
+      vi.useFakeTimers({ now: nowMs });
+      try {
+        const reconciled = reconcileOnboardingForLifecycle(
+          reddit as never,
+          redis as never,
+          { lifecycleSource: "upgrade", nowMs },
+        );
+        await vi.advanceTimersByTimeAsync(60_000);
+        await reconciled;
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          verificationResult: "highlighted",
+          reconciliationOutcome: "degraded",
+          repin: "unverified",
+        }),
+      ]);
     });
 
     it("logs an unverified re-pin when the write resolves but is never read back", async () => {
