@@ -104,6 +104,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 | Mutation tests (local)    | `npm run test:mutation` |
 
 - Run `npm run verify` before opening a PR. It runs the same checks as CI without rewriting tracked files.
+- After pushing a PR, report the local verification result and finish the turn. Check GitHub CI only when the user asks or when passing CI is required for an authorized merge.
 - Run `npm run test:mutation` locally for mutation analysis of shared code, Redis locks, and the job queue modules using their unit suites. It takes several minutes and is outside CI. The JSON report is written to `reports/mutation/mutation.json`.
 - `npm run check` **rewrites files**: it runs `eslint --fix` and `prettier --write .`. Commit only formatting changes to files your task touched. Discard formatting changes to unrelated files.
 - Never run `npm run deploy` or `npm run launch`. Never run `devvit upload` or `devvit publish`.
