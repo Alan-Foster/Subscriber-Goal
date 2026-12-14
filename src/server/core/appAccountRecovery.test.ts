@@ -1241,6 +1241,31 @@ describe("app account recovery", () => {
       expect(scheduler.runJob).toHaveBeenCalledTimes(jobs);
     });
 
+    it("returns stale, not a terminal failure, when a newer incident wins the final attempt", async () => {
+      moderatorResponses = [[], []];
+      const token = await schedule();
+      await run(token, 0, vi.fn().mockRejectedValue(new Error("gateway down")));
+      const acceptInvite = vi.fn(async () => {
+        await redis.hSet(appAccountRecoveryStateKey, {
+          incidentToken: "newer",
+        });
+        throw new Error("gateway down");
+      });
+      await expect(run(token, 60_000, acceptInvite)).resolves.toEqual({
+        status: "stale",
+        incidentToken: token,
+      });
+      const state = await redis.hGetAll(appAccountRecoveryStateKey);
+      expect(state.incidentToken).toBe("newer");
+      expect(state.status).not.toBe("acceptance_failed");
+      expect(diagnosticLines(warn, "app_account_recovery_exhausted")).toEqual(
+        [],
+      );
+      expect(diagnosticLines(info, "app_account_recovery_superseded")).toEqual([
+        expect.objectContaining({ phase: "exhaust", incidentToken: token }),
+      ]);
+    });
+
     it("logs no retry or exhaustion line for a recovery that succeeds", async () => {
       moderatorResponses = [[], [moderator()]];
       const token = await schedule();

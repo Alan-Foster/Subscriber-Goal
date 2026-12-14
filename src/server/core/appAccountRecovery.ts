@@ -720,18 +720,19 @@ async function retryOrExhaust({
       lastError: error,
     },
   );
-  if (ended) {
-    logRecoveryTransition("warn", "app_account_recovery_exhausted", state, {
-      outcome: terminalStatus,
-      attempts,
-      lastError: error,
-    });
-  } else {
+  if (!ended) {
+    // Nothing was committed: a newer incident owns the state now.
     logRecoveryTransition("info", "app_account_recovery_superseded", state, {
       phase: "exhaust",
       reason: "state_changed",
     });
+    return { status: "stale", incidentToken: state.incidentToken };
   }
+  logRecoveryTransition("warn", "app_account_recovery_exhausted", state, {
+    outcome: terminalStatus,
+    attempts,
+    lastError: error,
+  });
   return { status: terminalStatus, incidentToken: state.incidentToken };
 }
 

@@ -1,4 +1,5 @@
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
+import { appRepairStateKey } from "../data/highlightRepair";
 import { diagnosticLines } from "../testing/diagnosticLines";
 import { dispatchDueJobs } from "../jobs/runner";
 import { dueJobsKey } from "../jobs/queue";
@@ -523,16 +524,34 @@ describe("scheduled post displacement", () => {
       ).toEqual([]);
     });
 
-    it("warns instead of reporting a re-pin when the read-back does not list the goal", async () => {
-      const { run, post, checks } = fixture();
+    it("hands an unverified re-pin to durable repair instead of reporting it", async () => {
+      const { run, post, checks, redis } = fixture();
       post.highlight.mockResolvedValueOnce(undefined);
       await run(15);
       expect(post.highlight).toHaveBeenCalledOnce();
+      // The check stays consumed, so the highlight write is never replayed.
       expect(checks.has(postId)).toBe(false);
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        reason: "scheduled_post_displacement_repin_unverified",
+        targetPostId: postId,
+      });
       expect(
         lines(warn, "scheduled_post_displacement_repin_unverified"),
-      ).toEqual([expect.objectContaining({ postId, highlightCount: 2 })]);
+      ).toEqual([
+        expect.objectContaining({
+          postId,
+          highlightCount: 2,
+          repairRequested: true,
+        }),
+      ]);
       expect(lines(info, "scheduled_post_displacement_repinned")).toEqual([]);
+    });
+
+    it("requests no repair for a verified re-pin", async () => {
+      const { run, redis } = fixture();
+      await run(15);
+      expect(await redis.hGetAll(appRepairStateKey)).toEqual({});
     });
 
     it("does not report a drop when a newer unpin replaced the expired check", async () => {

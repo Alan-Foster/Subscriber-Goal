@@ -5,6 +5,7 @@ import { dueJobsKey } from "../jobs/queue";
 import { highlightPermissionIncidentKey } from "../utils/highlightFailureNotifications";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { appAccountRecoveryStateKey } from "./appAccountRecoveryState";
+import * as highlightRepair from "../data/highlightRepair";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   appAccountHealthStateKey,
@@ -23,9 +24,27 @@ class TestRedis {
   hashes = new Map<string, Map<string, string>>();
 
   beforeExec?: () => Promise<void>;
-  async watch(key: string) {
+  private execChain: Promise<unknown> = Promise.resolve();
+  async watch(key: string, ...otherKeys: string[]) {
     if (this.values.has(key)) return watchTestString(this, key);
-    return watchTestHash(this, key, () => this.beforeExec?.());
+    // Every watched hash takes part in the conflict check, like Redis WATCH.
+    const others = async () =>
+      JSON.stringify(await Promise.all(otherKeys.map((k) => this.hGetAll(k))));
+    const snapshot = await others();
+    const tx = await watchTestHash(this, key, async () => {
+      await this.beforeExec?.();
+      if ((await others()) !== snapshot)
+        throw new Error("2 UNKNOWN: redis: transaction failed");
+    });
+    // EXEC is atomic in Redis: one transaction's check and writes finish
+    // before the next transaction's check starts.
+    const exec = tx.exec;
+    tx.exec = () => {
+      const run = this.execChain.then(exec, exec);
+      this.execChain = run.catch(() => undefined);
+      return run;
+    };
+    return tx;
   }
 
   async set(
@@ -577,6 +596,36 @@ describe("app account health", () => {
       expect(await redis.hGetAll(appAccountHealthStateKey)).toMatchObject({
         status: "healthy",
       });
+    });
+
+    it("logs one exhaustion when two failing checks overlap at the last pending attempt", async () => {
+      reddit.getAppUser.mockRejectedValue(new Error("permission denied"));
+      await check();
+      await check();
+      await Promise.all([check(), check()]);
+      expect(
+        diagnosticLines(warn, "app_account_health_retry_exhausted"),
+      ).toHaveLength(1);
+      expect(await redis.hGetAll(appAccountHealthRetryStateKey)).toMatchObject({
+        status: "exhausted",
+        attempts: "4",
+      });
+    });
+
+    it("logs one restoration and one repair request when two healthy checks overlap", async () => {
+      permissions = [];
+      await check();
+      permissions = ["posts"];
+      const repairs = vi.spyOn(highlightRepair, "scheduleHighlightRepair");
+      await Promise.all([check(), check()]);
+      expect(diagnosticLines(info, "app_account_health_restored")).toHaveLength(
+        1,
+      );
+      expect(repairs).toHaveBeenCalledTimes(1);
+      expect(await redis.hGetAll(appAccountHealthStateKey)).toMatchObject({
+        status: "healthy",
+      });
+      repairs.mockRestore();
     });
 
     it("does not log a restoration on a first healthy check", async () => {

@@ -13,6 +13,7 @@ import {
 import { subscriberGoalPostKind } from "../../shared/postKind";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { getSubGoalData } from "../data/subGoalData";
+import { scheduleHighlightRepair } from "../data/highlightRepair";
 import {
   isLinkId,
   type LinkId,
@@ -67,6 +68,7 @@ async function repinGoal(
   redis: RedisClient,
   subreddit: Subreddit,
   postId: LinkId,
+  nowMs: number,
 ): Promise<void> {
   const post = await reddit.getPostById(postId).catch((error: unknown) => {
     if (!isPostAbsenceCandidate(error, postId)) throw error;
@@ -113,19 +115,46 @@ async function repinGoal(
   const after = await getCommunityHighlights(subreddit);
   const position = after.findIndex((highlight) => highlight.postId === postId);
   // Sweep 08A (R-W6-07): only a read-back that lists the goal is a re-pin.
-  if (position === -1) {
-    logDiagnostic("warn", "scheduled_post_displacement_repin_unverified", {
-      workflow,
-      postId,
-      highlightCount: after.length,
-    });
-    return;
-  }
+  // The check was consumed before the write, so an unlisted goal goes to the
+  // durable repair job, which verifies and reconciles it without replaying
+  // this write.
+  if (position === -1)
+    return handOffUnverifiedRepin(redis, postId, nowMs, after.length);
   logDiagnostic("info", "scheduled_post_displacement_repinned", {
     workflow,
     postId,
     listedPosition: position + 1,
     highlightCount: after.length,
+  });
+}
+
+async function handOffUnverifiedRepin(
+  redis: RedisClient,
+  postId: LinkId,
+  nowMs: number,
+  highlightCount: number,
+): Promise<void> {
+  const diagnostic = { workflow, postId, highlightCount };
+  try {
+    await scheduleHighlightRepair(redis, {
+      nowMs,
+      delayMs: 5 * 60 * 1000,
+      force: true,
+      reason: "scheduled_post_displacement_repin_unverified",
+      targetPostId: postId,
+    });
+  } catch (error) {
+    logDiagnostic(
+      "error",
+      "scheduled_post_displacement_repin_unverified",
+      { ...diagnostic, repairRequested: false },
+      error,
+    );
+    return;
+  }
+  logDiagnostic("warn", "scheduled_post_displacement_repin_unverified", {
+    ...diagnostic,
+    repairRequested: true,
   });
 }
 
@@ -361,7 +390,7 @@ async function checkScheduledDisplacement(
 
         // Consume before the write so a failed or ambiguous attempt cannot repeat.
         if ((await updateDisplacementCheck(redis, postId, raw)) && match) {
-          await repinGoal(reddit, redis, subreddit, postId);
+          await repinGoal(reddit, redis, subreddit, postId, nowMs);
         }
         return true;
       },
