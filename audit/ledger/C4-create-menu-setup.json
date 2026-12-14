@@ -241,12 +241,14 @@
       "by": "W4"
     },
     "4.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-05"],
-      "note": "With no context.userId the menu shows the form without saving a draft (:158); the later submit says the form expired.",
-      "by": "W4"
+      "note": "10A (#441): with no context.userId the menu shows the login toast and saves no draft, instead of a form that would expire on submit.",
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: refuses to open the create menu without a user and saves no draft (R-W4-05)",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137"
     },
     "4.06": {
       "tests": "not_relevant",
@@ -840,12 +842,14 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-05"],
-      "note": "The missing-user branch at menu open is not logged.",
-      "by": "W4"
+      "note": "10A (#441): the missing-user branch logs create_goal_setup_skipped with reason missing_user.",
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: refuses to open the create menu without a user and saves no draft (R-W4-05)",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137"
     },
     "13.02": {
       "tests": "partial",
@@ -856,11 +860,14 @@
       "by": "W4"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-05", "R-S9-03", "R-W4-01"],
-      "by": "W4"
+      "by": "W4",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: refuses to open the create menu without a user and saves no draft (R-W4-05)",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137",
+      "note": "10A (#441): the missing-user branch logs create_goal_setup_skipped with reason missing_user."
     },
     "13.04": {
       "tests": "not_relevant",

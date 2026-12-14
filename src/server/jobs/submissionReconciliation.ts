@@ -47,6 +47,15 @@ export async function reconcileAmbiguousSubmissionUnderLock({
     });
   };
   if (!marker || !expectedSubredditName || !expectedSubredditId) {
+    if (raw.reconciliationStatus !== "exhausted") {
+      // Without a marker and subreddit no scan can ever identify the post.
+      logDiagnostic("warn", "goal_creation_reconciliation_exhausted", {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        attempts,
+        reason: "missing_marker",
+      });
+    }
     await exhaustUnverifiableSubmission(persist, attempts, nowMs);
     return throwUnknown("exhausted");
   }
@@ -89,6 +98,7 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       error,
     );
   }
+  logReconciliationOutcome(expectedSubredditName, reservation, match);
   if (match) return { post: match, reservation };
 
   throw new SubscriberGoalCreationOutcomeUnknownError(language, {
@@ -96,6 +106,34 @@ export async function reconcileAmbiguousSubmissionUnderLock({
     attempts: reservation.attempts,
     ...(reservation.nextAt === undefined ? {} : { nextAt: reservation.nextAt }),
   });
+}
+
+function logReconciliationOutcome(
+  subredditName: string,
+  reservation: SubmissionReconciliationReservation,
+  match: GoalPost | undefined,
+): void {
+  const context = {
+    workflow: "create_subscriber_goal",
+    phase: "submission_reconciliation",
+    subredditName,
+    attempts: reservation.attempts,
+  };
+  if (match) {
+    logDiagnostic("info", "goal_creation_submission_adopted", {
+      ...context,
+      postId: match.id,
+    });
+  } else if (reservation.status === "exhausted") {
+    logDiagnostic("warn", "goal_creation_reconciliation_exhausted", context);
+  } else {
+    logDiagnostic("info", "goal_creation_reconciliation_pending", {
+      ...context,
+      ...(reservation.nextAt === undefined
+        ? {}
+        : { nextAt: new Date(reservation.nextAt).toISOString() }),
+    });
+  }
 }
 
 async function exhaustUnverifiableSubmission(
@@ -278,6 +316,17 @@ async function findSubmissionMarkerMatch({
     markersRead += 1;
     const postData = await reddit.getPostData(post.id);
     if (postData?.submissionMarker === marker) matches.push(post);
+  }
+  if (matches.length > 1) {
+    // Two posts carry this operation's marker. Adopting either could register
+    // the wrong one, so the operation stays unresolved and both are named.
+    logDiagnostic("warn", "goal_creation_submission_ambiguous", {
+      workflow: "create_subscriber_goal",
+      phase: "submission_reconciliation",
+      subredditName: expectedSubredditName,
+      matches: matches.length,
+      postIds: matches.map((post) => post.id).join(","),
+    });
   }
   return matches.length === 1 ? matches[0] : undefined;
 }

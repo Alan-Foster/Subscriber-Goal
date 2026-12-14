@@ -131,12 +131,26 @@ function registerCreateGoalMenuRoute(
   router.post(route, async (_req, res: Response<UiResponse>) => {
     try {
       const creationAttemptId = createOperationId("create-goal");
-      if (context.userId) {
-        await saveCreateGoalDraft(redis, context.userId, {
-          stage: "setup",
-          creationAttemptId,
+      if (!context.userId) {
+        // Every later step needs a user-scoped draft, so a form opened now
+        // could only fail as "expired" on submit.
+        logDiagnostic("info", "create_goal_setup_skipped", {
+          workflow: "create_goal",
+          phase: "setup_form",
+          reason: "missing_user",
         });
+        res.json({
+          showToast: translate(
+            await resolveCurrentSubredditLanguage(),
+            "moderator.form.restartLogin",
+          ),
+        });
+        return;
       }
+      await saveCreateGoalDraft(redis, context.userId, {
+        stage: "setup",
+        creationAttemptId,
+      });
       res.json({
         showForm: await buildCreateGoalSetupForm(
           defaultPostHeight,

@@ -1,4 +1,5 @@
 import { captureUiRoutes } from "./internalUi.testHelpers";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import type { Request, Response, Router } from "express";
 import {
   afterEach,
@@ -2007,6 +2008,106 @@ describe("internalUi color theme create goal routes", () => {
       }),
     );
     expect(hoisted.registerNewSubscribeOnlyPost).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      "regular",
+      internalRoutes.forms.createSubscriberGoalFollowUp,
+      "Subscriber Goal post",
+    ],
+    [
+      "tiny",
+      internalRoutes.forms.createSubscribeOnlyFollowUp,
+      "Subscriber Goal post",
+    ],
+    ["cta", internalRoutes.forms.createCtaOnlyFollowUp, "CTA post"],
+  ] as const)(
+    "names a recovered %s post the same way as its first success toast (R-S9-06)",
+    async (postHeight, route, label) => {
+      vi.useFakeTimers();
+      const creationAttemptId = `create-goal-kind-${postHeight}12`;
+      seedCreateGoalDraft(postHeight, "en", { creationAttemptId });
+      const post = {
+        id: "t3_newpost",
+        subredditName: "ExampleSub",
+        subredditId: "t5_example",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        title: "Welcome!",
+        approve: vi.fn(),
+        highlight: vi.fn(),
+        isHighlighted: vi.fn(async () => true),
+      };
+      hoisted.createGoalPost.mockResolvedValue(post);
+      hoisted.reddit.getPostById.mockResolvedValue(post);
+      const routes = createRouteHarness();
+      const firstJson = vi.fn();
+      const secondJson = vi.fn();
+
+      const firstResponse = routes.get(route)?.(
+        { body: {} } as Request,
+        { json: firstJson } as unknown as Response,
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await firstResponse;
+      expect(firstJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining(label),
+        }),
+      );
+      expect(hoisted.redisValues.has(testDraftKey(creationAttemptId))).toBe(
+        false,
+      );
+
+      await routes.get(route)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: secondJson } as unknown as Response,
+      );
+
+      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+      expect(secondJson).toHaveBeenCalledWith({
+        showToast: expect.stringContaining(label),
+        navigateTo: "https://reddit.com/r/ExampleSub/comments/t3_newpost",
+      });
+    },
+  );
+
+  it("refuses to open the create menu without a user and saves no draft (R-W4-05)", async () => {
+    hoisted.context.userId = undefined as unknown as string;
+    hoisted.redisValues.clear();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      for (const route of [
+        internalRoutes.menu.createGoal,
+        internalRoutes.menu.createCta,
+      ]) {
+        const json = vi.fn();
+        await routes.get(route)?.(
+          {} as Request,
+          { json } as unknown as Response,
+        );
+        expect(json).toHaveBeenCalledWith({
+          showToast: "Please log in and restart the create-post flow.",
+        });
+      }
+      expect(
+        [...hoisted.redisValues.keys()].filter((key) =>
+          key.startsWith("create_goal_draft_v5:"),
+        ),
+      ).toEqual([]);
+      expect(diagnosticLines(info, "create_goal_setup_skipped")).toEqual([
+        expect.objectContaining({ reason: "missing_user" }),
+        expect.objectContaining({ reason: "missing_user" }),
+      ]);
+    } finally {
+      info.mockRestore();
+    }
   });
 
   it.each([

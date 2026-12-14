@@ -108,6 +108,7 @@ export async function submitCreateGoalFollowUp(
             callback,
             userId,
             draft?.language,
+            draft?.details.kind ?? expectedKind,
             res,
           );
           return;
@@ -333,10 +334,21 @@ async function submitExperimentalSelfPost(
 
 type FollowUpDraft = Extract<CreateGoalDraft, { stage: "follow-up" }>;
 
+// The normal and recovered success toasts name the post the same way.
+function createdPostLabel(
+  language: SubGoalLanguage | undefined,
+  kind: CreateGoalPostKind,
+): string {
+  return kind === "cta-only"
+    ? translate(language, "moderator.create.ctaLabel")
+    : translate(language, "moderator.create.goalLabel");
+}
+
 async function respondToMissingFollowUpDraft(
   callback: { creationAttemptId: string } | undefined,
   userId: NonNullable<typeof context.userId>,
   language: SubGoalLanguage | undefined,
+  kind: CreateGoalPostKind,
   res: Response<UiResponse>,
 ): Promise<void> {
   if (callback) {
@@ -356,7 +368,7 @@ async function respondToMissingFollowUpDraft(
     if (recovery.status === "complete") {
       res.json({
         showToast: translate(language, "moderator.create.success", {
-          postType: translate(language, "moderator.create.goalLabel"),
+          postType: createdPostLabel(language, kind),
         }),
         navigateTo: `https://reddit.com/r/${subreddit.name}/comments/${recovery.result.post.id}`,
       });
@@ -615,23 +627,20 @@ async function respondToCreatedGoal({
     });
   }
 
-  const createdPostLabel =
-    draft.details.kind === "cta-only"
-      ? translate(draft.language, "moderator.create.ctaLabel")
-      : translate(draft.language, "moderator.create.goalLabel");
+  const postLabel = createdPostLabel(draft.language, draft.details.kind);
   const baseToast =
     highlightResult.issues.length > 0
       ? translate(draft.language, "moderator.create.degraded", {
-          postType: createdPostLabel,
+          postType: postLabel,
           details: describeHighlightResult(highlightResult, draft.language),
         })
       : crosspostDispatchResult.status === "failed"
         ? translate(draft.language, "moderator.create.crosspostFailed", {
-            postType: createdPostLabel,
+            postType: postLabel,
             subredditName: appSettings.promoSubreddit,
           })
         : translate(draft.language, "moderator.create.success", {
-            postType: createdPostLabel,
+            postType: postLabel,
           });
   const flairWarning =
     flairResult.status === "omitted"
