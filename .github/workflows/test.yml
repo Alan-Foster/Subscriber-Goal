@@ -37,3 +37,5 @@ jobs:
         run: npm run build
       - name: Check Devvit server bundle
         run: npm run bundle:check
+      - name: Warn about large changed files
+        run: npm run size:check
