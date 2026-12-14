@@ -161,10 +161,21 @@ describe("CTA activity storage", () => {
 
   it("atomically claims one activation per post, viewer and UTC day", async () => {
     const redis = new FakeRedis();
-    await Promise.all(
+    const outcomes = await Promise.all(
       Array.from({ length: 50 }, () =>
         recordCtaClick(asRedis(redis), "t3_a", "user:t2_one", { nowMs: now }),
       ),
+    );
+    expect(
+      outcomes.filter((outcome) => outcome?.status === "counted"),
+    ).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => outcome?.status === "not_counted"),
+    ).toEqual(
+      Array.from({ length: 49 }, () => ({
+        status: "not_counted",
+        reason: "already_claimed",
+      })),
     );
     await recordCtaClick(asRedis(redis), "t3_a", "user:t2_two", { nowMs: now });
     await recordCtaClick(asRedis(redis), "t3_b", "user:t2_one", { nowMs: now });
@@ -238,9 +249,9 @@ describe("CTA activity storage", () => {
       expect(redis.values.get(key)).toMatch(/^[a-f0-9]{64}:[a-f0-9-]{36}$/);
     }
     const before = new Map(redis.expirations);
-    await recordCtaClick(asRedis(redis), "t3_a", "visitor:another", {
-      nowMs: now,
-    });
+    await expect(
+      recordCtaClick(asRedis(redis), "t3_a", "visitor:another", { nowMs: now }),
+    ).resolves.toEqual({ status: "not_counted", reason: "anonymous_limit" });
     expect(redis.expirations).toEqual(before);
     await recordCtaClick(asRedis(redis), "t3_a", "user:t2_signedin", {
       nowMs: now,
@@ -346,9 +357,61 @@ describe("CTA activity storage", () => {
     ).resolves.toMatchObject({ count: 1 });
   });
 
+  it("stops an anonymous replay when an earlier slot cannot be confirmed", async () => {
+    const redis = new FakeRedis();
+    const click = () =>
+      recordCtaClick(asRedis(redis), "t3_a", "visitor:same", { nowMs: now });
+    await expect(click()).resolves.toEqual({ status: "counted" });
+    vi.spyOn(redis, "get").mockResolvedValueOnce(undefined);
+    const result = await click();
+    const metric = await getCtaActivityMetric(asRedis(redis), "t3_a", "wiki", {
+      nowMs: now,
+    });
+
+    expect({ result, count: metric.count }).toEqual({
+      result: { status: "not_counted", reason: "claim_unconfirmed" },
+      count: 1,
+    });
+    expect(
+      [...redis.values.keys()].filter((key) =>
+        key.startsWith("cta_click_anonymous_slot_v1:"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("reports a retained claim after an increment fails before committing", async () => {
+    const redis = new FakeRedis();
+    const increment = vi
+      .spyOn(redis, "incrBy")
+      .mockRejectedValueOnce(new Error("increment unavailable"));
+    const click = () =>
+      recordCtaClick(asRedis(redis), "t3_a", "user:t2_viewer", { nowMs: now });
+    await expect(click()).rejects.toThrow("increment unavailable");
+    await expect(click()).resolves.toEqual({
+      status: "not_counted",
+      reason: "already_claimed",
+    });
+    await expect(
+      getCtaActivityMetric(asRedis(redis), "t3_a", "wiki", { nowMs: now }),
+    ).resolves.toMatchObject({ count: 0 });
+    expect(increment).toHaveBeenCalledOnce();
+  });
+
+  it("reports an unconfirmed claim without incrementing", async () => {
+    const redis = new FakeRedis();
+    vi.spyOn(redis, "get").mockResolvedValue(undefined);
+    const increment = vi.spyOn(redis, "incrBy");
+    await expect(
+      recordCtaClick(asRedis(redis), "t3_a", "user:t2_one", { nowMs: now }),
+    ).resolves.toEqual({ status: "not_counted", reason: "claim_unconfirmed" });
+    expect(increment).not.toHaveBeenCalled();
+  });
+
   it("skips missing identity and never increments when claiming fails", async () => {
     const redis = new FakeRedis();
-    await recordCtaClick(asRedis(redis), "t3_a", "", { nowMs: now });
+    await expect(
+      recordCtaClick(asRedis(redis), "t3_a", "", { nowMs: now }),
+    ).resolves.toEqual({ status: "not_counted", reason: "no_identity" });
     expect(redis.values.size).toBe(0);
     vi.spyOn(redis, "set").mockRejectedValue(new Error("unavailable"));
     const increment = vi.spyOn(redis, "incrBy");

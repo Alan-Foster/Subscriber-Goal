@@ -152,13 +152,24 @@ export async function ensureCommunityPostActivityBackfill(
   }
 }
 
+type CtaClickOutcome =
+  | { status: "counted" }
+  | {
+      status: "not_counted";
+      reason:
+        | "no_identity"
+        | "already_claimed"
+        | "anonymous_limit"
+        | "claim_unconfirmed";
+    };
+
 export async function recordCtaClick(
   redis: RedisClient,
   postId: string,
   viewerIdentity: string,
   options: { nowMs?: number } = {},
-): Promise<void> {
-  if (!viewerIdentity) return;
+): Promise<CtaClickOutcome> {
+  if (!viewerIdentity) return { status: "not_counted", reason: "no_identity" };
   const dayStartMs = getUtcDayStartMs(options.nowMs ?? Date.now());
   // Scope the digest to this post and day, and expire the claim atomically.
   // No raw viewer identifiers or durable cross-day visitor history are stored.
@@ -183,16 +194,24 @@ export async function recordCtaClick(
       claimed = true;
       break;
     }
-    // Another delivery from this viewer already owns a slot. Never count it
-    // again, regardless of SET's return value on an unsuccessful NX write.
-    if (owner?.startsWith(`${digest}:`)) return;
+    // An unreadable owner could be this viewer's earlier claim. Do not
+    // allocate another slot or increment when its ownership is unknown.
+    if (!owner) return { status: "not_counted", reason: "claim_unconfirmed" };
+    // The claim is retained even if the earlier increment failed.
+    if (owner.startsWith(`${digest}:`))
+      return { status: "not_counted", reason: "already_claimed" };
   }
-  if (!claimed) return;
+  if (!claimed)
+    return {
+      status: "not_counted",
+      reason: anonymous ? "anonymous_limit" : "claim_unconfirmed",
+    };
   const key = clickDayKey(postId, dayStartMs);
   // Retain the claim if incrementing fails: a retry must never double-count an
   // increment whose response was lost. Public activity is best-effort.
   await redis.incrBy(key, 1);
   await redis.expire(key, retainedSeconds);
+  return { status: "counted" };
 }
 
 export async function getCtaActivityMetric(

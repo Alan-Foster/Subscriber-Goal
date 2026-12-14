@@ -104,6 +104,13 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 | Mutation tests (local)    | `npm run test:mutation` |
 
 - Run `npm run verify` before opening a PR. It runs the same checks as CI without rewriting tracked files.
+- After pushing a PR, give GitHub 20 seconds to register the checks, then wait for CI with one silent command. Allow up to 10 minutes if the tool supports a timeout.
+
+  - Bash: `sleep 20; gh pr checks <PR> --watch --fail-fast > /dev/null 2>&1; echo "ci_exit=$?"`
+  - PowerShell: `Start-Sleep 20; gh pr checks <PR> --watch --fail-fast *> $null; "ci_exit=$LASTEXITCODE"`
+
+  A `ci_exit=0` result means the checks passed. For a nonzero result or an interrupted watch, run `gh pr checks <PR>` once to see the current status. If no checks appear, report that GitHub hasn't listed any checks yet. Never poll CI with repeated commands.
+
 - Run `npm run test:mutation` locally for mutation analysis of shared code, Redis locks, and the job queue modules using their unit suites. It takes several minutes and is outside CI. The JSON report is written to `reports/mutation/mutation.json`.
 - `npm run check` **rewrites files**: it runs `eslint --fix` and `prettier --write .`. Commit only formatting changes to files your task touched. Discard formatting changes to unrelated files.
 - Never run `npm run deploy` or `npm run launch`. Never run `devvit upload` or `devvit publish`.

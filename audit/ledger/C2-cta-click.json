@@ -213,7 +213,7 @@
       "output": "silent",
       "records": ["R-W2-03", "R-W2-02"],
       "test": "src/server/data/ctaActivity.test.ts: skips missing identity and never increments when claiming fails",
-      "note": "A missing identity or an already-claimed slot returns ok without counting and without a line.",
+      "note": "09B (#436): the helper distinguishes no_identity and already_claimed. An anonymous replay stops at an unconfirmed slot before claiming another. The route still returns ok without a diagnostic.",
       "by": "W2"
     },
     "4.03": {
@@ -221,7 +221,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-W2-03", "R-W2-02"],
-      "test": "src/server/data/ctaActivity.test.ts: atomically claims one activation per post, viewer and UTC day",
+      "test": "src/server/data/ctaActivity.test.ts: atomically claims one activation per post, viewer and UTC day; src/server/data/ctaActivity.test.ts: reports a retained claim after an increment fails before committing",
       "by": "W2"
     },
     "4.04": {
@@ -690,7 +690,7 @@
       "output": "silent",
       "records": ["R-W2-03"],
       "test": "src/server/data/ctaActivity.test.ts: caps rotating anonymous IDs per post and UTC day with fixed expiring storage",
-      "note": "Clicks past the anonymous daily cap are dropped silently.",
+      "note": "09B (#436): the helper reports anonymous_limit without incrementing. Route logging is part of 09C.",
       "by": "W2"
     },
     "10.09": {
