@@ -117,6 +117,10 @@ export type OnboardingHighlightEnsuranceResult =
     classification?: OnboardingGoalClassification;
     classificationConfidence?: GoalClassificationConfidence;
     selectedWasAlreadyHighlighted?: boolean;
+    /** Whether this run called the selected goal's own highlight(). */
+    highlightWriteAttempted?: boolean;
+    /** The selected goal's own read-back (listing and isHighlighted). */
+    selectedVerifiedHighlighted?: boolean;
     pausedByRemovedGoal?: boolean;
     removedGoalBlockerPostIds?: string[];
     candidateCount: number;

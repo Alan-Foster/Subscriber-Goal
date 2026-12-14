@@ -418,6 +418,9 @@ function summarizeSelectedHighlight(
   }
   const details = {
     ...reconciliationDetails(highlighted.highlightResult),
+    highlightWriteAttempted: highlighted.highlightWriteAttempted,
+    selectedVerifiedHighlighted:
+      highlighted.highlightResult.verifiedHighlighted,
     notificationOutcome: highlighted.notificationOutcome,
     highlightSelectedPostId: selected.postId,
     managedHighlightsRemoved: removed,
@@ -477,10 +480,13 @@ async function reconcileSelectedManagedGoal(
       reason: "completed_goal_highlight_window_ends",
     });
   }
+  // Sweep 08B: whether this goal's own highlight() ran, apart from the
+  // discovery snapshot, so a log can tell a re-pin from an existing pin.
+  const highlightWrite = { attempted: false };
   const result =
     selected.classification === "classic"
-      ? await reconcileCanonicalClassicGoal(options)
-      : await highlightExistingGoal(options);
+      ? await reconcileCanonicalClassicGoal({ ...options, highlightWrite })
+      : await highlightExistingGoal({ ...options, highlightWrite });
   if (
     result.highlightResult.verifiedHighlighted &&
     result.highlightResult.issues.length === 0 &&
@@ -489,7 +495,7 @@ async function reconcileSelectedManagedGoal(
   ) {
     await redis.del(highlightPermissionIncidentKey);
   }
-  return result;
+  return { ...result, highlightWriteAttempted: highlightWrite.attempted };
 }
 
 async function reconcileCanonicalClassicGoal({
@@ -501,6 +507,7 @@ async function reconcileCanonicalClassicGoal({
   scheduleRepairOnDegraded,
   highlightVerification,
   removableManagedPostIds,
+  highlightWrite,
 }: {
   reddit: RedditClient;
   redis: RedisClient;
@@ -510,6 +517,7 @@ async function reconcileCanonicalClassicGoal({
   scheduleRepairOnDegraded: boolean;
   highlightVerification?: Partial<HighlightVerificationOptions>;
   removableManagedPostIds: LinkId[];
+  highlightWrite?: { attempted: boolean };
 }): Promise<{
   highlightResult: HighlightResult;
   notificationOutcome: HighlightNotificationOutcome;
@@ -535,6 +543,7 @@ async function reconcileCanonicalClassicGoal({
     removableManagedPostIds,
     nowMs,
     ...(highlightVerification ? { highlightVerification } : {}),
+    ...(highlightWrite ? { highlightWrite } : {}),
   });
   if (
     reconciliation.highlightResult.status === "highlighted" &&

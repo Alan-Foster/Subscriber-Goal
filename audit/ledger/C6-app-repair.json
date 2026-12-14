@@ -453,11 +453,11 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
+      "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries; src/server/core/appRepair.test.ts: lets one of two overlapping repairs act (08B)",
       "evidence": "src/server/core/appRepair.ts:277",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
@@ -885,8 +885,8 @@
       "records": ["R-S9-07"],
       "evidence": "src/server/core/appRepair.ts:277",
       "by": "W6",
-      "test": "src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy; src/server/core/appRepair.test.ts: retries a failed reconciliation with backoff and keeps the deferral; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log",
-      "note": "05C (#350): the lifecycle phase logs each outcome (deferred, resumed, exhausted) and a failure goes through the phase's existing retry."
+      "test": "src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy; src/server/core/appRepair.test.ts: retries a failed reconciliation with backoff and keeps the deferral; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log; src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B); src/server/core/onboardingLifecycle.test.ts: logs the stored repair reason when repair resumes a deferred upgrade, and only once on replay",
+      "note": "05C (#350): the lifecycle phase logs each outcome (deferred, resumed, exhausted) and a failure goes through the phase's existing retry. 08B (#430): a resumed run logs the stored repair and deferral reasons on the lifecycle decision line."
     },
     "13.04": {
       "tests": "not_relevant",

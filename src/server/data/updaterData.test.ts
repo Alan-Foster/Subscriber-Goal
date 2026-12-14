@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FakeRedisImpl } from "../testing/faultHarness";
+import { createFaultWorld, FakeRedisImpl } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
 import { registerSubscriberGoalPost } from "./subscriberGoalPostRegistry";
 import {
@@ -7,6 +7,7 @@ import {
   getQueuedUpdatesPage,
   postsKey,
   queueUpdate,
+  queueUpdates,
   trackPost,
   updatesKey,
 } from "./updaterData";
@@ -61,5 +62,43 @@ describe("membership checks use one keyed lookup (#357)", () => {
     expect(await fake.zScore("subscriber_goal_post_registry_v1", "t3_a")).toBe(
       3_000,
     );
+  });
+});
+
+// Sweep 08B (#430): the repair's batch write either stores every member due
+// now or fails whole, leaving the queue as it was for the next run.
+describe("queueUpdates batch (sweep 08B)", () => {
+  it("stores every member, due at the time of the call", async () => {
+    vi.useFakeTimers({ now: 50_000 });
+    try {
+      const { redis } = createFaultWorld();
+      const client = redis as unknown as RedisClient;
+      await queueUpdates(client, ["t3_a", "t3_b"]);
+      expect(await client.zRange(updatesKey, 0, -1)).toEqual([
+        { member: "t3_a", score: 50_000 },
+        { member: "t3_b", score: 50_000 },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the queued members and rejects when the batch write fails", async () => {
+    const { redis, plan } = createFaultWorld();
+    const client = redis as unknown as RedisClient;
+    await queueUpdate(client, "t3_a", new Date(1_000));
+    await queueUpdate(client, "t3_b", new Date(2_000));
+    plan.add({
+      target: "redis",
+      method: "zAdd",
+      match: ([key]) => key === updatesKey,
+    });
+    await expect(queueUpdates(client, ["t3_a", "t3_c"])).rejects.toThrow(
+      "injected redis.zAdd fault",
+    );
+    expect(await client.zRange(updatesKey, 0, -1)).toEqual([
+      { member: "t3_a", score: 1_000 },
+      { member: "t3_b", score: 2_000 },
+    ]);
   });
 });
