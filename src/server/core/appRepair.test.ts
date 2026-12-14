@@ -56,7 +56,7 @@ import {
 } from "./appRepair";
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import { unknownGoalIdentityStreakKey } from "./unknownGoalIdentityStreak";
-import { scheduleHighlightRepair } from "../data/highlightRepair";
+import { appRepairJob, scheduleHighlightRepair } from "../data/highlightRepair";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { diagnosticLines } from "../testing/diagnosticLines";
 import { FakeRedisImpl } from "../testing/faultHarness";
@@ -227,6 +227,56 @@ describe("scheduled app repair", () => {
         member: "app_repair",
         score: nextRunAt + recurringHighlightRepairIntervalMs,
       },
+    ]);
+  });
+
+  it("lets one of two overlapping repairs act (08B)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await scheduleHighlightRepair(redis as never, {
+      nowMs: 0,
+      delayMs: 0,
+      force: true,
+    });
+    const run = () =>
+      processDueAppRepair({
+        redis: redis as never,
+        reddit: reddit as never,
+        nowMs: 0,
+      });
+    const results = await Promise.all([run(), run()]);
+    expect(results).toContain("complete");
+    expect(
+      hoisted.ensureExistingSubscriberGoalHighlighted,
+    ).toHaveBeenCalledOnce();
+    expect(hoisted.queueUpdates).toHaveBeenCalledOnce();
+  });
+
+  it("logs a failed update-queue batch and queues it again on the retry (08B)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    hoisted.queueUpdates.mockRejectedValueOnce(new Error("zAdd failed"));
+    await scheduleHighlightRepair(redis as never, {
+      nowMs: 0,
+      delayMs: 0,
+      force: true,
+    });
+    const run = (nowMs: number) =>
+      processDueAppRepair({
+        redis: redis as never,
+        reddit: reddit as never,
+        nowMs,
+      });
+    await expect(run(0)).resolves.toBe("retry");
+    expect(diagnosticLines(warn, "app_repair_phase_failed")).toEqual([
+      expect.objectContaining({ phase: "update_queue" }),
+    ]);
+    const { nextRunAt } = appRepairJob.codec.parse(
+      await redis.hGetAll(appRepairStateKey),
+    );
+    await expect(run(nextRunAt ?? 0)).resolves.toBe("complete");
+    expect(hoisted.queueUpdates).toHaveBeenCalledTimes(2);
+    expect(hoisted.queueUpdates).toHaveBeenLastCalledWith(redis, [
+      "t3_tracked",
     ]);
   });
 

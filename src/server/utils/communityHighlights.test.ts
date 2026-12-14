@@ -652,3 +652,69 @@ describe("Community Highlights manager", () => {
     });
   });
 });
+
+// Sweep 08B (#430): a resolved highlight() is only an acknowledgement. The
+// result counts as verified only after the post is read back as highlighted.
+describe("sweep 08B highlight acknowledgement", () => {
+  const run = (harness: ReturnType<typeof createHarness>) =>
+    highlightAndVerifyPost(
+      harness.reddit as never,
+      harness.subreddit,
+      harness.target,
+      verification,
+    );
+
+  it("verifies a highlight that the listing and the post both read back", async () => {
+    const harness = createHarness(["t3_a"]);
+    await expect(run(harness)).resolves.toMatchObject({
+      status: "highlighted",
+      verifiedHighlighted: true,
+      issues: [],
+    });
+  });
+
+  it("reports a resolved write that is never read back as not highlighted", async () => {
+    const harness = createHarness(["t3_a"]);
+    // Reddit acknowledges the write but never lists or reports the post.
+    harness.target.highlight.mockResolvedValueOnce(undefined);
+    await expect(run(harness)).resolves.toMatchObject({
+      status: "not_highlighted",
+      verifiedHighlighted: false,
+      failureCategory: "verification",
+    });
+  });
+
+  it("catches a post that a seventh highlight pushed out right after the write", async () => {
+    const harness = createHarness(["t3_a", "t3_b", "t3_c", "t3_d", "t3_e"]);
+    const highlight = harness.target.highlight.getMockImplementation()!;
+    harness.target.highlight.mockImplementationOnce(async () => {
+      await highlight();
+      // Another actor fills the sixth slot; Reddit drops the last in order.
+      const ids = harness.getIds();
+      ids.splice(ids.indexOf("t3_target"), 1, "t3_moderator");
+    });
+    const result = await run(harness);
+    expect(result).toMatchObject({
+      status: "not_highlighted",
+      verifiedHighlighted: false,
+    });
+    expect(harness.getIds()).toContain("t3_moderator");
+  });
+
+  it("does not count the post as verified when the read-back throws", async () => {
+    const harness = createHarness(["t3_a"]);
+    harness.target.isHighlighted.mockRejectedValue(new Error("read failed"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(run(harness)).resolves.toMatchObject({
+        verifiedHighlighted: false,
+        failureCategory: "verification",
+      });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("highlight_operation_failed"),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

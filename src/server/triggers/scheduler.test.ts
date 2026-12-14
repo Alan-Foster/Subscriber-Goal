@@ -2347,6 +2347,35 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(hoisted.processPostKindMigrationBatch).toHaveBeenCalledTimes(2);
     });
 
+    it("opens the permission gate only on a verified healthy result (08B guard)", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted.resolveAppAccountRecoveryGate.mockResolvedValue({
+        status: "healthy",
+      });
+      hoisted.resolveAppAccountHealthGate.mockResolvedValue({
+        status: "healthy",
+        healthy: true,
+      });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines)).toMatchObject({
+        a_health_gate: expect.stringMatching(/^acted\(open:healthy\)/),
+      });
+      expect(hoisted.dispatchScheduledJobs).toHaveBeenCalledOnce();
+
+      hoisted.resolveAppAccountHealthGate.mockResolvedValue({
+        status: "unknown",
+        healthy: false,
+      });
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines)).toMatchObject({
+        a_health_gate: expect.stringMatching(
+          /^skipped\(gate_closed:health_unknown\)/,
+        ),
+      });
+      expect(hoisted.dispatchScheduledJobs).toHaveBeenCalledOnce();
+    });
+
     it("reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08)", async () => {
       hoisted.context.subredditName = "CorporateGifts";
       hoisted.dispatchScheduledJobs.mockResolvedValue(

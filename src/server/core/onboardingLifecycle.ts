@@ -102,11 +102,14 @@ export async function reconcileOnboardingForLifecycle(
     nowMs = Date.now(),
     appSettings = getAppSettings(),
     allowOnboardingRearm = true,
+    repair,
   }: {
     lifecycleSource: Extract<OnboardingLifecycleSource, "install" | "upgrade">;
     nowMs?: number;
     appSettings?: ServerAppSettings;
     allowOnboardingRearm?: boolean;
+    /** Set when app repair resumes a deferred run, for the decision log. */
+    repair?: LifecycleRepairContext;
   },
 ): Promise<OnboardingLifecycleReconciliation> {
   try {
@@ -117,6 +120,7 @@ export async function reconcileOnboardingForLifecycle(
         appSettings,
         allowOnboardingRearm,
         mutationLease,
+        repair,
       }),
     );
   } catch (error) {
@@ -127,12 +131,16 @@ export async function reconcileOnboardingForLifecycle(
   }
 }
 
+/** The stored app-repair reason and the deferral reason it resumed. */
+export type LifecycleRepairContext = { reason: string; deferredReason: string };
+
 type LifecycleOptions = {
   lifecycleSource: Extract<OnboardingLifecycleSource, "install" | "upgrade">;
   nowMs: number;
   appSettings: ServerAppSettings;
   allowOnboardingRearm: boolean;
   mutationLease: CommunityGoalMutationLease;
+  repair?: LifecycleRepairContext | undefined;
 };
 
 type LifecycleWork = LifecycleOptions & {
@@ -155,13 +163,8 @@ async function reconcileOnboardingForLifecycleUnderLease(
     appSettings,
     allowOnboardingRearm,
     mutationLease,
-  }: {
-    lifecycleSource: Extract<OnboardingLifecycleSource, "install" | "upgrade">;
-    nowMs: number;
-    appSettings: ServerAppSettings;
-    allowOnboardingRearm: boolean;
-    mutationLease: CommunityGoalMutationLease;
-  },
+    repair,
+  }: LifecycleOptions,
 ): Promise<OnboardingLifecycleReconciliation> {
   const goalLockToken = await acquireRedisLock(
     redis,
@@ -213,6 +216,7 @@ async function reconcileOnboardingForLifecycleUnderLease(
       mutationLease,
       previousGoal,
       previousReminder,
+      repair,
     };
     const submission = await reconcileLifecycleSubmission(work);
 
@@ -497,6 +501,7 @@ async function reconcileLifecycleExistingGoal(
       operationId,
       postId: highlighted.postId,
       existingSource: highlighted.source,
+      ...lifecycleDecisionContext(work, highlighted),
     });
     return {
       status: "existing",
@@ -507,6 +512,32 @@ async function reconcileLifecycleExistingGoal(
         highlighted.status === "existing" ? "highlighted" : "not_highlighted",
     };
   }
+}
+
+// Sweep 08B (#430, R-W6-02): the decision log names the stored repair reason
+// and whether a re-pin was needed and read back. Log only: the decision and
+// stored state do not depend on it.
+function lifecycleDecisionContext(
+  { repair }: LifecycleWork,
+  highlighted: LifecycleHighlights,
+) {
+  const alreadyHighlighted = highlighted.selectedWasAlreadyHighlighted;
+  const repin =
+    alreadyHighlighted === undefined
+      ? "unknown"
+      : alreadyHighlighted
+        ? "not_needed"
+        : highlighted.verificationResult === "highlighted" &&
+            highlighted.reconciliationOutcome === "complete"
+          ? "verified"
+          : "unverified";
+  return {
+    repairReason: repair?.reason || "none",
+    deferredReason: repair?.deferredReason || "none",
+    repin,
+    verificationResult: highlighted.verificationResult ?? "not_attempted",
+    reconciliationOutcome: highlighted.reconciliationOutcome ?? "not_attempted",
+  };
 }
 
 function serializeLifecycleWarning(

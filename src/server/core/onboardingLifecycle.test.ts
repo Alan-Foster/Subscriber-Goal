@@ -3,6 +3,7 @@ import {
   readOnboardingWarningFields,
 } from "./onboardingState";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import {
   autoCreateNextGoalExhaustedKey,
   autoCreateNextGoalQueueKey,
@@ -1855,6 +1856,176 @@ describe("onboarding lifecycle reconciliation", () => {
       await expect(redis.get(onboardingSubscriberGoalLockKey)).resolves.toBe(
         "other-run",
       );
+    });
+  });
+
+  // Sweep 08B (#430, R-W6-02): the decision log names the stored repair
+  // reason and whether a re-pin was attempted and verified. Log only: the
+  // decision and stored state are unchanged.
+  describe("sweep 08B lifecycle decision log", () => {
+    let info: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      info = vi.spyOn(console, "info").mockImplementation(() => {});
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+    const preserved = () =>
+      diagnosticLines(info, "onboarding_lifecycle_highlighted_goal_preserved");
+    const deferUpgrade = () =>
+      scheduleAppRepair(redis as never, nowMs, 0, {
+        force: true,
+        reason: "lifecycle_upgrade",
+        lifecycleOnboarding: {
+          source: "upgrade",
+          allowOnboardingRearm: true,
+          reason: "onboarding_lock_busy",
+        },
+      });
+    const resume = async (reddit: unknown, at: number) =>
+      resumeDeferredLifecycleOnboarding({
+        reddit: reddit as never,
+        redis: redis as never,
+        record: appRepairJob.codec.parse(
+          await redis.hGetAll(appRepairStateKey),
+        ),
+        nowMs: at,
+      });
+    const goal = async (highlighted: boolean) => {
+      const post = makeLifecycleGoalPost({ id: "t3_goal", highlighted });
+      await seedGoalData(redis, post.id, { goal: 3_000 });
+      return post;
+    };
+
+    it("logs the stored repair reason when repair resumes a deferred upgrade, and only once on replay", async () => {
+      const post = await goal(true);
+      const reddit = createReddit({ posts: [post] });
+      await deferUpgrade();
+      await expect(resume(reddit, nowMs + 60_000)).resolves.toBe("reconciled");
+      await expect(resume(reddit, nowMs + 120_000)).resolves.toBe("none");
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          decision: "existing_highlighted_goal",
+          postId: "t3_goal",
+          repairReason: "lifecycle_upgrade",
+          deferredReason: "onboarding_lock_busy",
+          repin: "not_needed",
+        }),
+      ]);
+      expect(post.highlight).not.toHaveBeenCalled();
+    });
+
+    it("logs no repair reason for a trigger-run reconciliation", async () => {
+      const reddit = createReddit({ posts: [await goal(true)] });
+      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          repairReason: "none",
+          deferredReason: "none",
+          repin: "not_needed",
+        }),
+      ]);
+    });
+
+    it("logs a verified re-pin only after the goal is read back as highlighted", async () => {
+      const post = await goal(false);
+      const reddit = createReddit({ posts: [post] });
+      await expect(
+        reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+          lifecycleSource: "upgrade",
+          nowMs,
+        }),
+      ).resolves.toMatchObject({
+        status: "existing",
+        highlightStatus: "highlighted",
+      });
+      expect(post.highlight).toHaveBeenCalledOnce();
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          decision: "existing_highlighted_goal",
+          repin: "verified",
+        }),
+      ]);
+    });
+
+    it("keeps the highlighted goal and does not rearm when a later highlight is unreadable", async () => {
+      const post = await goal(true);
+      // S7 (audit/error-shapes.md) on the second highlight only.
+      const unreadable = {
+        id: "t3_unreadable",
+        authorName: "subscriber-goal-app",
+        subredditId: "t5_example",
+        subredditName: "ExampleSub",
+        createdAt: new Date(nowMs - 30_000),
+        getPostData: vi.fn(async () => {
+          throw new Error("13 INTERNAL: upstream unavailable");
+        }),
+        isHighlighted: async () => true,
+        highlight: vi.fn(async () => undefined),
+        unhighlight: vi.fn(async () => undefined),
+      };
+      const reddit = createReddit({ posts: [post, unreadable] });
+      const result = await reconcileOnboardingForLifecycle(
+        reddit as never,
+        redis as never,
+        { lifecycleSource: "upgrade", nowMs },
+      );
+      expect(result.status).not.toBe("rearmed");
+      expect(post.unhighlight).not.toHaveBeenCalled();
+      expect(unreadable.unhighlight).not.toHaveBeenCalled();
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.not.toMatchObject({ status: "awaiting_warning" });
+    });
+
+    it("treats a failed highlight listing as unknown, not as no goal", async () => {
+      const post = await goal(true);
+      const reddit = createReddit({ posts: [post] });
+      const subreddit = await reddit.getCurrentSubreddit();
+      subreddit.getHighlightedPosts.mockRejectedValue(
+        new Error("13 INTERNAL: upstream unavailable"),
+      );
+      reddit.getCurrentSubreddit.mockResolvedValue(subreddit);
+      await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      }).catch(() => undefined);
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.not.toMatchObject({ status: "awaiting_warning" });
+      expect(post.unhighlight).not.toHaveBeenCalled();
+    });
+
+    it("logs an unverified re-pin when the write resolves but is never read back", async () => {
+      const post = await goal(false);
+      post.highlight.mockResolvedValue(undefined);
+      const reddit = createReddit({ posts: [post] });
+      // The read-back polls in real time; fake timers let it run out.
+      vi.useFakeTimers({ now: nowMs });
+      try {
+        const reconciled = reconcileOnboardingForLifecycle(
+          reddit as never,
+          redis as never,
+          { lifecycleSource: "upgrade", nowMs },
+        );
+        await vi.advanceTimersByTimeAsync(60_000);
+        await expect(reconciled).resolves.toMatchObject({
+          status: "existing",
+          highlightStatus: "not_highlighted",
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(preserved()).toEqual([
+        expect.objectContaining({
+          decision: "existing_goal_pin_failed",
+          repin: "unverified",
+        }),
+      ]);
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.toMatchObject({ resultStatus: "existing_not_highlighted" });
     });
   });
 });

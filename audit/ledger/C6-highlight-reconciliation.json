@@ -672,8 +672,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-02", "R-S7-02"],
-      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it; src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; keeps a goal paused by a removed goal at info, with no write",
-      "note": "A degraded or failed reconciliation is logged at info.",
+      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it; src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; keeps a goal paused by a removed goal at info, with no write; src/server/core/onboardingLifecycle.test.ts: logs a verified re-pin only after the goal is read back as highlighted; src/server/core/onboardingLifecycle.test.ts: logs an unverified re-pin when the write resolves but is never read back",
+      "note": "08A: a degraded or failed reconciliation warns. 08B (#430): the lifecycle decision line reports whether a re-pin was needed and read back (repin not_needed, verified or unverified).",
       "by": "S9",
       "evidence": "src/server/core/highlightReconciliation.ts:596"
     },
@@ -915,7 +915,7 @@
       "output": "logged",
       "records": ["R-W6-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:596",
-      "note": "A degraded or failed outcome is reported inside an info line.",
+      "note": "08A: a degraded or failed outcome is a warning; a goal paused by a removed goal stays at info.",
       "by": "W6",
       "test": "src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; keeps a goal paused by a removed goal at info, with no write"
     },
@@ -933,7 +933,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it",
+      "test": "src/server/utils/communityHighlights.test.ts: verifies a new highlight in the position Reddit assigns it; src/server/utils/communityHighlights.test.ts: reports a resolved write that is never read back as not highlighted; src/server/utils/communityHighlights.test.ts: catches a post that a seventh highlight pushed out right after the write; src/server/utils/communityHighlights.test.ts: does not count the post as verified when the read-back throws",
       "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "W6"
     },

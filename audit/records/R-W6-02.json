@@ -16,5 +16,5 @@
   "related": ["#246"],
   "areas": ["13.05", "9.08"],
   "paths": ["C6-highlight-reconciliation"],
-  "outcome": "Fixed in 08A: the ensurance line is a warning when reconciliationOutcome is degraded or failed; a goal left unhighlighted because a removed goal pauses it stays at info, since no write was attempted. The line also carries selectedWasAlreadyHighlighted, so a re-pin and an already pinned goal are distinct."
+  "outcome": "Fixed in 08A: the ensurance line is a warning when reconciliationOutcome is degraded or failed; a goal left unhighlighted because a removed goal pauses it stays at info, since no write was attempted. The line also carries selectedWasAlreadyHighlighted, so a re-pin and an already pinned goal are distinct. 08B (#430) adds the lifecycle side: the decision line reports the stored repair reason and whether a re-pin was read back. Together they cover the record."
 }

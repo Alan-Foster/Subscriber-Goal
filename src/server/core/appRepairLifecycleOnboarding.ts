@@ -57,6 +57,10 @@ export async function resumeDeferredLifecycleOnboarding({
     lifecycleSource: deferred.source,
     nowMs,
     allowOnboardingRearm: deferred.allowOnboardingRearm,
+    repair: {
+      reason: record.reason || "unknown",
+      deferredReason: deferred.reason || "unknown",
+    },
   });
   const busyReason = getDeferredLifecycleReason(result);
   if (busyReason) {
