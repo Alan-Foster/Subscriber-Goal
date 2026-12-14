@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import type { ServerAppSettings } from "../settings";
 import {
@@ -1368,6 +1368,8 @@ describe("onboarding subscriber goal", () => {
         nextAt: reconciliationNextAt,
       }),
     );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
 
     await expect(
       processDueOnboardingSubscriberGoal({
@@ -1385,6 +1387,12 @@ describe("onboarding subscriber goal", () => {
       nextRunAt: String(reconciliationNextAt),
       attempts: "0",
     });
+    // #445 (3.07, 8.02): the onboarding tick names the reconciliation state.
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /"event":"onboarding_goal_submission_unresolved".*"reconciliationStatus":"pending","reconciliationAttempts":0,"reconciliationNextAt":\d+/,
+      ),
+    );
 
     await expect(
       processDueOnboardingSubscriberGoal({
@@ -1421,6 +1429,8 @@ describe("onboarding subscriber goal", () => {
         attempts: 6,
       }),
     );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
 
     await expect(
       processDueOnboardingSubscriberGoal({
@@ -1437,6 +1447,11 @@ describe("onboarding subscriber goal", () => {
       resultStatus: "submission_reconciliation_exhausted",
       attempts: "0",
     });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /"event":"onboarding_goal_submission_unresolved".*"reconciliationStatus":"exhausted","reconciliationAttempts":6,"reconciliationNextAt":"none"/,
+      ),
+    );
 
     await processDueOnboardingSubscriberGoal({
       reddit: reddit as never,
