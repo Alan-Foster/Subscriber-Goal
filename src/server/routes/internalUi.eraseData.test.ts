@@ -250,63 +250,87 @@ describe("internalUi eraseData routes", () => {
     });
   });
 
-  it("still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)", async () => {
+  // Sweep 09A (R-S9-05): the outcome follows the erasure result, not the
+  // session lookup. The integration file runs the real erasure.
+  it("reports self-erasure success when the stored stats supplied the username", async () => {
     hoisted.reddit.getCurrentUsername.mockRejectedValue(new Error("down"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const routes = createRouteHarness();
     const json = vi.fn();
 
-    await routes.get(internalRoutes.forms.eraseMyData)?.(
+    await createRouteHarness().get(internalRoutes.forms.eraseMyData)?.(
       { body: { confirm: true } } as Request,
       { json } as unknown as Response,
     );
 
-    expect(hoisted.untrackSubscriberById).toHaveBeenCalledWith(
-      hoisted.redis,
-      "t2_mod",
-      undefined,
-      expect.any(Number),
-    );
     expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledWith({
       showToast: "Your Sub Goal user data has been removed.",
     });
     const lines = warn.mock.calls.map((call) => String(call[0]));
-    expect(
-      lines.find((line) =>
-        line.includes('"erase_self_recent_cleanup_skipped"'),
-      ),
-    ).toContain('"record":"R-S9-05"');
+    expect(lines.some((line) => line.includes("erase_self_incomplete"))).toBe(
+      false,
+    );
     warn.mockRestore();
   });
 
-  it("logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)", async () => {
-    hoisted.reddit.getUserById.mockResolvedValue({
-      id: "t2_user",
-      username: "OtherUser",
+  it("reports self-erasure as incomplete when no username was known", async () => {
+    hoisted.reddit.getCurrentUsername.mockRejectedValue(new Error("down"));
+    hoisted.untrackSubscriberById.mockResolvedValue({
+      status: "partial",
+      userIds: ["t2_mod"],
+      reason: "username_unknown",
     });
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const routes = createRouteHarness();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const json = vi.fn();
 
-    await routes.get(internalRoutes.forms.eraseData)?.(
+    await createRouteHarness().get(internalRoutes.forms.eraseMyData)?.(
+      { body: { confirm: true } } as Request,
+      { json } as unknown as Response,
+    );
+
+    expect(json).toHaveBeenCalledWith({
+      showToast: expect.stringContaining("couldn’t be confirmed"),
+    });
+    const line = warn.mock.calls
+      .map((call) => String(call[0]))
+      .find((entry) => entry.includes('"erase_self_incomplete"'));
+    expect(line).toContain('"reason":"username_unknown"');
+    warn.mockRestore();
+  });
+
+  // Sweep 09A (R-S9-04): ID erasure runs the recent-subscriber cleanup itself,
+  // so the old "cleanup not run" log is gone; only a missing username is
+  // reported.
+  it("reports moderator erasure by user ID as incomplete only when no username was known", async () => {
+    hoisted.reddit.getUserById.mockResolvedValue(undefined);
+    hoisted.untrackSubscriberById.mockResolvedValue({
+      status: "partial",
+      userIds: ["t2_user"],
+      reason: "username_unknown",
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const json = vi.fn();
+
+    await createRouteHarness().get(internalRoutes.forms.eraseData)?.(
       { body: { userId: "user", confirm: true } } as Request,
       { json } as unknown as Response,
     );
 
-    expect(hoisted.untrackSubscriberById).toHaveBeenCalledWith(
-      hoisted.redis,
-      "t2_user",
-      "OtherUser",
-      expect.any(Number),
-    );
-    expect(hoisted.eraseFromRecentSubscribers).not.toHaveBeenCalled();
-    expect(json).toHaveBeenCalledTimes(1);
-    const line = info.mock.calls
-      .map((call) => String(call[0]))
-      .find((entry) => entry.includes('"erase_user_recent_cleanup_not_run"'));
-    expect(line).toContain('"usernameKnown":true');
-    expect(line).toContain('"record":"R-S9-04"');
+    expect(json).toHaveBeenCalledWith({
+      showToast: expect.stringContaining("try again with their username"),
+    });
+    expect(
+      warn.mock.calls.some((call) =>
+        String(call[0]).includes('"erase_user_data_incomplete"'),
+      ),
+    ).toBe(true);
+    expect(
+      info.mock.calls.some((call) =>
+        String(call[0]).includes("erase_user_recent_cleanup_not_run"),
+      ),
+    ).toBe(false);
+    warn.mockRestore();
     info.mockRestore();
   });
 

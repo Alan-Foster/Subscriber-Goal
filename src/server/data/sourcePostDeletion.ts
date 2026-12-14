@@ -158,10 +158,38 @@ export async function listDueSourcePostDeletionIntents(
   const intents: SourcePostDeletionIntent[] = [];
   const stale: string[] = [];
   for (const id of ids) {
-    const intent = await getSourcePostDeletionIntent(redis, id);
+    const raw = await redis.hGet(sourcePostDeletionIntentsKey, id);
+    const intent = parseIntent(raw);
     if (intent) intents.push(intent);
-    else stale.push(id);
+    else if (raw === undefined) stale.push(id);
+    else await deferUnreadableIntent(redis, id, nowMs);
   }
   if (stale.length > 0) await redis.zRem(sourcePostDeletionDueKey, stale);
   return intents;
+}
+
+/** How long an unreadable intent waits before it is read again. */
+export const unreadableIntentRetryMs = 60 * 60_000;
+
+// Sweep 09A (R-S9-16): a stored intent that can't be read is invalid
+// evidence, not proof that no deletion is pending. Only a missing record
+// leaves the due index. An unreadable one stays, pushed back so it can't hold
+// the front of the queue on every run, and stays visible in the logs.
+async function deferUnreadableIntent(
+  redis: RedisClient,
+  id: string,
+  nowMs: number,
+): Promise<void> {
+  const deferredUntilMs = nowMs + unreadableIntentRetryMs;
+  await redis.zAdd(sourcePostDeletionDueKey, {
+    member: id,
+    score: deferredUntilMs,
+  });
+  logDiagnostic("warn", "source_post_deletion_intent_unreadable", {
+    workflow: "source_post_deletion",
+    phase: "due_list",
+    intentId: id,
+    outcome: "deferred",
+    deferredUntilMs,
+  });
 }

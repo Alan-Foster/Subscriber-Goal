@@ -260,8 +260,9 @@ describe("durable subscriber tracking", () => {
       },
     );
 
+    // A username, so this test sees only the order sweep (09A).
     await expect(
-      untrackSubscriberById(client(redis), "t2_u"),
+      untrackSubscriberById(client(redis), "t2_u", "Alice"),
     ).resolves.toMatchObject({ status: "complete" });
     const values = await redis.hMGet(subscriberGoalsKey, orderFields);
     expect(

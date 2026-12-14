@@ -169,6 +169,7 @@ function registerEraseDataFormRoute(router: Router): void {
           );
         }
         let legacyLogPending = false;
+        let usernameUnknown = false;
         if (resolvedUserId) {
           const result = await untrackSubscriberById(
             redis,
@@ -177,14 +178,7 @@ function registerEraseDataFormRoute(router: Router): void {
             deadlineMs,
           );
           legacyLogPending = result.reason === "legacy_log_pending";
-          // Detection only (R-S9-04): this branch never runs the username-based
-          // recent-subscriber cleanup.
-          logDiagnostic("info", "erase_user_recent_cleanup_not_run", {
-            workflow: "erase_user_data",
-            phase: "erasure",
-            usernameKnown: Boolean(resolvedUsername),
-            record: "R-S9-04",
-          });
+          usernameUnknown = result.reason === "username_unknown";
         } else if (resolvedUsername) {
           const result = await untrackSubscriberByUsername(
             redis,
@@ -210,6 +204,20 @@ function registerEraseDataFormRoute(router: Router): void {
           // #387: never report success while unindexed log entries may remain.
           res.json({
             showToast: translate(language, "moderator.data.legacyPending"),
+          });
+          return;
+        }
+
+        if (usernameUnknown) {
+          // Sweep 09A (R-S9-04): ID erasure ran, but with no username the
+          // legacy recent-subscriber entries can't be confirmed gone.
+          logDiagnostic("warn", "erase_user_data_incomplete", {
+            workflow: "erase_user_data",
+            phase: "erasure",
+            reason: "username_unknown",
+          });
+          res.json({
+            showToast: translate(language, "moderator.data.usernameUnknown"),
           });
           return;
         }
@@ -298,25 +306,27 @@ function registerEraseMyDataFormRoute(router: Router): void {
             currentUserId,
             deadlineMs,
           );
-        } else {
-          // Detection only (R-S9-05): success is still reported without the
-          // recent-subscriber cleanup.
-          logDiagnostic("warn", "erase_self_recent_cleanup_skipped", {
-            operationId,
-            workflow: "erase_self",
-            phase,
-            reason: "username_unresolved",
-            record: "R-S9-05",
-          });
         }
 
         phase = "response_completion";
+        if (erasure.reason === "username_unknown") {
+          // Sweep 09A (R-S9-05): neither the session nor the stored stats
+          // gave a username, so legacy entries can't be confirmed gone.
+          logDiagnostic("warn", "erase_self_incomplete", {
+            operationId,
+            workflow: "erase_self",
+            phase,
+            reason: "username_unknown",
+          });
+        }
         res.json({
           showToast: translate(
             language,
             erasure.reason === "legacy_log_pending"
               ? "moderator.data.selfLegacyPending"
-              : "moderator.data.selfSuccess",
+              : erasure.reason === "username_unknown"
+                ? "moderator.data.selfUsernameUnknown"
+                : "moderator.data.selfSuccess",
           ),
         });
       } catch (error) {
