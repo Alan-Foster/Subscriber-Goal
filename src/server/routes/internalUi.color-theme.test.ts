@@ -2224,6 +2224,115 @@ describe("internalUi color theme create goal routes", () => {
     );
   });
 
+  it("keeps the draft through reconciliation after a lost submit response (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("may already be live"),
+      });
+      expect(hoisted.redisValues.has(testDraftKey())).toBe(true);
+      // The schedule's delays (231 minutes) plus the normal 30-minute draft.
+      expect(hoisted.redis.expire).toHaveBeenCalledWith(
+        testDraftKey(),
+        261 * 60,
+      );
+      expect(
+        diagnosticLines(info, "create_goal_draft_kept_for_reconciliation"),
+      ).toEqual([expect.objectContaining({ keptForMinutes: 261 })]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("still reports the unknown outcome when the draft cannot be kept (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+    hoisted.redis.expire.mockImplementation(async (key: string) => {
+      if (key === testDraftKey()) throw new Error("redis down");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("may already be live"),
+      });
+      expect(
+        diagnosticLines(warn, "create_goal_draft_extension_failed"),
+      ).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("does not extend a draft for an ordinary creation failure (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.reddit.getModerators.mockReturnValue({
+      all: vi.fn(async () => []),
+    });
+    const routes = createRouteHarness();
+    await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+      { body: {} } as Request,
+      { json: vi.fn() } as unknown as Response,
+    );
+    expect(hoisted.redis.expire).not.toHaveBeenCalledWith(
+      testDraftKey(),
+      expect.anything(),
+    );
+  });
+
+  it("logs an unresolved submit when its form arrives after the draft expired (R-W4-04)", async () => {
+    const creationAttemptId = "create-goal-expired-log12";
+    seedCreateGoalDraft("regular", "en", { creationAttemptId });
+    hoisted.redisValues.delete(testDraftKey(creationAttemptId));
+    hoisted.redisHashes.set(
+      `subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:${creationAttemptId}`,
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-expired-log"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+      expect(
+        diagnosticLines(warn, "create_goal_unresolved_after_draft_expired"),
+      ).toEqual([expect.objectContaining({ reason: "draft_expired" })]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("rejects a Tiny draft submitted through the subscriber-goal form", async () => {
     seedCreateGoalDraft("tiny", "en");
     const routes = createRouteHarness();

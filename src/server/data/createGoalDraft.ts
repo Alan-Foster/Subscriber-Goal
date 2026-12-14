@@ -158,6 +158,25 @@ export async function deleteCreateGoalDraft(
   await redis.del(getCreateGoalDraftKey(userId, creationAttemptId));
 }
 
+// #441 (R-W4-04): a submit whose outcome is unknown can only be recovered by
+// resubmitting this draft, so it must outlive the reconciliation schedule.
+// Only the expiry changes; a missing (already expired or deleted) draft stays
+// missing.
+export async function extendCreateGoalDraft(
+  redis: RedisClient,
+  userId: string,
+  creationAttemptId: string,
+  lifetimeMs: number,
+): Promise<void> {
+  if (!isCreationAttemptId(creationAttemptId)) {
+    throw new Error("invalid_creation_attempt_id");
+  }
+  await redis.expire(
+    getCreateGoalDraftKey(userId, creationAttemptId),
+    Math.ceil(lifetimeMs / 1000),
+  );
+}
+
 export class CreateGoalDraftLeaseInProgressError extends Error {
   constructor() {
     super(

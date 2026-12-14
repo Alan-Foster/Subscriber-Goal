@@ -14,10 +14,15 @@ import {
   SubscriberGoalActorAuthorizationError,
   SubscriberGoalModeratorPermissionError,
 } from "../core/createSubscriberGoal";
-import { goalCreationRequestBudgetMs } from "../core/subscriberGoalCreationModel";
+import {
+  goalCreationRequestBudgetMs,
+  submissionReconciliationDelayMs,
+} from "../core/subscriberGoalCreationModel";
 import {
   CreateGoalDraftLeaseInProgressError,
+  createGoalDraftExpirationMs,
   deleteCreateGoalDraft,
+  extendCreateGoalDraft,
   getCreateGoalDraft,
   saveCreateGoalDraft,
   withCreateGoalDraftLease,
@@ -375,6 +380,12 @@ async function respondToMissingFollowUpDraft(
       return;
     }
     if (recovery.status === "unknown") {
+      // R-W4-04: without the draft the submitted post can't be registered.
+      logDiagnostic("warn", "create_goal_unresolved_after_draft_expired", {
+        workflow: "create_goal",
+        phase: "follow_up_form",
+        reason: "draft_expired",
+      });
       res.json({
         showToast: translate(language, "errors.create.outcomeUnknownExpired"),
       });
@@ -519,43 +530,45 @@ async function createFromFollowUpDraft(
     draft.details.kind === "subscriber-goal" &&
     draft.details.crosspost &&
     crosspostEligible;
-  const creation = await createSubscriberGoal({
-    reddit,
-    redis,
-    appSettings,
-    options: {
-      title: draft.details.postTitle,
-      ...(draft.details.kind === "subscriber-goal"
-        ? { goal: draft.details.subscriberGoal }
-        : {}),
-      subredditDisplayName: draft.subredditDisplayName,
-      crosspost,
-      colorTheme:
-        draft.details.kind === "cta-only" &&
-        afterSubscribeResult.action.type !== "disabled"
-          ? afterSubscribeResult.action.colorTheme
-          : draft.details.kind === "cta-only"
-            ? defaultAfterSubscribeColorTheme
-            : draft.details.colorTheme,
-      postHeight: draft.postHeight,
-      autoCreateNextGoal: draft.details.kind === "subscriber-goal",
-      language: draft.language,
-      afterSubscribeAction: afterSubscribeResult.action,
-      afterSubscribePreset: persistedAfterSubscribePreset,
-      cancelPendingAutoCreateGoals: true,
-      operationId: manualCreationOperationId(
-        subreddit.id,
-        userId,
-        draft.creationAttemptId,
-      ),
-      manualActorUserId: userId,
-      requestDeadlineMs,
-      submitAsUser: developerCommands.submitAsUser,
-      ...(developerCommands.headerText
-        ? { headerText: developerCommands.headerText }
-        : {}),
-    },
-  });
+  const creation = await keepDraftWhileOutcomeUnknown(draft, userId, () =>
+    createSubscriberGoal({
+      reddit,
+      redis,
+      appSettings,
+      options: {
+        title: draft.details.postTitle,
+        ...(draft.details.kind === "subscriber-goal"
+          ? { goal: draft.details.subscriberGoal }
+          : {}),
+        subredditDisplayName: draft.subredditDisplayName,
+        crosspost,
+        colorTheme:
+          draft.details.kind === "cta-only" &&
+          afterSubscribeResult.action.type !== "disabled"
+            ? afterSubscribeResult.action.colorTheme
+            : draft.details.kind === "cta-only"
+              ? defaultAfterSubscribeColorTheme
+              : draft.details.colorTheme,
+        postHeight: draft.postHeight,
+        autoCreateNextGoal: draft.details.kind === "subscriber-goal",
+        language: draft.language,
+        afterSubscribeAction: afterSubscribeResult.action,
+        afterSubscribePreset: persistedAfterSubscribePreset,
+        cancelPendingAutoCreateGoals: true,
+        operationId: manualCreationOperationId(
+          subreddit.id,
+          userId,
+          draft.creationAttemptId,
+        ),
+        manualActorUserId: userId,
+        requestDeadlineMs,
+        submitAsUser: developerCommands.submitAsUser,
+        ...(developerCommands.headerText
+          ? { headerText: developerCommands.headerText }
+          : {}),
+      },
+    }),
+  );
   await respondToCreatedGoal({
     creation,
     appSettings,
@@ -566,6 +579,53 @@ async function createFromFollowUpDraft(
     crosspostBecameIneligible,
     res,
   });
+}
+
+// A submit whose outcome is still being reconciled can only finish when this
+// draft is submitted again, so it is kept for the whole schedule plus the
+// normal draft lifetime. Every pending attempt renews it; at most six do.
+export const unresolvedCreateGoalDraftLifetimeMs =
+  submissionReconciliationDelayMs.reduce((total, delay) => total + delay, 0) +
+  createGoalDraftExpirationMs;
+
+async function keepDraftWhileOutcomeUnknown<T>(
+  draft: FollowUpDraft,
+  userId: NonNullable<typeof context.userId>,
+  create: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await create();
+  } catch (error) {
+    if (
+      error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+      error.reconciliationStatus === "pending"
+    ) {
+      try {
+        await extendCreateGoalDraft(
+          redis,
+          userId,
+          draft.creationAttemptId,
+          unresolvedCreateGoalDraftLifetimeMs,
+        );
+        logDiagnostic("info", "create_goal_draft_kept_for_reconciliation", {
+          workflow: "create_goal",
+          phase: "post_creation",
+          attempts: error.reconciliationAttempts,
+          keptForMinutes: Math.round(
+            unresolvedCreateGoalDraftLifetimeMs / 60_000,
+          ),
+        });
+      } catch (extensionError) {
+        logDiagnostic(
+          "warn",
+          "create_goal_draft_extension_failed",
+          { workflow: "create_goal", phase: "post_creation" },
+          extensionError,
+        );
+      }
+    }
+    throw error;
+  }
 }
 
 async function respondToCreatedGoal({
