@@ -284,13 +284,13 @@
       "by": "W4"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01); src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: treating an unreadable operation record as empty lets the first call submit, which fails the new test. A failed read rejects before any Reddit submission; the route logs create_goal_failed.",
       "by": "S5"
     },
     "5.02": {
@@ -304,23 +304,23 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy creation lock on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: renaming subscriber_goal_creation_v1:<op> or its :lock suffix fails these tests, which use the literal key strings.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps the 24-hour expiry on a manual operation whose submit outcome is unknown (#445, 5.04); src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: setting the 24-hour expiry only on completed operations fails the new test. Every manual operation write refreshes the expiry, and 24 hours outlives the whole reconciliation schedule. Automatic operations (auto-next:<post>) have no expiry or cleanup path: one small hash per goal post, older than this card, noted in #446.",
       "by": "S5"
     },
     "5.05": {
@@ -365,13 +365,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns completed recovery only to its original actor and subreddit without writes; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "#445 break checks: letting any actor read another's completed operation, or dropping the moderator or subreddit from manual-v2:<subreddit>:<user>:<attempt>, fails these tests. The ID checks come from tests that pin the literal key; no test runs two moderators side by side.",
       "by": "S5"
     },
     "6.01": {
