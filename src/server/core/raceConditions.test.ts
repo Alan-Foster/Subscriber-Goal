@@ -508,7 +508,11 @@ describe("lock expiry", () => {
     expect(world.plan.calls("reddit", "submitCustomPost")).toHaveLength(1);
 
     gate.release();
-    await original;
+    await expect(original).rejects.toBeInstanceOf(
+      SubscriberGoalCreationInProgressError,
+    );
+    const resumed = await manualCreate(operationId);
+    expect(resumed.outcome).toBe("created");
     expect(world.plan.calls("reddit", "submitCustomPost")).toHaveLength(1);
   });
 });

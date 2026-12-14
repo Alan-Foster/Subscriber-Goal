@@ -50,6 +50,7 @@ export type HighlightVerificationOptions = {
   maxWaitMs: number;
   intervalMs: number;
   deadlineMs?: number;
+  boundReads?: boolean;
 };
 
 export type HighlightablePost = {
@@ -94,13 +95,26 @@ export async function readSnapshot(
   options: TimedHighlightOptions,
 ): Promise<HighlightedPostInfo[]> {
   if (canContinue(options)) {
-    options.budget.snapshot = await withTimeout(
+    options.budget.snapshot = await readWithBudget(
       subreddit.getHighlightedPosts(),
-      remainingMs(options.budget.deadlineMs),
-      budgetError,
+      options,
     );
   }
   return options.budget.snapshot;
+}
+
+function readWithBudget<T>(
+  read: Promise<T>,
+  options: TimedHighlightOptions,
+  reserveMs = 0,
+): Promise<T> {
+  return options.boundReads
+    ? withTimeout(
+        read,
+        remainingMs(options.budget.deadlineMs, reserveMs),
+        budgetError,
+      )
+    : read;
 }
 
 const sleep = (ms: number): Promise<void> =>
@@ -158,10 +172,10 @@ export async function pollForState(
       const snapshot = await readSnapshot(subreddit, options);
       if (!canContinue(options, reserveMs)) break;
       const listed = snapshot.some(({ postId }) => postId === post.id);
-      const postState = await withTimeout(
+      const postState = await readWithBudget(
         post.isHighlighted(),
-        remainingMs(options.budget.deadlineMs, reserveMs),
-        budgetError,
+        options,
+        reserveMs,
       );
       if (listed === expectedHighlighted && postState === expectedHighlighted) {
         return { matches: true, listed, snapshot };

@@ -24,13 +24,16 @@ export async function approveAndHighlightGoal(
   existingClassicGoalPostIds: Array<GoalPost["id"]>,
   isCompactActionPost: boolean,
 ): Promise<HighlightResult> {
-  const { requestDeadlineMs } = options;
+  const requestDeadlineMs =
+    options.operationId && !options.automaticPermissionCheck
+      ? options.requestDeadlineMs
+      : undefined;
   const finishBy = (requestDeadlineMs ?? Infinity) - creationResultReserveMs;
   const remaining = () => finishBy - Date.now();
   // Operation-aware callers have saved the submitted ID and can replay setup.
   ensureCreationSetupTime(options, post.id, "approval", remaining());
   try {
-    await (requestDeadlineMs === undefined || !options.operationId
+    await (requestDeadlineMs === undefined
       ? post.approve()
       : withTimeout(
           post.approve(),
@@ -57,7 +60,7 @@ export async function approveAndHighlightGoal(
         ? await highlightAndVerifyPost(reddit, subreddit, post, {
             ...(requestDeadlineMs === undefined
               ? {}
-              : { deadlineMs: requestDeadlineMs }),
+              : { deadlineMs: requestDeadlineMs, boundReads: true }),
             maxWaitMs:
               options.highlightVerification?.maxWaitMs ??
               highlightVerificationMaxWaitMs,
