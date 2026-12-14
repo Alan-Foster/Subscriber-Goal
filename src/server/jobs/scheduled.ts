@@ -1,3 +1,4 @@
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import { createAppRepairJob } from "../core/appRepair";
@@ -14,12 +15,13 @@ export async function dispatchScheduledJobs(
   displacementSubreddit?: Awaited<
     ReturnType<RedditClient["getCurrentSubreddit"]>
   >,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<Map<string, RunResult>> {
   return dispatchDueJobs(
     redis,
     [
       createAppRepairJob(reddit, redis, { now: Date.now, deadlineMs }),
-      createSourcePostDeletionJob(reddit, redis, appSettings),
+      createSourcePostDeletionJob(reddit, redis, appSettings, undefined, fail),
       ...(displacementSubreddit
         ? [
             createScheduledPostDisplacementJob(

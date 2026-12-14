@@ -54,6 +54,33 @@ async function processDueSourcePostDeletions(
 }
 
 describe("durable source post deletion", () => {
+  it("reports each due unreadable intent through the cron failure reporter", async () => {
+    const impl = new TestRedis();
+    const redis = impl as unknown as RedisClient;
+    const id = "t5_source:t3_unreadable";
+    const firstDue = 1_000;
+    await redis.hSet(sourcePostDeletionIntentsKey, { [id]: "{unreadable" });
+    await redis.zAdd(sourcePostDeletionDueKey, { member: id, score: firstDue });
+    const fail = vi.fn();
+    const job = createSourcePostDeletionJob(
+      {} as RedditClient,
+      redis,
+      settings,
+      10,
+      fail,
+    );
+
+    await dispatchDueJobs(redis, [job], { now: () => firstDue });
+    const nextDue = await redis.zScore(sourcePostDeletionDueKey, id);
+    expect(nextDue).toBeGreaterThan(firstDue);
+    await dispatchDueJobs(redis, [job], { now: () => nextDue! });
+
+    expect(fail.mock.calls).toEqual([
+      ["source_post_deletion:intent_unreadable:" + id],
+      ["source_post_deletion:intent_unreadable:" + id],
+    ]);
+  });
+
   it("dispatches confirmed cleanup once even when the caller repeats it", async () => {
     const impl = new TestRedis();
     const redis = impl as unknown as RedisClient;

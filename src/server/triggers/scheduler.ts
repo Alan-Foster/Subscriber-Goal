@@ -188,6 +188,7 @@ async function runPermissionGatedJobs(
         appSettings,
         jobDeadlineMs,
         displacementSubreddit,
+        fail,
       ),
       fail,
     );

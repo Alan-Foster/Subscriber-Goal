@@ -1,5 +1,7 @@
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { LinkId, RedisClient, SubredditId } from "../types";
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 
 export const sourcePostDeletionIntentsKey = "source_post_deletion_intents_v1";
 export const sourcePostDeletionDueKey = "source_post_deletion_due_v1";
@@ -62,6 +64,7 @@ export function sourcePostDeletionIntentId(
 
 function parseIntent(
   raw: string | undefined,
+  intentId: string,
 ): SourcePostDeletionIntent | undefined {
   if (!raw) return undefined;
   try {
@@ -84,25 +87,22 @@ function parseIntent(
       typeof value.attemptCount !== "number" ||
       typeof value.deleteAttemptCount !== "number"
     ) {
-      logDiagnosticOnce(
-        `intent:${typeof value.id === "string" ? value.id : raw.slice(0, 80)}`,
-        "warn",
-        "persisted_record_shape_invalid",
-        {
-          workflow: "source_post_deletion",
-          phase: "intent_decode",
-          postId: typeof value.postId === "string" ? value.postId : undefined,
-          record: "R-S9-16",
-        },
-      );
+      logDiagnosticOnce(intentId, "warn", "persisted_record_shape_invalid", {
+        workflow: "source_post_deletion",
+        phase: "intent_decode",
+        postId: typeof value.postId === "string" ? value.postId : undefined,
+        record: "R-S9-16",
+      });
       return undefined;
     }
     return value as SourcePostDeletionIntent;
   } catch (error) {
-    logDiagnostic(
+    // diagnostic-allow-silent: logDiagnosticOnce reports the decode error per intent.
+    logDiagnosticOnce(
+      intentId,
       "warn",
       "persisted_json_invalid",
-      { workflow: "source_post_deletion", phase: "intent_decode" },
+      { workflow: "source_post_deletion", phase: "intent_decode", intentId },
       error,
     );
     return undefined;
@@ -113,7 +113,18 @@ export async function getSourcePostDeletionIntent(
   redis: RedisClient,
   intentId: string,
 ): Promise<SourcePostDeletionIntent | undefined> {
-  return parseIntent(await redis.hGet(sourcePostDeletionIntentsKey, intentId));
+  return (await readSourcePostDeletionIntent(redis, intentId)).intent;
+}
+
+export async function readSourcePostDeletionIntent(
+  redis: RedisClient,
+  intentId: string,
+): Promise<{
+  raw: string | undefined;
+  intent: SourcePostDeletionIntent | undefined;
+}> {
+  const raw = await redis.hGet(sourcePostDeletionIntentsKey, intentId);
+  return { raw, intent: parseIntent(raw, intentId) };
 }
 
 /**
@@ -145,68 +156,100 @@ export async function saveSourcePostDeletionIntent(
 
 export async function listDueSourcePostDeletionIntents(
   redis: RedisClient,
-  options: { nowMs?: number; limit?: number } = {},
+  options: { nowMs?: number; limit?: number; fail?: CronFailureReporter } = {},
 ): Promise<SourcePostDeletionIntent[]> {
-  const nowMs = options.nowMs ?? Date.now();
+  const { nowMs = Date.now(), fail = ignoreCronFailure } = options;
   const limit = Math.max(1, Math.min(25, Math.floor(options.limit ?? 10)));
   const indexed = await redis.zRange(sourcePostDeletionDueKey, 0, limit - 1);
-  const ids = indexed
-    .filter((entry) => Number(entry.score) <= nowMs)
-    .slice(0, limit)
-    .map((entry) => entry.member);
-  if (ids.length === 0) return [];
   const intents: SourcePostDeletionIntent[] = [];
-  const stale: string[] = [];
-  for (const id of ids) {
-    const raw = await redis.hGet(sourcePostDeletionIntentsKey, id);
-    const intent = parseIntent(raw);
+  for (const entry of indexed) {
+    if (entry.score > nowMs) break;
+    const { raw, intent } = await readSourcePostDeletionIntent(
+      redis,
+      entry.member,
+    );
     if (intent) intents.push(intent);
-    else if (raw === undefined) stale.push(id);
-    else await deferUnreadableIntent(redis, id, nowMs);
+    else if (raw === undefined) await updateDueIntent(redis, entry, raw);
+    else await deferUnreadableIntent(redis, entry, raw, nowMs, fail);
   }
-  if (stale.length > 0) await redis.zRem(sourcePostDeletionDueKey, stale);
   return intents;
+}
+
+type DueIntentEntry = { member: string; score: number };
+
+// The delete form can advance an intent while the cron is reading the index.
+async function updateDueIntent(
+  redis: RedisClient,
+  { member, score }: DueIntentEntry,
+  expectedRaw: string | undefined,
+  nextAttemptMs?: number,
+): Promise<boolean> {
+  return runWatchedTransaction({
+    redis,
+    keys: [sourcePostDeletionIntentsKey, sourcePostDeletionDueKey],
+    attempts: 3,
+    prepare: async () => {
+      const [raw, currentScore] = await Promise.all([
+        redis.hGet(sourcePostDeletionIntentsKey, member),
+        redis.zScore(sourcePostDeletionDueKey, member),
+      ]);
+      if (raw !== expectedRaw || currentScore !== score)
+        return { result: false };
+      return {
+        result: true,
+        write: async (tx) => {
+          if (nextAttemptMs === undefined) {
+            await tx.zRem(sourcePostDeletionDueKey, [member]);
+          } else {
+            await tx.zAdd(sourcePostDeletionDueKey, {
+              member,
+              score: nextAttemptMs,
+            });
+          }
+        },
+      };
+    },
+    exhaustedError: () =>
+      new Error(
+        "Source deletion due index changed during every update attempt.",
+      ),
+  });
 }
 
 /** How long an unreadable intent waits before it is read again. */
 export const unreadableIntentRetryMs = 60 * 60_000;
 
-// Sweep 09A (R-S9-16): a stored intent that can't be read is invalid
-// evidence, not proof that no deletion is pending. Only a missing record
-// leaves the due index. An unreadable one stays, pushed back so it can't hold
-// the front of the queue on every run, and stays visible in the logs.
 async function deferUnreadableIntent(
   redis: RedisClient,
-  id: string,
+  entry: DueIntentEntry,
+  expectedRaw: string,
   nowMs: number,
+  fail: CronFailureReporter,
 ): Promise<void> {
   const deferredUntilMs = nowMs + unreadableIntentRetryMs;
-  try {
-    await redis.zAdd(sourcePostDeletionDueKey, {
-      member: id,
-      score: deferredUntilMs,
-    });
-  } catch (error) {
-    // The entry keeps its score, so the next run tries again; the other due
-    // intents in this batch still run.
-    logDiagnostic(
-      "error",
-      "source_post_deletion_intent_unreadable",
-      {
-        workflow: "source_post_deletion",
-        phase: "due_list",
-        intentId: id,
-        outcome: "defer_failed",
-      },
-      error,
-    );
-    return;
-  }
-  logDiagnostic("warn", "source_post_deletion_intent_unreadable", {
+  const intentId = entry.member;
+  const event = "source_post_deletion_intent_unreadable";
+  const context = {
     workflow: "source_post_deletion",
     phase: "due_list",
-    intentId: id,
-    outcome: "deferred",
-    deferredUntilMs,
-  });
+    intentId,
+  };
+  try {
+    if (!(await updateDueIntent(redis, entry, expectedRaw, deferredUntilMs)))
+      return;
+    logDiagnosticOnce(intentId, "warn", event, {
+      ...context,
+      outcome: "deferred",
+      deferredUntilMs,
+    });
+  } catch (error) {
+    // Leave the entry due and continue the rest of this batch.
+    logDiagnostic(
+      "error",
+      event,
+      { ...context, outcome: "defer_failed" },
+      error,
+    );
+  }
+  fail("source_post_deletion:intent_unreadable:" + intentId);
 }

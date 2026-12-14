@@ -25,5 +25,5 @@
     "why": "Malformed state silently cancels pending work such as deletions and tracking repairs."
   },
   "related": ["R-S9-02", "#241", "#238"],
-  "outcome": "Detection added in the 06 sweeps. 09A (#435): an unreadable source-deletion intent stays due, deferred an hour and logged, instead of leaving the due index; malformed pending ownership and acceptance evidence are tested to fail closed. The crosspost-marker row is in 09B (#436)."
+  "outcome": "Detection added in the 06 sweeps. 09A (#435): an unreadable source-deletion intent remains queued with a guarded one-hour deferral. A newer intent or deadline wins, and moderator preparation keeps unreadable prior evidence without repeating the delete. The cron action records each due failure through its shared reporter; malformed pending ownership and acceptance evidence are tested to fail closed. The crosspost-marker row is in 09B (#436)."
 }

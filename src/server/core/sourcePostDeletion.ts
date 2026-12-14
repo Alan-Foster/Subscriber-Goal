@@ -8,6 +8,7 @@ import { dispatchPostAction } from "../data/crosspostData";
 import {
   getSourcePostDeletionIntent,
   listDueSourcePostDeletionIntents,
+  readSourcePostDeletionIntent,
   saveSourcePostDeletionIntent,
   sourcePostDeletionIntentId,
   sourcePostDeletionDueKey,
@@ -25,6 +26,7 @@ import {
   type DiagnosticContext,
 } from "../../shared/diagnostics";
 import { describePostRemovalEvidence } from "../utils/postStatus";
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 
 // Names this workflow in the shared lease's busy and timing logs (#353).
 const sourceDeletionLeaseLabel = "source_post_deletion";
@@ -51,8 +53,12 @@ export async function prepareSourcePostDeletionIntent(
 ): Promise<SourcePostDeletionIntent> {
   const nowMs = input.nowMs ?? Date.now();
   const id = sourcePostDeletionIntentId(input.subredditId, input.postId);
-  const existing = await getSourcePostDeletionIntent(redis, id);
-  if (existing) return existing;
+  const { raw, intent } = await readSourcePostDeletionIntent(redis, id);
+  if (intent) return intent;
+  // A prior delete may have reached Reddit. Preserve its evidence and let
+  // the caller's error handler defer the operation before another write.
+  if (raw !== undefined)
+    throw new Error("Stored source deletion intent could not be read.");
   return saveSourcePostDeletionIntent(redis, {
     id,
     postId: input.postId,
@@ -460,6 +466,7 @@ export function createSourcePostDeletionJob(
   redis: RedisClient,
   appSettings: ServerAppSettings,
   limit = 10,
+  fail: CronFailureReporter = ignoreCronFailure,
 ) {
   return defineDueJob({
     storage: sourceDeletionJob,
@@ -475,6 +482,7 @@ export function createSourcePostDeletionJob(
         startedAt,
         limit,
         canStart,
+        fail,
       );
       const nextRunAt = await getFirstSourceDeletionDeadline(redis);
       return nextRunAt === undefined
@@ -510,10 +518,12 @@ async function processSourceDeletionBatch(
   nowMs: number,
   limit: number,
   canStart: () => boolean,
+  fail: CronFailureReporter,
 ): Promise<void> {
   const due = await listDueSourcePostDeletionIntents(redis, {
     nowMs,
     limit,
+    fail,
   });
   for (const intent of due) {
     if (!canStart()) {
