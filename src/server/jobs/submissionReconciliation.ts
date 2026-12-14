@@ -318,14 +318,18 @@ async function findSubmissionMarkerMatch({
     if (postData?.submissionMarker === marker) matches.push(post);
   }
   if (matches.length > 1) {
-    // Two posts carry this operation's marker. Adopting either could register
+    // Several posts carry this operation's marker. Adopting either could register
     // the wrong one, so the operation stays unresolved and both are named.
     logDiagnostic("warn", "goal_creation_submission_ambiguous", {
       workflow: "create_subscriber_goal",
       phase: "submission_reconciliation",
       subredditName: expectedSubredditName,
       matches: matches.length,
-      postIds: matches.map((post) => post.id).join(","),
+      // The listing holds at most 100 posts; the first five are enough to act.
+      postIds: matches
+        .slice(0, 5)
+        .map((post) => post.id)
+        .join(","),
     });
   }
   return matches.length === 1 ? matches[0] : undefined;

@@ -2333,6 +2333,42 @@ describe("internalUi color theme create goal routes", () => {
     }
   });
 
+  it("names a draft for another post type, not an expiry, when the submit is unresolved (R-W4-04)", async () => {
+    const creationAttemptId = "create-goal-mismatch12";
+    seedCreateGoalDraft("tiny", "en", { creationAttemptId });
+    hoisted.redisHashes.set(
+      `subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:${creationAttemptId}`,
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-mismatch"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+      expect(
+        diagnosticLines(warn, "create_goal_unresolved_after_draft_expired"),
+      ).toEqual([expect.objectContaining({ reason: "draft_mismatch" })]);
+      expect(hoisted.redisValues.has(testDraftKey(creationAttemptId))).toBe(
+        true,
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("rejects a Tiny draft submitted through the subscriber-goal form", async () => {
     seedCreateGoalDraft("tiny", "en");
     const routes = createRouteHarness();

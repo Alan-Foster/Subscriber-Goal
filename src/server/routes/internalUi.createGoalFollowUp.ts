@@ -114,6 +114,7 @@ export async function submitCreateGoalFollowUp(
             userId,
             draft?.language,
             draft?.details.kind ?? expectedKind,
+            savedDraft ? "draft_mismatch" : "draft_expired",
             res,
           );
           return;
@@ -354,6 +355,7 @@ async function respondToMissingFollowUpDraft(
   userId: NonNullable<typeof context.userId>,
   language: SubGoalLanguage | undefined,
   kind: CreateGoalPostKind,
+  draftState: "draft_expired" | "draft_mismatch",
   res: Response<UiResponse>,
 ): Promise<void> {
   if (callback) {
@@ -384,7 +386,7 @@ async function respondToMissingFollowUpDraft(
       logDiagnostic("warn", "create_goal_unresolved_after_draft_expired", {
         workflow: "create_goal",
         phase: "follow_up_form",
-        reason: "draft_expired",
+        reason: draftState,
       });
       res.json({
         showToast: translate(language, "errors.create.outcomeUnknownExpired"),
@@ -583,7 +585,9 @@ async function createFromFollowUpDraft(
 
 // A submit whose outcome is still being reconciled can only finish when this
 // draft is submitted again, so it is kept for the whole schedule plus the
-// normal draft lifetime. Every pending attempt renews it; at most six do.
+// normal draft lifetime. Every resubmit that is still pending renews it, early
+// ones included. That ends once the schedule runs out: the outcome is then
+// "exhausted", which does not renew.
 export const unresolvedCreateGoalDraftLifetimeMs =
   submissionReconciliationDelayMs.reduce((total, delay) => total + delay, 0) +
   createGoalDraftExpirationMs;
