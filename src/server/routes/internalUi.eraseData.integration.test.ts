@@ -24,22 +24,26 @@ import {
 // Sweep 09A (#435): the erase routes run the real erasure against the fake
 // Redis, so the toast can be checked against what is actually left. Only the
 // Reddit identity calls and the request context are stubbed.
-const hoisted = vi.hoisted(() => ({
-  context: {
+const hoisted = vi.hoisted(() => {
+  const context: { postId: string; subredditName: string; userId?: string } = {
     postId: "t3_menu",
     subredditName: "ExampleSub",
-    userId: "t2_alice" as string | undefined,
-  },
-  reddit: {
-    getCurrentSubreddit: vi.fn(),
-    getCurrentUsername: vi.fn(),
-    getCurrentUser: vi.fn(),
-    getModerators: vi.fn(),
-    getUserById: vi.fn(),
-    getUserByUsername: vi.fn(),
-  },
-  store: { redis: undefined as unknown },
-}));
+    userId: "t2_alice",
+  };
+  const store: { redis?: unknown } = {};
+  return {
+    context,
+    reddit: {
+      getCurrentSubreddit: vi.fn(),
+      getCurrentUsername: vi.fn(),
+      getCurrentUser: vi.fn(),
+      getModerators: vi.fn(),
+      getUserById: vi.fn(),
+      getUserByUsername: vi.fn(),
+    },
+    store,
+  };
+});
 
 vi.mock("@devvit/web/server", () => ({
   context: hoisted.context,
@@ -293,7 +297,7 @@ describe("erase routes against the real erasure (sweep 09A)", () => {
 
     it("a logged-out self-erasure asks the user to log in and erases nothing", async () => {
       await seedAliceAndBob();
-      hoisted.context.userId = undefined;
+      delete hoisted.context.userId;
 
       const toast = await eraseSelf();
 
