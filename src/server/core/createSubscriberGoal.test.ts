@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { defaultAppSettings } from "../settings";
 import { highlightManagementStateKey } from "../data/highlightManagement";
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
+import { diagnosticLines } from "../testing/diagnosticLines";
 
 const hoisted = vi.hoisted(() => ({
   reddit: {
@@ -1392,6 +1393,152 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
   });
 
+  it("reports two posts with the same marker as ambiguous and adopts neither (R-W4-03)", async () => {
+    const first = { ...createPost(), id: "t3_first" };
+    const second = { ...createPost(), id: "t3_second" };
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));
+    await expect(
+      createGoal({ operationId: "manual:twins", reconciliationNowMs: 1_000 }),
+    ).rejects.toMatchObject({
+      name: "SubscriberGoalCreationOutcomeUnknownError",
+    });
+    const marker = hoisted.redisHashes
+      .get("subscriber_goal_creation_v1:manual:twins")
+      ?.get("submissionMarker");
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [first, second]),
+    });
+    hoisted.reddit.getPostData.mockResolvedValue({ submissionMarker: marker });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await expect(
+        createGoal({
+          operationId: "manual:twins",
+          reconciliationNowMs: 61_000,
+        }),
+      ).rejects.toMatchObject({
+        name: "SubscriberGoalCreationOutcomeUnknownError",
+      });
+
+      expect(
+        diagnosticLines(warn, "goal_creation_submission_ambiguous"),
+      ).toEqual([
+        expect.objectContaining({
+          matches: 2,
+          postIds: "t3_first,t3_second",
+        }),
+      ]);
+      expect(
+        diagnosticLines(info, "goal_creation_reconciliation_pending"),
+      ).toEqual([expect.objectContaining({ attempts: 1 })]);
+      expect(diagnosticLines(info, "goal_creation_submission_adopted")).toEqual(
+        [],
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+      expect(hoisted.registerNewSubGoalPost).not.toHaveBeenCalled();
+      const operation = hoisted.redisHashes.get(
+        "subscriber_goal_creation_v1:manual:twins",
+      );
+      expect(operation?.get("status")).toBe("submission_unknown");
+      expect(operation?.get("reconciliationStatus")).toBe("pending");
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  it("logs the adopted post when exactly one marker matches (R-W4-03)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));
+    await expect(
+      createGoal({ operationId: "manual:single", reconciliationNowMs: 1_000 }),
+    ).rejects.toMatchObject({
+      name: "SubscriberGoalCreationOutcomeUnknownError",
+    });
+    const marker = hoisted.redisHashes
+      .get("subscriber_goal_creation_v1:manual:single")
+      ?.get("submissionMarker");
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [{ ...post, id: "t3_other" }, post]),
+    });
+    hoisted.reddit.getPostData.mockImplementation(async (id: string) =>
+      id === post.id ? { submissionMarker: marker } : {},
+    );
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(
+        createGoal({
+          operationId: "manual:single",
+          reconciliationNowMs: 61_000,
+        }),
+      ).resolves.toMatchObject({ post: { id: post.id } });
+      expect(diagnosticLines(info, "goal_creation_submission_adopted")).toEqual(
+        [expect.objectContaining({ postId: post.id, attempts: 1 })],
+      );
+      expect(
+        diagnosticLines(warn, "goal_creation_submission_ambiguous"),
+      ).toEqual([]);
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("does not report adoption when the recovered post ID cannot be saved (R-W4-03)", async () => {
+    const post = createPost();
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));
+    await expect(
+      createGoal({ operationId: "manual:unsaved", reconciliationNowMs: 1_000 }),
+    ).rejects.toMatchObject({
+      name: "SubscriberGoalCreationOutcomeUnknownError",
+    });
+    const operationKey = "subscriber_goal_creation_v1:manual:unsaved";
+    const marker = hoisted.redisHashes
+      .get(operationKey)
+      ?.get("submissionMarker");
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      all: vi.fn(async () => [post]),
+    });
+    hoisted.reddit.getPostData.mockResolvedValue({ submissionMarker: marker });
+    const hSet = hoisted.redis.hSet.getMockImplementation()!;
+    hoisted.redis.hSet.mockImplementation(async (key, fields) => {
+      if (key === operationKey && fields.status === "post_submitted") {
+        throw new Error("redis down");
+      }
+      return hSet(key, fields);
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(
+        createGoal({
+          operationId: "manual:unsaved",
+          reconciliationNowMs: 61_000,
+        }),
+      ).rejects.toMatchObject({
+        name: "SubscriberGoalCreationOutcomeUnknownError",
+        reconciliationStatus: "pending",
+      });
+      expect(diagnosticLines(info, "goal_creation_submission_adopted")).toEqual(
+        [],
+      );
+      expect(
+        diagnosticLines(
+          warn,
+          "goal_creation_recovered_post_id_persistence_failed",
+        ),
+      ).toEqual([expect.objectContaining({ postId: post.id })]);
+      expect(hoisted.redisHashes.get(operationKey)?.get("postId")).toBe(
+        undefined,
+      );
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("keeps a missing marker match blocked until it becomes visible", async () => {
     const post = createPost();
     hoisted.createGoalPost.mockRejectedValueOnce(new Error("timeout"));
@@ -1701,6 +1848,90 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(
       hoisted.redisHashes.get(operationKey)?.get("reconciliationStatus"),
     ).toBe("exhausted");
+  });
+
+  it("logs once when a record without a marker can never be reconciled (R-W4-03)", async () => {
+    const operationKey = "subscriber_goal_creation_v1:manual:legacy-no-marker";
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "submission_unknown"],
+        ["subredditName", "ExampleSub"],
+        ["subredditId", "t5_example"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const nowMs of [1_000, 9_999_999]) {
+        await expect(
+          createGoal({
+            operationId: "manual:legacy-no-marker",
+            reconciliationNowMs: nowMs,
+          }),
+        ).rejects.toMatchObject({ reconciliationStatus: "exhausted" });
+      }
+      expect(
+        diagnosticLines(warn, "goal_creation_reconciliation_exhausted"),
+      ).toEqual([expect.objectContaining({ reason: "missing_marker" })]);
+      expect(hoisted.reddit.getNewPosts).not.toHaveBeenCalled();
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)", async () => {
+    const operationKey =
+      "subscriber_goal_creation_v1:auto-next:t3_exhaustion-log";
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "submission_unknown"],
+        ["subredditName", "ExampleSub"],
+        ["subredditId", "t5_example"],
+        ["submissionMarker", "marker-exhaustion"],
+        ["reconciliationStatus", "pending"],
+        ["reconciliationAttempts", "4"],
+        ["reconciliationNextAt", "1000"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await expect(
+        createGoal({
+          operationId: "auto-next:t3_exhaustion-log",
+          reconciliationNowMs: 1_000,
+        }),
+      ).rejects.toMatchObject({ reconciliationStatus: "pending" });
+      expect(
+        diagnosticLines(warn, "goal_creation_reconciliation_exhausted"),
+      ).toEqual([]);
+
+      await expect(
+        createGoal({
+          operationId: "auto-next:t3_exhaustion-log",
+          reconciliationNowMs: 99_999_999,
+        }),
+      ).rejects.toMatchObject({ reconciliationStatus: "exhausted" });
+      await expect(
+        createGoal({
+          operationId: "auto-next:t3_exhaustion-log",
+          reconciliationNowMs: 199_999_999,
+        }),
+      ).rejects.toMatchObject({ reconciliationStatus: "exhausted" });
+
+      expect(
+        diagnosticLines(warn, "goal_creation_reconciliation_exhausted"),
+      ).toEqual([expect.objectContaining({ attempts: 6 })]);
+      expect(
+        diagnosticLines(info, "goal_creation_reconciliation_pending"),
+      ).toEqual([expect.objectContaining({ attempts: 5 })]);
+      expect(hoisted.reddit.getNewPosts).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
   });
 
   it.each(["job deadline", "scan budget"] as const)(

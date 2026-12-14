@@ -13,5 +13,6 @@
   },
   "related": ["#249"],
   "areas": ["4.05", "13.01", "13.03"],
-  "paths": ["C4-create-menu-setup"]
+  "paths": ["C4-create-menu-setup"],
+  "outcome": "10A (#441): with no user the create menus show the login toast, save no draft and log create_goal_setup_skipped (missing_user). The route test fails on the baseline."
 }

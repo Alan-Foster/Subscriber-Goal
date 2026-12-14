@@ -36,11 +36,12 @@
     "1.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-03"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
-      "note": "Several marker matches look the same as none (:254) and print nothing.",
-      "by": "W4"
+      "test": "src/server/core/createSubscriberGoal.test.ts: reports two posts with the same marker as ambiguous and adopts neither (R-W4-03)",
+      "note": "10A (#441): several marker matches after a complete scan log goal_creation_submission_ambiguous with the post IDs and adopt neither.",
+      "by": "W4",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:323"
     },
     "1.06": {
       "tests": "covered",
@@ -224,11 +225,12 @@
     "4.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W4-03"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not adopt or resubmit an unresolved %s operation",
-      "note": "A legacy record with no marker is exhausted (:48) without its own line.",
-      "by": "W4"
+      "test": "src/server/core/createSubscriberGoal.test.ts: logs once when a record without a marker can never be reconciled (R-W4-03)",
+      "note": "10A (#441): a record with no marker logs goal_creation_reconciliation_exhausted (missing_marker) once when it is exhausted.",
+      "by": "W4",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:52"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -408,11 +410,12 @@
     "6.06": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation",
-      "note": "Exhaustion is logged only as the route's create_goal_failed message.",
-      "by": "W4"
+      "test": "src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
+      "note": "10A (#441): exhaustion logs goal_creation_reconciliation_exhausted once. Recovery after the draft expires is still R-W4-04.",
+      "by": "W4",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:128"
     },
     "6.07": {
       "tests": "covered",
@@ -621,11 +624,12 @@
     "9.05": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation",
-      "note": "Six inconclusive scans end recovery; exhaustion shows only as the route's create_goal_failed message.",
-      "by": "S9"
+      "test": "src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
+      "note": "10A (#441): the sixth inconclusive scan logs goal_creation_reconciliation_exhausted once.",
+      "by": "S9",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:128"
     },
     "9.06": {
       "tests": "covered",
@@ -646,13 +650,14 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "no_test",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-06"],
-      "evidence": "src/server/core/createSubscriberGoal.ts:385",
-      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts.",
-      "by": "S9"
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:371",
+      "note": "10A (#441): a recovered post's toast uses the same label as the first success toast. Action Button says CTA post; Classic and Tiny both use the goal label, as the normal path does.",
+      "by": "S9",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: names a recovered %s post the same way as its first success toast (R-S9-06)"
     },
     "10.01": {
       "tests": "covered",
@@ -887,12 +892,14 @@
       "by": "W4"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-03"],
-      "note": "A successful adoption prints no line of its own.",
-      "by": "W4"
+      "note": "10A (#441): an adoption logs goal_creation_submission_adopted with the post ID.",
+      "by": "W4",
+      "test": "src/server/core/createSubscriberGoal.test.ts: logs the adopted post when exactly one marker matches (R-W4-03)",
+      "evidence": "src/server/jobs/submissionReconciliation.ts:123"
     },
     "13.07": {
       "tests": "covered",

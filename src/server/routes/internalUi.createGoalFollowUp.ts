@@ -14,9 +14,13 @@ import {
   SubscriberGoalActorAuthorizationError,
   SubscriberGoalModeratorPermissionError,
 } from "../core/createSubscriberGoal";
-import { goalCreationRequestBudgetMs } from "../core/subscriberGoalCreationModel";
+import {
+  goalCreationRequestBudgetMs,
+  submissionReconciliationDelayMs,
+} from "../core/subscriberGoalCreationModel";
 import {
   CreateGoalDraftLeaseInProgressError,
+  createGoalDraftExpirationMs,
   deleteCreateGoalDraft,
   getCreateGoalDraft,
   saveCreateGoalDraft,
@@ -108,6 +112,8 @@ export async function submitCreateGoalFollowUp(
             callback,
             userId,
             draft?.language,
+            draft?.details.kind ?? expectedKind,
+            savedDraft ? "draft_mismatch" : "draft_expired",
             res,
           );
           return;
@@ -333,10 +339,22 @@ async function submitExperimentalSelfPost(
 
 type FollowUpDraft = Extract<CreateGoalDraft, { stage: "follow-up" }>;
 
+// The normal and recovered success toasts name the post the same way.
+function createdPostLabel(
+  language: SubGoalLanguage | undefined,
+  kind: CreateGoalPostKind,
+): string {
+  return kind === "cta-only"
+    ? translate(language, "moderator.create.ctaLabel")
+    : translate(language, "moderator.create.goalLabel");
+}
+
 async function respondToMissingFollowUpDraft(
   callback: { creationAttemptId: string } | undefined,
   userId: NonNullable<typeof context.userId>,
   language: SubGoalLanguage | undefined,
+  kind: CreateGoalPostKind,
+  draftState: "draft_expired" | "draft_mismatch",
   res: Response<UiResponse>,
 ): Promise<void> {
   if (callback) {
@@ -356,13 +374,19 @@ async function respondToMissingFollowUpDraft(
     if (recovery.status === "complete") {
       res.json({
         showToast: translate(language, "moderator.create.success", {
-          postType: translate(language, "moderator.create.goalLabel"),
+          postType: createdPostLabel(language, kind),
         }),
         navigateTo: `https://reddit.com/r/${subreddit.name}/comments/${recovery.result.post.id}`,
       });
       return;
     }
     if (recovery.status === "unknown") {
+      // R-W4-04: without the draft the submitted post can't be registered.
+      logDiagnostic("warn", "create_goal_unresolved_after_draft_expired", {
+        workflow: "create_goal",
+        phase: "follow_up_form",
+        reason: draftState,
+      });
       res.json({
         showToast: translate(language, "errors.create.outcomeUnknownExpired"),
       });
@@ -507,43 +531,45 @@ async function createFromFollowUpDraft(
     draft.details.kind === "subscriber-goal" &&
     draft.details.crosspost &&
     crosspostEligible;
-  const creation = await createSubscriberGoal({
-    reddit,
-    redis,
-    appSettings,
-    options: {
-      title: draft.details.postTitle,
-      ...(draft.details.kind === "subscriber-goal"
-        ? { goal: draft.details.subscriberGoal }
-        : {}),
-      subredditDisplayName: draft.subredditDisplayName,
-      crosspost,
-      colorTheme:
-        draft.details.kind === "cta-only" &&
-        afterSubscribeResult.action.type !== "disabled"
-          ? afterSubscribeResult.action.colorTheme
-          : draft.details.kind === "cta-only"
-            ? defaultAfterSubscribeColorTheme
-            : draft.details.colorTheme,
-      postHeight: draft.postHeight,
-      autoCreateNextGoal: draft.details.kind === "subscriber-goal",
-      language: draft.language,
-      afterSubscribeAction: afterSubscribeResult.action,
-      afterSubscribePreset: persistedAfterSubscribePreset,
-      cancelPendingAutoCreateGoals: true,
-      operationId: manualCreationOperationId(
-        subreddit.id,
-        userId,
-        draft.creationAttemptId,
-      ),
-      manualActorUserId: userId,
-      requestDeadlineMs,
-      submitAsUser: developerCommands.submitAsUser,
-      ...(developerCommands.headerText
-        ? { headerText: developerCommands.headerText }
-        : {}),
-    },
-  });
+  const creation = await keepDraftWhileOutcomeUnknown(draft, userId, () =>
+    createSubscriberGoal({
+      reddit,
+      redis,
+      appSettings,
+      options: {
+        title: draft.details.postTitle,
+        ...(draft.details.kind === "subscriber-goal"
+          ? { goal: draft.details.subscriberGoal }
+          : {}),
+        subredditDisplayName: draft.subredditDisplayName,
+        crosspost,
+        colorTheme:
+          draft.details.kind === "cta-only" &&
+          afterSubscribeResult.action.type !== "disabled"
+            ? afterSubscribeResult.action.colorTheme
+            : draft.details.kind === "cta-only"
+              ? defaultAfterSubscribeColorTheme
+              : draft.details.colorTheme,
+        postHeight: draft.postHeight,
+        autoCreateNextGoal: draft.details.kind === "subscriber-goal",
+        language: draft.language,
+        afterSubscribeAction: afterSubscribeResult.action,
+        afterSubscribePreset: persistedAfterSubscribePreset,
+        cancelPendingAutoCreateGoals: true,
+        operationId: manualCreationOperationId(
+          subreddit.id,
+          userId,
+          draft.creationAttemptId,
+        ),
+        manualActorUserId: userId,
+        requestDeadlineMs,
+        submitAsUser: developerCommands.submitAsUser,
+        ...(developerCommands.headerText
+          ? { headerText: developerCommands.headerText }
+          : {}),
+      },
+    }),
+  );
   await respondToCreatedGoal({
     creation,
     appSettings,
@@ -554,6 +580,57 @@ async function createFromFollowUpDraft(
     crosspostBecameIneligible,
     res,
   });
+}
+
+// A submit whose outcome is still being reconciled can only finish when this
+// draft is submitted again, so it is kept for the whole schedule plus the
+// normal draft lifetime. Every resubmit that is still pending renews it, early
+// ones included. That ends once the schedule runs out: the outcome is then
+// "exhausted", which does not renew. The validated draft is written back, not
+// just given a new expiry, because the stored copy can expire while Reddit is
+// still answering; the draft lease is still held, so nothing else changed it.
+export const unresolvedCreateGoalDraftLifetimeMs =
+  submissionReconciliationDelayMs.reduce((total, delay) => total + delay, 0) +
+  createGoalDraftExpirationMs;
+
+async function keepDraftWhileOutcomeUnknown<T>(
+  draft: FollowUpDraft,
+  userId: NonNullable<typeof context.userId>,
+  create: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await create();
+  } catch (error) {
+    if (
+      error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+      error.reconciliationStatus === "pending"
+    ) {
+      try {
+        await saveCreateGoalDraft(
+          redis,
+          userId,
+          draft,
+          unresolvedCreateGoalDraftLifetimeMs,
+        );
+        logDiagnostic("info", "create_goal_draft_kept_for_reconciliation", {
+          workflow: "create_goal",
+          phase: "post_creation",
+          attempts: error.reconciliationAttempts,
+          keptForMinutes: Math.round(
+            unresolvedCreateGoalDraftLifetimeMs / 60_000,
+          ),
+        });
+      } catch (extensionError) {
+        logDiagnostic(
+          "warn",
+          "create_goal_draft_extension_failed",
+          { workflow: "create_goal", phase: "post_creation" },
+          extensionError,
+        );
+      }
+    }
+    throw error;
+  }
 }
 
 async function respondToCreatedGoal({
@@ -615,23 +692,20 @@ async function respondToCreatedGoal({
     });
   }
 
-  const createdPostLabel =
-    draft.details.kind === "cta-only"
-      ? translate(draft.language, "moderator.create.ctaLabel")
-      : translate(draft.language, "moderator.create.goalLabel");
+  const postLabel = createdPostLabel(draft.language, draft.details.kind);
   const baseToast =
     highlightResult.issues.length > 0
       ? translate(draft.language, "moderator.create.degraded", {
-          postType: createdPostLabel,
+          postType: postLabel,
           details: describeHighlightResult(highlightResult, draft.language),
         })
       : crosspostDispatchResult.status === "failed"
         ? translate(draft.language, "moderator.create.crosspostFailed", {
-            postType: createdPostLabel,
+            postType: postLabel,
             subredditName: appSettings.promoSubreddit,
           })
         : translate(draft.language, "moderator.create.success", {
-            postType: createdPostLabel,
+            postType: postLabel,
           });
   const flairWarning =
     flairResult.status === "omitted"

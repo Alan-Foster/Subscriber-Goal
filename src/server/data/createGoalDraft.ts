@@ -96,6 +96,7 @@ export async function saveCreateGoalDraft(
   redis: RedisClient,
   userId: string,
   draft: CreateGoalDraftInput,
+  lifetimeMs: number = createGoalDraftExpirationMs,
 ): Promise<void> {
   if (!isCreationAttemptId(draft.creationAttemptId)) {
     throw new Error("invalid_creation_attempt_id");
@@ -105,7 +106,7 @@ export async function saveCreateGoalDraft(
     getCreateGoalDraftKey(userId, draft.creationAttemptId),
     JSON.stringify(value),
     {
-      expiration: new Date(Date.now() + createGoalDraftExpirationMs),
+      expiration: new Date(Date.now() + lifetimeMs),
     },
   );
 }

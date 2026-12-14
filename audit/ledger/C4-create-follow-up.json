@@ -402,9 +402,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W4-04"],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "An unknown outcome after expiry is reported, not reconciled (:787).",
+      "note": "10A (#441): a submit with an unknown outcome keeps its draft for the whole reconciliation schedule (about 4 hours 20 minutes), so resubmitting the form can still recover the post. If the form arrives after that, create_goal_unresolved_after_draft_expired is logged. A moderator who never resubmits still leaves the post unregistered.",
       "by": "W4"
     },
     "6.06": {
@@ -597,9 +597,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W4-04"],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: lets an expired callback recover its completed operation without resubmitting",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "An unknown outcome after expiry is reported, not reconciled (:787).",
+      "note": "10A (#441): a submit with an unknown outcome keeps its draft for the whole reconciliation schedule (about 4 hours 20 minutes), so resubmitting the form can still recover the post. If the form arrives after that, create_goal_unresolved_after_draft_expired is logged. A moderator who never resubmits still leaves the post unregistered.",
       "by": "S9"
     },
     "9.05": {
@@ -630,13 +630,14 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "no_test",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-06"],
-      "evidence": "src/server/core/createSubscriberGoal.ts:385",
-      "note": "A recovered creation always says a goal was created, even for Action Button or Tiny posts (internalUi.createGoalFollowUp.ts:353).",
-      "by": "S9"
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:371",
+      "note": "10A (#441): a recovered post's toast uses the same label as the first success toast. Action Button says CTA post; Classic and Tiny both use the goal label, as the normal path does.",
+      "by": "S9",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: names a recovered %s post the same way as its first success toast (R-S9-06)"
     },
     "10.01": {
       "tests": "not_relevant",

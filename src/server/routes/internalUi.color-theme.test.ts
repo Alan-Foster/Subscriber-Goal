@@ -1,4 +1,5 @@
 import { captureUiRoutes } from "./internalUi.testHelpers";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import type { Request, Response, Router } from "express";
 import {
   afterEach,
@@ -165,6 +166,28 @@ type RouteHandler = (req: Request, res: Response) => void | Promise<void>;
 
 function testDraftKey(creationAttemptId = "create-goal-test123"): string {
   return `create_goal_draft_v5:t2_mod:${creationAttemptId}`;
+}
+
+// Draft writes longer than the normal 30-minute lifetime, in minutes.
+function isLongDraftWrite(options: unknown): boolean {
+  const expiration = (options as { expiration?: Date } | undefined)?.expiration;
+  return (
+    expiration instanceof Date &&
+    expiration.getTime() - Date.now() > 31 * 60 * 1000
+  );
+}
+
+function keptDraftLifetimesMinutes(): number[] {
+  return hoisted.redis.set.mock.calls
+    .filter(
+      ([key, , options]) => key === testDraftKey() && isLongDraftWrite(options),
+    )
+    .map(([, , options]) =>
+      Math.round(
+        ((options as { expiration: Date }).expiration.getTime() - Date.now()) /
+          60_000,
+      ),
+    );
 }
 
 function deferred<T>(): {
@@ -2010,6 +2033,106 @@ describe("internalUi color theme create goal routes", () => {
   });
 
   it.each([
+    [
+      "regular",
+      internalRoutes.forms.createSubscriberGoalFollowUp,
+      "Subscriber Goal post",
+    ],
+    [
+      "tiny",
+      internalRoutes.forms.createSubscribeOnlyFollowUp,
+      "Subscriber Goal post",
+    ],
+    ["cta", internalRoutes.forms.createCtaOnlyFollowUp, "CTA post"],
+  ] as const)(
+    "names a recovered %s post the same way as its first success toast (R-S9-06)",
+    async (postHeight, route, label) => {
+      vi.useFakeTimers();
+      const creationAttemptId = `create-goal-kind-${postHeight}12`;
+      seedCreateGoalDraft(postHeight, "en", { creationAttemptId });
+      const post = {
+        id: "t3_newpost",
+        subredditName: "ExampleSub",
+        subredditId: "t5_example",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        title: "Welcome!",
+        approve: vi.fn(),
+        highlight: vi.fn(),
+        isHighlighted: vi.fn(async () => true),
+      };
+      hoisted.createGoalPost.mockResolvedValue(post);
+      hoisted.reddit.getPostById.mockResolvedValue(post);
+      const routes = createRouteHarness();
+      const firstJson = vi.fn();
+      const secondJson = vi.fn();
+
+      const firstResponse = routes.get(route)?.(
+        { body: {} } as Request,
+        { json: firstJson } as unknown as Response,
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await firstResponse;
+      expect(firstJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining(label),
+        }),
+      );
+      expect(hoisted.redisValues.has(testDraftKey(creationAttemptId))).toBe(
+        false,
+      );
+
+      await routes.get(route)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: secondJson } as unknown as Response,
+      );
+
+      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+      expect(secondJson).toHaveBeenCalledWith({
+        showToast: expect.stringContaining(label),
+        navigateTo: "https://reddit.com/r/ExampleSub/comments/t3_newpost",
+      });
+    },
+  );
+
+  it("refuses to open the create menu without a user and saves no draft (R-W4-05)", async () => {
+    hoisted.context.userId = undefined as unknown as string;
+    hoisted.redisValues.clear();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      for (const route of [
+        internalRoutes.menu.createGoal,
+        internalRoutes.menu.createCta,
+      ]) {
+        const json = vi.fn();
+        await routes.get(route)?.(
+          {} as Request,
+          { json } as unknown as Response,
+        );
+        expect(json).toHaveBeenCalledWith({
+          showToast: "Please log in and restart the create-post flow.",
+        });
+      }
+      expect(
+        [...hoisted.redisValues.keys()].filter((key) =>
+          key.startsWith("create_goal_draft_v5:"),
+        ),
+      ).toEqual([]);
+      expect(diagnosticLines(info, "create_goal_setup_skipped")).toEqual([
+        expect.objectContaining({ reason: "missing_user" }),
+        expect.objectContaining({ reason: "missing_user" }),
+      ]);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it.each([
     ["regular", internalRoutes.forms.createSubscriberGoalFollowUp],
     ["short", internalRoutes.forms.createSubscriberGoalFollowUp],
     ["tiny", internalRoutes.forms.createSubscribeOnlyFollowUp],
@@ -2121,6 +2244,179 @@ describe("internalUi color theme create goal routes", () => {
         navigateTo: "https://reddit.com/r/ExampleSub/comments/t3_recovered",
       }),
     );
+  });
+
+  it("keeps the draft through reconciliation after a lost submit response (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("may already be live"),
+      });
+      expect(hoisted.redisValues.has(testDraftKey())).toBe(true);
+      // The schedule's delays (231 minutes) plus the normal 30-minute draft.
+      expect(keptDraftLifetimesMinutes()).toEqual([261]);
+      expect(
+        diagnosticLines(info, "create_goal_draft_kept_for_reconciliation"),
+      ).toEqual([expect.objectContaining({ keptForMinutes: 261 })]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("still reports the unknown outcome when the draft cannot be kept (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+    const set = hoisted.redis.set.getMockImplementation()!;
+    hoisted.redis.set.mockImplementation(async (key, value, options) => {
+      if (key === testDraftKey() && isLongDraftWrite(options)) {
+        throw new Error("redis down");
+      }
+      return set(key, value, options);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("may already be live"),
+      });
+      expect(
+        diagnosticLines(warn, "create_goal_draft_extension_failed"),
+      ).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("does not extend a draft for an ordinary creation failure (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.reddit.getModerators.mockReturnValue({
+      all: vi.fn(async () => []),
+    });
+    const routes = createRouteHarness();
+    await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+      { body: {} } as Request,
+      { json: vi.fn() } as unknown as Response,
+    );
+    expect(keptDraftLifetimesMinutes()).toEqual([]);
+  });
+
+  it("restores a draft that expired while Reddit was answering (R-W4-04)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockImplementationOnce(async () => {
+      // The 30-minute draft runs out while the submit is in flight.
+      hoisted.redisValues.delete(testDraftKey());
+      throw new Error("response lost");
+    });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+
+      const restored = hoisted.redisValues.get(testDraftKey());
+      expect(restored).toBeDefined();
+      expect(JSON.parse(restored!)).toMatchObject({
+        version: 5,
+        stage: "follow-up",
+        creationAttemptId: "create-goal-test123",
+      });
+      expect(keptDraftLifetimesMinutes()).toEqual([261]);
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("logs an unresolved submit when its form arrives after the draft expired (R-W4-04)", async () => {
+    const creationAttemptId = "create-goal-expired-log12";
+    seedCreateGoalDraft("regular", "en", { creationAttemptId });
+    hoisted.redisValues.delete(testDraftKey(creationAttemptId));
+    hoisted.redisHashes.set(
+      `subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:${creationAttemptId}`,
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-expired-log"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+      expect(
+        diagnosticLines(warn, "create_goal_unresolved_after_draft_expired"),
+      ).toEqual([expect.objectContaining({ reason: "draft_expired" })]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("names a draft for another post type, not an expiry, when the submit is unresolved (R-W4-04)", async () => {
+    const creationAttemptId = "create-goal-mismatch12";
+    seedCreateGoalDraft("tiny", "en", { creationAttemptId });
+    hoisted.redisHashes.set(
+      `subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:${creationAttemptId}`,
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-mismatch"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${creationAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+      expect(
+        diagnosticLines(warn, "create_goal_unresolved_after_draft_expired"),
+      ).toEqual([expect.objectContaining({ reason: "draft_mismatch" })]);
+      expect(hoisted.redisValues.has(testDraftKey(creationAttemptId))).toBe(
+        true,
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("rejects a Tiny draft submitted through the subscriber-goal form", async () => {

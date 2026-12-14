@@ -47,6 +47,15 @@ export async function reconcileAmbiguousSubmissionUnderLock({
     });
   };
   if (!marker || !expectedSubredditName || !expectedSubredditId) {
+    if (raw.reconciliationStatus !== "exhausted") {
+      // Without a marker and subreddit no scan can ever identify the post.
+      logDiagnostic("warn", "goal_creation_reconciliation_exhausted", {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        attempts,
+        reason: "missing_marker",
+      });
+    }
     await exhaustUnverifiableSubmission(persist, attempts, nowMs);
     return throwUnknown("exhausted");
   }
@@ -89,13 +98,37 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       error,
     );
   }
+  // A match is logged as adopted by the caller, once its post ID is saved.
   if (match) return { post: match, reservation };
+  logReconciliationOutcome(expectedSubredditName, reservation);
 
   throw new SubscriberGoalCreationOutcomeUnknownError(language, {
     status: reservation.status,
     attempts: reservation.attempts,
     ...(reservation.nextAt === undefined ? {} : { nextAt: reservation.nextAt }),
   });
+}
+
+function logReconciliationOutcome(
+  subredditName: string,
+  reservation: SubmissionReconciliationReservation,
+): void {
+  const context = {
+    workflow: "create_subscriber_goal",
+    phase: "submission_reconciliation",
+    subredditName,
+    attempts: reservation.attempts,
+  };
+  if (reservation.status === "exhausted") {
+    logDiagnostic("warn", "goal_creation_reconciliation_exhausted", context);
+  } else {
+    logDiagnostic("info", "goal_creation_reconciliation_pending", {
+      ...context,
+      ...(reservation.nextAt === undefined
+        ? {}
+        : { nextAt: new Date(reservation.nextAt).toISOString() }),
+    });
+  }
 }
 
 async function exhaustUnverifiableSubmission(
@@ -278,6 +311,21 @@ async function findSubmissionMarkerMatch({
     markersRead += 1;
     const postData = await reddit.getPostData(post.id);
     if (postData?.submissionMarker === marker) matches.push(post);
+  }
+  if (matches.length > 1) {
+    // Several posts carry this operation's marker. Adopting either could register
+    // the wrong one, so the operation stays unresolved and both are named.
+    logDiagnostic("warn", "goal_creation_submission_ambiguous", {
+      workflow: "create_subscriber_goal",
+      phase: "submission_reconciliation",
+      subredditName: expectedSubredditName,
+      matches: matches.length,
+      // The listing holds at most 100 posts; the first five are enough to act.
+      postIds: matches
+        .slice(0, 5)
+        .map((post) => post.id)
+        .join(","),
+    });
   }
   return matches.length === 1 ? matches[0] : undefined;
 }

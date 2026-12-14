@@ -27,5 +27,6 @@
     "13.09",
     "9.05"
   ],
-  "paths": ["C4-submission-recovery"]
+  "paths": ["C4-submission-recovery"],
+  "outcome": "10A (#441): reconciliation logs goal_creation_submission_ambiguous for several marker matches, goal_creation_submission_adopted, goal_creation_reconciliation_pending with attempts and nextAt, and goal_creation_reconciliation_exhausted once, including a record with no marker. The four tests fail on the baseline. Matches older than the newest 100 posts still look like no match."
 }
