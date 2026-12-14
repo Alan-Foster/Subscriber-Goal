@@ -6,6 +6,7 @@
   "location": "src/server/data/ctaActivity.ts:147",
   "evidence": "main e7a3864. Dedupe and the anonymous cap are intended.",
   "required": "Return the reason from recordCtaClick and log info cta_click_not_counted {reason} (sampled or once per post and day).",
+  "outcome": "09B (#436): recordCtaClick reports a counted result or why it did not count. Missing ownership read-back is distinct from deduplication or exhausted anonymous slots. The route diagnostic remains open for 09C.",
   "investigate": [],
   "criticality": {
     "score": 1,
