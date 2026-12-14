@@ -42,12 +42,13 @@
     },
     "1.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:315",
+      "by": "W2",
+      "note": "Sweep 09A: with no username from the session or stats, the result is incomplete and logs erase_self_incomplete."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -266,12 +267,13 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:315",
+      "by": "W2",
+      "note": "Sweep 09A: with no username from the session or stats, the result is incomplete and logs erase_self_incomplete."
     },
     "4.10": {
       "tests": "not_relevant",
@@ -637,13 +639,13 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "note": "The test checks the log, not what stays stored.",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:315",
+      "note": "Sweep 09A: with no username from the session or stats, the result is incomplete and logs erase_self_incomplete.",
       "by": "S9"
     },
     "10.01": {
@@ -881,12 +883,13 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:315",
+      "by": "W2",
+      "note": "Sweep 09A: with no username from the session or stats, the result is incomplete and logs erase_self_incomplete."
     },
     "13.07": {
       "tests": "covered",

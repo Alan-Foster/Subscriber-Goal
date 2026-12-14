@@ -8,7 +8,7 @@
   "areas": ["9.08", "6.07", "5.07", "1.06", "4.09", "13.03", "13.06"],
   "paths": ["C2-erase-other-user"],
   "evidence": "untrackSubscriberById calls eraseSubscriberOrdersById (order records by user ID) and clears subscriber stats. Recent-subscriber display fields are indexed by username in recentSubscriberPostsByUsernameKey and are removed by eraseFromRecentSubscribers, which this branch never calls. Whether eraseSubscriberOrdersById also clears those display fields is unverified.",
-  "outcome": "Not observed.",
+  "outcome": "Resolved in 09A (#435). The premise no longer held: untrackSubscriberById clears every recent-subscriber entry that has an order record by user ID, and runs the username cleanup for each name it knows. The one gap was a legacy entry holding only the name when no username was known; moderator erasure by ID now reports that as incomplete (erase_user_data_incomplete) instead of success. The misleading erase_user_recent_cleanup_not_run log is removed.",
   "assumptions": [
     "That eraseSubscriberOrdersById does not already remove the username-indexed display fields."
   ],

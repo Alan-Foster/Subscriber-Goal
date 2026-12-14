@@ -357,12 +357,19 @@ describe("subscriberStats direct lookup", () => {
   it("purges marker-only Tiny subscribers by user id", async () => {
     await redis.hSet(subscriberStatusByUserIdKey, { t2_tiny: "1" });
 
+    // Sweep 09A (D18): with no username from the caller or a stats record,
+    // legacy recent-subscriber entries can't be checked, so the result is
+    // partial. The marker is still purged.
     await expect(
       untrackSubscriberById(
         redis as unknown as Parameters<typeof untrackSubscriberById>[0],
         "t2_tiny",
       ),
-    ).resolves.toEqual({ status: "complete", userIds: ["t2_tiny"] });
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: ["t2_tiny"],
+      reason: "username_unknown",
+    });
 
     expect(
       await redis.hGet(subscriberStatusByUserIdKey, "t2_tiny"),
@@ -735,7 +742,8 @@ describe("erasure before the retired log is gone (#387)", () => {
     onTestFinished(() => warn.mockRestore());
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     onTestFinished(() => info.mockRestore());
-    const erase = () => untrackSubscriberById(asClient(), "t2_user");
+    // A username, so this test sees only the retired-log outcome (09A).
+    const erase = () => untrackSubscriberById(asClient(), "t2_user", "User");
 
     await expect(erase()).resolves.toMatchObject({ status: "partial" });
 

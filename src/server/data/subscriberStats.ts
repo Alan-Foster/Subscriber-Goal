@@ -149,8 +149,12 @@ const deleteSubscriberIndexes = async (
 export type SubscriberErasureResult = {
   status: "complete" | "partial";
   userIds: string[];
-  /** Why the result is partial: no indexed user, or the retired log remains. */
-  reason?: "user_not_found" | "legacy_log_pending";
+  /**
+   * Why the result is partial: no indexed user, the retired log remains, or
+   * (sweep 09A) no username was known, so legacy recent-subscriber entries
+   * that have no order record can't be found.
+   */
+  reason?: "user_not_found" | "legacy_log_pending" | "username_unknown";
 };
 
 export async function getSubscriberStats(
@@ -267,6 +271,12 @@ export async function untrackSubscriberById(
       userIds: [userId],
       reason: "legacy_log_pending",
     };
+  }
+  // Sweep 09A (R-S9-04, R-S9-05): entries with an order record were cleared
+  // by user ID above, but a legacy entry holds only the name. Without one,
+  // the erasure can't confirm those are gone.
+  if (usernamesToDelete.length === 0) {
+    return { status: "partial", userIds: [userId], reason: "username_unknown" };
   }
   return { status: "complete", userIds: [userId] };
 }

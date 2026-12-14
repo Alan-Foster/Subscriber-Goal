@@ -358,13 +358,13 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
-      "test": "src/server/core/appAccountHealth.test.ts: stores a normalized installer username",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/data/subscriberRecordGuards.test.ts: reads back each scheduled retry, counting attempts until exhausted",
+      "evidence": "src/server/data/appAccountHealthRetry.ts:37",
+      "note": "Sweep 09A: the retry record round-trips, and a failed read keeps the due time and attempts.",
       "by": "S5"
     },
     "5.10": {

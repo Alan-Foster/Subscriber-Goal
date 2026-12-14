@@ -896,6 +896,29 @@ describe("internalUi deleteGoal routes", () => {
     },
   );
 
+  it("leaves unreadable prior deletion evidence intact and makes no delete or cleanup call", async () => {
+    const id = "t5_example:t3_post";
+    const unreadable = JSON.stringify({
+      status: "verify_source",
+      deleteAttemptCount: 1,
+    });
+    const intents = new Map([[id, unreadable]]);
+    hoisted.redisHashes.set("source_post_deletion_intents_v1", intents);
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(internalRoutes.forms.deleteGoal)?.(
+      { body: { confirm: true } } as Request,
+      { json } as unknown as Response,
+    );
+
+    expect(hoisted.deletePost).not.toHaveBeenCalled();
+    expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+    expect(intents.get(id)).toBe(unreadable);
+    expect(json).toHaveBeenCalledWith({ showToast: expect.any(String) });
+    expect(json.mock.calls[0]?.[0]).not.toHaveProperty("navigateTo");
+  });
+
   it("reuses one intent when a fresh authorized submit retries a live source", async () => {
     hoisted.deletePost
       .mockRejectedValueOnce(new Error("delete response unknown"))

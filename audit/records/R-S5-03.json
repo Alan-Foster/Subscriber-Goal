@@ -22,5 +22,6 @@
     "score": 5,
     "why": "The erasure modules carry privacy guarantees and have no direct tests."
   },
-  "related": ["R-S9-02", "R-S9-04", "R-S9-05", "#241"]
+  "related": ["R-S9-02", "R-S9-04", "R-S9-05", "#241"],
+  "outcome": "09A (#435) adds the round trips: appAccountHealthRetry (read back, attempts to exhaustion, failed read keeps due time), recentSubscriberErasure (through the erase routes, another user's entry kept) and recentSubscriberOrder (existing recentSubscriberOrder.test.ts)."
 }

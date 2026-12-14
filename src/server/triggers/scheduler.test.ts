@@ -624,6 +624,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       baseSettings,
       expect.any(Number),
       expect.objectContaining({ name: "CorporateGifts" }),
+      expect.any(Function),
     );
     expect(hoisted.processDueOnboardingSubscriberGoal).toHaveBeenCalledOnce();
     expect(hoisted.dispatchAutomaticGoalRetryJob).toHaveBeenCalledOnce();
@@ -1168,6 +1169,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       baseSettings,
       expect.any(Number),
       undefined,
+      expect.any(Function),
     );
     expect(hoisted.processCrosspostDispatchQueue).toHaveBeenCalledWith(
       baseSettings,
@@ -2409,6 +2411,26 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       );
       await onPostsUpdaterJob();
       expect(lastSummary(lines).a_permission_gated_jobs).toMatch(/^idle/);
+    });
+
+    it("counts a caught deletion-intent failure while the scheduled worker continues", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      const reason = "source_post_deletion:intent_unreadable:t5_sub:t3_post";
+      hoisted.dispatchScheduledJobs.mockImplementation(
+        async (_reddit, _redis, _settings, _deadline, _subreddit, fail) => {
+          fail(reason);
+          return new Map([["source_post_deletion", "complete"]]);
+        },
+      );
+      const lines = capture();
+      await onPostsUpdaterJob();
+
+      expect(events(lines, "cron_action_failed")).toContainEqual(
+        expect.objectContaining({ phase: "permission_gated_jobs", reason }),
+      );
+      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(
+        /^failed\(.*; source_post_deletion:complete\)/,
+      );
     });
 
     it("reports the hub's ingestion outcome, counting a failed ingestion (R-W8-04)", async () => {

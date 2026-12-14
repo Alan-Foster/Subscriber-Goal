@@ -44,12 +44,13 @@
     },
     "1.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-04"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "by": "W2",
+      "note": "Sweep 09A: ID erasure clears ordered entries itself; with no username the result is incomplete and logs erase_user_data_incomplete."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -270,12 +271,13 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-04"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "by": "W2",
+      "note": "Sweep 09A: ID erasure clears ordered entries itself; with no username the result is incomplete and logs erase_user_data_incomplete."
     },
     "4.10": {
       "tests": "not_relevant",
@@ -641,13 +643,13 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-04"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "note": "The test checks the log, not what stays stored.",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "note": "Sweep 09A: ID erasure clears ordered entries itself; with no username the result is incomplete and logs erase_user_data_incomplete.",
       "by": "S9"
     },
     "10.01": {
@@ -887,12 +889,12 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-04"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "note": "Success is reported even when the recent-subscriber cleanup didn't run.",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "note": "Sweep 09A: ID erasure clears ordered entries itself; with no username the result is incomplete and logs erase_user_data_incomplete.",
       "by": "W2"
     },
     "13.07": {
