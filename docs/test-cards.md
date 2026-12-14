@@ -125,10 +125,17 @@ A resumed run follows the same steps, with the changes in "Resuming".
    focused command, the baseline output, the post-fix output, and the
    `verify` result.
 
-   Then wait for the PR's CI: `gh pr checks <PR> --watch`. If it fails,
-   read the log (`gh run view <run id> --log-failed`), fix it within "Fix
-   scope", push, and wait again. After two failed fixes, stop and report the
-   failing check and its log lines. The CI result goes in the report.
+   After pushing a PR, wait for GitHub CI with one silent command. Allow up to 10 minutes if the tool supports a timeout.
+
+   - Bash: `gh pr checks <PR> --watch --fail-fast > /dev/null 2>&1; echo "ci_exit=$?"`
+   - PowerShell: `gh pr checks <PR> --watch --fail-fast *> $null; "ci_exit=$LASTEXITCODE"`
+
+   A `ci_exit=0` result means the checks passed. For a nonzero result or an interrupted watch, run `gh pr checks <PR>` once to see the current status. Never poll CI with repeated commands.
+
+   If the status shows a failing check, read its log (`gh run view <run id> --log-failed`),
+   fix it within "Fix scope", push, and use one silent watch for the new commit.
+   After two failed fixes, stop and report the failing check and its log lines.
+   Include the CI result in the report.
 
 10. **Leave your worktree in place** with everything committed and pushed,
     so the maintainer can inspect it. Make sure the baseline worktree is
