@@ -78,7 +78,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 ### Code size and structure
 
 - Reuse before you write: search `src/` for an existing helper before adding a new one.
-- Source files have a hard limit of 1,000 lines; aim for about 750. Below 1,000, put new code where it reads best: a new module is a choice, not a requirement. Splitting files by length is left to a later refactoring sweep.
+- There is no hard file-size limit. `npm run verify` (and CI) prints a warning for each changed source file over 750 lines. Treat it as a prompt to consider a split, not a requirement: put new code where it reads best. Splitting files by length is left to a later refactoring sweep.
 - Keep new functions under about 80 lines. Split long flows into named steps.
 - Don't make style-only rewrites of code you weren't asked to change.
 - Don't add entries to `eslint-suppressions.json`; split the function instead. Run `npx eslint ./src --prune-suppressions` in refactor PRs to remove fixed violations.
