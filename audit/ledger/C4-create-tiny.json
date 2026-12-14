@@ -414,16 +414,17 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "by": "W4"
+      "by": "W4",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule."
     },
     "6.06": {
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
+      "evidence": "src/server/core/createSubscriberGoal.ts:463",
+      "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
       "by": "W4"
     },
     "6.07": {
@@ -619,17 +620,17 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "note": "The fallback is recovery of the submitted post; an unclear one is never reconciled after its draft expires.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
+      "evidence": "src/server/core/createSubscriberGoal.ts:463",
+      "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
       "by": "S9"
     },
     "9.06": {
@@ -927,15 +928,18 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "by": "W4"
+      "by": "W4",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule."
     },
     "13.09": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "by": "W4"
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:178",
+      "by": "W4",
+      "note": "The manual route now logs every unresolved resubmit (#445). Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)"
     }
   }
 }

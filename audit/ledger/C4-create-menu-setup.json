@@ -203,7 +203,7 @@
       "output": "silent",
       "records": ["R-W4-05"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
       "by": "S3"
     },
     "4.01": {
@@ -791,7 +791,7 @@
       "output": "silent",
       "records": ["R-W4-05"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
       "by": "S12"
     },
     "12.02": {
