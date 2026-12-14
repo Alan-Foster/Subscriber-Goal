@@ -4,7 +4,8 @@ import type { RecordCtaClickResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
 import { getSubGoalData } from "../../data/subGoalData";
 import { isClickActivityPreset, recordCtaClick } from "../../data/ctaActivity";
-import { logDiagnostic } from "../../../shared/diagnostics";
+import { getUtcDayStartMs } from "../../data/subscriberDailyStats";
+import { logDiagnostic, logDiagnosticOnce } from "../../../shared/diagnostics";
 import {
   createRequestRejecter,
   localizedError,
@@ -33,13 +34,28 @@ export function registerCtaClickRoutes(router: Router): void {
         return;
       }
       const identity = visitorIdentity(req);
-      if (identity) {
-        await recordCtaClick(
-          redis,
-          postId,
-          context.userId
-            ? `user:${context.userId}`
-            : `visitor:${identity.toLowerCase()}`,
+      const nowMs = Date.now();
+      const outcome = identity
+        ? await recordCtaClick(
+            redis,
+            postId,
+            context.userId
+              ? `user:${context.userId}`
+              : `visitor:${identity.toLowerCase()}`,
+            { nowMs },
+          )
+        : { status: "not_counted" as const, reason: "no_identity" };
+      if (outcome.status === "not_counted") {
+        logDiagnosticOnce(
+          `${postId}:${getUtcDayStartMs(nowMs)}:${outcome.reason}`,
+          "info",
+          "cta_click_not_counted",
+          {
+            route: apiRoutes.ctaClick,
+            workflow: "cta_click",
+            postId,
+            reason: outcome.reason,
+          },
         );
       }
       res.json({ status: "ok" } satisfies RecordCtaClickResponse);
