@@ -297,7 +297,8 @@ async function checkScheduledDisplacement(
           ? "expired"
           : undefined;
   if (dropReason || !isLinkId(postId)) {
-    await updateDisplacementCheck(redis, postId, raw);
+    // A newer unpin that replaced the check keeps it, and is not a drop.
+    if (!(await updateDisplacementCheck(redis, postId, raw))) return;
     logDisplacementDropped(
       postId,
       dropReason ?? "invalid_post_id",

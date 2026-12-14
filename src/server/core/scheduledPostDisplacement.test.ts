@@ -535,6 +535,29 @@ describe("scheduled post displacement", () => {
       expect(lines(info, "scheduled_post_displacement_repinned")).toEqual([]);
     });
 
+    it("does not report a drop when a newer unpin replaced the expired check", async () => {
+      const { run, checks, redis } = fixture();
+      await run(14); // Indexes the original check, due at minute 15.
+      const newer = String(atMinute(70));
+      checks.set(postId, newer);
+      // The job reads the old unpin; the drop then sees the newer one.
+      const read = redis.hGet.bind(redis);
+      let checkReads = 0;
+      vi.spyOn(redis, "hGet").mockImplementation(async (key, field) =>
+        key === scheduledPostDisplacementKey &&
+        field === postId &&
+        ++checkReads === 1
+          ? String(unpinnedAt)
+          : read(key, field),
+      );
+      await run(75);
+      expect(checkReads).toBe(2);
+      expect(checks.get(postId)).toBe(newer);
+      expect(
+        diagnosticLines(warn, "scheduled_post_displacement_check_dropped"),
+      ).toEqual([]);
+    });
+
     it("warns once when an unrun check expires, and not while it is still retryable", async () => {
       const { run, getLog, checks } = fixture();
       getLog.mockRejectedValue(new Error("moderation log unavailable"));
