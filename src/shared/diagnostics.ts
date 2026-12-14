@@ -13,7 +13,7 @@ export type DiagnosticContext = {
 
 const maxDiagnosticTextLength = 1200;
 const maxDiagnosticContextTextLength = 300;
-const maxDiagnosticContextFields = 24;
+export const maxDiagnosticContextFields = 24;
 
 // String() throws for some values (a null-prototype object, an error whose
 // message getter throws); diagnostics print a placeholder instead.
@@ -169,6 +169,23 @@ function report(
   }
 }
 
+// #227: a context over the field cap keeps its first fields, and the line
+// names the ones it dropped, so a dropped field is never silent. Tests install
+// a listener that fails any test logging such a line.
+let fieldCapListener:
+  ((event: string, droppedFields: readonly string[]) => void) | undefined;
+
+/** Installs (or with `undefined`, removes) the over-cap listener (tests). */
+export function setDiagnosticFieldCapListener(
+  listener: typeof fieldCapListener,
+): void {
+  fieldCapListener = listener;
+}
+
+function droppedContextFields(context: DiagnosticContext): string[] {
+  return Object.keys(context).slice(maxDiagnosticContextFields);
+}
+
 export function logDiagnostic(
   level: DiagnosticLevel,
   event: string,
@@ -179,13 +196,22 @@ export function logDiagnostic(
   try {
     // A context `event` key can't replace the event name.
     const { event: _contextEvent, ...fields } = sanitizeContext(context);
+    const dropped = droppedContextFields(context);
     const payload = {
       event: sanitizeDiagnosticText(event),
       ...fields,
+      ...(dropped.length > 0
+        ? {
+            contextFieldsDropped: sanitizeDiagnosticText(
+              dropped.join(","),
+            ).slice(0, maxDiagnosticContextTextLength),
+          }
+        : {}),
       ...(error === undefined ? {} : errorDetails(error)),
     };
     printDiagnostic(level, `[diagnostic] ${JSON.stringify(payload)}`);
     printed = true;
+    if (dropped.length > 0) fieldCapListener?.(event, dropped);
     report(level, payload);
   } catch {
     // diagnostic-allow-silent: logging must never break application control

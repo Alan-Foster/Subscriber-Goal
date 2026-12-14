@@ -7,6 +7,7 @@ export default defineConfig(({ command }) => ({
   plugins: [react(), tailwind(), ...(command === "build" ? [devvit()] : [])],
   test: {
     exclude: ["**/node_modules/**", "**/dist/**", "**/.stryker-tmp/**"],
+    setupFiles: ["src/server/testing/diagnosticFieldCap.setup.ts"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
