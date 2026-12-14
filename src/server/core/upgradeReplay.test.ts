@@ -11,7 +11,15 @@
  * Tests marked `it.fails` reproduce a known bug; the comment above each names
  * its GitHub issue. Remove the marker once the bug is fixed.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   activeFaultWorld,
   createFaultWorld,
@@ -73,6 +81,10 @@ vi.mock("../utils/actorAuthorization", () => ({
 }));
 
 import { onAppChanged } from "../triggers/appChanged";
+import { onPostsUpdaterJob } from "../triggers/scheduler";
+import { recentSubscriberOrderPostsByUserIdKey } from "../data/recentSubscriberOrderIndex";
+import { serializeRecentSubscriberOrder } from "../data/recentSubscriberOrder";
+import { postRecentSubscriberOrderSuffix } from "../data/subGoalStorage";
 import { runAutoGoalSuccessorQueue } from "../jobs/automaticGoalRetry";
 import { dueJobsKey } from "../jobs/queue";
 import { processDueAppRepair } from "./appRepair";
@@ -226,6 +238,62 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   delete activeFaultWorld.current;
+});
+
+describe("legacy backfills through the posts updater", () => {
+  it("indexes a legacy order by subscriber ID (#382)", async () => {
+    vi.setSystemTime(T0);
+    await world.redisImpl.hSet(subscriberGoalsKey, {
+      ["t3_legacy" + postRecentSubscriberOrderSuffix]:
+        serializeRecentSubscriberOrder({
+          timestamp: T0 - minute,
+          operationId: "old-order",
+          erasureGeneration: "",
+          userId: "t2_legacy",
+        }),
+    });
+
+    await onPostsUpdaterJob();
+    expect(
+      await world.redisImpl.hGet(
+        recentSubscriberOrderPostsByUserIdKey,
+        "t2_legacy",
+      ),
+    ).toBe(JSON.stringify(["t3_legacy"]));
+    vi.setSystemTime(T0 + minute);
+    await onPostsUpdaterJob();
+    expect(
+      await world.redisImpl.hGet(
+        recentSubscriberOrderPostsByUserIdKey,
+        "t2_legacy",
+      ),
+    ).toBe(JSON.stringify(["t3_legacy"]));
+  });
+
+  it("registers a goal that predates the post registry (#357)", async () => {
+    vi.setSystemTime(T0);
+    const postId = "t3_legacy";
+    const watch = world.redisImpl.watch.bind(world.redisImpl);
+    const spy = vi
+      .spyOn(world.redisImpl, "watch")
+      .mockImplementation(async (...keys) => {
+        const transaction = await watch(...keys);
+        // The fault world's basic transaction double omits additive WATCH.
+        return { ...transaction, watch: async () => {} };
+      });
+    onTestFinished(() => spy.mockRestore());
+    await world.redisImpl.hSet(subscriberGoalsKey, { t3_legacy_goal: "1000" });
+
+    await onPostsUpdaterJob();
+    await expect(
+      getRegisteredSubscriberGoalPosts(world.redis as never),
+    ).resolves.toContain(postId);
+    vi.setSystemTime(T0 + minute);
+    await onPostsUpdaterJob();
+    await expect(
+      getRegisteredSubscriberGoalPosts(world.redis as never),
+    ).resolves.toEqual([postId]);
+  });
 });
 
 describe("upgrading a community with an active legacy goal", () => {

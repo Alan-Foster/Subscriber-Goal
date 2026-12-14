@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("@devvit/web/server", () => ({
   reddit: {},
@@ -25,6 +25,7 @@ import {
 } from "./milestoneNotifications";
 
 const now = Date.now();
+const pageRetentionMs = 14 * 24 * 60 * 60 * 1000;
 const job: MilestoneNotificationJob = {
   campaign: "milestone-completed",
   postId: "t3_goal",
@@ -66,6 +67,8 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
   });
 
   it("counts each run and backs off when it runs twice", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    onTestFinished(() => clock.mockRestore());
     const first = await defer();
     const second = await defer();
 
@@ -83,8 +86,29 @@ describe("milestone page deferral (R-W7-11, #344)", () => {
         data: job,
       }),
     );
-    // The counter always carries an expiry.
     expect(await impl.get(counterKey)).toBe("2");
+    const expiresAt = job.completedTime + pageRetentionMs;
+    clock.mockReturnValue(expiresAt - 1);
+    expect(await impl.get(counterKey)).toBe("2");
+    clock.mockReturnValue(expiresAt);
+    expect(await impl.get(counterKey)).toBeUndefined();
+  });
+
+  it("leaves no increment when queuing the counter expiry rejects (#344)", async () => {
+    const watch = impl.watch.bind(impl);
+    const counter = await watch();
+    vi.spyOn(counter, "expire").mockRejectedValueOnce(
+      new Error("expire unavailable"),
+    );
+    vi.spyOn(impl, "watch")
+      .mockImplementationOnce(watch)
+      .mockResolvedValueOnce(counter);
+
+    await expect(defer()).resolves.toEqual({ status: "failed" });
+    expect(runJob).not.toHaveBeenCalled();
+    expect(await impl.get(counterKey)).toBeUndefined();
+    await expect(recover()).resolves.toMatchObject({ due: 1, scheduled: 1 });
+    expect(await impl.get(counterKey)).toBe("1");
   });
 
   it("gives two concurrent runs distinct attempt numbers", async () => {

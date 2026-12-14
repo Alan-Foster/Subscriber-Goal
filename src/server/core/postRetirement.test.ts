@@ -149,6 +149,28 @@ describe("subscriber goal post retirement", () => {
     }
   });
 
+  it("expires a retirement tombstone at the 30-day boundary (#353)", async () => {
+    const redis = new FakeRedisImpl();
+    const retiredAt = Date.now();
+    const expiresAt = retiredAt + 30 * 24 * 60 * 60 * 1000;
+    const postId = "t3_expiring";
+    await retireSubscriberGoalPost(
+      redis as never,
+      postId,
+      "confirmed_missing",
+      retiredAt,
+    );
+
+    vi.setSystemTime(expiresAt - 1);
+    await expect(
+      isSubscriberGoalPostRetired(redis as never, postId),
+    ).resolves.toBe(true);
+    vi.setSystemTime(expiresAt);
+    await expect(
+      isSubscriberGoalPostRetired(redis as never, postId),
+    ).resolves.toBe(false);
+  });
+
   it("keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)", async () => {
     const redis = new FakeRedisImpl();
     const postId = "t3_partial" as const;
