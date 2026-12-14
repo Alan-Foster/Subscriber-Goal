@@ -2419,6 +2419,92 @@ describe("internalUi color theme create goal routes", () => {
     }
   });
 
+  it("logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      for (let submit = 0; submit < 2; submit += 1) {
+        await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+          { body: {} } as Request,
+          { json: vi.fn() } as unknown as Response,
+        );
+      }
+
+      const lines = diagnosticLines(warn, "create_goal_submission_unresolved");
+      expect(lines).toEqual([
+        expect.objectContaining({
+          reconciliationStatus: "pending",
+          reconciliationAttempts: 0,
+          reconciliationNextAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        }),
+        expect.objectContaining({
+          reconciliationStatus: "pending",
+          reconciliationAttempts: 0,
+        }),
+      ]);
+      // The early resubmit reports the same due time and scans nothing.
+      expect(lines[1]?.reconciliationNextAt).toBe(
+        lines[0]?.reconciliationNextAt,
+      );
+      expect(hoisted.reddit.getNewPosts).not.toHaveBeenCalled();
+      expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
+      expect(diagnosticLines(error, "create_goal_failed")).toEqual([]);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  it("logs an exhausted unresolved submit without scanning or resubmitting (#445)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.redisHashes.set(
+      "subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:create-goal-test123",
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-exhausted"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+        ["reconciliationStatus", "exhausted"],
+        ["reconciliationAttempts", "6"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        { body: {} } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("may already be live"),
+      });
+      expect(
+        diagnosticLines(warn, "create_goal_submission_unresolved"),
+      ).toEqual([
+        expect.objectContaining({
+          reconciliationStatus: "exhausted",
+          reconciliationAttempts: 6,
+          reconciliationNextAt: "none",
+        }),
+      ]);
+      expect(hoisted.reddit.getNewPosts).not.toHaveBeenCalled();
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      expect(diagnosticLines(error, "create_goal_failed")).toEqual([]);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   it("rejects a Tiny draft submitted through the subscriber-goal form", async () => {
     seedCreateGoalDraft("tiny", "en");
     const routes = createRouteHarness();

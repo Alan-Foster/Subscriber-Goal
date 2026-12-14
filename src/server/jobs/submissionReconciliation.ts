@@ -327,5 +327,19 @@ async function findSubmissionMarkerMatch({
         .join(","),
     });
   }
+  if (
+    matches.length === 0 &&
+    posts.length >= submissionReconciliationListingLimit
+  ) {
+    // #445 (10.02): only the newest posts are listed, so a full listing with no
+    // match can't tell an older post apart from no post at all.
+    logDiagnostic("info", "goal_creation_submission_scan_limited", {
+      workflow: "create_subscriber_goal",
+      phase: "submission_reconciliation",
+      subredditName: expectedSubredditName,
+      scanned: posts.length,
+      reason: "listing_limit",
+    });
+  }
   return matches.length === 1 ? matches[0] : undefined;
 }

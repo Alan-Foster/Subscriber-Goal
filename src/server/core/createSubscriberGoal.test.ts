@@ -1934,6 +1934,53 @@ describe("createSubscriberGoal highlight handling", () => {
     }
   });
 
+  it.each([
+    [100, ["listing_limit"]],
+    [99, []],
+  ] as const)(
+    "names a no-match scan of %i listed posts as limited only when the listing is full (#445, 10.02)",
+    async (listed, reasons) => {
+      const operationId = `auto-next:t3_scan-limit-${listed}`;
+      hoisted.redisHashes.set(
+        `subscriber_goal_creation_v1:${operationId}`,
+        new Map([
+          ["status", "submission_unknown"],
+          ["subredditName", "ExampleSub"],
+          ["subredditId", "t5_example"],
+          ["submissionMarker", "marker-limit"],
+          ["reconciliationStatus", "pending"],
+          ["reconciliationAttempts", "1"],
+          ["reconciliationNextAt", "1000"],
+        ]),
+      );
+      const posts = Array.from({ length: listed }, (_, index) => ({
+        ...createPost(),
+        id: `t3_listed_${index}`,
+      }));
+      hoisted.reddit.getNewPosts.mockReturnValue({
+        all: vi.fn(async () => posts),
+      });
+      hoisted.reddit.getPostData.mockResolvedValue({
+        submissionMarker: "someone-else",
+      });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        await expect(
+          createGoal({ operationId, reconciliationNowMs: 1_000 }),
+        ).rejects.toMatchObject({ reconciliationStatus: "pending" });
+
+        expect(
+          diagnosticLines(info, "goal_creation_submission_scan_limited").map(
+            (line) => line.reason,
+          ),
+        ).toEqual(reasons);
+        expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
   it.each(["job deadline", "scan budget"] as const)(
     "stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
     async (limit) => {
