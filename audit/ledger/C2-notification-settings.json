@@ -2,12 +2,13 @@
   "path": "C2-notification-settings",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/hooks/useNotificationSettings.test.tsx: blocks a duplicate mutation before React rerenders"
+      "test": "src/client/app/hooks/useNotificationSettings.test.tsx: blocks a duplicate mutation before React rerenders; src/client/app/hooks/useNotificationSettings.test.tsx: keeps the last confirmed setting after $fault and settles a retry on the server value",
+      "note": "09C (#439): a rejected save or a lost response keeps the last confirmed setting and shows an error; a retry settles on the server's value."
     },
     "1.02": {
       "tests": "partial",
@@ -110,12 +111,13 @@
       "note": "Not a moderator menu action."
     },
     "2.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/App.test.tsx: keeps the Thanks-page prompt available when opt-in fails"
+      "test": "src/client/app/App.test.tsx: keeps the Thanks-page prompt available when opt-in fails; src/client/app/hooks/useNotificationSettings.test.tsx: keeps the last confirmed setting after $fault and settles a retry on the server value; src/server/routes/publicApi.test.ts: reports $fault as a failed update, never as saved",
+      "note": "09C (#439): a rejected, thrown or unconfirmed platform write returns 503 and logs api_request_failed; the client keeps the last confirmed setting."
     },
     "2.08": {
       "tests": "covered",
@@ -589,7 +591,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/server/routes/publicApi.test.ts: opts in and confirms the authoritative state",
+      "test": "src/server/routes/publicApi.test.ts: opts in and confirms the authoritative state; src/server/routes/publicApi.test.ts: reports $fault as a failed update, never as saved",
       "evidence": "src/server/routes/public/notificationSettings.ts:93",
       "note": "Re-reads the state; an unconfirmed write is reported as a failure.",
       "by": "S9"

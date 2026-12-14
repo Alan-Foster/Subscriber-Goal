@@ -6,7 +6,7 @@
   "location": "src/server/data/ctaActivity.ts:147",
   "evidence": "main e7a3864. Dedupe and the anonymous cap are intended.",
   "required": "Return the reason from recordCtaClick and log info cta_click_not_counted {reason} (sampled or once per post and day).",
-  "outcome": "09B (#436): recordCtaClick reports a counted result or why it did not count. An unconfirmed ownership read stops a replay before it can increment from another slot. A retained claim reports already_claimed because an increment may have failed. 09C (#439): the CTA route logs cta_click_not_counted by post, UTC day and reason, without viewer identifiers. The route regression proves a valid click is counted once and repeated uncounted requests are logged without incrementing.",
+  "outcome": "09B (#436): recordCtaClick reports a counted result or why it did not count. An unconfirmed ownership read stops a replay before it can increment from another slot. A retained claim reports already_claimed because an increment may have failed. 09C (#439): the CTA route logs cta_click_not_counted by post, UTC day and reason, without viewer identifiers. The route regression proves a valid click is counted once and repeated uncounted requests are logged without incrementing. The route also logs anonymous_limit once per post and day, while signed-in viewers stay uncapped.",
   "investigate": [],
   "criticality": {
     "score": 1,
