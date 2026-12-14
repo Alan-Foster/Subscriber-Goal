@@ -158,7 +158,7 @@ type CtaClickOutcome =
       status: "not_counted";
       reason:
         | "no_identity"
-        | "already_counted"
+        | "already_claimed"
         | "anonymous_limit"
         | "claim_unconfirmed";
     };
@@ -179,7 +179,6 @@ export async function recordCtaClick(
   const token = `${digest}:${randomUUID()}`;
   const anonymous = viewerIdentity.startsWith("visitor:");
   let claimed = false;
-  let claimUnconfirmed = false;
   // Anonymous identities are client supplied. A fixed number of daily slots
   // bounds both their contribution and storage even if IDs rotate endlessly.
   for (let slot = 0; slot < (anonymous ? anonymousCtaDailyLimit : 1); slot++) {
@@ -195,19 +194,17 @@ export async function recordCtaClick(
       claimed = true;
       break;
     }
-    // Another delivery from this viewer already owns a slot. Never count it
-    // again, regardless of SET's return value on an unsuccessful NX write.
-    if (owner?.startsWith(`${digest}:`))
-      return { status: "not_counted", reason: "already_counted" };
-    if (!owner) claimUnconfirmed = true;
+    // An unreadable owner could be this viewer's earlier claim. Do not
+    // allocate another slot or increment when its ownership is unknown.
+    if (!owner) return { status: "not_counted", reason: "claim_unconfirmed" };
+    // The claim is retained even if the earlier increment failed.
+    if (owner.startsWith(`${digest}:`))
+      return { status: "not_counted", reason: "already_claimed" };
   }
   if (!claimed)
     return {
       status: "not_counted",
-      reason:
-        anonymous && !claimUnconfirmed
-          ? "anonymous_limit"
-          : "claim_unconfirmed",
+      reason: anonymous ? "anonymous_limit" : "claim_unconfirmed",
     };
   const key = clickDayKey(postId, dayStartMs);
   // Retain the claim if incrementing fails: a retry must never double-count an

@@ -174,7 +174,7 @@ describe("CTA activity storage", () => {
     ).toEqual(
       Array.from({ length: 49 }, () => ({
         status: "not_counted",
-        reason: "already_counted",
+        reason: "already_claimed",
       })),
     );
     await recordCtaClick(asRedis(redis), "t3_a", "user:t2_two", { nowMs: now });
@@ -355,6 +355,46 @@ describe("CTA activity storage", () => {
     await expect(
       getCtaActivityMetric(asRedis(redis), "t3_a", "wiki", { nowMs: now }),
     ).resolves.toMatchObject({ count: 1 });
+  });
+
+  it("stops an anonymous replay when an earlier slot cannot be confirmed", async () => {
+    const redis = new FakeRedis();
+    const click = () =>
+      recordCtaClick(asRedis(redis), "t3_a", "visitor:same", { nowMs: now });
+    await expect(click()).resolves.toEqual({ status: "counted" });
+    vi.spyOn(redis, "get").mockResolvedValueOnce(undefined);
+    const result = await click();
+    const metric = await getCtaActivityMetric(asRedis(redis), "t3_a", "wiki", {
+      nowMs: now,
+    });
+
+    expect({ result, count: metric.count }).toEqual({
+      result: { status: "not_counted", reason: "claim_unconfirmed" },
+      count: 1,
+    });
+    expect(
+      [...redis.values.keys()].filter((key) =>
+        key.startsWith("cta_click_anonymous_slot_v1:"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("reports a retained claim after an increment fails before committing", async () => {
+    const redis = new FakeRedis();
+    const increment = vi
+      .spyOn(redis, "incrBy")
+      .mockRejectedValueOnce(new Error("increment unavailable"));
+    const click = () =>
+      recordCtaClick(asRedis(redis), "t3_a", "user:t2_viewer", { nowMs: now });
+    await expect(click()).rejects.toThrow("increment unavailable");
+    await expect(click()).resolves.toEqual({
+      status: "not_counted",
+      reason: "already_claimed",
+    });
+    await expect(
+      getCtaActivityMetric(asRedis(redis), "t3_a", "wiki", { nowMs: now }),
+    ).resolves.toMatchObject({ count: 0 });
+    expect(increment).toHaveBeenCalledOnce();
   });
 
   it("reports an unconfirmed claim without incrementing", async () => {
