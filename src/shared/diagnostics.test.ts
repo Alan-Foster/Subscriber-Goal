@@ -4,6 +4,8 @@ import {
   sanitizeDiagnosticText,
   setDiagnosticReporter,
   type DiagnosticReport,
+  maxDiagnosticContextFields,
+  setDiagnosticFieldCapListener,
 } from "./diagnostics";
 
 describe("structured diagnostics", () => {
@@ -304,5 +306,44 @@ describe("diagnostic reporter", () => {
     expect(() => logDiagnostic("warn", "x", {})).not.toThrow();
     expect(() => logDiagnostic("warn", "y", {})).not.toThrow();
     expect(globalThis.console.warn).toHaveBeenCalledTimes(2);
+  });
+});
+
+// #227: the context field cap never drops a field silently.
+describe("context field cap", () => {
+  const context = (count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`field${i + 1}`, i + 1]),
+    );
+  const printed = (spy: { mock: { calls: unknown[][] } }) =>
+    JSON.parse(String(spy.mock.calls[0]?.[0]).slice("[diagnostic] ".length));
+
+  it("prints every field and reports nothing at the cap", () => {
+    const info = vi
+      .spyOn(globalThis.console, "info")
+      .mockImplementation(() => {});
+    const listener = vi.fn();
+    setDiagnosticFieldCapListener(listener);
+    logDiagnostic("info", "at_cap", context(maxDiagnosticContextFields));
+    const line = printed(info);
+    expect(Object.keys(line)).toHaveLength(maxDiagnosticContextFields + 1);
+    expect(line.contextFieldsDropped).toBeUndefined();
+    expect(listener).not.toHaveBeenCalled();
+    info.mockRestore();
+  });
+
+  it("names the dropped fields on the line and reports them past the cap", () => {
+    const info = vi
+      .spyOn(globalThis.console, "info")
+      .mockImplementation(() => {});
+    const listener = vi.fn();
+    setDiagnosticFieldCapListener(listener);
+    logDiagnostic("info", "over_cap", context(maxDiagnosticContextFields + 2));
+    const line = printed(info);
+    expect(line.field24).toBe(24);
+    expect(line.field25).toBeUndefined();
+    expect(line.contextFieldsDropped).toBe("field25,field26");
+    expect(listener).toHaveBeenCalledWith("over_cap", ["field25", "field26"]);
+    info.mockRestore();
   });
 });
