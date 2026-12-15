@@ -77,8 +77,9 @@ milliseconds. This sample shows activity and cannot prove delivery of a
 specific poll. Failure diagnostics are independent of success sampling.
 Client refresh failures keep the validated view and report a warning
 through the existing bounded reporter. The server supplies the post ID.
-An unavailable icon, username or compact activity metric degrades only
-that field and emits a warning.
+At startup, unavailable icon, username or compact activity data can
+degrade with a warning. Refresh rejects failed lookups so polling backs
+off and the viewer keeps the validated view.
 
 ## Client diagnostics
 

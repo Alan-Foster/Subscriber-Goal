@@ -648,9 +648,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback.",
+      "note": "13A (#460). Unexpected startup and recovery exceptions keep the bounded recovery timer active.",
       "by": "S9",
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "test": "src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
@@ -906,10 +906,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "test": "src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
+      "note": "13A (#460). Unexpected startup and recovery exceptions keep the bounded recovery timer active."
     },
     "13.05": {
       "tests": "covered",

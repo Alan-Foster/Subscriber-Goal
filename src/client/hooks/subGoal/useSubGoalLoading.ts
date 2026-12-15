@@ -144,12 +144,14 @@ export function useSubGoalLoading({
     function scheduleRecovery(): void {
       timeoutId = window.setTimeout(() => {
         void runRecovery().catch((error: unknown) => {
+          if (cancelled) return;
           logDiagnostic(
             "error",
             "client_async_handler_failed",
             { workflow: "init_recovery", phase: "unhandled" },
             error,
           );
+          if (Date.now() - startedAt < recoveryWindowMs) scheduleRecovery();
         });
       }, recoveryIntervalMs);
     }

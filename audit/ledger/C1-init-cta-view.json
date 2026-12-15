@@ -638,9 +638,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback.",
+      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count.",
       "by": "S9",
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
@@ -886,10 +886,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
+      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count."
     },
     "13.05": {
       "tests": "covered",

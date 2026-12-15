@@ -98,11 +98,13 @@ type BuildStateDependencies = {
   subredditIconPromise?: Promise<string>;
   timings?: InitTimings;
   recoveryWorkflow?: string;
+  requireCompleteRefresh?: boolean;
   recoveryRoute?: string;
 };
 
 export const loadCurrentUser = async (
   timings?: InitTimings,
+  requireCompleteRefresh = false,
 ): Promise<CurrentUserContext> => {
   if (!context.userId) {
     return {
@@ -154,6 +156,7 @@ export const loadCurrentUser = async (
           { workflow: "post_view", phase: "username", postId: context.postId },
           error,
         );
+        if (requireCompleteRefresh) throw error;
         return undefined;
       });
     return {
@@ -194,7 +197,8 @@ export const buildState = async (
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
   const userPromise =
-    dependencies.userContextPromise ?? loadCurrentUser(dependencies.timings);
+    dependencies.userContextPromise ??
+    loadCurrentUser(dependencies.timings, dependencies.requireCompleteRefresh);
   const subscribedPromise =
     dependencies.trackedSubscriberPromise ??
     (context.userId
@@ -210,6 +214,9 @@ export const buildState = async (
         reddit,
         subreddit.id,
         (subreddit as { settings?: { communityIcon?: string } }).settings,
+        undefined,
+        undefined,
+        dependencies.requireCompleteRefresh,
       );
     });
   const [subreddit, subredditIcon, userContext, subscribed] = await Promise.all(
@@ -257,6 +264,7 @@ export const buildState = async (
     moderatorInstallPromoEligible: userContext.moderatorInstallPromoEligible,
     canViewStatistics,
     user: userContext.user,
+    authenticated: Boolean(context.userId),
     appSettings,
     subreddit: {
       id: subreddit.id,
@@ -319,6 +327,7 @@ export const buildSubscribeOnlyState = async (
   dependencies: {
     subredditPromise?: Promise<CurrentSubreddit> | undefined;
     trackedSubscriberPromise?: Promise<boolean> | undefined;
+    requireCompleteRefresh?: boolean;
   } = {},
 ): Promise<SubscribeOnlyState> => {
   const subscribedPromise =
@@ -332,6 +341,7 @@ export const buildSubscribeOnlyState = async (
     subscribedPromise,
     subredditPromise,
   ]);
+  const { requireCompleteRefresh } = dependencies;
   const currentSubscribers =
     options?.observedSubscribers ?? subreddit?.numberOfSubscribers ?? 0;
   const subscribers = options?.subscribersOverride ?? currentSubscribers;
@@ -339,7 +349,11 @@ export const buildSubscribeOnlyState = async (
     observeDailySubscriberCount(redis, currentSubscribers, {
       displayedSubscribers: subscribers,
     }),
-    optionalActivity(postId, subGoalData.afterSubscribePreset),
+    readViewActivity(
+      postId,
+      subGoalData.afterSubscribePreset,
+      requireCompleteRefresh,
+    ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,
@@ -360,9 +374,10 @@ export const buildSubscribeOnlyState = async (
   };
 };
 
-async function optionalActivity(
+async function readViewActivity(
   postId: string,
   preset: SubGoalData["afterSubscribePreset"],
+  requireCompleteRefresh = false,
 ) {
   try {
     return await getCtaActivityMetric(redis, postId, preset);
@@ -373,6 +388,7 @@ async function optionalActivity(
       { workflow: "post_view", phase: "activity", postId },
       error,
     );
+    if (requireCompleteRefresh) throw error;
     return undefined;
   }
 }
@@ -381,13 +397,18 @@ export const buildCtaOnlyState = async (
   postId: string,
   subGoalData: SubGoalData,
   subredditPromise = reddit.getCurrentSubreddit(),
+  requireCompleteRefresh = false,
 ): Promise<CtaOnlyState> => {
   const subreddit = await subredditPromise;
   const [dailySubscribers, ctaActivity] = await Promise.all([
     observeDailySubscriberCount(redis, subreddit.numberOfSubscribers, {
       displayedSubscribers: subreddit.numberOfSubscribers,
     }),
-    optionalActivity(postId, subGoalData.afterSubscribePreset),
+    readViewActivity(
+      postId,
+      subGoalData.afterSubscribePreset,
+      requireCompleteRefresh,
+    ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,

@@ -592,8 +592,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W2-01"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
-      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context.",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "note": "13A (#460). A failed optional read rejects refresh. The viewer retains verified content and polling backs off.",
       "by": "S9",
       "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
@@ -874,10 +874,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context."
+      "note": "13A (#460). A failed optional read rejects refresh. The viewer retains verified content and polling backs off."
     },
     "13.05": {
       "tests": "covered",

@@ -46,6 +46,7 @@ export type SubscriberGoalState = SharedPostState & {
   moderatorInstallPromoEligible: boolean;
   canViewStatistics: boolean;
   user: BasicUserData | null;
+  authenticated?: boolean;
   appSettings: PublicAppSettings;
   subreddit: BasicSubredditData;
 };

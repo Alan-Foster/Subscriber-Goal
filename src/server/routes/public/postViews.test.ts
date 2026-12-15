@@ -125,13 +125,23 @@ it.each(["init", "refresh"])(
   async (route) => {
     const warn = vi.spyOn(console, "warn");
     sdk.reddit.getSubredditStyles.mockRejectedValueOnce(failure);
-    expect(await read(route)).toMatchObject({
-      status: 200,
-      body: {
-        state: { goal: 250, subreddit: { icon: "/reddit_temp_logo.jpg" } },
-      },
-    });
-    expect(warn.mock.calls.flat().join(" ")).toContain("subreddit_icon_failed");
+    expect(await read(route)).toMatchObject(
+      route === "refresh"
+        ? { status: 503 }
+        : {
+            status: 200,
+            body: {
+              state: {
+                goal: 250,
+                subreddit: { icon: "/reddit_temp_logo.jpg" },
+              },
+            },
+          },
+    );
+    if (route === "init")
+      expect(warn.mock.calls.flat().join(" ")).toContain(
+        "subreddit_icon_failed",
+      );
     expect(await read(route)).toMatchObject({
       body: { state: { subreddit: { icon: "/verified.png" } } },
     });
@@ -143,17 +153,22 @@ it.each(["init", "refresh"])(
     const warn = vi.spyOn(console, "warn");
     sdk.reddit.getCurrentUser.mockRejectedValue(failure);
     sdk.reddit.getCurrentUsername.mockRejectedValueOnce(failure);
-    expect(await read(route)).toMatchObject({
-      status: 200,
-      body: {
-        state: {
-          user: null,
-          subscribed: false,
-          canViewStatistics: false,
-          moderatorInstallPromoEligible: false,
-        },
-      },
-    });
+    expect(await read(route)).toMatchObject(
+      route === "refresh"
+        ? { status: 503 }
+        : {
+            status: 200,
+            body: {
+              state: {
+                authenticated: true,
+                user: null,
+                subscribed: false,
+                canViewStatistics: false,
+                moderatorInstallPromoEligible: false,
+              },
+            },
+          },
+    );
     expect(warn.mock.calls.flat().join(" ")).toContain(
       "username_lookup_failed",
     );
@@ -189,13 +204,17 @@ it.each(["tiny", "cta"])(
     for (const route of ["init", "refresh"]) {
       vi.spyOn(store, "zCard").mockRejectedValueOnce(failure);
       const result = await read(route);
-      expect(result).toMatchObject({
-        status: 200,
-        body: {
-          state: { postHeight: height, subreddit: { subscribers: 123 } },
-        },
-      });
-      expect(result.body.state).not.toHaveProperty("ctaActivity");
+      if (route === "refresh") {
+        expect(result.status).toBe(503);
+      } else {
+        expect(result).toMatchObject({
+          status: 200,
+          body: {
+            state: { postHeight: height, subreddit: { subscribers: 123 } },
+          },
+        });
+        expect(result.body.state).not.toHaveProperty("ctaActivity");
+      }
       expect(warn.mock.calls.flat().join(" ")).toContain(
         "cta_activity_lookup_failed",
       );

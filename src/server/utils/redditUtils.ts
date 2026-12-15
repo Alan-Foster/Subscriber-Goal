@@ -53,6 +53,7 @@ export async function getSubredditIcon(
   // This replaces the prior remote redditforbusiness-derived fallback URL.
   defaultIconUrl: string = "/reddit_temp_logo.jpg",
   cacheHelper: CacheHelper = cache,
+  requireFreshView = false,
 ): Promise<string> {
   if (!isSubredditId(subredditId)) {
     return defaultIconUrl;
@@ -72,6 +73,7 @@ export async function getSubredditIcon(
       },
     );
   } catch (error) {
+    if (requireFreshView) throw error;
     logDiagnostic(
       "warn",
       "subreddit_icon_failed",

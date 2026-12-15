@@ -22,6 +22,7 @@ vi.mock("@devvit/analytics/client/reddit", () => ({
     })),
   },
 }));
+vi.mock("../hooks/useWideViewport", () => ({ useWideViewport: () => true }));
 const request = vi.fn<typeof fetch>();
 const container = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
@@ -220,4 +221,58 @@ it("13A does not restart init when the loaded post changes language", async () =
   await mount("regular");
   expect(request).toHaveBeenCalledTimes(1);
   expect(container.textContent).toContain("123");
+});
+
+it("keeps Join available without a username and retains the last view during failed refresh", async () => {
+  const initial = await reply("regular").json();
+  initial.state.authenticated = true;
+  initial.state.user = null;
+  request
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockResolvedValueOnce(Response.json({ status: "error" }, { status: 503 }));
+  await mount("regular");
+  expect(container.textContent).toContain("Join");
+  expect(container.textContent).not.toContain("Log In");
+  const previous = container.textContent;
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(container.textContent).toBe(previous);
+});
+it("omits unknown activity and retains the known statistic through a failed refresh", async () => {
+  const fresh = await reply("cta", 154, "refresh").json();
+  fresh.state.ctaActivity = { kind: "posts", count: 42, period: "week" };
+  request
+    .mockResolvedValueOnce(reply("cta"))
+    .mockResolvedValueOnce(Response.json(fresh))
+    .mockResolvedValueOnce(Response.json({ status: "error" }, { status: 503 }));
+  await mount("cta");
+  const activity = () =>
+    container.querySelector("[data-compact-activity]")?.textContent;
+  expect(activity()).toBeUndefined();
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expect(activity()).toContain("42");
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expect(activity()).toContain("42");
+});
+it("keeps recovering when startup and the first retry both throw", async () => {
+  const headers = vi.spyOn(analytics, "statisticsRequestHeaders");
+  headers
+    .mockImplementationOnce(() => {
+      throw Error("init failed");
+    })
+    .mockImplementationOnce(() => {
+      throw Error("recovery failed");
+    });
+  request.mockResolvedValueOnce(reply("regular"));
+  await mount("regular");
+  await act(async () => vi.advanceTimersByTimeAsync(10000));
+  expect(container.textContent).toContain("123");
+});
+
+it("shows login controls for a confirmed logged-out regular viewer", async () => {
+  const initial = await reply("regular").json();
+  initial.state.authenticated = false;
+  initial.state.user = null;
+  request.mockResolvedValueOnce(Response.json(initial));
+  await mount("regular");
+  expect(container.textContent).toContain("Log In");
 });

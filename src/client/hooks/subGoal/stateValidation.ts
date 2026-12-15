@@ -156,6 +156,8 @@ export const isSubGoalState = (value: unknown): value is SubGoalState => {
     isRegularSubreddit(value.subreddit) &&
     hasRegularGoalFields(value) &&
     isRegularUser(value.user) &&
+    (value.authenticated === undefined ||
+      typeof value.authenticated === "boolean") &&
     hasRegularAppSettings(value.appSettings)
   );
 };
