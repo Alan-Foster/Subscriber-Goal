@@ -1,5 +1,5 @@
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
@@ -870,6 +870,8 @@ describe("processDueAutoCreateNextGoals", () => {
     hoisted.createSubscriberGoal.mockRejectedValue(
       new SubscriberGoalCreationOutcomeUnknownError(),
     );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
 
     await expect(
       processDueAutoCreateNextGoals({
@@ -894,6 +896,12 @@ describe("processDueAutoCreateNextGoals", () => {
     expect(
       hoisted.scheduleAutoCreateNextGoalReconciliation,
     ).toHaveBeenCalledWith(hoisted.redis, "t3_source", 86_461_000);
+    // #445 (3.07, 8.02): the scheduled tick names the reconciliation state.
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /"event":"auto_create_goal_submission_unresolved".*"reconciliationStatus":"pending","reconciliationAttempts":0,"reconciliationNextAt":86461000/,
+      ),
+    );
   });
 
   it("honors the reconciliation score on a stale scheduler tick", async () => {
@@ -934,6 +942,8 @@ describe("processDueAutoCreateNextGoals", () => {
 
   it("removes an exhausted reconciliation without changing ordinary retries", async () => {
     hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     hoisted.createSubscriberGoal.mockRejectedValue(
       new SubscriberGoalCreationOutcomeUnknownError(undefined, {
         status: "exhausted",
@@ -960,6 +970,11 @@ describe("processDueAutoCreateNextGoals", () => {
       hoisted.markAutoCreateNextGoalReconciliationExhausted,
     ).toHaveBeenCalledWith(hoisted.redis, "t3_source", "auto-next:t3_source");
     expect(hoisted.recordAutoCreateNextGoalFailure).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /"event":"auto_create_goal_submission_unresolved".*"reconciliationStatus":"exhausted","reconciliationAttempts":6,"reconciliationNextAt":"none"/,
+      ),
+    );
   });
 
   it("adopts an untracked incomplete highlighted classic as the live successor", async () => {

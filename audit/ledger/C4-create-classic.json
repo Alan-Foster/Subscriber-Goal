@@ -298,13 +298,13 @@
       "by": "W4"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01); src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: treating an unreadable operation record as empty lets the first call submit, which fails the new test. A failed read rejects before any Reddit submission; the route logs create_goal_failed.",
       "by": "S5"
     },
     "5.02": {
@@ -318,23 +318,23 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy creation lock on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: renaming subscriber_goal_creation_v1:<op> or its :lock suffix fails these tests, which use the literal key strings.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps the 24-hour expiry on a manual operation whose submit outcome is unknown (#445, 5.04); src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: setting the 24-hour expiry only on completed operations fails the new test. Every manual operation write refreshes the expiry, and 24 hours outlives the whole reconciliation schedule. Automatic operations (auto-next:<post>) have no expiry or cleanup path: one small hash per goal post, older than this card, noted in #446.",
       "by": "S5"
     },
     "5.05": {
@@ -355,23 +355,23 @@
       "by": "S5"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: resumes the same %s-removed submitted post without a duplicate",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 mutation check: retiring without a confirmed deletion fails both D13 cases.",
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: preserves an incomplete manual operation on transient lookup failure and resumes once",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops after six inconclusive scans without resubmitting; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03); src/server/core/createSubscriberGoal.test.ts: makes a failed scan reservation lookup-free and does not reuse a reserved slot",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 mutation checks: an off-by-one in the attempt counter and dropping the persisted attempt count each fail these tests.",
       "by": "S5"
     },
     "5.09": {
@@ -385,13 +385,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
+      "test": "src/server/core/createSubscriberGoal.test.ts: returns completed recovery only to its original actor and subreddit without writes; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "#445 break checks: letting any actor read another's completed operation, or dropping the moderator or subreddit from manual-v2:<subreddit>:<user>:<attempt>, fails these tests. The ID checks come from tests that pin the literal key; no test runs two moderators side by side.",
       "by": "S5"
     },
     "6.01": {
@@ -436,16 +436,17 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "by": "W4"
+      "by": "W4",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },
     "6.06": {
       "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
+      "evidence": "src/server/core/createSubscriberGoal.ts:463",
+      "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "W4"
     },
     "6.07": {
@@ -657,17 +658,17 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "note": "The fallback is recovery of the submitted post; an unclear one is never reconciled after its draft expires.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
-      "test": "src/server/core/createSubscriberGoal.test.ts: returns superseded without replaying community-wide writes after a newer goal replaces the recovered post",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "A missing-post error retires the submitted post (createSubscriberGoal.ts:430).",
+      "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
+      "evidence": "src/server/core/createSubscriberGoal.ts:463",
+      "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "S9"
     },
     "9.06": {
@@ -970,15 +971,18 @@
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",
       "evidence": "src/server/core/createSubscriberGoalRecovery.ts:117",
-      "by": "W4"
+      "by": "W4",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },
     "13.09": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "by": "W4"
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:178",
+      "by": "W4",
+      "note": "The manual route now logs every unresolved resubmit (#445). Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)"
     }
   }
 }

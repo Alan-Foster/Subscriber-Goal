@@ -203,7 +203,7 @@
       "output": "silent",
       "records": ["R-W4-05"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
       "by": "S3"
     },
     "4.01": {
@@ -293,13 +293,13 @@
       "by": "W4"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01); src/server/data/createGoalDraft.test.ts: returns null for missing, malformed, or unsupported drafts",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: swallowing a draft read error fails both route cases. A failed read keeps the draft, submits nothing and logs internal_ui_failed or create_goal_failed; a malformed draft logs persisted_json_invalid.",
       "by": "S5"
     },
     "5.02": {
@@ -323,13 +323,13 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
+      "test": "src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores setup choices and opens the Regular/Short details form; src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: saving a draft without an expiry fails these tests (30 minutes normally, longer only while a submit is unresolved).",
       "by": "S5"
     },
     "5.05": {
@@ -371,13 +371,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft",
+      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy draft lease on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "#445: drafts are keyed by moderator and attempt; breaking the draft key fails the cited tests.",
       "by": "S5"
     },
     "6.01": {
@@ -791,7 +791,7 @@
       "output": "silent",
       "records": ["R-W4-05"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
       "by": "S12"
     },
     "12.02": {

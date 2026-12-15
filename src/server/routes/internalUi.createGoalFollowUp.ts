@@ -142,6 +142,8 @@ export async function submitCreateGoalFollowUp(
     }
     if (error instanceof SubscriberGoalCreationInProgressError) {
       logCreateGoalBusy("post_creation", "lock_busy");
+    } else if (error instanceof SubscriberGoalCreationOutcomeUnknownError) {
+      logUnresolvedCreateGoalSubmission(error);
     } else {
       logDiagnostic(
         "error",
@@ -165,6 +167,25 @@ export async function submitCreateGoalFollowUp(
           : translate(requestLanguage, "moderator.form.creationFailed"),
     });
   }
+}
+
+// #445: a submit whose outcome is still unknown is expected while reconciliation
+// runs, so it is a warning with the schedule, the same fields AutoGoal and
+// onboarding log, not a generic creation failure.
+function logUnresolvedCreateGoalSubmission(
+  error: SubscriberGoalCreationOutcomeUnknownError,
+): void {
+  logDiagnostic("warn", "create_goal_submission_unresolved", {
+    workflow: "create_goal",
+    phase: "post_creation",
+    postId: context.postId,
+    reconciliationStatus: error.reconciliationStatus,
+    reconciliationAttempts: error.reconciliationAttempts,
+    reconciliationNextAt:
+      error.reconciliationNextAt === undefined
+        ? "none"
+        : (new Date(error.reconciliationNextAt).toJSON() ?? "invalid"),
+  });
 }
 
 // Another submission of the same form (or another goal change) holds the lock;

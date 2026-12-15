@@ -289,13 +289,13 @@
       "by": "W4"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid setup selections without storing a draft",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01); src/server/data/createGoalDraft.test.ts: returns null for missing, malformed, or unsupported drafts",
       "evidence": "src/server/routes/internalUi.createGoal.ts:392",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "#445 break check: swallowing a draft read error fails both route cases. A failed read keeps the draft, submits nothing and logs internal_ui_failed or create_goal_failed; a malformed draft logs persisted_json_invalid.",
       "by": "S5"
     },
     "5.02": {
@@ -358,13 +358,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft",
+      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy draft lease on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:392",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "#445: drafts are keyed by moderator and attempt; breaking the draft key fails the cited tests.",
       "by": "S5"
     },
     "6.01": {
@@ -404,7 +404,7 @@
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "10A (#441): a submit with an unknown outcome keeps its draft for the whole reconciliation schedule (about 4 hours 20 minutes), so resubmitting the form can still recover the post. If the form arrives after that, create_goal_unresolved_after_draft_expired is logged. A moderator who never resubmits still leaves the post unregistered.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "W4"
     },
     "6.06": {
@@ -599,7 +599,7 @@
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "10A (#441): a submit with an unknown outcome keeps its draft for the whole reconciliation schedule (about 4 hours 20 minutes), so resubmitting the form can still recover the post. If the form arrives after that, create_goal_unresolved_after_draft_expired is logged. A moderator who never resubmits still leaves the post unregistered.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "S9"
     },
     "9.05": {
@@ -894,15 +894,18 @@
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid",
       "evidence": "src/server/core/createSubscriberGoal.ts:385",
-      "by": "W4"
+      "by": "W4",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },
     "13.09": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "by": "W4"
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:178",
+      "by": "W4",
+      "note": "The manual route now logs every unresolved resubmit (#445). Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)"
     }
   }
 }
