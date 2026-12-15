@@ -4,7 +4,8 @@
   "title": "Milestone batch and recovery outcomes are returned or counted but never logged",
   "current": "processMilestoneNotificationBatch returns processed, duplicate, unresolved, expired, ineligible or campaign_cap results, and the route sends them as JSON with no line. 400, 409 and 410 returns print nothing, and scheduler routes get no [timing] line. recoverMilestoneNotificationContinuations builds {due, scheduled, failed, expired} and the job discards it. terminalRecovery ends a continuation silently, and milestone_notification_recovery_failed carries no attempt count.",
   "location": "src/server/routes/internalSystem.ts:250; src/server/routes/internalSystem.ts:275; src/server/routes/internalSystem.ts:291; src/server/core/milestoneNotifications.ts:176; src/server/core/milestoneNotificationRecovery.ts:38; src/server/core/milestoneNotificationRecovery.ts:179",
-  "evidence": "main 6eb8341. Thrown errors are logged (internalSystem.ts:308, milestoneNotifications.ts:882). Dormant while delivery is disabled.",
+  "evidence": "main 6eb8341. Thrown errors are logged (internalSystem.ts:308, milestoneNotifications.ts:882). Dormant while delivery is disabled. 12B (#453): one milestone_notification_batch line per page, milestone_notification_campaign_ended when recovery ends a campaign, post ID and attempts on recovery failures, stale and left counts in the summary, and scheduler_payload_invalid for a rejected payload. 409 and 410 lines came with 03B, the summary line with 06A. Tests: src/server/core/milestoneBatchReporting.test.ts.",
+  "outcome": "Fixed in 12B (#453). Not observed in production: delivery is still disabled.",
   "required": "info milestone_notification_batch {status, recipients, successCount, failureCount} (warn when failureCount > 0 or status unresolved); warn on 409/410; info milestone_notification_recovery_summary; add recoveryAttempts to the recovery warn.",
   "investigate": [],
   "criticality": {

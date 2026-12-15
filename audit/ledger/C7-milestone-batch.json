@@ -18,11 +18,11 @@
     "1.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
-      "evidence": "src/server/routes/internalSystem.ts:308",
-      "note": "A thrown enqueue is logged by the route; a partial failureCount is returned but not logged.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The batch line carries the success and failure counts (#453).",
       "by": "W7"
     },
     "1.04": {
@@ -31,17 +31,18 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "by": "W7"
     },
     "1.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "note": "Recipient ids that fail the t2_ check (:556) are dropped with no count.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID",
+      "note": "Recipient IDs that fail the t2_ check are counted as invalidRecipients (#453).",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "1.06": {
       "tests": "covered",
@@ -49,7 +50,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "by": "W7"
     },
     "1.07": {
@@ -62,11 +63,12 @@
     "1.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "note": "An invalid payload returns 400 (:250) with no line.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: logs a payload it rejects; src/server/core/milestoneBatchReporting.test.ts: reports a page whose saved state can't be read as a duplicate",
+      "note": "A rejected payload and an unreadable saved page each log a line (#453).",
+      "by": "W7",
+      "evidence": "src/server/routes/internalSystem.ts:284"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -176,11 +178,12 @@
     "3.07": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a sent page at info; src/server/core/milestoneBatchReporting.test.ts: logs a payload it rejects",
+      "note": "The test calls the registered job route. Every page logs one line (#453).",
+      "by": "S3",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "3.08": {
       "tests": "not_relevant",
@@ -190,48 +193,54 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
-      "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/core/milestoneBatchReporting.test.ts: logs a payload it rejects",
+      "note": "The task name maps to its route in devvit.json, and the route logs every page or rejection.",
+      "by": "S3",
+      "evidence": "src/server/routes/internalSystem.ts:284"
     },
     "4.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
-      "note": "Expired and ineligible results (:442) are returned, not logged.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: reports a repeated page as a duplicate and sends nothing; src/server/core/milestoneBatchReporting.test.ts: says when the campaign limit ended it: %s",
+      "note": "Every status a page can return is on the batch line (#453).",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "note": "Duplicate and unresolved stops (:495-503) print nothing.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a repeated page as a duplicate and sends nothing; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "note": "Duplicate and unresolved stops log their reason (#453).",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "4.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "by": "W7"
+      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary; src/server/core/milestoneBatchReporting.test.ts: reports a page whose saved state can't be read as a duplicate",
+      "by": "W7",
+      "note": "A lost claim or unreadable state is reported with its reason (#453).",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "4.04": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "silent",
+      "problem": "confirmed",
+      "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
-      "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable",
-      "note": "A goal-state mismatch returns 409 (:291) on one read with no line. 03B (#339): a failed or unreadable read reschedules the same page (12 attempts, capped by the deadline); a readable mismatch still returns 409; every outcome logs milestone_notification_route_outcome.",
-      "by": "W7"
+      "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable; src/server/routes/internalSystem.milestone.test.ts: still rejects a confirmed mismatch without rescheduling",
+      "note": "Confirmed and fixed in 03B (#339): an unreadable goal defers the page, and only a readable mismatch ends it. Both log milestone_notification_route_outcome.",
+      "by": "W7",
+      "evidence": "src/server/routes/internalSystem.ts:424"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -246,7 +255,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: suppresses delivery before listing recipients",
-      "evidence": "src/server/core/milestoneNotifications.ts:190",
+      "evidence": "src/server/core/milestoneNotifications.ts:208",
       "by": "W7"
     },
     "4.07": {
@@ -255,7 +264,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: renders provisional copy within Reddit limits",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "W7"
     },
     "4.08": {
@@ -268,10 +277,12 @@
     "4.09": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: does not enqueue or continue for an empty final page",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports an empty final page at info",
+      "by": "W7",
+      "note": "An empty final page logs one info line with 0 recipients (#453).",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "4.10": {
       "tests": "covered",
@@ -279,47 +290,48 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "by": "W7"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: does not enqueue or continue for an empty final page",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a page whose saved state can't be read as a duplicate; src/server/core/milestoneBatchReporting.test.ts: reports a repeated page as a duplicate and sends nothing",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "Reads of the saved page are tested for missing, finished and unreadable state.",
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: recovers the exact saved child and rejects work at the deadline",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports an accepted send whose result couldn't be stored; src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "A failed write after the send is reported as unresolved, and the page is not sent again.",
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days; src/server/core/milestoneBatchReporting.test.ts: says when the daily limit cut the page short",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "Tests use the literal page, due-index and budget keys.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The page state expires 14 days after the completion.",
+      "by": "S5",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days"
     },
     "5.05": {
       "tests": "not_relevant",
@@ -343,13 +355,13 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: says when the daily limit cut the page short; src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The daily budget counter is debited, trimmed and refunded.",
       "by": "S5"
     },
     "5.09": {
@@ -358,18 +370,19 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The page key holds the post ID and completion time. Redis is per installation, except the daily budget, which is shared on purpose.",
+      "by": "S5",
+      "test": "src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart"
     },
     "6.01": {
       "tests": "covered",
@@ -377,7 +390,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: suppresses delivery before listing recipients",
-      "evidence": "src/server/core/milestoneNotifications.ts:190",
+      "evidence": "src/server/core/milestoneNotifications.ts:208",
       "by": "W7"
     },
     "6.02": {
@@ -400,7 +413,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "note": "The successor here is the next page's job.",
       "by": "W7"
     },
@@ -410,17 +423,18 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "by": "W7"
     },
     "6.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
-      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
-      "note": "Unresolved and campaign_cap pages end with no line.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend; src/server/core/milestoneBatchReporting.test.ts: reports a %s whose answer was lost; src/server/core/milestoneBatchReporting.test.ts: says when the campaign limit ended it: %s",
+      "note": "Confirmed (nothing was logged) and fixed in 12B (#453): unresolved pages warn, and a page at the campaign limit logs campaign_cap.",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "6.07": {
       "tests": "covered",
@@ -428,7 +442,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "W7"
     },
     "6.08": {
@@ -437,7 +451,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "by": "W7"
     },
     "7.01": {
@@ -445,7 +459,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -456,47 +470,48 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send; src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "Concurrent runs of one page debit and send once.",
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "A page claim lasts 60 seconds. A later run resumes it only where nothing uncertain happened.",
+      "by": "S7",
+      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary; src/server/core/milestoneBatchReporting.test.ts: resumes a funded page after its claim expired and reports it in full"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a repeated page as a duplicate and sends nothing; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "A repeated page sends nothing and takes nothing from the budget.",
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend; src/server/core/milestoneBatchReporting.test.ts: reports a %s whose answer was lost",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "A lost answer from the send or the budget leaves the page unresolved, with a warning.",
       "by": "S7"
     },
     "7.07": {
@@ -512,66 +527,68 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited; src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The job runs in its own request. A thrown page logs both the batch line and the route error.",
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days",
+      "note": "The next page is scheduled under the registered task name.",
+      "by": "S8",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "8.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a sent page at info",
+      "note": "The test hands the payload to the real job route. Whether Reddit runs the job on time is a platform matter.",
+      "by": "S8",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "8.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "test": "src/server/routes/internalSystem.milestone.test.ts: still rejects a confirmed mismatch without rescheduling",
+      "evidence": "src/server/routes/internalSystem.ts:424",
+      "note": "Jobs are never cancelled. One that no longer matches its goal is rejected when it runs, with a line.",
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: records the %s post using its ID and timestamp",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days; src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms)",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "The 1.5-second delay, the claim expiry and the seven-day deadline are tested.",
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: resumes a funded page after its claim expired and reports it in full; src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "An expired claim can be resumed; a late owner is stopped.",
       "by": "S8"
     },
     "8.06": {
@@ -582,23 +599,24 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "note": "The next page runs 1.5 seconds later. If scheduling fails, the saved page is recovered.",
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days; src/server/core/milestoneBatchReporting.test.ts: reports an empty final page at info",
+      "note": "Each page schedules at most one more, and the last one schedules none.",
+      "by": "S8",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "9.01": {
       "tests": "covered",
@@ -606,7 +624,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "S9"
     },
     "9.02": {
@@ -615,7 +633,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "note": "An ambiguous enqueue is kept apart from a failure.",
       "by": "S9"
     },
@@ -625,7 +643,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: renders provisional copy within Reddit limits",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "S9"
     },
     "9.04": {
@@ -637,21 +655,23 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "silent",
+      "problem": "confirmed",
+      "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
-      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
-      "note": "One goal-data read that doesn't match ends the campaign; unresolved and campaign_cap pages end with no line.",
-      "by": "S9"
+      "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "note": "Confirmed and fixed: 03B (#339) defers an unreadable goal, and 12B (#453) logs unresolved and campaign_cap pages.",
+      "by": "S9",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "9.06": {
-      "tests": "covered",
-      "problem": "none",
+      "tests": "partial",
+      "problem": "confirmed",
       "output": "logged",
-      "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
-      "by": "S9"
+      "records": ["R-W7-09", "R-W7-12"],
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "by": "S9",
+      "note": "Open (R-W7-12): a page that fails before anything is debited or sent is logged but never retried. Found in 12B (#453), which only adds logging. A failed continuation is recovered."
     },
     "9.07": {
       "tests": "covered",
@@ -659,26 +679,28 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/routes/internalSystem.ts:308",
+      "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "S9"
     },
     "9.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "note": "A partial failureCount is returned but not logged.",
-      "by": "S9"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID",
+      "note": "A partial failure is a warning with both counts (#453).",
+      "by": "S9",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "10.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "note": "listOptedInUsers page size and cursor are not logged.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID; src/server/core/milestoneBatchReporting.test.ts: reports an empty final page at info",
+      "note": "The line has the recipient counts and whether more pages follow. The cursor isn't logged because it contains a user ID (#453).",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "10.02": {
       "tests": "covered",
@@ -686,7 +708,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "by": "W7"
     },
     "10.03": {
@@ -727,11 +749,12 @@
     "10.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "note": "Hitting the daily budget trims recipients silently.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: says when the daily limit cut the page short",
+      "note": "A page cut by the daily limit logs reason daily_limit and omittedRecipients (#453).",
+      "by": "W7",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "10.09": {
       "tests": "not_relevant",
@@ -741,13 +764,14 @@
       "by": "W7"
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: blocks replay after an ambiguous enqueue result and exposes the boundary",
-      "evidence": "src/server/routes/internalSystem.ts:308",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports failures that come without an error list; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "by": "W7",
+      "note": "A send result without an error list is still reported."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -813,13 +837,14 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
-      "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "note": "The task name maps to its route; the manifest itself has no runtime line.",
+      "by": "S12",
+      "evidence": "src/server/routes/internalSystem.ts:284"
     },
     "12.02": {
       "tests": "not_relevant",
@@ -836,13 +861,14 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
+      "by": "S12",
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -852,13 +878,13 @@
       "by": "S12"
     },
     "12.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:403",
-      "note": "Feature flags are code constants, identical in playtest and production.",
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled; src/server/core/milestoneBatchReporting.test.ts: prints only the suppressed line while delivery is off",
+      "evidence": "src/server/core/milestoneNotifications.ts:247",
+      "note": "Delivery is a code constant, off in production; while it is off, only the suppressed line prints.",
       "by": "S12"
     },
     "12.07": {
@@ -871,11 +897,12 @@
     "13.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "note": "400, 409 and 410 returns happen before any line.",
-      "by": "W7"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: logs a payload it rejects; src/server/routes/internalSystem.milestone.test.ts: still rejects a confirmed mismatch without rescheduling",
+      "note": "Rejected payloads (400) log a line since 12B (#453); 409 and 410 have since 03B.",
+      "by": "W7",
+      "evidence": "src/server/routes/internalSystem.ts:284"
     },
     "13.02": {
       "tests": "covered",
@@ -883,15 +910,18 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: suppresses direct invocation before loading recipients or goal data",
-      "evidence": "src/server/core/milestoneNotifications.ts:190",
+      "evidence": "src/server/core/milestoneNotifications.ts:208",
       "by": "W7"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "by": "W7"
+      "by": "W7",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a repeated page as a duplicate and sends nothing; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend; src/server/core/milestoneBatchReporting.test.ts: says when the campaign limit ended it: %s; src/server/core/milestoneBatchReporting.test.ts: logs a payload it rejects",
+      "note": "One wrapper logs every way out of a page (#453).",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -901,20 +931,24 @@
       "by": "W7"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "note": "Scheduler routes get no [timing] line (requestErrorBoundary.ts:82).",
-      "by": "W7"
+      "note": "One line per page at info, or warn when something failed (#453).",
+      "by": "W7",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a sent page at info; src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "note": "A processed page with failureCount > 0 is returned, not logged.",
-      "by": "W7"
+      "note": "A page with failures logs a warning (#453).",
+      "by": "W7",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: warns with failure counts by message and never a user ID",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     },
     "13.07": {
       "tests": "covered",
@@ -922,7 +956,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "by": "W7"
     },
     "13.08": {
@@ -931,16 +965,18 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:547",
+      "evidence": "src/server/core/milestoneNotifications.ts:674",
       "by": "W7"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-09"],
-      "note": "A batch run leaves no line unless it throws.",
-      "by": "W7"
+      "note": "Every page leaves one line, also when it throws (#453).",
+      "by": "W7",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports a sent page at info; src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited",
+      "evidence": "src/server/core/milestoneNotifications.ts:247"
     }
   }
 }

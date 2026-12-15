@@ -281,6 +281,13 @@ function registerMilestoneNotificationJobRoute(router: Router): void {
     async (req, res): Promise<void> => {
       const payload = getSchedulerPayload(req.body);
       if (!isMilestoneNotificationJob(payload)) {
+        logDiagnostic("warn", "scheduler_payload_invalid", {
+          route: internalRoutes.scheduler.milestoneNotificationJob,
+          workflow: "milestone_notification",
+          phase: "validation",
+          reason: "invalid_payload",
+          status: 400,
+        });
         res.status(400).json({
           status: "error",
           message: "Invalid milestone notification job payload.",
