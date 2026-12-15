@@ -285,6 +285,28 @@ describe("milestone campaign start (R-W7-08, R-W7-10, #452)", () => {
     expect(line("milestone_notification_scheduled")).toHaveLength(1);
   });
 
+  it("clears a start that was stored although its answer was lost", async () => {
+    const watch = world.redisImpl.watch.bind(world.redisImpl);
+    vi.spyOn(world.redisImpl, "watch").mockImplementationOnce(
+      async (...keys) => {
+        const tx = await watch(...keys);
+        const exec = tx.exec.bind(tx);
+        tx.exec = async () => {
+          await exec();
+          throw unavailable;
+        };
+        return tx;
+      },
+    );
+    expect(await complete()).toBe(start);
+    expect(line("milestone_notification_start_not_saved")).toHaveLength(1);
+    expect(await world.redisImpl.get(startKey(start))).toBeDefined();
+    expect(await dueStarts()).toEqual([]);
+    at(start + minute);
+    await onPostsUpdaterJob();
+    expect(campaignJobs()).toHaveLength(1);
+  });
+
   it("says when a start couldn't be cleared, and still sends once", async () => {
     world.plan.add({
       target: "redis",

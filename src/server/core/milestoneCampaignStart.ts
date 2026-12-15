@@ -29,8 +29,9 @@ export const milestoneFirstPageJob = (
  * can schedule it when the direct call fails or the request stops. A start
  * whose completion was never saved is ended by recovery without sending.
  *
- * Returns the function that clears the start once its job is accepted. Never
- * throws: a campaign must not hold up the completion.
+ * Returns the function that clears the start once its job is accepted, or
+ * undefined while delivery is off. Never throws: a campaign must not hold up
+ * the completion.
  */
 export async function saveMilestoneCampaignStart(
   redis: StateRedis,
@@ -60,9 +61,9 @@ export async function saveMilestoneCampaignStart(
       nextRecoveryAt: completedTime + milestoneCampaignStartDelayMs,
     });
   } catch (error) {
-    // diagnostic-allow-silent: logFailure logs it.
+    // diagnostic-allow-silent: logFailure logs it. The write may still have
+    // gone through, so the caller clears the start either way.
     logFailure("milestone_notification_start_not_saved", error);
-    return undefined;
   }
   return async () => {
     try {

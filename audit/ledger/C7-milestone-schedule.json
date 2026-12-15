@@ -293,7 +293,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: completes and still calls the scheduler when the start can't be stored; src/server/core/milestoneCampaignStart.test.ts: says when a start couldn't be cleared, and still sends once; src/server/core/milestoneCampaignStart.test.ts: ends a start whose completion was never saved, and the next completion starts its own",
-      "evidence": "src/server/core/milestoneCampaignStart.ts:64",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:66",
       "note": "Each write has a failing test: storing the start, saving the completion and clearing the start.",
       "by": "S5"
     },
@@ -477,7 +477,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: sends once when the first call was accepted but its answer was lost; src/server/core/milestoneCampaignStart.test.ts: says when a start couldn't be cleared, and still sends once",
-      "evidence": "src/server/core/milestoneCampaignStart.ts:73",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:74",
       "note": "A page scheduled twice is claimed once and sent once.",
       "by": "S7"
     },
@@ -486,7 +486,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneCampaignStart.test.ts: sends once when the first call was accepted but its answer was lost",
+      "test": "src/server/core/milestoneCampaignStart.test.ts: sends once when the first call was accepted but its answer was lost; src/server/core/milestoneCampaignStart.test.ts: clears a start that was stored although its answer was lost",
       "evidence": "src/server/data/goalCompletionStatus.ts:193",
       "note": "A lost answer counts as not confirmed; recovery schedules the page again and it is sent once.",
       "by": "S7"
@@ -641,7 +641,7 @@
       "output": "logged",
       "records": ["R-W7-08"],
       "test": "src/server/core/milestoneCampaignStart.test.ts: ends a start whose completion was never saved, and the next completion starts its own; src/server/core/milestoneCampaignStart.test.ts: says when a start couldn't be cleared, and still sends once",
-      "evidence": "src/server/core/milestoneCampaignStart.ts:73",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:74",
       "note": "Fixed in 12A (#452): the start is cleared once its job is accepted, and recovery ends one without a completion.",
       "by": "S9"
     },
