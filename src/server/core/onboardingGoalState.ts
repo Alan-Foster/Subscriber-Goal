@@ -10,6 +10,8 @@ import {
 } from "./onboardingState";
 import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import { logDiagnosticOnce } from "../../shared/diagnostics";
+import { logOnboardingEnded } from "./onboardingDecisionLogs";
+import { parseOnboardingReminderState } from "./onboardingReminderState";
 import type { RedisClient } from "../types";
 import type {
   OnboardingLifecycleSource,
@@ -305,6 +307,28 @@ export async function saveOnboardingState(
     ...serializeOnboardingState(state),
     ...(warning ? onboardingWarningFields(warning) : {}),
   });
+  logSavedOnboardingEnding(state, warning);
   if (state.status === "complete")
     await resetAutomaticGoalPrerequisiteRetry(redis, state.operationId);
+}
+
+// R-W5-11: one line per save. When the goal and its warning end together,
+// the goal's line covers both.
+function logSavedOnboardingEnding(
+  state: OnboardingSubscriberGoalState,
+  warning?: Record<string, string>,
+): void {
+  if (
+    logOnboardingEnded("onboarding_subscriber_goal", {
+      ...state,
+      result: state.resultStatus,
+    })
+  )
+    return;
+  const reminder = warning && parseOnboardingReminderState(warning);
+  if (reminder)
+    logOnboardingEnded("onboarding_reminder", {
+      ...reminder,
+      operationId: state.operationId,
+    });
 }

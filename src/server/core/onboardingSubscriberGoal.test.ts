@@ -272,6 +272,22 @@ function createReddit() {
   };
 }
 
+// R-W5-11: the warn lines a permanent onboarding ending prints.
+function onboardingEndedLines(
+  warn: ReturnType<typeof vi.spyOn>,
+): Record<string, unknown>[] {
+  return warn.mock.calls
+    .map(([line]) => String(line))
+    .filter((line) => line.includes('"event":"onboarding_ended"'))
+    .map(
+      (line) =>
+        JSON.parse(line.replace("[diagnostic] ", "")) as Record<
+          string,
+          unknown
+        >,
+    );
+}
+
 describe("onboarding subscriber goal", () => {
   let redis: InMemoryRedis;
   let reddit: ReturnType<typeof createReddit>;
@@ -563,6 +579,7 @@ describe("onboarding subscriber goal", () => {
 
   it("creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -624,6 +641,8 @@ describe("onboarding subscriber goal", () => {
     expect(info).not.toHaveBeenCalledWith(
       expect.stringContaining('"event":"onboarding_goal_processing_resumed"'),
     );
+    // R-W5-11: a created goal is the expected ending and prints no warning.
+    expect(onboardingEndedLines(warn)).toEqual([]);
   });
 
   it("ignores the expected completed predecessor and maps the delayed successor", async () => {
@@ -800,6 +819,7 @@ describe("onboarding subscriber goal", () => {
   ])(
     "adopts a $label that appears during orphan recovery",
     async (candidate) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await initializeOnboardingSubscriberGoal(redis as never, {
         lifecycleSource: "upgrade",
         nowMs,
@@ -845,6 +865,13 @@ describe("onboarding subscriber goal", () => {
         postId: candidate.postId,
       });
       expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(onboardingEndedLines(warn)).toEqual([
+        expect.objectContaining({
+          workflow: "onboarding_subscriber_goal",
+          resultStatus: expect.stringMatching(/^existing/),
+          postId: candidate.postId,
+        }),
+      ]);
     },
   );
 
@@ -983,6 +1010,7 @@ describe("onboarding subscriber goal", () => {
   it.each([0, 3, onboardingMinimumSubscriberCount - 1])(
     "does not automatically create an onboarding goal at %i subscribers",
     async (numberOfSubscribers) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await initializeOnboardingSubscriberGoal(redis as never, {
         lifecycleSource: "install",
         nowMs,
@@ -1015,6 +1043,20 @@ describe("onboarding subscriber goal", () => {
         resultStatus: "ineligible",
         eligibilitySubscriberCount: String(numberOfSubscribers),
       });
+      // R-W5-11: the permanent ending is visible under a warn filter.
+      expect(onboardingEndedLines(warn)).toEqual([
+        {
+          event: "onboarding_ended",
+          workflow: "onboarding_subscriber_goal",
+          phase: "terminal",
+          resultStatus: "ineligible",
+          reason: "subscriber_count",
+          subscriberCount: numberOfSubscribers,
+          postId: "none",
+          operationId: `onboarding:onboarding_subscriber_goal_v4:${nowMs}`,
+          record: "R-W5-11",
+        },
+      ]);
     },
   );
 
@@ -2188,8 +2230,49 @@ describe("onboarding subscriber goal", () => {
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
   });
 
+  it("prints one ending warning when the warning run finds the community ineligible (R-W5-11)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    reddit.getCurrentSubreddit.mockResolvedValue({
+      ...highlightSubredditMethods,
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: 39,
+      type: "public",
+      nsfw: false,
+    });
+
+    await expect(
+      processDueOnboardingReminder({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: nowMs + 60_000,
+      }),
+    ).resolves.toMatchObject({ status: "ineligible" });
+
+    // The goal and the warning end in one save, so one line covers both.
+    expect(onboardingEndedLines(warn)).toEqual([
+      expect.objectContaining({
+        workflow: "onboarding_subscriber_goal",
+        resultStatus: "ineligible",
+        reason: "subscriber_count",
+        subscriberCount: 39,
+      }),
+    ]);
+  });
+
   it("logs each successful onboarding transition in order", async () => {
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(Math, "random").mockReturnValue(0);
     await initializeRawOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
@@ -2229,6 +2312,8 @@ describe("onboarding subscriber goal", () => {
       .filter((event: string) => trackedEvents.has(event));
 
     expect(events).toEqual([...trackedEvents]);
+    // R-W5-11: a sent warning and a created goal print no ending warning.
+    expect(onboardingEndedLines(warn)).toEqual([]);
   });
 
   it("repairs a sent reminder without sending duplicate modmail", async () => {
