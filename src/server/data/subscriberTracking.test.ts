@@ -819,6 +819,42 @@ describe("durable subscriber tracking", () => {
     ).toBeUndefined();
   });
 
+  it("accepts one join when two requests from the same attempt land at once (#436)", async () => {
+    const redis = new MemoryRedis();
+    const generation = await getSubscriberTrackingGeneration(
+      client(redis),
+      "t2_u",
+    );
+    const accept = (operationId: string) =>
+      persistAcceptedSubscriberTracking(client(redis), {
+        operationId,
+        userId: "t2_u",
+        postId: "t3_goal",
+        username: "Alice",
+        subscribers: 101,
+        timestamp: 1_000,
+        shareUsername: true,
+        erasureGeneration: generation,
+      });
+
+    const results = await Promise.all([accept("op-a"), accept("op-b")]);
+
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    expect(results[0].operation.operationId).toBe(
+      results[1].operation.operationId,
+    );
+    const loser = results[0].created ? "op-b" : "op-a";
+    expect(
+      await redis.hGet(subscriberTrackingPendingByOperationKey, loser),
+    ).toBeUndefined();
+    expect(
+      await redis.hGet(
+        subscriberTrackingPendingByOperationKey,
+        results[0].operation.operationId,
+      ),
+    ).toBeDefined();
+  });
+
   it("does not let stale cleanup remove a newer operation", async () => {
     const redis = new MemoryRedis();
     const generation = await getSubscriberTrackingGeneration(

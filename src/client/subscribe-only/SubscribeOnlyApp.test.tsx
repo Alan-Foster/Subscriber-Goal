@@ -577,6 +577,46 @@ describe("SubscribeOnlyApp", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each([
+    ["a confirmed join", "resolved", true],
+    ["a join with no confirmed state", "missing", false],
+    ["a join whose request throws", "rejected", false],
+  ] as const)(
+    "celebrates %s only when the join is confirmed, and allows one retry otherwise (#436)",
+    async (_label, outcome, joined) => {
+      vi.useFakeTimers();
+      useWideViewportWithoutReducedMotion();
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      hoisted.state = createTinyState({ subscribed: false });
+      if (outcome === "missing") {
+        hoisted.subscribe.mockResolvedValue({ state: null, error: null });
+      } else if (outcome === "rejected") {
+        hoisted.subscribe.mockRejectedValue(new Error("lost response"));
+      }
+      const container = await renderApp();
+      const click = async () =>
+        act(async () => {
+          getActionButton(container)?.dispatchEvent(
+            new MouseEvent("click", { bubbles: true }),
+          );
+        });
+
+      await click();
+
+      expect(
+        container.querySelector('[data-celebration-effect="confetti"]') !==
+          null,
+      ).toBe(joined);
+      expect(container.textContent?.includes("Joined r/ExampleSub")).toBe(
+        joined,
+      );
+      if (joined) return;
+      expect(getActionButton(container)?.textContent).toBe("Join r/ExampleSub");
+      await click();
+      expect(hoisted.subscribe).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("clears the confirmation timer when unmounted under Strict Mode", async () => {
     vi.useFakeTimers();
     hoisted.state = createTinyState({ subscribed: false });

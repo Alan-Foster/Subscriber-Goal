@@ -606,8 +606,8 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16", "R-W7-04", "R-W7-05"],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "note": "A wrong-shape mapping reads as missing and the action is marked done.",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label; src/server/crosspost/ingestion-guards.test.ts: creates a delayed mirror behind %s only when no deletion was recorded (R-S9-16, #436); src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions behind a damaged marker and still stops after the retry window (R-S9-16, #436)",
+      "note": "A wrong-shape mapping reads as missing and the action is marked done. Sweep 09B (#436): a deletion marker with the wrong shape is logged and still counts as a recorded deletion, so it blocks a delayed mirror; its failed replays are counted and end at the retry window.",
       "by": "S9"
     },
     "9.04": {

@@ -2,21 +2,22 @@
   "path": "C2-join-tiny",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: celebrates %s only when the join is confirmed, and allows one retry otherwise (#436)",
+      "note": "Sweep 09B (#436): a join with no confirmed state or a thrown request shows no confetti or joined state, keeps the button and allows another attempt."
     },
     "1.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
-      "note": "Tiny shares the subscribe validation; no Tiny test sends a malformed payload."
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: celebrates %s only when the join is confirmed, and allows one retry otherwise (#436)",
+      "note": "The shared hook turns a malformed payload into an unconfirmed result; sweep 09B (#436) tests that Tiny shows no join for that result."
     },
     "1.03": {
       "tests": "covered",
@@ -461,11 +462,11 @@
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subscriberTracking.test.ts: erases a username recovered from %s and fences stale work",
+      "test": "src/server/data/subscriberTracking.test.ts: erases a username recovered from %s and fences stale work; src/server/data/subscriberTracking.test.ts: accepts one join when two requests from the same attempt land at once (#436)",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
