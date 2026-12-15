@@ -40,6 +40,8 @@ export function useSubGoalLoading({
   prohibited: boolean;
   loadError: string;
 }): boolean {
+  // A loaded post can change the language. Its translation must not restart init.
+  const initialLoadError = useRef(loadError);
   const [loading, setLoading] = useState(true);
   const loadEventIdRef = useRef<string | null>(null);
   loadEventIdRef.current ??= createStatisticsEventId();
@@ -76,6 +78,9 @@ export function useSubGoalLoading({
     };
 
     void runInit().catch((error: unknown) => {
+      if (cancelled) return;
+      setError(initialLoadError.current);
+      setLoading(false);
       logDiagnostic(
         "error",
         "client_async_handler_failed",

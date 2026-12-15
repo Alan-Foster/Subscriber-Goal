@@ -1707,6 +1707,28 @@ describe("internalUi color theme create goal routes", () => {
     },
   );
 
+  it("13A rejects mismatched display names before advancing setup", async () => {
+    const routes = createRouteHarness();
+    const json = vi.fn();
+    const submit = async (subredditDisplayName: string) =>
+      routes.get(internalRoutes.forms.createGoalSetup)?.(
+        {
+          body: {
+            language: ["en"],
+            subredditDisplayName,
+            postHeight: ["regular"],
+          },
+        } as Request,
+        { json } as unknown as Response,
+      );
+    await submit("OtherCommunity");
+    expect(json).toHaveBeenLastCalledWith({ showToast: expect.any(String) });
+    expect(hoisted.setSavedSubredditDisplayName).not.toHaveBeenCalled();
+    await submit("EXAMPLEsub");
+    expect(json).toHaveBeenLastCalledWith(
+      expect.objectContaining({ showForm: expect.any(Object) }),
+    );
+  });
   it("keeps a newer attempt unchanged when an older setup callback resumes", async () => {
     const attemptA = "create-goal-race-a12";
     seedCreateGoalDraft("regular", "en", {

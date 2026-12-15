@@ -270,13 +270,13 @@
       "by": "W1"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/subredditDisplayName.test.ts: rejects mismatched non-letter characters and empty values",
-      "evidence": "src/server/triggers/appChanged.ts:106",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
+      "evidence": "src/server/triggers/appChanged.ts:133",
+      "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
       "by": "S5"
     },
     "5.02": {
@@ -307,13 +307,13 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subredditDisplayNameData.test.ts: stores and retrieves saved display name",
-      "evidence": "src/server/triggers/appChanged.ts:106",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
+      "evidence": "src/server/triggers/appChanged.ts:133",
+      "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
       "by": "S5"
     },
     "5.06": {
@@ -338,23 +338,24 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/subredditDisplayName.test.ts: rejects mismatched letters",
-      "evidence": "src/server/triggers/appChanged.ts:106",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: 13A rejects mismatched display names before advancing setup",
+      "evidence": "src/server/triggers/appChanged.ts:133",
+      "note": "13A (#460). Setup refuses a different community and accepts case changes.",
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "evidence": "src/server/triggers/appChanged.ts:133",
+      "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
+      "by": "S5",
+      "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
     },
     "6.01": {
       "tests": "covered",

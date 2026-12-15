@@ -181,6 +181,22 @@ describe("useSubGoal tiny behavior", () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it("13A ends loading after an unexpected init rejection and recovers", async () => {
+    vi.useFakeTimers();
+    hoisted.requestJsonWithRetry.mockRejectedValueOnce(
+      new Error("unexpected init"),
+    );
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(<LoadingHarness />));
+      expect(container.textContent).toBe("Could not load goal");
+      await act(async () => vi.advanceTimersByTimeAsync(5000));
+      expect(container.textContent).toBe("tiny");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
   it("retries failed initialization on a timer and clears the error after recovery", async () => {
     vi.useFakeTimers();
     hoisted.requestJsonWithRetry

@@ -27,5 +27,6 @@ export async function ensureSavedSubredditDisplayName(
   if (existing) {
     return;
   }
-  await setSavedSubredditDisplayName(redis, defaultSubredditName);
+  // A moderator may have saved a custom name since the read.
+  await redis.set(subredditDisplayNameKey, defaultSubredditName, { nx: true });
 }

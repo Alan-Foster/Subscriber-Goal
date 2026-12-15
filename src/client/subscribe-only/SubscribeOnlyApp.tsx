@@ -83,6 +83,15 @@ export const SubscribeOnlyApp = () => {
     );
   }
 
+  if (!loading && !state)
+    return (
+      <div
+        role="alert"
+        className="sg-goal-frame flex h-[100px] items-center justify-center text-center text-sm"
+      >
+        {messages.loadError}
+      </div>
+    );
   if (loading || !state) {
     return <SkeletonPage postHeight="tiny" colorTheme={state?.colorTheme} />;
   }

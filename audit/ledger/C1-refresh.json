@@ -295,23 +295,23 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: accepts the nullable regular fields and CTA without viewer fields",
+      "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
       "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "test": "src/server/routes/public/postViews.test.ts: 13A refresh permission warning expires without touching the stored goal",
       "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
       "by": "S5"
     },
     "5.05": {
@@ -350,13 +350,13 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
       "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
       "by": "S5"
     },
     "6.01": {
@@ -391,13 +391,13 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "note": "Repeated refresh failures are logged in the browser only (useSubGoalRefresh.ts:89). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "test": "src/client/app/postViews.test.tsx: 13A caps repeated refresh delays and stops on unmount",
+      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context.",
       "by": "W1",
-      "evidence": "src/shared/diagnostics.ts:153"
+      "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -588,13 +588,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-13", "R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "note": "Old counts stay on screen with no stale indicator.",
-      "by": "S9"
+      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context.",
+      "by": "S9",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
     "9.04": {
       "tests": "partial",
@@ -698,12 +699,13 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-13", "R-W1-02"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "note": "Old counts stay on screen with no stale marker.",
-      "by": "W1"
+      "test": "src/server/routes/public/postViews.test.ts: 13A samples successful refresh diagnostics without sampling failures",
+      "note": "13A (#460). GET timing uses Server-Timing and a 1% refresh_served sample. Failure reporting is independent.",
+      "by": "W1",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:146"
     },
     "10.10": {
       "tests": "covered",
@@ -738,11 +740,13 @@
     },
     "11.04": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: polls Tiny aggregate state every minute without connecting realtime"
+      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context."
     },
     "11.05": {
       "tests": "covered",
@@ -867,11 +871,13 @@
     },
     "13.04": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "by": "W1"
+      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "by": "W1",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context."
     },
     "13.05": {
       "tests": "covered",
@@ -906,12 +912,14 @@
       "by": "W1"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W1-02", "R-W2-01"],
-      "note": "Successful refreshes print nothing, so a post that stopped refreshing looks the same as an idle one.",
-      "by": "W1"
+      "note": "13A (#460). GET timing uses Server-Timing and a 1% refresh_served sample. Failure reporting is independent.",
+      "by": "W1",
+      "test": "src/server/routes/public/postViews.test.ts: 13A samples successful refresh diagnostics without sampling failures",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:146"
     }
   }
 }

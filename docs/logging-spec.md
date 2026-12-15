@@ -69,6 +69,17 @@ boundary.
 | Success of a request-driven workflow             | `info`, only at the final outcome                         | Not at every step                                                                                    |
 | A location that genuinely can't log              | none                                                      | Add a `diagnostic-allow-silent: <reason>` comment; `src/shared/diagnosticsAudit.test.ts` enforces it |
 
+## Post views and refresh
+
+GET /api/refresh returns total duration in Server-Timing. A 1% sample of
+successful GET responses emits `refresh_served` with post kind, status and elapsed
+milliseconds. This sample shows activity and cannot prove delivery of a
+specific poll. Failure diagnostics are independent of success sampling.
+Client refresh failures keep the validated view and report a warning
+through the existing bounded reporter. The server supplies the post ID.
+An unavailable icon, username or compact activity metric degrades only
+that field and emits a warning.
+
 ## Client diagnostics
 
 Client code calls `logDiagnostic` like server code. Each client root

@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getSubGoalPostMessages } from "../../shared/subGoalPostI18n";
+import { ClientErrorBoundary } from "../ClientErrorBoundary";
+import * as analytics from "../analytics/statisticsAnalytics";
+import { App } from "./App";
+import { SubscribeOnlyApp } from "../subscribe-only/SubscribeOnlyApp";
+vi.mock("@devvit/web/client", () => ({
+  connectRealtime: vi.fn(),
+  disconnectRealtime: vi.fn(),
+  context: { postId: "t3_view" },
+  showToast: vi.fn(),
+  navigateTo: vi.fn(),
+  showLoginPrompt: vi.fn(),
+}));
+vi.mock("@devvit/analytics/client/reddit", () => ({
+  telemetry: {
+    appReady: vi.fn(async () => ({
+      receipt: { status: "JOURNEY_RECEIPT_VALID", message: "recorded" },
+    })),
+  },
+}));
+const request = vi.fn<typeof fetch>();
+const container = document.createElement("div");
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", request.mockReset());
+  vi.useFakeTimers();
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+function reply(
+  postHeight: string,
+  subscribers = 123,
+  type = "init",
+  language = "en",
+) {
+  const state = {
+    postHeight,
+    language,
+    colorTheme: "red",
+    subscribed: false,
+    authenticated: true,
+    promoSubreddit: "SubGoal",
+    afterSubscribeAction:
+      postHeight === "cta"
+        ? {
+            type: "link",
+            url: "https://www.reddit.com/r/ExampleSub/",
+            buttonText: "Visit " + subscribers,
+            colorTheme: "red",
+          }
+        : { type: "disabled" },
+    goal: 1000,
+    recentSubscriber: null,
+    completedTime: null,
+    headerText: null,
+    moderatorInstallPromoEligible: false,
+    canViewStatistics: false,
+    user: { id: "t2_view", username: "Reader" },
+    appSettings: { promoSubreddit: "SubGoal" },
+    subreddit: {
+      name: "ExampleSub" + subscribers,
+      subscribers,
+      growth: { count: 4, period: "today" },
+      id: "t5_example",
+      icon: "/icon.png",
+      isNsfw: false,
+    },
+  };
+  return Response.json({ type, postId: "t3_view", state });
+}
+async function mount(height: string) {
+  await act(async () =>
+    root.render(height === "regular" ? <App /> : <SubscribeOnlyApp />),
+  );
+}
+it.each(["regular", "tiny", "cta"])(
+  "13A %s displays a validated refresh",
+  async (height) => {
+    request
+      .mockResolvedValueOnce(reply(height))
+      .mockResolvedValueOnce(reply(height, 154, "refresh"));
+    await mount(height);
+    expect(container.textContent).toContain("123");
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(height === "regular" ? 30000 : 60000),
+    );
+    expect(container.textContent).toContain("154");
+  },
+);
+it.each(["regular", "tiny", "cta"])(
+  "13A %s keeps the validated view during gateway and protocol failures",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    const interval = height === "regular" ? 30000 : 60000;
+    request
+      .mockResolvedValueOnce(reply(height))
+      .mockResolvedValueOnce(
+        new Response("<html>Bad Gateway</html>", { status: 502 }),
+      )
+      .mockResolvedValueOnce(Response.json({ state: {} }))
+      .mockResolvedValueOnce(reply(height, 154, "refresh"));
+    await mount(height);
+    const good = container.textContent;
+    expect(good).toContain("123");
+    for (const n of [1, 2]) {
+      await act(async () => vi.advanceTimersByTimeAsync(interval * n));
+      expect(container.textContent).toBe(good);
+      expect(warn.mock.calls.flat().join(" ")).toContain("refresh");
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(interval * 4));
+    expect(container.textContent).toContain("154");
+  },
+);
+it.each(["regular", "tiny"])(
+  "13A %s exits loading on invalid startup and recovers",
+  async (height) => {
+    request.mockImplementation(async () =>
+      Response.json({ type: "init", state: {} }),
+    );
+    await mount(height);
+    await act(async () => vi.advanceTimersByTimeAsync(8500));
+    expect(container.textContent).toContain(
+      getSubGoalPostMessages("en").loadError,
+    );
+    request.mockResolvedValue(reply(height));
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(container.textContent).toContain("123");
+  },
+);
+
+it("13A contains a render exception and reports its source", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  function Broken(): never {
+    throw new Error("render fault");
+  }
+  await act(async () =>
+    root.render(
+      <ClientErrorBoundary root="goal_app">
+        <Broken />
+      </ClientErrorBoundary>,
+    ),
+  );
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    getSubGoalPostMessages("en").loadError,
+  );
+  expect(error.mock.calls.flat().join(" ")).toContain("client_render_failed");
+});
+it("13A caps repeated refresh delays and stops on unmount", async () => {
+  request
+    .mockResolvedValueOnce(reply("regular"))
+    .mockImplementation(
+      async () =>
+        new Response("Failed to call devvit application", { status: 503 }),
+    );
+  await mount("regular");
+  let expected = 1;
+  for (const delay of [30, 60, 120, 240, 480, 900, 900]) {
+    await act(async () => vi.advanceTimersByTimeAsync(delay * 1000 - 1));
+    expect(request).toHaveBeenCalledTimes(expected);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(request).toHaveBeenCalledTimes(++expected);
+    expect(container.textContent).toContain("123");
+  }
+  await act(async () => root.render(null));
+  await act(async () => vi.advanceTimersByTimeAsync(900000));
+  expect(request).toHaveBeenCalledTimes(expected);
+});
+
+it("13A warns about a structured refresh failure without changing the view", async () => {
+  const warn = vi.spyOn(console, "warn");
+  request
+    .mockResolvedValueOnce(reply("regular"))
+    .mockResolvedValueOnce(
+      Response.json({ status: "error", message: "temporary" }, { status: 503 }),
+    );
+  await mount("regular");
+  const good = container.textContent;
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(container.textContent).toBe(good);
+  expect(warn.mock.calls.flat().join(" ")).toMatch(
+    /client_request_failed.*refresh/,
+  );
+});
+
+it.each(["regular", "tiny", "cta"])(
+  "13A %s recovers when init throws before fetch",
+  async (height) => {
+    vi.spyOn(analytics, "statisticsRequestHeaders").mockImplementationOnce(
+      () => {
+        throw new Error("unexpected headers");
+      },
+    );
+    const error = vi.spyOn(console, "error");
+    request.mockResolvedValueOnce(reply(height));
+    await mount(height);
+    expect(error.mock.calls.flat().join(" ")).toContain(
+      "client_async_handler_failed",
+    );
+    expect(container.textContent).toContain(
+      getSubGoalPostMessages("en").loadError,
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(container.textContent).toContain("123");
+  },
+);
+it("13A does not restart init when the loaded post changes language", async () => {
+  request
+    .mockResolvedValueOnce(reply("regular", 123, "init", "es"))
+    .mockResolvedValueOnce(reply("regular", 999, "init", "es"));
+  await mount("regular");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain("123");
+});

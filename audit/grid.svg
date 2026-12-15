@@ -227,8 +227,7 @@
 <rect x="250" y="192" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="192" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="199" r="3" fill="#1b1f23"/>
-<rect x="278" y="192" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,192 292,192 292,199" fill="#f08c00"/>
+<rect x="278" y="192" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="199" r="3" fill="#1b1f23"/>
 <rect x="292" y="192" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="199" r="3" fill="#1b1f23"/>
@@ -3069,7 +3068,7 @@
 <rect x="1034" y="696" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="10" y="721" font-size="11" font-weight="bold">5. Data Storage and Retrieval</text>
 <text x="18" y="735" font-size="10">5.01 Redis reads</text>
-<rect x="250" y="724" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="250" y="724" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="731" r="3" fill="#1b1f23"/>
 <rect x="264" y="724" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="731" r="3" fill="#1b1f23"/>
@@ -3192,11 +3191,11 @@
 <text x="18" y="749" font-size="10">5.02 Redis writes</text>
 <rect x="250" y="738" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="745" r="3" fill="#1b1f23"/>
-<rect x="264" y="738" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="264" y="738" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="745" r="3" fill="#1b1f23"/>
-<rect x="278" y="738" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="278" y="738" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="745" r="3" fill="#1b1f23"/>
-<rect x="292" y="738" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="292" y="738" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="745" r="3" fill="#1b1f23"/>
 <rect x="306" y="738" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="320" y="738" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3288,13 +3287,13 @@
 <text x="18" y="763" font-size="10">5.03 Redis keys</text>
 <rect x="250" y="752" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="759" r="3" fill="#1b1f23"/>
-<rect x="264" y="752" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="264" y="752" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="759" r="3" fill="#1b1f23"/>
-<rect x="278" y="752" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="278" y="752" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="759" r="3" fill="#1b1f23"/>
-<rect x="292" y="752" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="292" y="752" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="759" r="3" fill="#1b1f23"/>
-<rect x="306" y="752" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="306" y="752" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="313" cy="759" r="3" fill="#1b1f23"/>
 <rect x="320" y="752" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="759" r="3" fill="#1b1f23"/>
@@ -3396,13 +3395,13 @@
 <rect x="1034" y="752" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="777" font-size="10">5.04 Key expiration</text>
 <rect x="250" y="766" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="264" y="766" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="264" y="766" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="773" r="3" fill="#1b1f23"/>
-<rect x="278" y="766" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="278" y="766" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="773" r="3" fill="#1b1f23"/>
-<rect x="292" y="766" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="292" y="766" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="773" r="3" fill="#1b1f23"/>
-<rect x="306" y="766" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="306" y="766" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="313" cy="773" r="3" fill="#1b1f23"/>
 <rect x="320" y="766" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="334" y="766" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3504,7 +3503,7 @@
 <rect x="1020" y="766" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1034" y="766" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="791" font-size="10">5.05 Cached data</text>
-<rect x="250" y="780" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="250" y="780" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="787" r="3" fill="#1b1f23"/>
 <rect x="264" y="780" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="271,780 278,780 278,787" fill="#f08c00"/>
@@ -3821,7 +3820,7 @@
 <rect x="1020" y="822" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1034" y="822" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="847" font-size="10">5.09 Data validation</text>
-<rect x="250" y="836" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="250" y="836" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="843" r="3" fill="#1b1f23"/>
 <rect x="264" y="836" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="843" r="3" fill="#1b1f23"/>
@@ -3928,15 +3927,15 @@
 <rect x="1020" y="836" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1034" y="836" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="861" font-size="10">5.10 Data isolation</text>
-<rect x="250" y="850" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="250" y="850" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="857" r="3" fill="#1b1f23"/>
-<rect x="264" y="850" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="264" y="850" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="857" r="3" fill="#1b1f23"/>
-<rect x="278" y="850" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="278" y="850" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="857" r="3" fill="#1b1f23"/>
-<rect x="292" y="850" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="292" y="850" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="857" r="3" fill="#1b1f23"/>
-<rect x="306" y="850" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
+<rect x="306" y="850" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="313" cy="857" r="3" fill="#1b1f23"/>
 <rect x="320" y="850" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="857" r="3" fill="#1b1f23"/>
@@ -4041,14 +4040,10 @@
 <rect x="250" y="878" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="257" cy="885" r="3" fill="#1b1f23"/>
 <rect x="264" y="878" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="271,878 278,878 278,885" fill="#f08c00"/>
-<circle cx="271" cy="885" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 271 882 A 3 3 0 0 1 271 888 Z" fill="#1b1f23"/>
+<circle cx="271" cy="885" r="3" fill="#1b1f23"/>
 <rect x="278" y="878" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,878 292,878 292,885" fill="#f08c00"/>
 <circle cx="285" cy="885" r="3" fill="#1b1f23"/>
 <rect x="292" y="878" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="299,878 306,878 306,885" fill="#f08c00"/>
 <circle cx="299" cy="885" r="3" fill="#1b1f23"/>
 <rect x="306" y="878" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="320" y="878" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -4342,7 +4337,6 @@
 <circle cx="299" cy="941" r="3" fill="none" stroke="#1b1f23"/>
 <path d="M 299 938 A 3 3 0 0 1 299 944 Z" fill="#1b1f23"/>
 <rect x="306" y="934" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="313,934 320,934 320,941" fill="#f08c00"/>
 <circle cx="313" cy="941" r="3" fill="#1b1f23"/>
 <rect x="320" y="934" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="334" y="934" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -6575,8 +6569,7 @@
 <rect x="250" y="1284" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="1284" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="1291" r="3" fill="#1b1f23"/>
-<rect x="278" y="1284" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,1284 292,1284 292,1291" fill="#f08c00"/>
+<rect x="278" y="1284" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="1291" r="3" fill="#1b1f23"/>
 <rect x="292" y="1284" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="1291" r="3" fill="#1b1f23"/>
@@ -6692,10 +6685,8 @@
 <rect x="292" y="1298" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="299,1298 306,1298 306,1305" fill="#f08c00"/>
 <circle cx="299" cy="1305" r="3" fill="#1b1f23"/>
-<rect x="306" y="1298" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="313,1298 320,1298 320,1305" fill="#f08c00"/>
-<circle cx="313" cy="1305" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 313 1302 A 3 3 0 0 1 313 1308 Z" fill="#1b1f23"/>
+<rect x="306" y="1298" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="313" cy="1305" r="3" fill="#1b1f23"/>
 <rect x="320" y="1298" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="327,1298 334,1298 334,1305" fill="#f08c00"/>
 <circle cx="327" cy="1305" r="3" fill="#1b1f23"/>
@@ -7139,18 +7130,12 @@
 <rect x="1034" y="1340" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="1365" font-size="10">9.07 Cleanup operations</text>
 <rect x="250" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="264" y="1354" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="271,1354 278,1354 278,1361" fill="#f08c00"/>
-<circle cx="271" cy="1361" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 271 1358 A 3 3 0 0 1 271 1364 Z" fill="#1b1f23"/>
-<rect x="278" y="1354" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,1354 292,1354 292,1361" fill="#f08c00"/>
-<circle cx="285" cy="1361" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 285 1358 A 3 3 0 0 1 285 1364 Z" fill="#1b1f23"/>
-<rect x="292" y="1354" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="299,1354 306,1354 306,1361" fill="#f08c00"/>
-<circle cx="299" cy="1361" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 299 1358 A 3 3 0 0 1 299 1364 Z" fill="#1b1f23"/>
+<rect x="264" y="1354" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="271" cy="1361" r="3" fill="#1b1f23"/>
+<rect x="278" y="1354" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="285" cy="1361" r="3" fill="#1b1f23"/>
+<rect x="292" y="1354" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="299" cy="1361" r="3" fill="#1b1f23"/>
 <rect x="306" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="320" y="1354" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="1361" r="3" fill="none" stroke="#1b1f23"/>
@@ -7933,8 +7918,7 @@
 <rect x="250" y="1494" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="1494" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="271" cy="1501" r="3" fill="#1b1f23"/>
-<rect x="278" y="1494" width="14" height="14" fill="#f2c94c" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,1494 292,1494 292,1501" fill="#f08c00"/>
+<rect x="278" y="1494" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="285" cy="1501" r="3" fill="#1b1f23"/>
 <rect x="292" y="1494" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="1501" r="3" fill="#1b1f23"/>
@@ -8037,9 +8021,7 @@
 <rect x="292" y="1508" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="299" cy="1515" r="3" fill="#1b1f23"/>
 <rect x="306" y="1508" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="313,1508 320,1508 320,1515" fill="#f08c00"/>
-<circle cx="313" cy="1515" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 313 1512 A 3 3 0 0 1 313 1518 Z" fill="#1b1f23"/>
+<circle cx="313" cy="1515" r="3" fill="#1b1f23"/>
 <rect x="320" y="1508" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="334" y="1508" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="348" y="1508" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -8386,18 +8368,12 @@
 <rect x="1034" y="1564" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <text x="18" y="1589" font-size="10">11.03 Loading states</text>
 <rect x="250" y="1578" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="264" y="1578" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="271,1578 278,1578 278,1585" fill="#f08c00"/>
-<circle cx="271" cy="1585" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 271 1582 A 3 3 0 0 1 271 1588 Z" fill="#1b1f23"/>
-<rect x="278" y="1578" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,1578 292,1578 292,1585" fill="#f08c00"/>
-<circle cx="285" cy="1585" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 285 1582 A 3 3 0 0 1 285 1588 Z" fill="#1b1f23"/>
-<rect x="292" y="1578" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="299,1578 306,1578 306,1585" fill="#f08c00"/>
-<circle cx="299" cy="1585" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 299 1582 A 3 3 0 0 1 299 1588 Z" fill="#1b1f23"/>
+<rect x="264" y="1578" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="271" cy="1585" r="3" fill="#1b1f23"/>
+<rect x="278" y="1578" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="285" cy="1585" r="3" fill="#1b1f23"/>
+<rect x="292" y="1578" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="299" cy="1585" r="3" fill="#1b1f23"/>
 <rect x="306" y="1578" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="320" y="1578" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="1585" r="3" fill="none" stroke="#1b1f23"/>
@@ -8475,9 +8451,7 @@
 <circle cx="299" cy="1599" r="3" fill="none" stroke="#1b1f23"/>
 <path d="M 299 1596 A 3 3 0 0 1 299 1602 Z" fill="#1b1f23"/>
 <rect x="306" y="1592" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="313,1592 320,1592 320,1599" fill="#f08c00"/>
-<circle cx="313" cy="1599" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 313 1596 A 3 3 0 0 1 313 1602 Z" fill="#1b1f23"/>
+<circle cx="313" cy="1599" r="3" fill="#1b1f23"/>
 <rect x="320" y="1592" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="1599" r="3" fill="none" stroke="#1b1f23"/>
 <path d="M 327 1596 A 3 3 0 0 1 327 1602 Z" fill="#1b1f23"/>
@@ -9829,21 +9803,13 @@
 <text x="18" y="1855" font-size="10">13.04 Client-side execution</text>
 <rect x="250" y="1844" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="271,1844 278,1844 278,1851" fill="#f08c00"/>
-<circle cx="271" cy="1851" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 271 1848 A 3 3 0 0 1 271 1854 Z" fill="#1b1f23"/>
+<circle cx="271" cy="1851" r="3" fill="#1b1f23"/>
 <rect x="278" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="285,1844 292,1844 292,1851" fill="#f08c00"/>
-<circle cx="285" cy="1851" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 285 1848 A 3 3 0 0 1 285 1854 Z" fill="#1b1f23"/>
+<circle cx="285" cy="1851" r="3" fill="#1b1f23"/>
 <rect x="292" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="299,1844 306,1844 306,1851" fill="#f08c00"/>
-<circle cx="299" cy="1851" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 299 1848 A 3 3 0 0 1 299 1854 Z" fill="#1b1f23"/>
+<circle cx="299" cy="1851" r="3" fill="#1b1f23"/>
 <rect x="306" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="313,1844 320,1844 320,1851" fill="#f08c00"/>
-<circle cx="313" cy="1851" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 313 1848 A 3 3 0 0 1 313 1854 Z" fill="#1b1f23"/>
+<circle cx="313" cy="1851" r="3" fill="#1b1f23"/>
 <rect x="320" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="327" cy="1851" r="3" fill="#1b1f23"/>
 <rect x="334" y="1844" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
@@ -10350,8 +10316,8 @@
 <rect x="264" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="278" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="292" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
-<rect x="306" y="1914" width="14" height="14" fill="#4a90d9" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="313" cy="1921" r="3" fill="none" stroke="#1b1f23"/>
+<rect x="306" y="1914" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<circle cx="313" cy="1921" r="3" fill="#1b1f23"/>
 <rect x="320" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="334" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="348" y="1914" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>

@@ -121,6 +121,53 @@ import { onAppChanged, shouldInitializeReleaseOnboarding } from "./appChanged";
 import { OnboardingWorkflowLockBusyError } from "../core/onboardingState";
 
 describe("onAppChanged", () => {
+  it("13A preserves the installation name across read failure and concurrent save", async () => {
+    const { FakeRedisImpl } = await import("../testing/faultHarness");
+    const actual = await vi.importActual<
+      typeof import("../data/subredditDisplayNameData")
+    >("../data/subredditDisplayNameData");
+    const data = new FakeRedisImpl();
+    const key = actual.subredditDisplayNameKey;
+    hoisted.context.subredditName = "ExampleSub";
+    hoisted.ensureSavedSubredditDisplayName.mockImplementation(
+      (_store: unknown, name: string) =>
+        actual.ensureSavedSubredditDisplayName(
+          data as unknown as Parameters<
+            typeof actual.ensureSavedSubredditDisplayName
+          >[0],
+          name,
+        ),
+    );
+    const warn = vi.spyOn(console, "warn");
+    try {
+      vi.spyOn(data, "get").mockRejectedValueOnce(
+        new Error("13 INTERNAL: upstream unavailable"),
+      );
+      await onAppChanged();
+      expect(await data.get(key)).toBeUndefined();
+      expect(warn.mock.calls.flat().join(" ")).toContain(
+        "subreddit_display_name",
+      );
+      vi.spyOn(data, "get").mockImplementationOnce(async () => {
+        await data.set(key, "EXAMPLEsub");
+        return undefined;
+      });
+      await onAppChanged();
+      await onAppChanged();
+      expect(await data.get(key)).toBe("EXAMPLEsub");
+      const other = new FakeRedisImpl();
+      await actual.ensureSavedSubredditDisplayName(
+        other as unknown as Parameters<
+          typeof actual.ensureSavedSubredditDisplayName
+        >[0],
+        "Other",
+      );
+      expect(await other.get(key)).toBe("Other");
+      expect(await data.get(key)).toBe("EXAMPLEsub");
+    } finally {
+      warn.mockRestore();
+    }
+  });
   it("uses the automation flag for lifecycle initialization", () => {
     expect(shouldInitializeReleaseOnboarding("upgrade", true)).toBe(true);
     expect(shouldInitializeReleaseOnboarding("upgrade", false)).toBe(false);

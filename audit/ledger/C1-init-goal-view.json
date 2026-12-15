@@ -18,13 +18,14 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants"
     },
     "1.03": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Any rejected lookup, including the optional icon, fails the whole load with 503.",
-      "by": "W1"
+      "evidence": "src/server/utils/redditUtils.ts:77",
+      "note": "13A (#460). Required read failures return 503. Optional identity and icon failures preserve the goal and never grant access.",
+      "by": "W1",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; 13A %s denies privileges after both identity reads fail; 13A %s distinguishes required read failure from missing data"
     },
     "1.04": {
       "tests": "covered",
@@ -295,33 +296,33 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: records secondary CTA statistics events from %s without requiring Join",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
+      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: accepts the nullable regular fields and CTA without viewer fields",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
+      "evidence": "src/server/routes/public/init.ts:160",
+      "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
+      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
       "by": "S5"
     },
     "5.05": {
@@ -366,24 +367,24 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
+      "evidence": "src/server/routes/public/init.ts:160",
+      "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
     "6.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
-      "note": "Client recovery is logged in the browser only (useSubGoalLoading.ts:79, :142). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback.",
       "by": "W1",
-      "evidence": "src/shared/diagnostics.ts:153"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -597,13 +598,14 @@
       "by": "S9"
     },
     "9.02": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "One catch treats a failed optional lookup (icon) like a failed required one, so the whole load fails.",
-      "by": "S9"
+      "evidence": "src/server/utils/redditUtils.ts:77",
+      "note": "13A (#460). Required read failures return 503. Optional identity and icon failures preserve the goal and never grant access.",
+      "by": "S9",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; 13A %s denies privileges after both identity reads fail; 13A %s distinguishes required read failure from missing data"
     },
     "9.03": {
       "tests": "covered",
@@ -642,12 +644,14 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "An unexpected throw leaves the loading state on.",
-      "by": "S9"
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback.",
+      "by": "S9",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
       "tests": "not_relevant",
@@ -711,13 +715,14 @@
       "by": "W1"
     },
     "10.08": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "A rate-limited optional lookup fails the load.",
-      "by": "W1"
+      "evidence": "src/server/utils/redditUtils.ts:77",
+      "note": "13A (#460). Required read failures return 503. Optional identity and icon failures preserve the goal and never grant access.",
+      "by": "W1",
+      "test": "src/server/routes/public/postViews.test.ts: 13A keeps a usable icon on a rate-limited styles request"
     },
     "10.09": {
       "tests": "covered",
@@ -754,12 +759,14 @@
       "test": "src/client/app/pages/SubGoalPage.responsive.test.tsx: does not render subscriber data in a narrow viewport"
     },
     "11.03": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires"
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
     },
     "11.04": {
       "tests": "partial",
@@ -896,11 +903,13 @@
     },
     "13.04": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
-      "by": "W1"
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "by": "W1",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
     },
     "13.05": {
       "tests": "covered",
