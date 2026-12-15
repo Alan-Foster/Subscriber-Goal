@@ -107,6 +107,7 @@ describe("SubGoalPage responsive tiny layout", () => {
       <SubGoalPage
         state={createState({
           subscribed: true,
+          ctaActivity: { kind: "posts", count: 1, period: "week" },
           afterSubscribeAction: {
             type: "link",
             buttonText: "Visit Website",
