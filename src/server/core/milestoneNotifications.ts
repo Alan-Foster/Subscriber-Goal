@@ -1,4 +1,4 @@
-import { notifications } from "@devvit/notifications";
+import { notifications, type EnqueueResponse } from "@devvit/notifications";
 import { redis, scheduler } from "@devvit/web/server";
 import type { MilestoneNotificationJob } from "../../shared/types/api";
 import { formatSubscriberCount } from "../../shared/numberFormat";
@@ -155,6 +155,21 @@ type OwnedMilestonePage = {
   key: string;
   owner: string;
   clock: () => number;
+  report: MilestoneBatchReport;
+};
+
+/** What a page did, collected as it runs so every way out can be logged. */
+type MilestoneBatchReport = {
+  reason?: string;
+  /** Set while an external or stored result isn't confirmed yet. */
+  uncertain?: string | undefined;
+  recipients?: number;
+  successCount?: number;
+  failureCount?: number;
+  invalidRecipients?: number;
+  omittedRecipients?: number;
+  morePages?: boolean;
+  errors?: string;
 };
 
 type PreparedMilestonePage = {
@@ -174,17 +189,20 @@ type EnqueuedMilestonePage = {
   failureCount: number;
 };
 
+type MilestoneBatchOptions = {
+  deliveryEnabled?: boolean;
+  notificationClient?: NotificationClient;
+  schedulerClient?: SchedulerClient;
+  dailyBudgetClient?: DailyBudgetClient;
+  stateClient?: StateRedis;
+  now?: () => number;
+};
+
+/** Delivers one page and logs one line for it, however it ends (R-W7-09). */
 export async function processMilestoneNotificationBatch(
   job: MilestoneNotificationJob,
   campaign: MilestoneNotificationCampaignData,
-  options: {
-    deliveryEnabled?: boolean;
-    notificationClient?: NotificationClient;
-    schedulerClient?: SchedulerClient;
-    dailyBudgetClient?: DailyBudgetClient;
-    stateClient?: StateRedis;
-    now?: () => number;
-  } = {},
+  options: MilestoneBatchOptions = {},
 ): Promise<MilestoneNotificationBatchResult> {
   if (!(options.deliveryEnabled ?? MILESTONE_NOTIFICATION_DELIVERY_ENABLED)) {
     logDiagnostic("info", "milestone_notification_suppressed", {
@@ -195,6 +213,58 @@ export async function processMilestoneNotificationBatch(
     });
     return { status: "suppressed", done: true, cursor: "" };
   }
+  const report: MilestoneBatchReport = {};
+  let result: MilestoneNotificationBatchResult;
+  try {
+    result = await deliverMilestonePage(job, campaign, options, report);
+  } catch (error) {
+    // The route logs the error itself.
+    logMilestoneBatch(job, report.uncertain ? "unresolved" : "failed", report);
+    throw error;
+  }
+  logMilestoneBatch(job, result.status, report, result.done);
+  return result;
+}
+
+function logMilestoneBatch(
+  job: MilestoneNotificationJob,
+  status: MilestoneNotificationBatchResult["status"] | "failed",
+  { uncertain, reason, ...counts }: MilestoneBatchReport,
+  done?: boolean,
+): void {
+  const stopped = status === "unresolved" || status === "failed";
+  const problem =
+    stopped ||
+    counts.failureCount ||
+    counts.errors ||
+    reason === "state_invalid";
+  const why =
+    reason ??
+    (stopped ? uncertain : undefined) ??
+    (status === "processed"
+      ? counts.omittedRecipients
+        ? "daily_limit"
+        : undefined
+      : status === "duplicate" || status === "unresolved"
+        ? "claim_lost"
+        : undefined);
+  logDiagnostic(problem ? "warn" : "info", "milestone_notification_batch", {
+    workflow: "milestone_notification",
+    phase: "delivery",
+    postId: job.postId,
+    outcome: status,
+    ...(why ? { reason: why } : {}),
+    ...(done === undefined ? {} : { done }),
+    ...counts,
+  });
+}
+
+async function deliverMilestonePage(
+  job: MilestoneNotificationJob,
+  campaign: MilestoneNotificationCampaignData,
+  options: MilestoneBatchOptions,
+  report: MilestoneBatchReport,
+): Promise<MilestoneNotificationBatchResult> {
   const clock = options.now ?? Date.now;
   const now = clock();
   if (!isMilestoneCampaignEligible(job, campaign, now)) {
@@ -209,25 +279,33 @@ export async function processMilestoneNotificationBatch(
   }
   const stateClient = options.stateClient ?? redis;
   const claimed = await claimPage(stateClient, job, now);
-  if (claimed === "invalid") return stoppedPage("duplicate", job.cursor);
+  if (claimed === "invalid") {
+    report.reason = "state_invalid";
+    return stoppedPage("duplicate", job.cursor);
+  }
   if (!claimed) {
-    return describeUnclaimedPage(stateClient, job);
+    return describeUnclaimedPage(stateClient, job, report);
   }
   const owner = claimed.state.owner!;
   const remaining = milestoneNotificationDailyLimit - job.attemptedRecipients;
   if (remaining <= 0) {
-    await saveDecision(stateClient, claimed.key, owner, now, {
+    const saved = await saveDecision(stateClient, claimed.key, owner, now, {
       ...claimed.state,
       phase: "terminal",
       continuation: "terminal",
       outcome: "campaign_cap",
       updatedAt: now,
     });
-    return processed(true, job.cursor, 0, 0, 0);
+    if (!saved) {
+      report.reason = "decision_not_saved";
+      return stoppedPage("unresolved", job.cursor);
+    }
+    report.reason = "campaign_cap";
+    return processed(true, job.cursor, report, 0, 0, 0);
   }
   const notificationClient = options.notificationClient ?? notifications;
   const copy = renderMilestoneNotificationCopy(campaign);
-  const page = { stateClient, key: claimed.key, owner, clock };
+  const page = { stateClient, key: claimed.key, owner, clock, report };
   const prepared = await prepareMilestonePage(
     page,
     notificationClient,
@@ -242,6 +320,9 @@ export async function processMilestoneNotificationBatch(
   const budget = options.dailyBudgetClient ?? redis.global;
   const funded = await fundMilestonePage(page, budget, prepared);
   if (typeof funded === "string") return stoppedPage(funded, job.cursor);
+  report.omittedRecipients =
+    (funded.state.reserved ?? funded.recipients.length) -
+    funded.recipients.length;
   const refunded = await refundUnusedMilestoneBudget(page, budget, funded);
   if (!refunded) return stoppedPage("unresolved", job.cursor);
 
@@ -266,10 +347,12 @@ export async function processMilestoneNotificationBatch(
 async function describeUnclaimedPage(
   stateClient: StateRedis,
   job: MilestoneNotificationJob,
+  report: MilestoneBatchReport,
 ): Promise<MilestoneNotificationBatchResult> {
   const phase = parseState(
     await stateClient.get(milestoneNotificationPageKey(job)),
   )?.phase;
+  if (phase) report.reason = `page_${phase}`;
   return {
     status:
       phase === "debit_started" ||
@@ -299,8 +382,9 @@ async function prepareMilestonePage(
   copy: ReturnType<typeof renderMilestoneNotificationCopy>,
   remaining: number,
 ): Promise<PreparedMilestonePage | undefined> {
-  const { stateClient, key, owner, clock } = pageClaim;
+  const { stateClient, key, owner, clock, report } = pageClaim;
   if (state.phase !== "claimed") {
+    report.morePages = Boolean(state.pageNext);
     return {
       state,
       eligible: state.recipients ?? [],
@@ -315,6 +399,9 @@ async function prepareMilestonePage(
     .filter((id): id is `t2_${string}` => /^t2_[\w]+$/.test(id))
     .map((userId) => ({ userId, link: campaign.postId, data: copy.data }));
   const cursor = page.next ?? "";
+  // The cursor contains a user ID, so only its presence is reported.
+  report.morePages = Boolean(cursor);
+  report.invalidRecipients = page.userIds.length - eligible.length;
   const transitionNow = clock();
   const prepared = await ownedTransition(
     stateClient,
@@ -338,12 +425,13 @@ async function fundMilestonePage(
   budget: DailyBudgetClient,
   { state, eligible }: PreparedMilestonePage,
 ): Promise<FundedMilestonePage | "duplicate" | "unresolved"> {
-  const { stateClient, key, owner, clock } = page;
+  const { stateClient, key, owner, clock, report } = page;
   if (state.phase === "funded")
     return { state, recipients: state.recipients ?? [] };
   if (!eligible.length) return { state, recipients: eligible };
 
   const debitNow = clock();
+  report.uncertain = "debit_uncertain";
   const budgetKey = `${milestoneNotificationDailyBudgetKeyPrefix}:${new Date(debitNow).toISOString().slice(0, 10)}`;
   const debitStarted = await ownedTransition(
     stateClient,
@@ -392,6 +480,7 @@ async function fundMilestonePage(
     }),
   );
   if (!funded) return "unresolved";
+  report.uncertain = undefined;
   try {
     await budget.expire(
       budgetKey,
@@ -413,7 +502,7 @@ async function refundUnusedMilestoneBudget(
   budget: DailyBudgetClient,
   { state, recipients }: FundedMilestonePage,
 ): Promise<MilestoneNotificationPageState | undefined> {
-  const { stateClient, key, owner, clock } = page;
+  const { stateClient, key, owner, clock, report } = page;
   const refund = (state.reserved ?? recipients.length) - recipients.length;
   if (
     state.phase !== "funded" ||
@@ -424,9 +513,11 @@ async function refundUnusedMilestoneBudget(
   }
   const budgetKey = state.budgetKey;
   if (!budgetKey) {
+    report.reason = "budget_key_missing";
     return undefined;
   }
   const refundAt = clock();
+  report.uncertain = "refund_uncertain";
   const refundStarted = await ownedTransition(
     stateClient,
     key,
@@ -454,13 +545,21 @@ async function refundUnusedMilestoneBudget(
     throw error;
   }
   const refundedAt = clock();
-  return ownedTransition(stateClient, key, owner, refundedAt, (old) => ({
-    ...old,
-    phase: "funded",
-    recipients,
-    outcome: "refund_confirmed",
-    updatedAt: refundedAt,
-  }));
+  const refunded = await ownedTransition(
+    stateClient,
+    key,
+    owner,
+    refundedAt,
+    (old) => ({
+      ...old,
+      phase: "funded",
+      recipients,
+      outcome: "refund_confirmed",
+      updatedAt: refundedAt,
+    }),
+  );
+  if (refunded) report.uncertain = undefined;
+  return refunded;
 }
 
 async function enqueueMilestonePage(
@@ -470,11 +569,12 @@ async function enqueueMilestonePage(
   recipients: Recipient[],
   copy: ReturnType<typeof renderMilestoneNotificationCopy>,
 ): Promise<EnqueuedMilestonePage | undefined> {
-  const { stateClient, key, owner, clock } = page;
+  const { stateClient, key, owner, clock, report } = page;
   let successCount = 0;
   let failureCount = 0;
   if (recipients.length) {
     const sendAt = clock();
+    report.uncertain = "enqueue_uncertain";
     const nextState = await ownedTransition(
       stateClient,
       key,
@@ -490,6 +590,7 @@ async function enqueueMilestonePage(
     );
     if (!nextState) return undefined;
     state = nextState;
+    report.recipients = recipients.length;
     const result = await notificationClient.enqueue({
       title: copy.title,
       body: copy.body,
@@ -497,8 +598,44 @@ async function enqueueMilestonePage(
     });
     successCount = result.successCount;
     failureCount = result.failureCount;
+    // Accepted, but the page stays unresolved until that is stored.
+    report.uncertain = "decision_not_saved";
+    report.successCount = successCount;
+    report.failureCount = failureCount;
+    const errors = summarizeEnqueueErrors(result.errors);
+    if (errors) report.errors = errors;
   }
   return { state, successCount, failureCount };
+}
+
+/** Report only application-owned labels since the SDK messages may contain user IDs. */
+function summarizeEnqueueErrors(
+  errors: EnqueueResponse["errors"] | undefined,
+): string {
+  const counts = new Map<string, number>();
+  for (const error of Array.isArray(errors) ? errors : []) {
+    const message =
+      typeof error?.message === "string"
+        ? error.message.trim().toLowerCase()
+        : "";
+    const category = enqueueErrorCategory(message);
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, count]) => `${count}x ${type}`)
+    .join("; ");
+}
+
+function enqueueErrorCategory(message: string): string {
+  switch (message) {
+    case "rate limited":
+      return "rate_limited";
+    case "not opted in":
+      return "not_opted_in";
+    default:
+      return "unknown";
+  }
 }
 
 async function saveMilestonePageDecision(
@@ -509,7 +646,7 @@ async function saveMilestonePageDecision(
   { state, successCount, failureCount }: EnqueuedMilestonePage,
   options: { schedulerClient?: SchedulerClient },
 ): Promise<MilestoneNotificationBatchResult> {
-  const { stateClient, key, owner, clock } = page;
+  const { stateClient, key, owner, clock, report } = page;
   const attemptedRecipients = job.attemptedRecipients + recipients.length;
   const done =
     !cursor ||
@@ -533,6 +670,9 @@ async function saveMilestonePageDecision(
   };
   if (!(await saveDecision(stateClient, key, owner, decisionAt, decision)))
     return stoppedPage("unresolved", job.cursor);
+  report.uncertain = undefined;
+  if (cursor && attemptedRecipients >= milestoneNotificationDailyLimit)
+    report.reason = "campaign_cap";
   if (child) {
     try {
       await (options.schedulerClient ?? scheduler).runJob({
@@ -550,16 +690,25 @@ async function saveMilestonePageDecision(
       );
     }
   }
-  return processed(done, cursor, recipients.length, successCount, failureCount);
+  return processed(
+    done,
+    cursor,
+    report,
+    recipients.length,
+    successCount,
+    failureCount,
+  );
 }
 
 function processed(
   done: boolean,
   cursor: string,
+  report: MilestoneBatchReport,
   recipients: number,
   successCount: number,
   failureCount: number,
 ): MilestoneNotificationBatchResult {
+  Object.assign(report, { recipients, successCount, failureCount });
   return {
     status: "processed",
     done,
