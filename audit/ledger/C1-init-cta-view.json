@@ -295,33 +295,33 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/App.test.tsx: restores the default Thanks CTA when notification UI is disabled",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
+      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/App.test.tsx: restores the default Thanks CTA when notification UI is disabled",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s isolates post fields and preserves required daily observations",
+      "evidence": "src/server/routes/public/init.ts:160",
+      "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: retains the retry response when an indexed post lookup is inconclusive",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
+      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
       "by": "S5"
     },
     "5.05": {
@@ -366,22 +366,24 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s isolates post fields and preserves required daily observations",
+      "evidence": "src/server/routes/public/init.ts:160",
+      "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
     "6.01": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
-      "by": "W1"
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "by": "W1",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
     },
     "6.02": {
       "tests": "not_relevant",
@@ -632,12 +634,14 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "no_test",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "An unexpected throw leaves the loading state on.",
-      "by": "S9"
+      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count.",
+      "by": "S9",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
       "tests": "not_relevant",
@@ -738,12 +742,14 @@
       "test": "src/client/app/components/TinyActionLayout.test.tsx: leaves narrow mobile and non-SubscriptionButton actions unchanged"
     },
     "11.03": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
-      "test": "src/client/app/components/SkeletonPage.test.tsx: uses a neutral white theme before configured state loads"
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
     },
     "11.04": {
       "tests": "partial",
@@ -877,11 +883,13 @@
     },
     "13.04": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
-      "by": "W1"
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "by": "W1",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count."
     },
     "13.05": {
       "tests": "covered",

@@ -62,7 +62,9 @@ export function registerRefreshRoutes(router: Router): void {
         res.json({
           type: "refresh",
           postId,
-          state: await buildSubscribeOnlyState(postId, subGoalData),
+          state: await buildSubscribeOnlyState(postId, subGoalData, undefined, {
+            requireCompleteRefresh: true,
+          }),
           ...attemptConfirmation,
         } satisfies RefreshResponse);
         return;
@@ -71,7 +73,7 @@ export function registerRefreshRoutes(router: Router): void {
         res.json({
           type: "refresh",
           postId,
-          state: await buildCtaOnlyState(postId, subGoalData),
+          state: await buildCtaOnlyState(postId, subGoalData, undefined, true),
           ...attemptConfirmation,
         } satisfies RefreshResponse);
         return;
@@ -85,6 +87,7 @@ export function registerRefreshRoutes(router: Router): void {
 
       const state = await buildState(postId, undefined, {
         recoveryWorkflow: "refresh",
+        requireCompleteRefresh: true,
         recoveryRoute: apiRoutes.refresh,
       });
       res.json({

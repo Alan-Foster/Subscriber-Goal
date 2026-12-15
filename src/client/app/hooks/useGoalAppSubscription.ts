@@ -42,8 +42,7 @@ export function useGoalAppSubscription({
     }
     subscribeAttemptRef.current = true;
     const activationId = recordStatisticsEvent("join_click");
-    const authenticated =
-      state.postHeight === "tiny" ? state.authenticated : Boolean(state.user);
+    const authenticated = state.authenticated ?? Boolean(state.user);
     const analyticsContext = getGoalJourneyContext(state);
     goalJourneyAnalytics.subscribeActivated(analyticsContext);
     if (!authenticated) {

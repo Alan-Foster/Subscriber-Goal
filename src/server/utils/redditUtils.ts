@@ -1,3 +1,4 @@
+import { logDiagnostic } from "../../shared/diagnostics";
 import { cache, type CacheHelper } from "@devvit/web/server";
 import { isSubredditId, type RedditClient } from "../types";
 import { logCrosspostEvent, toErrorMessage } from "./crosspostLogs";
@@ -52,6 +53,7 @@ export async function getSubredditIcon(
   // This replaces the prior remote redditforbusiness-derived fallback URL.
   defaultIconUrl: string = "/reddit_temp_logo.jpg",
   cacheHelper: CacheHelper = cache,
+  requireFreshView = false,
 ): Promise<string> {
   if (!isSubredditId(subredditId)) {
     return defaultIconUrl;
@@ -59,16 +61,27 @@ export async function getSubredditIcon(
   if (subredditSettings?.communityIcon) {
     return subredditSettings.communityIcon;
   }
-  return await cacheHelper(
-    async () => {
-      const subredditStyles = await reddit.getSubredditStyles(subredditId);
-      return subredditStyles.icon ?? defaultIconUrl;
-    },
-    {
-      key: `subgoal:subreddit-icon:v1:${subredditId}`,
-      ttl: 60 * 60,
-    },
-  );
+  try {
+    return await cacheHelper(
+      async () => {
+        const subredditStyles = await reddit.getSubredditStyles(subredditId);
+        return subredditStyles.icon ?? defaultIconUrl;
+      },
+      {
+        key: `subgoal:subreddit-icon:v1:${subredditId}`,
+        ttl: 60 * 60,
+      },
+    );
+  } catch (error) {
+    if (requireFreshView) throw error;
+    logDiagnostic(
+      "warn",
+      "subreddit_icon_failed",
+      { workflow: "post_view", phase: "styles", subredditId },
+      error,
+    );
+    return defaultIconUrl;
+  }
 }
 
 export async function safeGetWikiPageRevisions(

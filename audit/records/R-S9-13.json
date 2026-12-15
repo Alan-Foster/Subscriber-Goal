@@ -3,19 +3,19 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "When refreshes keep failing, the post shows old counts as if they were current",
-  "current": "useSubGoalRefresh backs off exponentially on failure (up to 15 minutes between attempts) and keeps the last state on screen. Nothing tells the viewer the numbers are stale, and the failure is logged only to the browser console.",
-  "location": "src/client/hooks/subGoal/useSubGoalRefresh.ts:86 (refresh catch and backoff); src/client/hooks/subGoal/useSubGoalRefresh.ts:67 (maximumIntervalMs)",
+  "current": "13A (#460) verified the D22 decision. Failed refreshes intentionally retain the last validated view with no visible warning. Protocol and transport warnings use the bounded client reporter. The server attaches the post ID.",
+  "location": "src/client/hooks/subGoal/useSubGoalRefresh.ts:86; src/client/utils/fetchWithRetry.ts:144",
   "areas": ["9.03", "11.04", "13.04", "6.05", "10.09"],
   "paths": ["C1-refresh"],
-  "evidence": "No component in src/client reads consecutiveFailures or shows a 'last updated' or stale state. Client logDiagnostic writes to console only, so devvit logs never shows these failures (#237's client error route would fix that).",
-  "outcome": "Not observed.",
-  "investigate": [
-    "Should the UI show a subtle 'couldn't refresh' state after N consecutive failures?",
-    "Once #237's client error route exists, report repeated refresh failures to the server with a repeat count."
-  ],
+  "evidence": "Before 13A at a99a025, the timer already preserved the view and backed off. A structured 503 used error severity. The new client tests verify warning severity, recovery and cancellation.",
+  "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured.",
   "criticality": {
     "score": 4,
     "why": "Viewers could watch frozen numbers near a goal with no sign anything is wrong."
   },
-  "related": ["#250", "#237", "#238"]
+  "related": ["#250", "#237", "#238", "#460"],
+  "required": "Retain the last validated view on failed refresh and log the source without a visible warning (D22).",
+  "investigate": [
+    "Check hosted client_diagnostic forwarding and the volume of sampled refresh_served lines during 16A."
+  ]
 }

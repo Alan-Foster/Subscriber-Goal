@@ -1,18 +1,14 @@
 {
   "id": "R-S9-14",
   "type": "problem",
-  "confidence": "suspected",
+  "confidence": "confirmed",
   "title": "An unexpected throw during first load leaves the post loading forever",
-  "current": "useSubGoalLoading turns request failures into an error state, but if runInit throws unexpectedly, the outer catch only logs to the browser console. loading stays true and no error is set, so the skeleton never goes away.",
-  "location": "src/client/hooks/subGoal/useSubGoalLoading.ts:78 (runInit().catch)",
+  "current": "Reproduced and fixed in 13A (#460). Both roots exit loading after an unexpected init rejection, show a localized message and recover on the existing timer.",
+  "location": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
   "areas": ["11.03", "9.07", "13.04", "6.01"],
   "paths": ["C1-init-goal-view", "C1-init-tiny-view", "C1-init-cta-view"],
-  "evidence": "The .catch calls logDiagnostic and nothing else; setLoading(false) and setError run only inside runInit's own branches. requestJsonWithRetry returns failures as results, so this needs a throw from elsewhere (for example a header helper or a state setter).",
-  "outcome": "Not observed.",
-  "investigate": [
-    "Which calls inside runInit can throw (statisticsRequestHeaders, markInitStart, setState)?",
-    "Make the catch also set the load error and stop loading."
-  ],
+  "evidence": "Before 13A at a99a025, throwing before fetch left both roots loading. The client tests verify the localized fallback and successful retry.",
+  "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured.",
   "tests": [
     "useSubGoalLoading shows the load error when runInit throws unexpectedly."
   ],
@@ -20,5 +16,9 @@
     "score": 3,
     "why": "Unlikely, but when it happens the post is stuck on a skeleton with no error and no server log."
   },
-  "related": ["#250", "#238"]
+  "related": ["#250", "#238", "#460"],
+  "required": "End loading on unexpected initialization failures and recover within the existing retry window.",
+  "investigate": [
+    "Verify the localized error appears after a startup fault and clears on the next valid response."
+  ]
 }

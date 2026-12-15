@@ -27,6 +27,7 @@ type ResizeObserverInstance = {
 };
 
 const subscribeOnlyState: SubscribeOnlyState = {
+  ctaActivity: { kind: "posts", count: 1, period: "week" },
   colorTheme: "blue",
   postHeight: "tiny",
   promoSubreddit: "SubGoal",
@@ -42,6 +43,8 @@ const subscribeOnlyState: SubscribeOnlyState = {
 };
 
 const ctaOnlyState: CtaOnlyState = {
+  // These fit tests measure both statistics, so provide a real activity value.
+  ctaActivity: { kind: "posts", count: 1, period: "week" },
   colorTheme: "green",
   postHeight: "cta",
   promoSubreddit: "SubGoal",

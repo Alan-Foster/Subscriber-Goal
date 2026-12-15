@@ -22,8 +22,7 @@ export const getSubscriptionAction = (
       : state.subscribed
         ? "subscribed"
         : "subscribe";
-  const authenticated =
-    state.postHeight === "tiny" ? state.authenticated : Boolean(state.user);
+  const authenticated = state.authenticated ?? Boolean(state.user);
   const showAuthenticationButtons =
     !authenticated && !state.subscribed && !isSubmitting;
   const buttonLabel = afterSubscribeAction

@@ -98,11 +98,13 @@ type BuildStateDependencies = {
   subredditIconPromise?: Promise<string>;
   timings?: InitTimings;
   recoveryWorkflow?: string;
+  requireCompleteRefresh?: boolean;
   recoveryRoute?: string;
 };
 
 export const loadCurrentUser = async (
   timings?: InitTimings,
+  requireCompleteRefresh = false,
 ): Promise<CurrentUserContext> => {
   if (!context.userId) {
     return {
@@ -145,7 +147,18 @@ export const loadCurrentUser = async (
       );
     }
 
-    const username = await reddit.getCurrentUsername();
+    const username = await reddit
+      .getCurrentUsername()
+      .catch((error: unknown) => {
+        logDiagnostic(
+          "warn",
+          "username_lookup_failed",
+          { workflow: "post_view", phase: "username", postId: context.postId },
+          error,
+        );
+        if (requireCompleteRefresh) throw error;
+        return undefined;
+      });
     return {
       user: username ? { id: context.userId as string, username } : null,
       moderatorInstallPromoEligible: false,
@@ -184,7 +197,8 @@ export const buildState = async (
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
   const userPromise =
-    dependencies.userContextPromise ?? loadCurrentUser(dependencies.timings);
+    dependencies.userContextPromise ??
+    loadCurrentUser(dependencies.timings, dependencies.requireCompleteRefresh);
   const subscribedPromise =
     dependencies.trackedSubscriberPromise ??
     (context.userId
@@ -200,6 +214,9 @@ export const buildState = async (
         reddit,
         subreddit.id,
         (subreddit as { settings?: { communityIcon?: string } }).settings,
+        undefined,
+        undefined,
+        dependencies.requireCompleteRefresh,
       );
     });
   const [subreddit, subredditIcon, userContext, subscribed] = await Promise.all(
@@ -213,18 +230,18 @@ export const buildState = async (
         dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs,
     });
   const appSettings = getPublicAppSettings();
-  const canViewStatistics = await canViewCurrentSubredditStatistics(
-    reddit,
-    context.userId,
-    subreddit.name,
-    userContext.user
-      ? {
-          username: userContext.user.username,
-          isModerator: userContext.isModerator,
-          moderatedSubreddits: userContext.moderatedSubreddits,
-        }
-      : null,
-  );
+  const canViewStatistics =
+    userContext.user !== null &&
+    (await canViewCurrentSubredditStatistics(
+      reddit,
+      context.userId,
+      subreddit.name,
+      {
+        username: userContext.user.username,
+        isModerator: userContext.isModerator,
+        moderatedSubreddits: userContext.moderatedSubreddits,
+      },
+    ));
 
   const subredditNsfw = getCurrentSubredditNsfw(subreddit);
   const actions = effectiveGoalActions(subGoalData, subreddit);
@@ -247,6 +264,7 @@ export const buildState = async (
     moderatorInstallPromoEligible: userContext.moderatorInstallPromoEligible,
     canViewStatistics,
     user: userContext.user,
+    authenticated: Boolean(context.userId),
     appSettings,
     subreddit: {
       id: subreddit.id,
@@ -309,6 +327,7 @@ export const buildSubscribeOnlyState = async (
   dependencies: {
     subredditPromise?: Promise<CurrentSubreddit> | undefined;
     trackedSubscriberPromise?: Promise<boolean> | undefined;
+    requireCompleteRefresh?: boolean;
   } = {},
 ): Promise<SubscribeOnlyState> => {
   const subscribedPromise =
@@ -322,6 +341,7 @@ export const buildSubscribeOnlyState = async (
     subscribedPromise,
     subredditPromise,
   ]);
+  const { requireCompleteRefresh } = dependencies;
   const currentSubscribers =
     options?.observedSubscribers ?? subreddit?.numberOfSubscribers ?? 0;
   const subscribers = options?.subscribersOverride ?? currentSubscribers;
@@ -329,7 +349,11 @@ export const buildSubscribeOnlyState = async (
     observeDailySubscriberCount(redis, currentSubscribers, {
       displayedSubscribers: subscribers,
     }),
-    getCtaActivityMetric(redis, postId, subGoalData.afterSubscribePreset),
+    readViewActivity(
+      postId,
+      subGoalData.afterSubscribePreset,
+      requireCompleteRefresh,
+    ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,
@@ -340,7 +364,7 @@ export const buildSubscribeOnlyState = async (
     language: subGoalData.language,
     subscribed,
     authenticated: Boolean(context.userId),
-    ctaActivity,
+    ...(ctaActivity ? { ctaActivity } : {}),
     subreddit: {
       name:
         subGoalData.subredditDisplayName ?? context.subredditName ?? "unknown",
@@ -350,17 +374,41 @@ export const buildSubscribeOnlyState = async (
   };
 };
 
+async function readViewActivity(
+  postId: string,
+  preset: SubGoalData["afterSubscribePreset"],
+  requireCompleteRefresh = false,
+) {
+  try {
+    return await getCtaActivityMetric(redis, postId, preset);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "cta_activity_lookup_failed",
+      { workflow: "post_view", phase: "activity", postId },
+      error,
+    );
+    if (requireCompleteRefresh) throw error;
+    return undefined;
+  }
+}
+
 export const buildCtaOnlyState = async (
   postId: string,
   subGoalData: SubGoalData,
   subredditPromise = reddit.getCurrentSubreddit(),
+  requireCompleteRefresh = false,
 ): Promise<CtaOnlyState> => {
   const subreddit = await subredditPromise;
   const [dailySubscribers, ctaActivity] = await Promise.all([
     observeDailySubscriberCount(redis, subreddit.numberOfSubscribers, {
       displayedSubscribers: subreddit.numberOfSubscribers,
     }),
-    getCtaActivityMetric(redis, postId, subGoalData.afterSubscribePreset),
+    readViewActivity(
+      postId,
+      subGoalData.afterSubscribePreset,
+      requireCompleteRefresh,
+    ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,
@@ -368,7 +416,7 @@ export const buildCtaOnlyState = async (
     trackCtaClicks: isClickActivityPreset(subGoalData.afterSubscribePreset),
     postHeight: "cta",
     promoSubreddit: getPublicAppSettings().promoSubreddit,
-    ctaActivity,
+    ...(ctaActivity ? { ctaActivity } : {}),
     language: subGoalData.language,
     subreddit: {
       name: subGoalData.subredditDisplayName ?? subreddit.name,

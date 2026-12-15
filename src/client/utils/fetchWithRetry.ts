@@ -140,7 +140,7 @@ function emitRetryEvent(
   )
     return;
   logDiagnostic(
-    retrying ? "warn" : "error",
+    retrying || requestLabel === "/api/refresh" ? "warn" : "error",
     retrying ? "client_request_retry" : "client_request_failed",
     {
       workflow: requestLabel,

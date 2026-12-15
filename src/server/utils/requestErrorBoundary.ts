@@ -133,9 +133,44 @@ async function sendErrorResponse(
 
 // Logging only: one line per user action (subscribe, moderator menus and
 // forms) with its duration and, for menus and forms, what the moderator was
-// shown next: the next form's name or the toast text. Page loads and refresh
-// polling are left out to keep log volume low. The response is sent unchanged.
+// shown next: the next form's name or the toast text. Like init, refresh
+// exposes timing in a header to avoid a log line per poll.
 export const userActionTimingLogger: RequestHandler = (req, res, next) => {
+  if (req.method === "GET" && req.path === apiRoutes.refresh) {
+    const start = performance.now();
+    const json = res.json.bind(res);
+    let postKind: string | undefined;
+    // Keep failures on their existing diagnostic path.
+    res.once("finish", () => {
+      if (res.statusCode === 200 && Math.random() < 0.01) {
+        logDiagnostic("info", "refresh_served", {
+          workflow: "refresh",
+          route: apiRoutes.refresh,
+          postKind,
+          ms: Math.round(performance.now() - start),
+          status: res.statusCode,
+        });
+      }
+    });
+    res.json = (body: unknown) => {
+      const height = (body as { state?: { postHeight?: unknown } } | null)
+        ?.state?.postHeight;
+      if (
+        height === "tiny" ||
+        height === "cta" ||
+        height === "short" ||
+        height === "regular"
+      )
+        postKind = height;
+      res.setHeader(
+        "Server-Timing",
+        `total;dur=${(performance.now() - start).toFixed(1)}`,
+      );
+      return json(body);
+    };
+    next();
+    return;
+  }
   const isUiRoute =
     req.path.startsWith("/internal/menu/") ||
     req.path.startsWith("/internal/form/");

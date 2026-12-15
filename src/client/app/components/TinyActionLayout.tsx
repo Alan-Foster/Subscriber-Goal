@@ -36,22 +36,20 @@ export const TinyActionLayout = ({
   showCtaActivity = false,
 }: TinyActionLayoutProps) => {
   const isWideViewport = useWideViewport();
-  const ctaActivity = state.ctaActivity ?? {
-    kind: "posts" as const,
-    count: 1,
-    period: "week" as const,
-  };
+  const { ctaActivity } = state;
   const subscriberLabel = formatLocalizedSubscriberCount(
     state.language,
     state.subreddit.subscribers,
     formatRoundedSubscriberCount(state.subreddit.subscribers),
   );
   const activityLabel = showCtaActivity
-    ? formatLocalizedCtaActivity(
-        state.language,
-        ctaActivity,
-        formatSubscriberCount(ctaActivity.count),
-      )
+    ? ctaActivity
+      ? formatLocalizedCtaActivity(
+          state.language,
+          ctaActivity,
+          formatSubscriberCount(ctaActivity.count),
+        )
+      : ""
     : formatLocalizedSubscriberGrowth(
         state.language,
         state.subreddit.growth,
@@ -107,7 +105,7 @@ export const TinyActionLayout = ({
         <span
           ref={rightStatisticRef}
           className="block truncate"
-          data-compact-activity="true"
+          data-compact-activity={activityLabel ? "true" : undefined}
         >
           {activityLabel}
         </span>
