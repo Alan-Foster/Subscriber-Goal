@@ -92,6 +92,7 @@ type CurrentUserContext = {
 type BuildStateDependencies = {
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
+  subscriberCountReadAtMs?: number;
   trackedSubscriberPromise?: Promise<boolean>;
   userContextPromise?: Promise<CurrentUserContext>;
   subredditIconPromise?: Promise<string>;
@@ -179,6 +180,8 @@ export const buildState = async (
     );
   }
 
+  const subscriberCountReadAtMs =
+    dependencies.subscriberCountReadAtMs ?? Date.now();
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
   const userPromise =
@@ -261,6 +264,7 @@ export const buildState = async (
       name: subGoalData.subredditDisplayName ?? subreddit.name,
       icon: subredditIcon,
       subscribers,
+      subscriberCountReadAtMs,
       isNsfw: isNsfwOrUnknown(subredditNsfw),
     },
   };

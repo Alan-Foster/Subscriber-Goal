@@ -102,6 +102,10 @@ function isRegularSubreddit(subreddit: unknown): boolean {
     typeof subreddit.icon === "string" &&
     isFiniteNumber(subreddit.subscribers) &&
     subreddit.subscribers >= 0 &&
+    (subreddit.subscriberCountReadAtMs === undefined ||
+      (isFiniteNumber(subreddit.subscriberCountReadAtMs) &&
+        Number.isSafeInteger(subreddit.subscriberCountReadAtMs) &&
+        subreddit.subscriberCountReadAtMs >= 0)) &&
     typeof subreddit.isNsfw === "boolean"
   );
 }

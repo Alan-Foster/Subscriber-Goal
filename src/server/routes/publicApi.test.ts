@@ -1206,10 +1206,21 @@ describe("publicApi routes", () => {
       hoisted.getSubGoalData.mockResolvedValue({ ...goalData, postHeight });
       const routes = createRouteHarness();
       const json = vi.fn();
-      await routes.get(apiRoutes.subscribe)?.(
-        { body: { shareUsername } } as Request,
-        { json } as unknown as Response,
+      const countReadAtMs = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(countReadAtMs);
+      hoisted.reddit.subscribeToCurrentSubreddit.mockImplementationOnce(
+        async () => {
+          clock.mockReturnValue(countReadAtMs + 1_000);
+        },
       );
+      try {
+        await routes.get(apiRoutes.subscribe)?.(
+          { body: { shareUsername } } as Request,
+          { json } as unknown as Response,
+        );
+      } finally {
+        clock.mockRestore();
+      }
       expect(hoisted.persistAcceptedSubscriberTracking).toHaveBeenCalledWith(
         hoisted.redis,
         expect.objectContaining({ shareUsername }),
@@ -1229,6 +1240,7 @@ describe("publicApi routes", () => {
         {
           type: "sub",
           newSubscriberCount: 101,
+          subscriberCountReadAtMs: countReadAtMs,
           ...(shareUsername ? { recentSubscriber: "TinyUser" } : {}),
         },
       );
@@ -1237,6 +1249,9 @@ describe("publicApi routes", () => {
           type: "subscribe",
           state: expect.objectContaining({
             postHeight,
+            subreddit: expect.objectContaining({
+              subscriberCountReadAtMs: countReadAtMs,
+            }),
             recentSubscriber: shareUsername ? "TinyUser" : null,
           }),
         }),
@@ -1376,6 +1391,7 @@ describe("publicApi routes", () => {
         {
           type: "sub",
           newSubscriberCount: 101,
+          subscriberCountReadAtMs: expect.any(Number),
         },
       );
     },
@@ -1452,6 +1468,7 @@ describe("publicApi routes", () => {
     expect(hoisted.realtime.send).toHaveBeenCalledWith("subscriber_updates", {
       type: "sub",
       newSubscriberCount: 101,
+      subscriberCountReadAtMs: expect.any(Number),
     });
   });
 
@@ -1931,6 +1948,7 @@ describe("publicApi routes", () => {
     expect(hoisted.realtime.send).toHaveBeenCalledWith("subscriber_updates", {
       type: "sub",
       newSubscriberCount: 101,
+      subscriberCountReadAtMs: expect.any(Number),
     });
   });
 

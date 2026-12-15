@@ -93,6 +93,7 @@ export function registerSubscribeRoutes(router: Router): void {
         rejectSubscribe(res, "login_required", postId);
         return;
       }
+      const subscriberCountReadAtMs = Date.now();
       const [username, subreddit, erasureGeneration] = await Promise.all([
         reddit.getCurrentUsername(),
         reddit.getCurrentSubreddit(),
@@ -175,6 +176,7 @@ export function registerSubscribeRoutes(router: Router): void {
         username,
         shareUsername,
         newSubscriberCount,
+        subscriberCountReadAtMs,
         subscriberCreated,
         journeyId,
       });
@@ -366,6 +368,7 @@ async function sendSubscribeResponse({
   username,
   shareUsername,
   newSubscriberCount,
+  subscriberCountReadAtMs,
   subscriberCreated,
   journeyId,
 }: {
@@ -377,6 +380,7 @@ async function sendSubscribeResponse({
   username: string;
   shareUsername: boolean;
   newSubscriberCount: number;
+  subscriberCountReadAtMs: number;
   subscriberCreated: boolean;
   journeyId: ReturnType<typeof getRequestJourneyId>;
 }): Promise<void> {
@@ -399,6 +403,7 @@ async function sendSubscribeResponse({
     const realtimeMessage: RealtimeMessage = {
       type: "sub",
       newSubscriberCount,
+      subscriberCountReadAtMs,
       ...(shareUsername ? { recentSubscriber: username } : {}),
     };
     await runSubscribeSideEffect(operationId, postId, "realtime_publish", () =>
@@ -428,6 +433,7 @@ async function sendSubscribeResponse({
           {
             subGoalData,
             subredditPromise: Promise.resolve(subreddit),
+            subscriberCountReadAtMs,
             recoveryWorkflow: "subscribe",
             recoveryRoute: apiRoutes.subscribe,
           },

@@ -1583,6 +1583,7 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
 
   it.each([
     ["no marker", undefined, 1],
+    ["an empty stored marker", "", 0],
     ["a damaged marker", { sourcePostId: "t3_late" }, 0],
     [
       "a readable marker",
@@ -1597,9 +1598,13 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         .spyOn(console, "warn")
         .mockImplementation(() => undefined);
       onTestFinished(() => warn.mockRestore());
-      if (storedMarker) {
+      const markerValue =
+        typeof storedMarker === "string" || storedMarker === undefined
+          ? storedMarker
+          : JSON.stringify(storedMarker);
+      if (markerValue !== undefined) {
         await redisMock.hSet(crosspostDeletionMarkersKey, {
-          t3_late: JSON.stringify(storedMarker),
+          t3_late: markerValue,
         });
       }
       safeGetWikiPageRevisionsMock.mockImplementation(
@@ -1637,7 +1642,7 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       expect(mockReddit.crosspost).toHaveBeenCalledTimes(expectedCreates);
       expect(summary.crosspostsSkipped).toBe(1 - expectedCreates);
       expect(await redisMock.hGet(crosspostDeletionMarkersKey, "t3_late")).toBe(
-        storedMarker ? JSON.stringify(storedMarker) : undefined,
+        markerValue,
       );
     },
   );
@@ -2055,73 +2060,95 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     expect(deleteMirror).toHaveBeenCalledTimes(3);
   });
 
-  it("counts failed mirror deletions behind a damaged marker and still stops after the retry window (R-S9-16, #436)", async () => {
-    mockContext.subredditName = "SubGoal";
-    safeGetWikiPageRevisionsMock.mockResolvedValue({
-      ok: true,
-      revisions: [],
-      durationMs: 1,
-    });
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const error = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const start = Date.now();
-    let now = start;
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => {
-      for (const spy of [info, error, warn, clock]) spy.mockRestore();
-    });
-    await redisMock.hSet(crosspostDeletionMarkersKey, {
-      t3_damaged: JSON.stringify({ sourcePostId: "t3_damaged" }),
-    });
-    await redisMock.hSet(crosspostListKey, { t3_damaged: "t3_damaged_mirror" });
-    await redisMock.zAdd(crosspostDeletionDueKey, {
-      member: "t3_damaged",
-      score: 1,
-    });
-    const deleteMirror = vi
-      .fn()
-      .mockRejectedValue(new Error("temporary delete failure"));
-    mockReddit.getPostById.mockResolvedValue({
-      id: "t3_damaged_mirror",
-      subredditName: "SubGoal",
-      delete: deleteMirror,
-    });
-    const run = () =>
-      processCrosspostDispatchQueue(baseSettings, "scheduler_posts_updater");
+  it.each([
+    ["empty marker", ""],
+    ["invalid marker identity", JSON.stringify({ sourcePostId: "t3_damaged" })],
+    [
+      "invalid retry metadata",
+      JSON.stringify({
+        sourcePostId: "t3_damaged",
+        firstRevisionId: "rev_deleted",
+        recordedAtMs: 1,
+        firstReplayFailedAtMs: "broken",
+        replayFailures: "broken",
+      }),
+    ],
+  ])(
+    "counts and caps failed mirror deletions behind %s (R-S9-16, #436)",
+    async (_label, markerValue) => {
+      mockContext.subredditName = "SubGoal";
+      safeGetWikiPageRevisionsMock.mockResolvedValue({
+        ok: true,
+        revisions: [],
+        durationMs: 1,
+      });
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const error = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      const start = Date.now();
+      let now = start;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+      onTestFinished(() => {
+        for (const spy of [info, error, warn, clock]) spy.mockRestore();
+      });
+      await redisMock.hSet(crosspostDeletionMarkersKey, {
+        t3_damaged: markerValue,
+      });
+      await redisMock.hSet(crosspostListKey, {
+        t3_damaged: "t3_damaged_mirror",
+      });
+      await redisMock.zAdd(crosspostDeletionDueKey, {
+        member: "t3_damaged",
+        score: 1,
+      });
+      const deleteMirror = vi
+        .fn()
+        .mockRejectedValue(new Error("temporary delete failure"));
+      mockReddit.getPostById.mockResolvedValue({
+        id: "t3_damaged_mirror",
+        subredditName: "SubGoal",
+        delete: deleteMirror,
+      });
+      const run = () =>
+        processCrosspostDispatchQueue(baseSettings, "scheduler_posts_updater");
 
-    await run();
-    expect(info).toHaveBeenCalledWith(
-      expect.stringMatching(
-        new RegExp(
-          `crosspost_delete_marker_replay_deferred.*"repeatCount":1.*"firstFailedAt":${start}`,
+      await run();
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `crosspost_delete_marker_replay_deferred.*"repeatCount":1.*"firstFailedAt":${start}`,
+          ),
         ),
-      ),
-    );
-    expect(await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged")).toBe(
-      start + 60_000,
-    );
+      );
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged"),
+      ).toBe(start + 60_000);
 
-    now = start + 24 * 60 * 60_000;
-    await run();
-    expect(deleteMirror).toHaveBeenCalledTimes(2);
-    expect(error).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /crosspost_delete_marker_replay_exhausted.*"repeatCount":2/,
-      ),
-    );
-    expect(
-      await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged"),
-    ).toBeUndefined();
-    expect(await redisMock.hGet(crosspostListKey, "t3_damaged")).toBe(
-      "t3_damaged_mirror",
-    );
-    expect(
-      await redisMock.hGet(crosspostDeletionMarkersKey, "t3_damaged"),
-    ).toBeDefined();
-  });
+      now = start + 24 * 60 * 60_000;
+      await run();
+      expect(deleteMirror).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /crosspost_delete_marker_replay_exhausted.*"repeatCount":2/,
+        ),
+      );
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged"),
+      ).toBeUndefined();
+      expect(await redisMock.hGet(crosspostListKey, "t3_damaged")).toBe(
+        "t3_damaged_mirror",
+      );
+      expect(
+        await redisMock.hGet(crosspostDeletionMarkersKey, "t3_damaged"),
+      ).toBeDefined();
+    },
+  );
 
   it.each([
     [

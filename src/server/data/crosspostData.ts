@@ -472,7 +472,7 @@ export async function getCrosspostDeletionMarker(
   sourcePostId: string,
 ): Promise<CrosspostDeletionMarker | undefined> {
   const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
-  if (!raw) return undefined;
+  if (raw == null) return undefined;
   return decodeCrosspostDeletionMarker(raw, sourcePostId);
 }
 
@@ -517,7 +517,7 @@ function decodeCrosspostDeletionMarker(
 }
 
 /**
- * Only storeCrosspostDeletionMarker writes this hash, so any stored entry
+ * The deletion marker store owns this hash, so any stored entry
  * records a deletion. A damaged entry is logged and still counts (R-S9-16):
  * it keeps blocking a delayed mirror and keeps its cleanup work.
  */
@@ -526,7 +526,7 @@ export async function hasCrosspostDeletionMarker(
   sourcePostId: string,
 ): Promise<boolean> {
   const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
-  if (!raw) return false;
+  if (raw == null) return false;
   decodeCrosspostDeletionMarker(raw, sourcePostId);
   return true;
 }
@@ -584,14 +584,40 @@ export async function recordCrosspostDeletionReplayFailure(
   nowMs: number,
 ): Promise<{ repeatCount: number; firstFailedAtMs: number } | undefined> {
   const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
-  if (!raw) return undefined;
+  if (raw == null) return undefined;
   const marker = decodeCrosspostDeletionMarker(raw, sourcePostId) ?? {
     sourcePostId,
     firstRevisionId: unreadableMarkerRevisionId,
     recordedAtMs: nowMs,
   };
-  const repeatCount = (marker.replayFailures ?? 0) + 1;
-  const firstFailedAtMs = marker.firstReplayFailedAtMs ?? nowMs;
+  const { replayFailures, firstReplayFailedAtMs } = marker;
+  const validReplayFailures =
+    replayFailures !== undefined &&
+    Number.isSafeInteger(replayFailures) &&
+    replayFailures >= 0 &&
+    replayFailures < Number.MAX_SAFE_INTEGER
+      ? replayFailures
+      : undefined;
+  const validFirstFailedAt =
+    firstReplayFailedAtMs !== undefined &&
+    Number.isSafeInteger(firstReplayFailedAtMs) &&
+    firstReplayFailedAtMs >= 0 &&
+    firstReplayFailedAtMs <= nowMs
+      ? firstReplayFailedAtMs
+      : undefined;
+  if (
+    replayFailures !== validReplayFailures ||
+    firstReplayFailedAtMs !== validFirstFailedAt
+  ) {
+    logDiagnostic("warn", "persisted_record_shape_invalid", {
+      workflow: "crosspost",
+      phase: "deletion_marker_replay_metadata",
+      postId: sourcePostId,
+      record: "R-S9-16",
+    });
+  }
+  const repeatCount = (validReplayFailures ?? 0) + 1;
+  const firstFailedAtMs = validFirstFailedAt ?? nowMs;
   await redis.hSet(crosspostDeletionMarkersKey, {
     [sourcePostId]: JSON.stringify({
       ...marker,
