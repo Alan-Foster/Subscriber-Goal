@@ -75,6 +75,8 @@ export async function safeGetWikiPageRevisions(
   reddit: RedditClient,
   subredditName: string,
   page: string,
+  /** Read the page of revisions older than this one, not the newest page. */
+  afterRevisionId?: string,
 ): Promise<WikiRevisionsFetchResult> {
   const startedAt = Date.now();
 
@@ -83,6 +85,7 @@ export async function safeGetWikiPageRevisions(
       subredditName,
       page,
       limit: WIKI_REVISION_FETCH_LIMIT,
+      ...(afterRevisionId ? { after: afterRevisionId } : {}),
     });
     const revisions = await withTimeout(
       listing.get(WIKI_REVISION_FETCH_LIMIT),
@@ -94,7 +97,8 @@ export async function safeGetWikiPageRevisions(
         revision.date ?? (revision as { revisionDate?: unknown }).revisionDate;
       let dateMs: number | undefined;
       if (maybeDate instanceof Date) {
-        dateMs = maybeDate.getTime();
+        const time = maybeDate.getTime();
+        if (!Number.isNaN(time)) dateMs = time;
       } else if (typeof maybeDate === "number") {
         dateMs = normalizeTimestampMs(maybeDate);
       } else if (typeof maybeDate === "string") {
@@ -124,7 +128,9 @@ export async function safeGetWikiPageRevisions(
         event: "wiki_fetch_failed",
         targetSubreddit: subredditName,
         page,
-        reason: "fetch_wiki_revisions",
+        reason: afterRevisionId
+          ? "fetch_older_wiki_revisions"
+          : "fetch_wiki_revisions",
         errorMessage,
         durationMs,
       },

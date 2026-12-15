@@ -4,7 +4,7 @@
   "title": "Moderation mirror ends a missing-mapping action at info and repeats failures without a count",
   "current": "A remove or approve with no mapping is marked processed with info crosspost_attempt_skipped plus a console.info line (:52, :58), hidden by a warn filter. A transient mirror failure logs error crosspost_attempt_failed (:143) every run with no attempt count or first-seen time.",
   "location": "src/server/crosspost/moderation.ts:52; src/server/crosspost/moderation.ts:143",
-  "evidence": "main 6eb8341.",
+  "evidence": "main 6eb8341. 11B (#451): confirmed. Fixed: failures carry attemptCount and firstSeenMs, back off and end with action_<action>_mirror_exhausted after the crosspost retry window; a missing mapping warns. Tests: src/server/crosspost/hubModeration.test.ts.",
   "required": "warn for action_*_missing_mapping; add attemptCount and firstSeenMs to action_*_mirror_failed (cron rule).",
   "investigate": [],
   "criticality": {
@@ -13,5 +13,6 @@
   },
   "related": ["R-S7-06", "R-W7-06", "#248"],
   "areas": ["13.05", "13.06", "9.06", "9.08"],
-  "paths": ["C7-moderation-mirror"]
+  "paths": ["C7-moderation-mirror"],
+  "outcome": "Fixed in 11B (#451)."
 }

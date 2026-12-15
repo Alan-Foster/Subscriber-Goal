@@ -28,6 +28,9 @@ const crosspostIngestionLockTtlMs = boundedLockTtlMs(
 );
 const crosspostSchedulerDaisyChainMaxPasses = 3;
 const mappingRebuildBudgetMs = 5_000;
+// Leaves a request without its own deadline (the Wiki trigger) time to act on
+// what it read before the 30-second limit.
+const wikiReadBudgetMs = 20_000;
 const getCrosspostMaxSourcePostAgeMs = (
   appSettings: ServerAppSettings,
 ): number => {
@@ -74,6 +77,7 @@ export async function processCrosspostDispatchQueue(
   reason: string,
   deadlineMs = Number.POSITIVE_INFINITY,
 ): Promise<CrosspostIngestionSummary> {
+  const startedAtMs = Date.now();
   const crosspostIngestionEnabled =
     appSettings.crosspostIngestionEnabled !== false;
   const currentInstallSubredditRaw =
@@ -176,6 +180,7 @@ export async function processCrosspostDispatchQueue(
         revisionFreshnessWindowMs,
         maxCrosspostsPerRun,
         maxCrosspostsPerHour,
+        wikiDeadlineMs: Math.min(deadlineMs, startedAtMs + wikiReadBudgetMs),
       });
       await recordDispatchOutcome(appSettings, reason, logContext, summary);
       return summary;

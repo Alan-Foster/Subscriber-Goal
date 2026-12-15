@@ -1,4 +1,4 @@
-import { reddit, redis } from "@devvit/web/server";
+import { redis } from "@devvit/web/server";
 import { type ServerAppSettings } from "../settings";
 import {
   crosspostWikiPages,
@@ -6,7 +6,6 @@ import {
   parseNewPostDispatchReason,
   parsePostActionDispatchReason,
 } from "../data/crosspostData";
-import { safeGetWikiPageRevisions } from "../utils/redditUtils";
 import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
@@ -14,6 +13,11 @@ import {
   isTerminalRevisionMarked,
 } from "./bookkeeping";
 import { withErrorMessage } from "./summary";
+import {
+  readWikiPage,
+  type WikiPageRead,
+  type WikiReadOptions,
+} from "./wikiPageReader";
 
 export type NewPostEvent = {
   postId: LinkId;
@@ -26,28 +30,20 @@ export type PostActionEvent = {
   postId: LinkId;
   revisionId: string;
   action: "remove" | "approve" | "delete";
+  revisionDateMs?: number;
 };
 
-export async function getNewPosts(appSettings: ServerAppSettings): Promise<{
-  events: NewPostEvent[];
-  revisionsFetched: number;
-  ok: boolean;
-  errorMessage?: string;
-}> {
-  const result = await safeGetWikiPageRevisions(
-    reddit,
+type WikiEvents<Event> = Omit<WikiPageRead, "revisions"> & { events: Event[] };
+
+export async function getNewPosts(
+  appSettings: ServerAppSettings,
+  options?: WikiReadOptions,
+): Promise<WikiEvents<NewPostEvent>> {
+  const result = await readWikiPage(
     appSettings.promoSubreddit,
     crosspostWikiPages.newPost,
+    options,
   );
-  if (!result.ok) {
-    return {
-      events: [],
-      revisionsFetched: 0,
-      ok: false,
-      ...withErrorMessage(result.errorMessage),
-    };
-  }
-
   const newPosts: Set<NewPostEvent> = new Set();
   for (const revision of result.revisions) {
     if (
@@ -105,34 +101,24 @@ export async function getNewPosts(appSettings: ServerAppSettings): Promise<{
 
   return {
     events: Array.from(newPosts),
-    revisionsFetched: result.revisions.length,
-    ok: true,
+    revisionsFetched: result.revisionsFetched,
+    // False with events when only an older page failed: the newest ones count.
+    ok: result.ok,
+    ...withErrorMessage(result.errorMessage),
+    commit: result.commit,
   };
 }
 
 export async function getNewPostActions(
   appSettings: ServerAppSettings,
   actionType: "remove" | "approve" | "delete",
-): Promise<{
-  events: PostActionEvent[];
-  revisionsFetched: number;
-  ok: boolean;
-  errorMessage?: string;
-}> {
-  const result = await safeGetWikiPageRevisions(
-    reddit,
+  options?: WikiReadOptions,
+): Promise<WikiEvents<PostActionEvent>> {
+  const result = await readWikiPage(
     appSettings.promoSubreddit,
     crosspostWikiPages.action[actionType],
+    options,
   );
-  if (!result.ok) {
-    return {
-      events: [],
-      revisionsFetched: 0,
-      ok: false,
-      ...withErrorMessage(result.errorMessage),
-    };
-  }
-
   const newPosts: Set<PostActionEvent> = new Set();
   for (const revision of result.revisions) {
     if (await isProcessedRevision(redis, revision.id)) {
@@ -183,12 +169,18 @@ export async function getNewPostActions(
       postId,
       revisionId: revision.id,
       action: actionType,
+      ...(typeof revision.dateMs === "number"
+        ? { revisionDateMs: revision.dateMs }
+        : {}),
     });
   }
 
   return {
     events: Array.from(newPosts),
-    revisionsFetched: result.revisions.length,
-    ok: true,
+    revisionsFetched: result.revisionsFetched,
+    // False with events when only an older page failed: the newest ones count.
+    ok: result.ok,
+    ...withErrorMessage(result.errorMessage),
+    commit: result.commit,
   };
 }

@@ -12,6 +12,7 @@ import {
   storeCorrespondingPost,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
+import { recordPendingMirror } from "../data/crosspostActions";
 import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
 import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -231,6 +232,8 @@ async function processPendingCrosspost(
       await scheduleRetry(run, pending, "source_create_inflight");
       return;
     }
+    // R-W7-06: from here on a hub post may exist without a mapping.
+    await recordPendingMirror(redis, appSettings.promoSubreddit, pending);
     createAttempted = true;
     const crosspostId = await createCrosspost(
       run,
