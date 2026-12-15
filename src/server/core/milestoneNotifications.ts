@@ -17,6 +17,7 @@ import {
   ownedTransition,
   markContinuationScheduled,
 } from "./milestoneNotificationState";
+import { milestoneFirstPageJob } from "./milestoneCampaignStart";
 import {
   type SchedulerClient,
   MILESTONE_NOTIFICATION_DELIVERY_ENABLED,
@@ -137,14 +138,14 @@ export async function maybeScheduleMilestoneNotification(
   }
   await (options.schedulerClient ?? scheduler).runJob({
     name: milestoneNotificationJobName,
-    data: {
-      campaign: "milestone-completed",
-      postId: input.postId,
-      completedTime: input.completedTime,
-      cursor: "",
-      attemptedRecipients: 0,
-    } satisfies MilestoneNotificationJob,
+    data: milestoneFirstPageJob(input.postId, input.completedTime),
     runAt: new Date(),
+  });
+  logDiagnostic("info", "milestone_notification_scheduled", {
+    workflow: "milestone_notification",
+    phase: "schedule",
+    postId: input.postId,
+    completedTime: input.completedTime,
   });
   return "scheduled";
 }

@@ -4,7 +4,8 @@
   "title": "Milestone scheduling prints nothing on success or on a non-link post id",
   "current": "A scheduled campaign prints no line, and a completion on a non-link id (:929) skips scheduling silently. Only suppression (info) and runJob failure (warn) are logged.",
   "location": "src/server/data/goalCompletionStatus.ts:162; src/server/core/milestoneNotifications.ts:138",
-  "evidence": "main 6eb8341.",
+  "evidence": "main 6eb8341. 12A (#452): both lines added. Tests: src/server/core/milestoneCampaignStart.test.ts.",
+  "outcome": "Fixed in 12A (#452).",
   "required": "info milestone_notification_scheduled {postId, completedTime}; info milestone_notification_suppressed {reason: invalid_post_id}.",
   "investigate": [],
   "criticality": {

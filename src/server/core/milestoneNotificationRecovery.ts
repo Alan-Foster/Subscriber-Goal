@@ -109,9 +109,11 @@ async function recoverMilestoneContinuation(
   now: number,
   options: MilestoneRecoveryOptions,
 ): Promise<"scheduled" | "expired" | undefined> {
+  // The route rejects a job that runs at or after the deadline.
+  const runAt = now + milestoneNotificationBatchDelayMs;
   if (
     !isMilestoneNotificationJob(job) ||
-    now >= milestoneNotificationDeadline(job.completedTime)
+    runAt >= milestoneNotificationDeadline(job.completedTime)
   ) {
     if (state.phase === "deferred")
       logDeferredRecoveryExhausted(state, "campaign_deadline");
@@ -147,7 +149,7 @@ async function recoverMilestoneContinuation(
   await (options.schedulerClient ?? scheduler).runJob({
     name: milestoneNotificationJobName,
     data: job,
-    runAt: new Date(now + milestoneNotificationBatchDelayMs),
+    runAt: new Date(runAt),
   });
   await markContinuationScheduled(
     client,

@@ -337,17 +337,22 @@ export async function saveDeferredMilestonePage(
     throw new Error("Milestone deferral recovery record was not written.");
 }
 
+/**
+ * Throws when every attempt lost its race and the entry is still pending, so
+ * the caller can log it. An entry another run settled or replaced is done.
+ */
 export async function markContinuationScheduled(
   client: StateRedis,
   key: string,
   now: number,
   deferredOwner?: string,
 ): Promise<void> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt <= 5; attempt += 1) {
     const raw = await client.get(key);
     const state = parseState(raw);
     if (!state?.child || state.continuation !== "pending") return;
     if (deferredOwner !== undefined && state.owner !== deferredOwner) return;
+    if (attempt === 5) break;
     const tx = await client.watch(key);
     if ((await client.get(key)) !== raw) {
       await tx.discard();
@@ -362,4 +367,5 @@ export async function markContinuationScheduled(
     await tx.zRem(milestoneNotificationRecoveryKey, [key]);
     if ((await execWatchedTransaction(tx)).length) return;
   }
+  throw new Error("Milestone continuation could not be marked scheduled.");
 }
