@@ -1,6 +1,7 @@
 import { getUnretiredGoalSuccessor } from "./postRetirementState";
 import { type RedditClient, type RedisClient, isLinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
+import { saveMilestoneCampaignStart } from "../core/milestoneCampaignStart";
 import { maybeScheduleMilestoneNotification } from "../core/milestoneNotifications";
 import {
   logCompletionLeaseWait,
@@ -163,6 +164,13 @@ async function checkCompletionStatusUnderLease(
       options.scheduleAutomaticSuccessor === false
         ? options.automaticSuccessorSuppression
         : null;
+    const clearCampaignStart = isLinkId(postId)
+      ? await saveMilestoneCampaignStart(
+          redis,
+          postId,
+          lockedSubGoalData.completedTime,
+        )
+      : undefined;
     await setSubGoalData(redis, postId, lockedSubGoalData);
     logGoalCompleted(
       postId,
@@ -178,6 +186,7 @@ async function checkCompletionStatusUnderLease(
           postId,
           completedTime: lockedSubGoalData.completedTime,
         });
+        await clearCampaignStart?.();
       } catch (error) {
         logDiagnostic(
           "warn",
@@ -190,6 +199,13 @@ async function checkCompletionStatusUnderLease(
           error,
         );
       }
+    } else {
+      logDiagnostic("info", "milestone_notification_suppressed", {
+        workflow: "milestone_notification",
+        phase: "schedule",
+        postId,
+        reason: "invalid_post_id",
+      });
     }
     if (
       lockedSubGoalData.goal > 0 &&

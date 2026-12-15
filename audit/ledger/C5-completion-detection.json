@@ -32,7 +32,7 @@
       "records": ["R-S7-04", "R-S7-03"],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "1.05": {
       "tests": "not_relevant",
@@ -66,7 +66,7 @@
       "by": "W5",
       "note": "A corrupt goal field parses to NaN or 0, and the comparison then decides completion. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
       "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
-      "evidence": "src/server/data/goalCompletionStatus.ts:152"
+      "evidence": "src/server/data/goalCompletionStatus.ts:153"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -204,7 +204,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: persists intentional successor suppression atomically with completion",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "4.02": {
       "tests": "covered",
@@ -213,7 +213,7 @@
       "records": ["R-S7-02"],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:137",
+      "evidence": "src/server/data/goalCompletionStatus.ts:138",
       "note": "Already-complete early returns are deliberate no-ops."
     },
     "4.03": {
@@ -223,7 +223,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal",
-      "evidence": "src/server/data/goalCompletionStatus.ts:137"
+      "evidence": "src/server/data/goalCompletionStatus.ts:138"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -246,7 +246,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when a legacy-disabled goal reaches completion",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "4.07": {
       "tests": "covered",
@@ -256,7 +256,7 @@
       "by": "W5",
       "note": "Missing goal fields default through parsing; see R-S9-15. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
       "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
-      "evidence": "src/server/data/goalCompletionStatus.ts:152"
+      "evidence": "src/server/data/goalCompletionStatus.ts:153"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -272,7 +272,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when an enabled goal reaches completion",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "currentSubscribers < goal: a missing count would complete the goal, but every caller checks the count first."
     },
     "4.10": {
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -308,7 +308,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -318,7 +318,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -342,7 +342,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subGoalData.goal.test.ts: preserves positive safe integer goals",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -352,7 +352,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: uses a last-known count when the live count is invalid",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -362,7 +362,7 @@
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -372,7 +372,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: #112: a repair forced while another repair is running is not lost",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -397,7 +397,7 @@
       "records": ["R-S9-15"],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:137",
+      "evidence": "src/server/data/goalCompletionStatus.ts:138",
       "note": "completedTime is set once under a per-post lock and never reset."
     },
     "6.04": {
@@ -407,7 +407,7 @@
       "records": ["R-S7-04"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "A failed schedule is repaired by the posts updater (postsUpdaterQueuedPosts.ts:84)."
     },
     "6.05": {
@@ -417,7 +417,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -443,14 +443,14 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201"
+      "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "7.01": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -461,7 +461,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -471,7 +471,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: a moderator swapping highlights during a repair ends the same as without overlap",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -490,7 +490,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a duplicate final submit during creation is refused, and a delayed one returns the same goal",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -500,7 +500,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -520,7 +520,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -564,7 +564,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a duplicate final submit during creation is refused, and a delayed one returns the same goal",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -581,7 +581,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -591,7 +591,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -611,7 +611,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "by": "S9"
     },
     "9.02": {
@@ -646,7 +646,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "A transaction conflict is never retried.",
       "by": "S9"
     },
@@ -656,7 +656,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "by": "S9"
     },
     "9.07": {
@@ -741,7 +741,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: queues auto-create when an enabled goal reaches completion",
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Count is re-read under the lease; a lower second read returns 0 and the next caller retries."
     },
     "10.10": {
@@ -842,7 +842,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/goalCompletionStatus.ts:201",
+      "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12"
     },
@@ -884,7 +884,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:137"
+      "evidence": "src/server/data/goalCompletionStatus.ts:138"
     },
     "13.03": {
       "tests": "partial",
@@ -908,7 +908,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/data/goalCompletionStatus.ts:172"
+      "evidence": "src/server/data/goalCompletionStatus.ts:180"
     },
     "13.06": {
       "tests": "partial",
@@ -926,7 +926,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:137"
+      "evidence": "src/server/data/goalCompletionStatus.ts:138"
     },
     "13.08": {
       "tests": "covered",

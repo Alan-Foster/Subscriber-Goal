@@ -1889,7 +1889,7 @@
 <rect x="908" y="514" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="521" r="3" fill="#1b1f23"/>
 <rect x="922" y="514" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="521" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="521" r="3" fill="#1b1f23"/>
 <rect x="936" y="514" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="950" y="514" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="957" cy="521" r="3" fill="#1b1f23"/>
@@ -2478,7 +2478,7 @@
 <rect x="908" y="612" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="619" r="3" fill="none" stroke="#1b1f23"/>
 <rect x="922" y="612" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="619" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="619" r="3" fill="#1b1f23"/>
 <rect x="936" y="612" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="943" cy="619" r="3" fill="#1b1f23"/>
 <rect x="950" y="612" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -5634,7 +5634,7 @@
 <rect x="908" y="1144" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1151" r="3" fill="#1b1f23"/>
 <rect x="922" y="1144" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1151" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1151" r="3" fill="#1b1f23"/>
 <rect x="936" y="1144" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="950" y="1144" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="957" cy="1151" r="3" fill="#1b1f23"/>
@@ -5718,7 +5718,7 @@
 <rect x="908" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1165" r="3" fill="#1b1f23"/>
 <rect x="922" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1165" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1165" r="3" fill="#1b1f23"/>
 <rect x="936" y="1158" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="950" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="957" cy="1165" r="3" fill="#1b1f23"/>
@@ -9219,7 +9219,7 @@
 <rect x="908" y="1802" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1809" r="3" fill="#1b1f23"/>
 <rect x="922" y="1802" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1809" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1809" r="3" fill="#1b1f23"/>
 <rect x="936" y="1802" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="943" cy="1809" r="3" fill="#1b1f23"/>
 <rect x="950" y="1802" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -9439,7 +9439,7 @@
 <rect x="908" y="1830" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1837" r="3" fill="none" stroke="#1b1f23"/>
 <rect x="922" y="1830" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1837" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1837" r="3" fill="#1b1f23"/>
 <rect x="936" y="1830" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="943" cy="1837" r="3" fill="#1b1f23"/>
 <rect x="950" y="1830" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -9740,7 +9740,7 @@
 <circle cx="915" cy="1879" r="3" fill="none" stroke="#1b1f23"/>
 <path d="M 915 1876 A 3 3 0 0 1 915 1882 Z" fill="#1b1f23"/>
 <rect x="922" y="1872" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1879" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1879" r="3" fill="#1b1f23"/>
 <rect x="936" y="1872" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="943" cy="1879" r="3" fill="#1b1f23"/>
 <rect x="950" y="1872" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -10026,7 +10026,7 @@
 <rect x="908" y="1914" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1921" r="3" fill="#1b1f23"/>
 <rect x="922" y="1914" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1921" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1921" r="3" fill="#1b1f23"/>
 <rect x="936" y="1914" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="943" cy="1921" r="3" fill="#1b1f23"/>
 <rect x="950" y="1914" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
