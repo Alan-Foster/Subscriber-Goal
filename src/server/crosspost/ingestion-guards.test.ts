@@ -1511,7 +1511,8 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     );
 
     expect(summary.crosspostsSkipped).toBe(1);
-    expect(summary.crosspostsFailed).toBe(0);
+    // Reddit refused the create, so the run had a failure (#454 review).
+    expect(summary.crosspostsFailed).toBe(1);
     expect(
       await redisMock.hGet("processedRevisions", "rev_invalid_crosspost_thing"),
     ).toBe("t3_invalidroot");

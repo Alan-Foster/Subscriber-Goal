@@ -15,6 +15,7 @@ export type CrosspostLogEvent =
   | "crosspost_reconciliation_started"
   | "crosspost_reconciliation_succeeded"
   | "crosspost_reconciliation_failed"
+  | "crosspost_reconciliation_abandoned"
   | "wiki_fetch_started"
   | "wiki_fetch_succeeded"
   | "wiki_fetch_failed";
@@ -51,6 +52,8 @@ export type CrosspostLogPayload = {
   crosspostsSkippedByInFlight?: number;
   crosspostsSkippedByExistingDetection?: number;
   reconciliationAttemptCount?: number;
+  attemptCount?: number;
+  firstSeenMs?: number;
   persistenceFailureReason?: string;
 };
 

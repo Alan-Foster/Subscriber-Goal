@@ -6,6 +6,7 @@ import {
   removePendingCrosspost,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
+import { crosspostMappingRetentionMs } from "../data/crosspostMappings";
 import { logCrosspostEvent } from "../utils/crosspostLogs";
 import { type LinkId } from "../types";
 import {
@@ -24,7 +25,7 @@ const getNextRetryDelayMs = (
   );
 };
 
-const isRetryWindowExpired = (
+export const isRetryWindowExpired = (
   pending: PendingCrosspost,
   retryWindowMs: number,
   nowMs: number,
@@ -67,8 +68,39 @@ export async function scheduleRetry(
     (options?.incrementReconciliation ? 1 : 0);
   const nextCreatedCrosspostId =
     options?.createdCrosspostId ?? pending.createdCrosspostId;
+  const windowExpired = isRetryWindowExpired(pending, retryWindowMs, nowMs);
+  // R-W7-01: an entry with a created crosspost is the only record of a live hub
+  // post, so it outlasts the window until its mapping would be pruned anyway.
   if (
-    isRetryWindowExpired(pending, retryWindowMs, nowMs) &&
+    nextCreatedCrosspostId &&
+    isRetryWindowExpired(pending, crosspostMappingRetentionMs, nowMs)
+  ) {
+    await removePendingCrosspost(
+      redis,
+      appSettings.promoSubreddit,
+      pending.revisionId,
+    );
+    summary.crosspostsSkipped += 1;
+    logCrosspostEvent(
+      {
+        event: "crosspost_reconciliation_abandoned",
+        sourcePostId: pending.postId,
+        targetSubreddit: appSettings.promoSubreddit,
+        crosspostId: nextCreatedCrosspostId,
+        reason,
+        revisionId: pending.revisionId,
+        attemptCount: pending.attemptCount + 1,
+        reconciliationAttemptCount: nextReconciliationAttemptCount,
+        firstSeenMs: pending.firstSeenMs,
+        ...(errorMessage ? { errorMessage } : {}),
+      },
+      "error",
+    );
+    return;
+  }
+  if (
+    windowExpired &&
+    !nextCreatedCrosspostId &&
     !reason.startsWith("delete_marker_")
   ) {
     await removePendingCrosspost(
@@ -89,11 +121,13 @@ export async function scheduleRetry(
     return;
   }
 
-  const nextDelayMs = getNextRetryDelayMs(
-    pending.attemptCount,
-    retryBaseDelayMs,
-    retryMaxDelayMs,
-  );
+  const nextDelayMs = windowExpired
+    ? retryMaxDelayMs
+    : getNextRetryDelayMs(
+        pending.attemptCount,
+        retryBaseDelayMs,
+        retryMaxDelayMs,
+      );
   await upsertPendingCrosspost(redis, appSettings.promoSubreddit, {
     ...pending,
     attemptCount: pending.attemptCount + 1,
@@ -152,6 +186,8 @@ function logRetrySkip(
       ...(nextReconciliationAttemptCount > 0
         ? { reconciliationAttemptCount: nextReconciliationAttemptCount }
         : {}),
+      attemptCount: pending.attemptCount + 1,
+      firstSeenMs: pending.firstSeenMs,
       ...(persistenceFailureReason
         ? { persistenceFailureReason: persistenceFailureReason }
         : {}),

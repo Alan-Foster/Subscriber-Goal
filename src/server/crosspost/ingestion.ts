@@ -157,7 +157,12 @@ export async function updateFromWikis(
 
   if (fetchFailureCount > 0 && fetchSuccessCount === 0) {
     summary.status = "failed";
-  } else if (fetchFailureCount > 0) {
+  } else if (
+    fetchFailureCount > 0 ||
+    summary.crosspostsFailed > 0 ||
+    summary.crosspostPersistenceFailedAfterCreate > 0
+  ) {
+    // R-W7-03: a run whose crossposts failed isn't a success.
     summary.status = "partial";
   } else {
     summary.status = "success";

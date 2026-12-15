@@ -16,7 +16,7 @@ describe("devvit.json route alignment", () => {
     triggers: Record<string, string>;
     scheduler: {
       tasks: {
-        "posts-updater-job": { endpoint: string };
+        "posts-updater-job": { endpoint: string; cron?: string };
         "app-account-recovery-job": { endpoint: string };
         "milestone-notification-job": { endpoint: string };
         [taskName: string]: { endpoint: string };
@@ -25,7 +25,10 @@ describe("devvit.json route alignment", () => {
     menu: {
       items: Array<{ endpoint: string; label: string; forUserType?: string }>;
     };
-    permissions: { reddit?: { asUser?: string[] } };
+    permissions: {
+      reddit?: { enable?: boolean; asUser?: string[] };
+      redis?: boolean;
+    };
     settings?: { subreddit?: Record<string, unknown> };
   };
 
@@ -86,6 +89,14 @@ describe("devvit.json route alignment", () => {
     expect(devvitConfig.triggers.onPostCreate).toBe(
       internalRoutes.triggers.onPostCreate,
     );
+  });
+
+  it("runs the posts updater every minute with Reddit and Redis access (#450)", () => {
+    expect(devvitConfig.scheduler.tasks["posts-updater-job"].cron).toBe(
+      "*/1 * * * *",
+    );
+    expect(devvitConfig.permissions.reddit?.enable).toBe(true);
+    expect(devvitConfig.permissions.redis).toBe(true);
   });
 
   it("maps scheduler task endpoint to the same internal endpoint", () => {
