@@ -57,6 +57,9 @@ export async function saveMilestoneCampaignStart(
       child: job,
       owner,
       continuation: "pending",
+      // Nothing to charge to the page: a start that can't be scheduled counts
+      // its own recovery attempts, so the page keeps its deferral allowance.
+      deferralCounted: true,
       updatedAt: completedTime,
       nextRecoveryAt: completedTime + milestoneCampaignStartDelayMs,
     });

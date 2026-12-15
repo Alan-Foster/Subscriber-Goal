@@ -366,23 +366,143 @@ describe("milestone campaign start (R-W7-08, R-W7-10, #452)", () => {
     expect(await dueStarts()).toEqual([]);
   });
 
-  it.each([
-    ["just before", -1, 2],
-    ["at", 0, 1],
-  ])(
-    "handles a start first recovered %s the seven-day deadline",
-    async (_label, offset, jobs) => {
+  it("leaves the first page its full deferral allowance after a hard start", async () => {
+    // The direct call and ten recovery calls fail; the eleventh is accepted.
+    failCampaignJobs(11);
+    await complete();
+    let now = start;
+    while (campaignJobs().length < 12) {
+      now += 20 * minute;
+      at(now);
+      await onPostsUpdaterJob();
+    }
+    expect(await dueStarts()).toEqual([]);
+
+    const failGoalReads = (times: number) =>
+      world.plan.add({
+        target: "redis",
+        method: "hMGet",
+        match: ([key]) => key === "subscriber_goals",
+        times,
+        error: unavailable,
+      });
+    const runLatest = async () => {
+      const job = campaignJobs().at(-1);
+      at(job.runAt.getTime());
+      return deliver(job.data);
+    };
+    failGoalReads(1);
+    await runLatest();
+    expect(line("milestone_notification_page_deferred")).toEqual([
+      expect.objectContaining({ attempts: 1 }),
+    ]);
+    expect(platform.enqueue).not.toHaveBeenCalled();
+
+    const sent = await runLatest();
+    expect(sent.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "processed" }),
+    );
+    expect(platform.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("still stops a page whose goal stays unreadable, without sending", async () => {
+    failCampaignJobs(1);
+    await complete();
+    at(start + minute);
+    await onPostsUpdaterJob();
+    world.plan.add({
+      target: "redis",
+      method: "hMGet",
+      match: ([key]) => key === "subscriber_goals",
+      times: 99,
+      error: unavailable,
+    });
+    const scheduled = campaignJobs().length;
+    for (let run = 0; run < 12; run += 1) {
+      const job = campaignJobs().at(-1);
+      at(job.runAt.getTime());
+      await deliver(job.data);
+    }
+    expect(campaignJobs()).toHaveLength(scheduled + 11);
+    expect(line("milestone_notification_page_defer_exhausted")).toEqual([
+      expect.objectContaining({ level: "error", attempts: 12 }),
+    ]);
+    expect(await dueStarts()).toEqual([]);
+    expect(platform.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("sends from a start recovered at the last usable moment", async () => {
+    failCampaignJobs(1);
+    await complete();
+    at(start + 7 * day - 1_501);
+    await onPostsUpdaterJob();
+    const job = campaignJobs()[1];
+    expect(job.runAt.getTime()).toBe(start + 7 * day - 1);
+    at(job.runAt.getTime());
+    await deliver(job.data);
+    expect(platform.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it.each([-1_500, -1, 0])(
+    "ends a start whose job would run at or after the deadline (%i ms)",
+    async (offset) => {
       failCampaignJobs(1);
       await complete();
       at(start + 7 * day + offset);
       await onPostsUpdaterJob();
-      expect(campaignJobs()).toHaveLength(jobs);
+      expect(campaignJobs()).toHaveLength(1);
       expect(await dueStarts()).toEqual([]);
-      expect(
-        line("milestone_notification_page_defer_exhausted").map(
-          (l) => l.reason,
-        ),
-      ).toEqual(jobs === 1 ? ["campaign_deadline"] : []);
+      expect(line("milestone_notification_page_defer_exhausted")).toEqual([
+        expect.objectContaining({
+          level: "error",
+          reason: "campaign_deadline",
+        }),
+      ]);
+    },
+  );
+
+  // Every write to the start loses its WATCH race; `last` runs in the fifth.
+  const conflictOnStart = (last: () => Promise<unknown> = async () => {}) => {
+    const watch = world.redisImpl.watch.bind(world.redisImpl);
+    let conflicts = 0;
+    vi.spyOn(world.redisImpl, "watch").mockImplementation(async (...keys) => {
+      const tx = await watch(...keys);
+      if (keys[0] === startKey(start) && conflicts < 5)
+        tx.exec = async () => {
+          conflicts += 1;
+          if (conflicts === 5) await last();
+          return [];
+        };
+      return tx;
+    });
+  };
+
+  it("says when a start couldn't be cleared after five conflicts", async () => {
+    conflictOnStart();
+    expect(await complete()).toBe(start);
+    expect(line("milestone_notification_start_not_cleared")).toHaveLength(1);
+    expect(await dueStarts()).toEqual([
+      { member: startKey(start), score: start + minute },
+    ]);
+  });
+
+  it.each([
+    ["settled", { continuation: "scheduled" }],
+    ["replaced", { owner: "another-run" }],
+  ])(
+    "stays quiet when another run %s the start during the last conflict",
+    async (_label, change) => {
+      conflictOnStart(async () => {
+        const stored = JSON.parse(
+          (await world.redisImpl.get(startKey(start)))!,
+        ) as object;
+        await world.redisImpl.set(
+          startKey(start),
+          JSON.stringify({ ...stored, ...change }),
+        );
+      });
+      expect(await complete()).toBe(start);
+      expect(line("milestone_notification_start_not_cleared")).toEqual([]);
     },
   );
 
