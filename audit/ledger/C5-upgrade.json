@@ -915,7 +915,7 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "Preserved-unparseable and ineligible outcomes are info-level only."
+      "note": "Preserved-unparseable and ineligible outcomes are info-level only. 07C (#426): the ineligible mark now saves through the shared onboarding save helper, which prints warn onboarding_ended; no install or upgrade caller test asserts it yet."
     },
     "13.06": {
       "tests": "partial",

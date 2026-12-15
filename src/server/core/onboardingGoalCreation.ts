@@ -68,6 +68,8 @@ export type OnboardingCreationProgress = {
   creationAttempted: boolean;
   creationFinished: boolean;
   notificationLanguage: unknown;
+  /** R-W5-11: the eligible count this run read, for the ending log only. */
+  observedSubscriberCount?: number;
 };
 
 type OnboardingCreationSubreddit = Awaited<
@@ -279,7 +281,19 @@ async function checkOnboardingCreationEligibility(
     };
   }
 
+  progress.observedSubscriberCount = eligibility.subscriberCount;
   return undefined;
+}
+
+/** A creation-check ending, logged with the count this run already read. */
+function saveCreationEnding(
+  redis: RedisClient,
+  progress: OnboardingCreationProgress,
+  state: OnboardingSubscriberGoalState,
+): Promise<void> {
+  return saveOnboardingState(redis, state, undefined, {
+    subscriberCount: progress.observedSubscriberCount,
+  });
 }
 
 async function checkOnboardingCreationHighlights(
@@ -328,7 +342,7 @@ async function checkOnboardingCreationHighlights(
     reloaded.intent === "orphaned_completed_goal" &&
     !isExpectedCompletedReplacement(reloaded, existing.postId)
   ) {
-    await saveOnboardingState(redis, {
+    await saveCreationEnding(redis, progress, {
       ...reloaded,
       status: "complete",
       completedAt: nowMs,
@@ -363,7 +377,7 @@ async function checkOnboardingCreationHighlights(
       mutationLease,
     });
     const terminalPostId = completed.successorPostId ?? existing.postId;
-    await saveOnboardingState(redis, {
+    await saveCreationEnding(redis, progress, {
       ...reloaded,
       status: "complete",
       completedAt: nowMs,
@@ -384,7 +398,7 @@ async function checkOnboardingCreationHighlights(
     existing.postId &&
     !isExpectedCompletedReplacement(reloaded, existing.postId)
   ) {
-    await saveOnboardingState(redis, {
+    await saveCreationEnding(redis, progress, {
       ...reloaded,
       status: "complete",
       completedAt: nowMs,

@@ -30,6 +30,7 @@ import {
   type OnboardingSubscriberGoalSummary,
   type OnboardingSubscriberGoalState,
   getOnboardingSubscriberGoalState,
+  logSavedReminderEnding,
 } from "./onboardingGoalState";
 
 export const onboardingMaxAttempts = 3;
@@ -291,11 +292,14 @@ export async function mutateGoalTerminalOrSchedule(
   try {
     const state = await getOnboardingSubscriberGoalState(redis);
     if (!state || state.status === "complete") {
-      if (warning)
+      if (warning) {
         await redis.hSet(
           onboardingSubscriberGoalStateKey,
           onboardingWarningFields(warning),
         );
+        // The goal ended earlier and logged then; only the warning ends now.
+        logSavedReminderEnding(warning, state?.operationId);
+      }
       return;
     }
     await saveOnboardingState(redis, mutate(state), warning);

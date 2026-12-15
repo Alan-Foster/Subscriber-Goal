@@ -226,12 +226,12 @@
     "4.04": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding; src/server/core/onboardingSubscriberGoal.test.ts: does not automatically create an onboarding goal at %i subscribers",
       "evidence": "src/server/core/onboardingGoalCreation.ts:158",
-      "note": "The ineligible terminal is logged only at info."
+      "note": "The ineligible terminal is logged only at info. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11)."
     },
     "4.05": {
       "tests": "partial",
@@ -426,11 +426,12 @@
     "6.06": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-01", "R-W5-10", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
-      "note": "Prerequisite exhaustion saves retry_exhausted (:1231) with no log; ineligible is info only."
+      "note": "Prerequisite exhaustion saves retry_exhausted (:1231) with no log; ineligible is info only. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11).",
+      "evidence": "src/server/core/onboardingGoalState.ts:310"
     },
     "6.07": {
       "tests": "partial",
@@ -927,10 +928,12 @@
     "13.05": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "The permanent ineligible terminal logs only at info, so warn-level filtering hides it."
+      "note": "The permanent ineligible terminal logs only at info, so warn-level filtering hides it. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11).",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not automatically create an onboarding goal at %i subscribers",
+      "evidence": "src/server/core/onboardingGoalState.ts:310"
     },
     "13.06": {
       "tests": "partial",

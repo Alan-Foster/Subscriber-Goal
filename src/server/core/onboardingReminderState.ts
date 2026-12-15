@@ -1,4 +1,5 @@
 import type { RedisClient } from "../types";
+import { logOnboardingEnded } from "./onboardingDecisionLogs";
 import type {
   OnboardingDetectionDiagnostics,
   OnboardingExistingSource,
@@ -223,4 +224,5 @@ export async function saveOnboardingReminderState(
     onboardingSubscriberGoalStateKey,
     onboardingWarningFields(serializeOnboardingReminderState(state)),
   );
+  logOnboardingEnded("onboarding_reminder", state);
 }

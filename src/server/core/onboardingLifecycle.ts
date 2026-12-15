@@ -411,6 +411,7 @@ async function reconcileLifecycleCompletedGoal(
       redis,
       nextGoal,
       serializeLifecycleWarning(previousReminder, nextReminder),
+      { previous: { goal: previousGoal, reminder: previousReminder } },
     );
     logDiagnostic("info", "onboarding_completed_goal_reconciled", {
       workflow: "onboarding_lifecycle",
@@ -489,6 +490,7 @@ async function reconcileLifecycleExistingGoal(
       redis,
       nextGoal,
       serializeLifecycleWarning(previousReminder, nextReminder),
+      { previous: { goal: previousGoal, reminder: previousReminder } },
     );
     logDiagnostic("info", "onboarding_lifecycle_highlighted_goal_preserved", {
       workflow: "onboarding_lifecycle",

@@ -10,6 +10,11 @@ import {
 } from "./onboardingState";
 import { resetAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import { logDiagnosticOnce } from "../../shared/diagnostics";
+import { logOnboardingEnded } from "./onboardingDecisionLogs";
+import {
+  parseOnboardingReminderState,
+  type OnboardingReminderState,
+} from "./onboardingReminderState";
 import type { RedisClient } from "../types";
 import type {
   OnboardingLifecycleSource,
@@ -296,15 +301,77 @@ export async function readOnboardingGoalState(redis: RedisClient): Promise<{
   return { state, malformed };
 }
 
+/**
+ * R-W5-11 log context. `subscriberCount` is a count this run already read
+ * (not stored). `previous` is the state this save replaces: an ending that
+ * repeats it unchanged prints nothing.
+ */
+export type OnboardingEndingContext = {
+  subscriberCount?: number | undefined;
+  previous?: {
+    goal: OnboardingSubscriberGoalState | undefined;
+    reminder: OnboardingReminderState | undefined;
+  };
+};
+
 export async function saveOnboardingState(
   redis: RedisClient,
   state: OnboardingSubscriberGoalState,
   warning?: Record<string, string>,
+  context: OnboardingEndingContext = {},
 ): Promise<void> {
   await redis.hSet(onboardingSubscriberGoalStateKey, {
     ...serializeOnboardingState(state),
     ...(warning ? onboardingWarningFields(warning) : {}),
   });
+  logSavedOnboardingEnding(state, warning, context);
   if (state.status === "complete")
     await resetAutomaticGoalPrerequisiteRetry(redis, state.operationId);
+}
+
+// R-W5-11: one line per save. When the goal and its warning end together,
+// the goal's line covers both.
+function logSavedOnboardingEnding(
+  state: OnboardingSubscriberGoalState,
+  warning: Record<string, string> | undefined,
+  { subscriberCount, previous }: OnboardingEndingContext,
+): void {
+  const goalRepeated =
+    previous?.goal?.status === "complete" &&
+    previous.goal.resultStatus === state.resultStatus &&
+    previous.goal.postId === state.postId &&
+    previous.goal.operationId === state.operationId;
+  if (
+    !goalRepeated &&
+    logOnboardingEnded("onboarding_subscriber_goal", {
+      ...state,
+      result: state.resultStatus,
+      eligibilitySubscriberCount:
+        state.eligibilitySubscriberCount ?? subscriberCount,
+    })
+  )
+    return;
+  if (!warning) return;
+  const reminder = parseOnboardingReminderState(warning);
+  if (
+    goalRepeated &&
+    previous?.reminder?.status === "complete" &&
+    previous.reminder.result === reminder?.result &&
+    previous.reminder.postId === reminder?.postId
+  )
+    return;
+  logSavedReminderEnding(warning, state.operationId);
+}
+
+/** R-W5-11: a warning saved without the goal state prints its own ending. */
+export function logSavedReminderEnding(
+  warning: Record<string, string>,
+  operationId?: string,
+): void {
+  const reminder = parseOnboardingReminderState(warning);
+  if (reminder)
+    logOnboardingEnded("onboarding_reminder", {
+      ...reminder,
+      ...(operationId ? { operationId } : {}),
+    });
 }

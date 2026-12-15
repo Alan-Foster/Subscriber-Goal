@@ -76,3 +76,44 @@ export function logOnboardingLockBusy(
     lock,
   });
 }
+
+/** Endings where onboarding did its job: no warning. */
+const expectedOnboardingEndings = new Set([
+  "created",
+  "replacement_created",
+  "sent",
+]);
+
+export type OnboardingEnding = {
+  status: string;
+  result?: string | undefined;
+  ineligibilityReason?: string | undefined;
+  existingSource?: string | undefined;
+  eligibilitySubscriberCount?: number | undefined;
+  postId?: string | undefined;
+  operationId?: string | undefined;
+};
+
+/**
+ * Onboarding ended for good without its expected outcome (R-W5-11). Warn, so
+ * the ending shows under a warn/error filter. Returns whether it logged.
+ */
+export function logOnboardingEnded(
+  workflow: OnboardingLogWorkflow,
+  ending: OnboardingEnding,
+): boolean {
+  if (ending.status !== "complete" || !ending.result) return false;
+  if (expectedOnboardingEndings.has(ending.result)) return false;
+  logDiagnostic("warn", "onboarding_ended", {
+    workflow,
+    phase: "terminal",
+    resultStatus: ending.result,
+    reason:
+      ending.ineligibilityReason ?? ending.existingSource ?? ending.result,
+    subscriberCount: ending.eligibilitySubscriberCount ?? "unknown",
+    postId: ending.postId ?? "none",
+    operationId: ending.operationId ?? "none",
+    record: "R-W5-11",
+  });
+  return true;
+}
