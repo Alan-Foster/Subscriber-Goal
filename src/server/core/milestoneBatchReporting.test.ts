@@ -5,6 +5,7 @@ import {
   activeFaultWorld,
   createFaultWorld,
   FakeRedisImpl,
+  Gate,
   type FaultWorld,
 } from "../testing/faultHarness";
 
@@ -225,7 +226,7 @@ describe("milestone page outcomes (R-W7-09, #453)", () => {
     });
   });
 
-  it("warns with failure counts by message and never a user ID", async () => {
+  it("warns with failure counts and never logs identifying error text", async () => {
     optedIn(["t2_alice", "t2_bobby", "t2_carol", "not-an-id"], nextCursor);
     sendResult(1, [
       { userId: "t2_bobby", message: "t2_bobby over limit" },
@@ -242,25 +243,48 @@ describe("milestone page outcomes (R-W7-09, #453)", () => {
         failureCount: 2,
         invalidRecipients: 1,
         morePages: true,
-        errors: "2x [user] over limit",
+        errors: "2x unknown",
       }),
     ]);
     expect(JSON.stringify(lines)).not.toMatch(/t2_|alice|bobby|carol/);
   });
 
-  it("reports at most three kinds of failure, most common first", async () => {
+  it("counts failures without logging short or unattributed user IDs from error text", async () => {
+    optedIn(["t2_x9z", "t2_m5p"]);
+    sendResult(0, [
+      { userId: "t2_x9z", message: "Target x9z is rate limited" },
+      { message: "Target m5p is unavailable" },
+    ]);
+
+    await deliver(firstPage);
+
+    expect(await page()).toMatchObject({ phase: "confirmed", failureCount: 2 });
+    expect(batch()).toEqual([
+      expect.objectContaining({ level: "warn", failureCount: 2 }),
+    ]);
+    expect(JSON.stringify(lines)).not.toMatch(/x9z|m5p/);
+    expect(batch()[0]).toMatchObject({ errors: "2x unknown" });
+  });
+
+  it("counts recognized failures separately from unknown SDK messages", async () => {
     const ids = [..."abcdefg"].map((letter) => `t2_user${letter}`);
     optedIn(ids);
     sendResult(
       0,
-      ["one", "two", "two", "three", "three", "three", ""].map(
-        (message, index) => ({ userId: ids[index], message }),
-      ),
+      [
+        "rate limited",
+        " Rate limited ",
+        "RATE LIMITED",
+        "rate limited",
+        "not opted in",
+        "not opted in",
+        "unrecognized failure",
+      ].map((message, index) => ({ userId: ids[index], message })),
     );
     await deliver(firstPage);
     expect(batch()[0]).toMatchObject({
       failureCount: 7,
-      errors: "3x three; 2x two; 1x one",
+      errors: "4x rate_limited; 2x not_opted_in; 1x unknown",
     });
   });
 
@@ -456,6 +480,50 @@ describe("milestone page outcomes (R-W7-09, #453)", () => {
       expect(campaignJobs()).toEqual([]);
     },
   );
+
+  it("reports an unresolved cap decision until the terminal write succeeds", async () => {
+    const watch = world.redisImpl.watch.bind(world.redisImpl);
+    let pageWatches = 0;
+    const watchSpy = vi
+      .spyOn(world.redisImpl, "watch")
+      .mockImplementation(async (...keys) => {
+        const transaction = await watch(...keys);
+        // The claim commits. The following terminal decision loses its WATCH
+        // conflicts, which this fake does not generate on its own.
+        if (keys[0] === pageKey() && ++pageWatches > 1) {
+          transaction.exec = async () => [];
+        }
+        return transaction;
+      });
+    const capped = { ...firstPage, attemptedRecipients: dailyLimit };
+    const failed = await deliver(capped);
+
+    expect(await page()).toMatchObject({ phase: "claimed" });
+    expect(failed.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "unresolved" }),
+    );
+    expect(batch()).toEqual([
+      expect.objectContaining({
+        level: "warn",
+        outcome: "unresolved",
+        reason: "decision_not_saved",
+      }),
+    ]);
+
+    watchSpy.mockRestore();
+    at(start + minute + 1);
+    await deliver(capped);
+    expect(await page()).toMatchObject({
+      phase: "terminal",
+      outcome: "campaign_cap",
+    });
+    expect(batch().at(-1)).toMatchObject({
+      level: "info",
+      outcome: "processed",
+      reason: "campaign_cap",
+    });
+    expect(platform.enqueue).not.toHaveBeenCalled();
+  });
 
   it("reports a page whose saved state can't be read as a duplicate", async () => {
     await world.redisImpl.set(pageKey(), "{");
@@ -668,6 +736,64 @@ describe("milestone recovery outcomes (R-W7-09, #453)", () => {
       ]);
     },
   );
+
+  it("keeps a continuation published while recovery holds an older missing-page read", async () => {
+    await world.redisImpl.zAdd(dueKey, { member: pageKey(), score: start });
+    const gate = new Gate();
+    world.plan.add({
+      target: "redis",
+      method: "get",
+      match: ([key]) => key === pageKey(),
+      mode: "pause",
+      pauseAfter: true,
+      gate,
+    });
+
+    const recovery = recover();
+    await gate.reached;
+    try {
+      await savePending();
+    } finally {
+      gate.release();
+    }
+
+    expect(await recovery).toMatchObject({ stale: 0, left: 1 });
+    expect(await page()).toMatchObject({ continuation: "pending" });
+    expect(await world.redisImpl.zScore(dueKey, pageKey())).toBe(start);
+    expect(ended()).toEqual([]);
+
+    expect(await recover()).toMatchObject({ scheduled: 1, stale: 0 });
+    expect(campaignJobs()).toHaveLength(1);
+    expect(await world.redisImpl.zCard(dueKey)).toBe(0);
+  });
+
+  it("counts and logs a missing stale page only for the removal that won", async () => {
+    await world.redisImpl.zAdd(dueKey, { member: pageKey(), score: start });
+    const gate = new Gate();
+    world.plan.add({
+      target: "redis",
+      method: "get",
+      match: ([key]) => key === pageKey(),
+      mode: "pause",
+      pauseAfter: true,
+      gate,
+    });
+
+    const paused = recover();
+    await gate.reached;
+    try {
+      expect(await recover()).toMatchObject({ stale: 1 });
+    } finally {
+      gate.release();
+    }
+
+    expect(await paused).toMatchObject({ stale: 0, left: 0 });
+    expect(await world.redisImpl.zCard(dueKey)).toBe(0);
+    expect(ended()).toEqual([
+      expect.objectContaining({ postId: "t3_goal", reason: "state_missing" }),
+    ]);
+    expect(campaignJobs()).toEqual([]);
+  });
 
   it("counts a stale entry it removed", async () => {
     await savePending({ continuation: "scheduled" });

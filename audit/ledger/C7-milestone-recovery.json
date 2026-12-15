@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "getCurrentSubreddit failure is caught per item.",
       "by": "W7"
     },
@@ -47,7 +47,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "W7"
     },
     "1.07": {
@@ -65,7 +65,7 @@
       "test": "src/server/core/milestoneBatchReporting.test.ts: counts a stale entry it removed; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: says a campaign ended when its saved page %s",
       "note": "A missing or unreadable saved page ends the campaign with a line naming the post (#453).",
       "by": "W7",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -204,7 +204,7 @@
       "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: counts a stale entry it removed",
       "by": "W7",
       "note": "Each branch logs a line or is counted in the summary (#453).",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "4.02": {
       "tests": "covered",
@@ -233,7 +233,7 @@
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
       "note": "Confirmed and fixed: 03B (#339) keeps the campaign when the goal is unreadable, and 12B (#453) logs when a readable mismatch ends it.",
       "by": "W7",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -274,7 +274,7 @@
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
       "by": "W7",
       "note": "Eligibility is tested on both sides, and the ending is logged (#453).",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "4.10": {
       "tests": "covered",
@@ -292,7 +292,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post when the saved page can't be read; src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "A failed read is logged with the post ID and retried on the next run.",
       "by": "S5"
     },
@@ -350,7 +350,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails; src/server/core/milestoneBatchReporting.test.ts: logs one give-up line for a deferred page, not two",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "Attempts are saved with the page and logged (#453).",
       "by": "S5"
     },
@@ -410,7 +410,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails; src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "The warning has the post ID and attempt count (#453).",
       "by": "W7"
     },
@@ -422,7 +422,7 @@
       "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: lets only the run whose write succeeded report the ending",
       "note": "Confirmed (nothing was logged) and fixed in 12B (#453): one line per ended campaign, from the run whose write succeeded.",
       "by": "W7",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "6.07": {
       "tests": "covered",
@@ -430,7 +430,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "W7"
     },
     "6.08": {
@@ -447,7 +447,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -474,10 +474,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:388",
-      "note": "The updater job holds an owned lock. A page changed by another run is left alone and logged.",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:385",
+      "note": "The updater job holds an owned lock. A watched removal preserves a page published by a competing writer and only the removal that won counts as stale.",
       "by": "S7",
-      "test": "src/server/core/milestoneBatchReporting.test.ts: lets only the run whose write succeeded report the ending"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: lets only the run whose write succeeded report the ending; src/server/core/milestoneBatchReporting.test.ts: keeps a continuation published while recovery holds an older missing-page read; src/server/core/milestoneBatchReporting.test.ts: counts and logs a missing stale page only for the removal that won"
     },
     "7.05": {
       "tests": "covered",
@@ -495,7 +495,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "A lost scheduling answer is retried with backoff.",
       "by": "S7"
     },
@@ -512,7 +512,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:388",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:385",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -551,7 +551,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311",
       "note": "Jobs are never cancelled. A campaign that no longer matches is ended here, with a line.",
       "by": "S8",
       "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s"
@@ -561,7 +561,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:249",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "Backoff steps and the exact deadline are tested.",
       "by": "S8",
       "test": "src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms); src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery"
@@ -572,7 +572,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms)",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311",
       "note": "The seven-day deadline ends the campaign with a warning.",
       "by": "S8"
     },
@@ -589,7 +589,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater; src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:249",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "A page is scheduled once it is due, and not before.",
       "by": "S8"
     },
@@ -609,7 +609,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "S9"
     },
     "9.02": {
@@ -618,7 +618,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "S9"
     },
     "9.03": {
@@ -643,7 +643,7 @@
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
       "note": "Confirmed and fixed: 03B (#339) treats an unreadable goal as unknown, and 12B (#453) logs each ending.",
       "by": "S9",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:314"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
     },
     "9.06": {
       "tests": "covered",
@@ -653,7 +653,7 @@
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails; src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
       "note": "The warning has the post ID and attempt count (#453).",
       "by": "S9",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108"
     },
     "9.07": {
       "tests": "covered",
@@ -661,7 +661,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "S9"
     },
     "9.08": {
@@ -732,7 +732,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails; src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "Any refused runJob call is retried with backoff until the deadline.",
       "by": "W7"
     },
@@ -925,7 +925,7 @@
       "note": "Failures and endings have their own lines, besides the summary (#453).",
       "by": "W7",
       "test": "src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108"
     },
     "13.07": {
       "tests": "covered",
@@ -942,7 +942,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "W7"
     },
     "13.09": {

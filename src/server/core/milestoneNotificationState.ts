@@ -165,8 +165,6 @@ const deferredPageKeyPrefix = "milestone_notification_deferred_page_v1:";
 export const deferredMilestonePageKey = (
   job: MilestoneNotificationJob,
 ): string => deferredPageKeyPrefix + milestoneNotificationPageKey(job);
-export const isDeferredMilestonePageKey = (key: string): boolean =>
-  key.startsWith(deferredPageKeyPrefix);
 
 export const milestoneNotificationPageDeferKeyPrefix =
   "milestone_notification_page_defer_v1";

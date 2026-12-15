@@ -5,7 +5,6 @@ import { getJobBackoffDelay } from "../jobs/backoff";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
 import {
   isMilestoneNotificationJob,
-  isDeferredMilestonePageKey,
   countMilestonePageDeferral,
   milestoneNotificationPageDeferMaxAttempts,
   milestonePageDeferralCounterKey,
@@ -84,10 +83,9 @@ export async function recoverMilestoneNotificationContinuations(
       const raw = await client.get(key);
       state = parseState(raw);
       if (!state?.child || state.continuation !== "pending") {
-        if (await removeStaleRecovery(client, key, raw)) {
-          summary.stale += 1;
-          if (!state) logLostCampaign(key, raw);
-        } else summary.left += 1;
+        const outcome = await removeStaleRecovery(client, key, raw);
+        if (outcome !== "settled_elsewhere") summary[outcome] += 1;
+        if (outcome === "stale" && !state) logLostCampaign(key, raw);
         continue;
       }
       if ((state.nextRecoveryAt ?? 0) > now) {
@@ -205,20 +203,19 @@ async function removeStaleRecovery(
   client: StateRedis,
   key: string,
   raw: string | undefined,
-): Promise<boolean> {
-  if (!isDeferredMilestonePageKey(key)) {
-    await client.zRem(milestoneNotificationRecoveryKey, [key]);
-    return true;
-  }
-  // A new route invocation may have replaced this deferral since the due read.
+): Promise<"stale" | "left" | "settled_elsewhere"> {
+  // Publishers update the page and its due entry together. Watching the page
+  // protects this entry without contending on changes to other pages' entries.
   const tx = await client.watch(key);
   if ((await client.get(key)) !== raw) {
     await tx.discard();
-    return false;
+    return "left";
   }
   await tx.multi();
   await tx.zRem(milestoneNotificationRecoveryKey, [key]);
-  return (await execWatchedTransaction(tx)).length > 0;
+  const [removed] = await execWatchedTransaction<unknown>(tx);
+  if (removed === 1) return "stale";
+  return removed === 0 ? "settled_elsewhere" : "left";
 }
 
 // The existing retry series doubles from two seconds to 2^10 seconds.

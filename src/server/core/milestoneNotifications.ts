@@ -289,13 +289,17 @@ async function deliverMilestonePage(
   const owner = claimed.state.owner!;
   const remaining = milestoneNotificationDailyLimit - job.attemptedRecipients;
   if (remaining <= 0) {
-    await saveDecision(stateClient, claimed.key, owner, now, {
+    const saved = await saveDecision(stateClient, claimed.key, owner, now, {
       ...claimed.state,
       phase: "terminal",
       continuation: "terminal",
       outcome: "campaign_cap",
       updatedAt: now,
     });
+    if (!saved) {
+      report.reason = "decision_not_saved";
+      return stoppedPage("unresolved", job.cursor);
+    }
     report.reason = "campaign_cap";
     return processed(true, job.cursor, report, 0, 0, 0);
   }
@@ -604,32 +608,34 @@ async function enqueueMilestonePage(
   return { state, successCount, failureCount };
 }
 
-const reportedErrorTypes = 3;
-
-/**
- * Counts failures by message. The messages can contain the user's ID. This runs
- * after the send and before its result is saved, so it must not throw.
- */
+/** Report only application-owned labels since the SDK messages may contain user IDs. */
 function summarizeEnqueueErrors(
   errors: EnqueueResponse["errors"] | undefined,
 ): string {
   const counts = new Map<string, number>();
   for (const error of Array.isArray(errors) ? errors : []) {
-    const userId = error?.userId;
-    const message = String(error?.message ?? "");
-    // A shorter ID could match ordinary text.
-    const bareId = userId && userId.length > 6 ? userId.slice(3) : undefined;
-    const type =
-      (bareId ? message.replaceAll(bareId, "[user]") : message)
-        .replace(/\bt2_(?:\w+|\[user\])/gi, "[user]")
-        .slice(0, 80) || "unknown";
-    counts.set(type, (counts.get(type) ?? 0) + 1);
+    const message =
+      typeof error?.message === "string"
+        ? error.message.trim().toLowerCase()
+        : "";
+    const category = enqueueErrorCategory(message);
+    counts.set(category, (counts.get(category) ?? 0) + 1);
   }
   return [...counts]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, reportedErrorTypes)
     .map(([type, count]) => `${count}x ${type}`)
     .join("; ");
+}
+
+function enqueueErrorCategory(message: string): string {
+  switch (message) {
+    case "rate limited":
+      return "rate_limited";
+    case "not opted in":
+      return "not_opted_in";
+    default:
+      return "unknown";
+  }
 }
 
 async function saveMilestonePageDecision(
