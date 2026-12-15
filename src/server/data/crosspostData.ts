@@ -464,12 +464,22 @@ export type CrosspostDeletionMarker = {
   firstReplayFailedAtMs?: number;
 };
 
+/** Stands in for the revision of a marker whose stored copy was damaged. */
+const unreadableMarkerRevisionId = "unreadable";
+
 export async function getCrosspostDeletionMarker(
   redis: RedisClient,
   sourcePostId: string,
 ): Promise<CrosspostDeletionMarker | undefined> {
   const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
   if (!raw) return undefined;
+  return decodeCrosspostDeletionMarker(raw, sourcePostId);
+}
+
+function decodeCrosspostDeletionMarker(
+  raw: string,
+  sourcePostId: string,
+): CrosspostDeletionMarker | undefined {
   try {
     const value = JSON.parse(raw) as Partial<CrosspostDeletionMarker>;
     if (
@@ -506,11 +516,19 @@ export async function getCrosspostDeletionMarker(
   }
 }
 
+/**
+ * Only storeCrosspostDeletionMarker writes this hash, so any stored entry
+ * records a deletion. A damaged entry is logged and still counts (R-S9-16):
+ * it keeps blocking a delayed mirror and keeps its cleanup work.
+ */
 export async function hasCrosspostDeletionMarker(
   redis: RedisClient,
   sourcePostId: string,
 ): Promise<boolean> {
-  return Boolean(await getCrosspostDeletionMarker(redis, sourcePostId));
+  const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
+  if (!raw) return false;
+  decodeCrosspostDeletionMarker(raw, sourcePostId);
+  return true;
 }
 
 /** Persist and confirm the source-scoped tombstone before acknowledging delete. */
@@ -555,14 +573,23 @@ export async function scheduleCrosspostDeletionMarker(
   }
 }
 
-/** Counts one failed replay on the marker; undefined when it can't be read. */
+/**
+ * Counts one failed replay on the marker; undefined when no marker is stored.
+ * A damaged marker is rewritten in the current shape so its failures are
+ * counted and the retry window still ends (R-S9-16).
+ */
 export async function recordCrosspostDeletionReplayFailure(
   redis: RedisClient,
   sourcePostId: LinkId,
   nowMs: number,
 ): Promise<{ repeatCount: number; firstFailedAtMs: number } | undefined> {
-  const marker = await getCrosspostDeletionMarker(redis, sourcePostId);
-  if (!marker) return undefined;
+  const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
+  if (!raw) return undefined;
+  const marker = decodeCrosspostDeletionMarker(raw, sourcePostId) ?? {
+    sourcePostId,
+    firstRevisionId: unreadableMarkerRevisionId,
+    recordedAtMs: nowMs,
+  };
   const repeatCount = (marker.replayFailures ?? 0) + 1;
   const firstFailedAtMs = marker.firstReplayFailedAtMs ?? nowMs;
   await redis.hSet(crosspostDeletionMarkersKey, {
