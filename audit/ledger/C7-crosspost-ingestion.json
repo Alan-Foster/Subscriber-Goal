@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued",
-      "evidence": "src/server/crosspost/ingestion.ts:349",
+      "evidence": "src/server/crosspost/ingestion.ts:355",
       "note": "A failed enqueue is logged, keeps the read position, and the next run queues the post.",
       "by": "W7"
     },
@@ -49,7 +49,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold; src/server/crosspost/dispatch.outcomes.test.ts: reports failure and keeps the queue when pending work can't be read",
-      "evidence": "src/server/crosspost/dispatch.ts:195",
+      "evidence": "src/server/crosspost/dispatch.ts:196",
       "note": "A throw anywhere in the pass fails the run and is logged.",
       "by": "W7"
     },
@@ -66,7 +66,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: drops and logs a damaged pending record and still processes the next one; src/server/crosspost/hubModeration.test.ts: starts over from a damaged read position (%s)",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:310",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:336",
       "note": "A damaged pending record is dropped and a damaged read position starts over; both warn once.",
       "by": "W7"
     },
@@ -223,7 +223,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker",
-      "evidence": "src/server/crosspost/dispatch.ts:149",
+      "evidence": "src/server/crosspost/dispatch.ts:150",
       "by": "W7"
     },
     "4.04": {
@@ -242,7 +242,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when running outside authority subreddit",
-      "evidence": "src/server/crosspost/dispatch.ts:127",
+      "evidence": "src/server/crosspost/dispatch.ts:128",
       "by": "W7"
     },
     "4.06": {
@@ -251,7 +251,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips when ingestion is disabled",
-      "evidence": "src/server/crosspost/dispatch.ts:112",
+      "evidence": "src/server/crosspost/dispatch.ts:113",
       "by": "W7"
     },
     "4.07": {
@@ -260,7 +260,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
-      "evidence": "src/server/crosspost/ingestion.ts:296",
+      "evidence": "src/server/crosspost/ingestion.ts:302",
       "note": "A re-seen revision keeps its stored firstSeenMs, attempt count and status.",
       "by": "W7"
     },
@@ -296,7 +296,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: reports failure and keeps the queue when pending work can't be read; src/server/crosspost/hubModeration.test.ts: loses nothing when the Wiki answers with %s",
-      "evidence": "src/server/crosspost/dispatch.ts:195",
+      "evidence": "src/server/crosspost/dispatch.ts:196",
       "note": "A failed queue read fails the run and loses nothing.",
       "by": "S5"
     },
@@ -306,7 +306,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued; src/server/crosspost/hubModeration.test.ts: reads the range again when its position couldn't be saved; src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:310",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:336",
       "note": "Each write of a new-post revision has a failing test: entry, read position and processed mark.",
       "by": "S5"
     },
@@ -326,7 +326,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: gives every new string key an expiration; src/server/crosspost/bookkeeping.test.ts: removes old processed revisions by age threshold",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:310",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:336",
       "note": "The read position lasts 31 days, a day longer than processed marks.",
       "by": "S5"
     },
@@ -360,7 +360,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: reports a gap once more and stops when it is too old to matter",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268",
       "note": "A gap counts its runs and keeps its first-seen time.",
       "by": "S5"
     },
@@ -370,7 +370,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: starts over from a damaged read position (%s); src/server/crosspost/dispatch.outcomes.test.ts: drops and logs a damaged pending record and still processes the next one; src/server/utils/redditUtils.test.ts: asks for the page after a revision and treats an invalid date as undated",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:310",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:336",
       "note": "Malformed positions, pending records and invalid dates are each tested.",
       "by": "S5"
     },
@@ -390,7 +390,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: runs crosspost ingestion from the authority install",
-      "evidence": "src/server/crosspost/ingestion.ts:296",
+      "evidence": "src/server/crosspost/ingestion.ts:302",
       "by": "W7"
     },
     "6.02": {
@@ -420,7 +420,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
-      "evidence": "src/server/crosspost/ingestion.ts:242",
+      "evidence": "src/server/crosspost/ingestion.ts:248",
       "by": "W7"
     },
     "6.06": {
@@ -429,7 +429,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
-      "evidence": "src/server/crosspost/ingestion.ts:242",
+      "evidence": "src/server/crosspost/ingestion.ts:248",
       "by": "W7",
       "note": "A Redis error containing 'not found' would also drop the mirror mapping for good (R-S9-11, found by S9)."
     },
@@ -438,7 +438,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/ingestion.ts:349",
+      "evidence": "src/server/crosspost/ingestion.ts:355",
       "note": "A crash or failed write between entry, mark and read position is read again without a second post.",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save; src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued"
@@ -449,7 +449,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index",
-      "evidence": "src/server/crosspost/ingestion.ts:296",
+      "evidence": "src/server/crosspost/ingestion.ts:302",
       "by": "W7"
     },
     "7.01": {
@@ -498,7 +498,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/hubModeration.test.ts: reads the range again when its position couldn't be saved; src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:310",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:336",
       "note": "A range read twice queues nothing twice.",
       "by": "S7"
     },
@@ -507,9 +507,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/dispatch.outcomes.test.ts: gives up on a hung Wiki read after 10 seconds and still sends due crossposts; src/server/crosspost/hubModeration.test.ts: leaves older pages for the next run when time runs out",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242",
-      "note": "Each Wiki read stops after 10 s; older pages start only while 10 s remain of the 20-second read budget.",
+      "test": "src/server/crosspost/dispatch.outcomes.test.ts: gives up on a hung Wiki read after 10 seconds and still sends due crossposts; src/server/crosspost/hubModeration.test.ts: starts no Wiki read without time for it, and catches up later; src/server/crosspost/hubModeration.test.ts: leaves older pages for the next run when time runs out",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268",
+      "note": "Each Wiki read stops after 10 s, and one starts only while 10 s remain of the 20-second read budget.",
       "by": "S7"
     },
     "7.07": {
@@ -538,7 +538,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: leaves older pages for the next run when time runs out; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268",
       "note": "Reading is awaited inside the request. What is left is stored as a gap.",
       "by": "S7"
     },
@@ -579,7 +579,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: doesn't look for new posts older than the freshness window; src/server/crosspost/hubModeration.test.ts: reports a gap once more and stops when it is too old to matter",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268",
       "note": "Break checks: dropping the freshness or 30-day cutoff fails a test.",
       "by": "S8"
     },
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/crosspost/ingestion.ts:306",
+      "evidence": "src/server/crosspost/ingestion.ts:312",
       "by": "S9"
     },
     "9.02": {
@@ -622,7 +622,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:242",
+      "evidence": "src/server/crosspost/ingestion.ts:248",
       "by": "S9",
       "note": "The delete-marker catch treats any 'not found' text as a missing mirror, including Redis errors from the same try (audit/error-shapes.md). 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -634,7 +634,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: reads older pages until it reaches the last revision read; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: takes one page on the very first read and says what it left out",
       "note": "Fixed in 11B (#451): a full page is no longer taken as the whole history.",
       "by": "S9",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242"
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -649,7 +649,7 @@
       "output": "logged",
       "records": ["R-S9-20", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:242",
+      "evidence": "src/server/crosspost/ingestion.ts:248",
       "by": "S9",
       "note": "04A/04B: only a missing answer naming the mirror completes the marker; S1/S10 and generic text retry."
     },
@@ -659,7 +659,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: retries a failed mirror deletion through the marker replay worker",
-      "evidence": "src/server/crosspost/ingestion.ts:242",
+      "evidence": "src/server/crosspost/ingestion.ts:248",
       "by": "S9"
     },
     "9.07": {
@@ -667,7 +667,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/ingestion.ts:349",
+      "evidence": "src/server/crosspost/ingestion.ts:355",
       "test": "src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
       "note": "A failed processed mark leaves the read position, and the rerun makes no second post.",
       "by": "S9"
@@ -678,7 +678,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/hubModeration.test.ts: still reads the range after an older page failed to load; src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued",
-      "evidence": "src/server/crosspost/dispatch.ts:195",
+      "evidence": "src/server/crosspost/dispatch.ts:196",
       "note": "A run that missed an older page or failed to queue a post reports partial.",
       "by": "S9"
     },
@@ -690,7 +690,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: reads older pages until it reaches the last revision read; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: reads one page and reports no gap while pages overlap",
       "note": "Fixed in 11B (#451). Live behavior of the after cursor is not confirmed in production.",
       "by": "W7",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242"
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268"
     },
     "10.02": {
       "tests": "covered",
@@ -700,7 +700,7 @@
       "note": "Fixed in 11B (#451): at most three pages per Wiki page and pass; the rest is kept and reported as crosspost_revision_gap.",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: reads older pages until it reaches the last revision read; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: covers an old and a new gap with one range; src/server/crosspost/hubModeration.test.ts: still reads the range after an older page failed to load; src/server/utils/redditUtils.test.ts: asks for the page after a revision and treats an invalid date as undated",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242"
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268"
     },
     "10.03": {
       "tests": "not_relevant",
@@ -888,7 +888,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
-      "evidence": "src/server/crosspost/dispatch.ts:127",
+      "evidence": "src/server/crosspost/dispatch.ts:128",
       "by": "W7"
     },
     "13.02": {
@@ -896,7 +896,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/dispatch.ts:195",
+      "evidence": "src/server/crosspost/dispatch.ts:196",
       "note": "A throw before the first ingestion line is logged as crosspost_retry_failed.",
       "by": "W7",
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold"
@@ -907,7 +907,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: takes one page on the very first read and says what it left out; src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242",
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268",
       "by": "W7",
       "note": "The unread range was the unlogged branch; it now warns (#451)."
     },
@@ -944,7 +944,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued; src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
-      "evidence": "src/server/crosspost/ingestion.ts:349",
+      "evidence": "src/server/crosspost/ingestion.ts:355",
       "by": "W7",
       "note": "The read position moves only after every revision was stored."
     },
@@ -956,7 +956,7 @@
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: still reads the range after an older page failed to load; src/server/crosspost/hubModeration.test.ts: leaves older pages for the next run when time runs out",
       "note": "Fixed in 11B (#451): an unread range is stored and read by later runs.",
-      "evidence": "src/server/crosspost/wikiPageReader.ts:242"
+      "evidence": "src/server/crosspost/wikiPageReader.ts:268"
     },
     "13.09": {
       "tests": "covered",
@@ -964,7 +964,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
-      "evidence": "src/server/crosspost/dispatch.ts:103",
+      "evidence": "src/server/crosspost/dispatch.ts:104",
       "by": "W7"
     }
   }

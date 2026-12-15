@@ -12,6 +12,7 @@ import {
   storeProcessedRevision,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
+import { backfillPendingMirrors } from "../data/crosspostActions";
 import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
 import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -144,6 +145,10 @@ export async function updateFromWikis(
     hourlyHistoryKey,
     hourlyCreatedCount,
   });
+  const pendingMirrorsKnown = await backfillPendingMirrors(
+    redis,
+    appSettings.promoSubreddit,
+  );
   const actionBatches = await Promise.all([
     getNewPostActions(appSettings, "remove", wikiOptions),
     getNewPostActions(appSettings, "approve", wikiOptions),
@@ -171,6 +176,7 @@ export async function updateFromWikis(
       retryWindowMs,
       retryBaseDelayMs,
       retryMaxDelayMs,
+      pendingMirrorsKnown,
     },
     postActions,
   );

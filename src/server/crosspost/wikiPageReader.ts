@@ -34,6 +34,7 @@ export type WikiReadOptions = {
   nowMs?: number;
   /** Revisions older than this no longer matter. */
   maxAgeMs?: number;
+  /** No read starts that could end after this time. */
   deadlineMs?: number;
 };
 
@@ -52,6 +53,11 @@ export const getWikiReadStateKey = (
 ): string =>
   `crosspostWikiReadStateV1:${toNormalizedSubredditName(subredditName)}:${page}`;
 
+/** Whether a read that takes its full timeout still ends in time. */
+export const hasTimeForWikiRead = (
+  deadlineMs = Number.POSITIVE_INFINITY,
+): boolean => Date.now() + WIKI_FETCH_TIMEOUT_MS <= deadlineMs;
+
 export async function readWikiPage(
   subredditName: string,
   page: string,
@@ -60,7 +66,9 @@ export async function readWikiPage(
   const nowMs = options.nowMs ?? Date.now();
   const maxAgeMs = Math.min(options.maxAgeMs ?? actionMaxAgeMs, actionMaxAgeMs);
   const cutoffMs = nowMs - maxAgeMs;
-  const head = await safeGetWikiPageRevisions(reddit, subredditName, page);
+  const head = hasTimeForWikiRead(options.deadlineMs)
+    ? await safeGetWikiPageRevisions(reddit, subredditName, page)
+    : deferRead(subredditName, page);
   const newest = head.revisions[0];
   if (!head.ok || !newest) {
     return {
@@ -80,7 +88,7 @@ export async function readWikiPage(
   const older = gap
     ? await readGap(subredditName, page, gap, head.revisions, {
         cutoffMs,
-        deadlineMs: options.deadlineMs ?? Number.POSITIVE_INFINITY,
+        deadlineMs: options.deadlineMs,
       })
     : { revisions: [], fetched: 0 };
   const revisions = [...head.revisions, ...older.revisions];
@@ -102,6 +110,24 @@ export async function readWikiPage(
     revisionsFetched,
     ...withErrorMessage(older.errorMessage),
     commit: () => saveReadState(subredditName, page, state, next),
+  };
+}
+
+/** The stored position stays as it is, so the next run reads from there. */
+function deferRead(
+  targetSubreddit: string,
+  page: string,
+): { ok: boolean; revisions: WikiPageRevision[]; errorMessage: string } {
+  logCrosspostEvent({
+    event: "wiki_fetch_deferred",
+    targetSubreddit,
+    page,
+    reason: "deadline",
+  });
+  return {
+    ok: false,
+    revisions: [],
+    errorMessage: `${page} deferred: no time left to read it`,
   };
 }
 
@@ -169,7 +195,7 @@ async function readGap(
   page: string,
   start: RevisionGap,
   headRevisions: WikiPageRevision[],
-  limits: { cutoffMs: number; deadlineMs: number },
+  limits: { cutoffMs: number; deadlineMs: number | undefined },
 ): Promise<{
   revisions: WikiPageRevision[];
   fetched: number;
@@ -181,7 +207,7 @@ async function readGap(
   let gap = start;
   let fetched = 0;
   for (let pages = 1; pages < maxPagesPerRun; pages += 1) {
-    if (Date.now() + WIKI_FETCH_TIMEOUT_MS > limits.deadlineMs) break;
+    if (!hasTimeForWikiRead(limits.deadlineMs)) break;
     const result = await safeGetWikiPageRevisions(
       reddit,
       subredditName,

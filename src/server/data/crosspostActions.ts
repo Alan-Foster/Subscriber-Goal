@@ -1,7 +1,10 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import { isLinkId, type LinkId, type RedisClient } from "../types";
 import {
+  getCrosspostPendingByRevisionKey,
+  getCrosspostPendingByTimeKey,
   getPendingCrosspost,
+  parsePendingCrosspost,
   type PendingCrosspost,
   type PostActionType,
 } from "./crosspostData";
@@ -10,6 +13,7 @@ import { crosspostMappingRetentionMs } from "./crosspostMappings";
 // Nothing here outlives the mapping or pending entry it refers to by more than
 // a day, so every key expires on its own.
 const recordTtlMs = crosspostMappingRetentionMs + 24 * 60 * 60 * 1000;
+const backfillBatchSize = 100;
 const expiration = (): Date => new Date(Date.now() + recordTtlMs);
 
 export const retainedActionDueKey = "crosspostRetainedActionDueV1";
@@ -122,28 +126,40 @@ export async function listDueRetainedActions(
 }
 
 /**
- * Records the newest remove or approve seen for a source and returns its date.
- * Revisions can be read out of order (a failed page, a gap read later), and an
- * older action must not undo a newer one.
+ * Where an action comes in its source's history. An approve counts as later
+ * than a remove of the same time, in every run. Undefined without a date.
+ */
+export const getActionOrder = (
+  action: PostActionType,
+  revisionDateMs: number | undefined,
+): number | undefined =>
+  revisionDateMs === undefined
+    ? undefined
+    : revisionDateMs * 2 + (action === "approve" ? 1 : 0);
+
+/**
+ * Records the newest remove or approve seen for a source and returns its
+ * order. Revisions can be read out of order (a failed page, a gap read later),
+ * and an older action must not undo a newer one.
  */
 export async function recordLatestAction(
   redis: RedisClient,
   sourcePostId: LinkId,
-  revisionDateMs: number | undefined,
+  order: number | undefined,
 ): Promise<number | undefined> {
   const key = getLatestActionKey(sourcePostId);
   const stored = await redis.get(key);
   const parsed = stored ? Number(stored) : undefined;
-  const storedMs = Number.isFinite(parsed) ? parsed : undefined;
-  if (revisionDateMs === undefined) return storedMs;
-  if (storedMs !== undefined && storedMs >= revisionDateMs) return storedMs;
-  await redis.set(key, String(revisionDateMs), { expiration: expiration() });
-  return revisionDateMs;
+  const latest = Number.isFinite(parsed) ? parsed : undefined;
+  if (order === undefined) return latest;
+  if (latest !== undefined && latest >= order) return latest;
+  await redis.set(key, String(order), { expiration: expiration() });
+  return order;
 }
 
 /**
  * Says which pending entry may own a hub post that isn't mapped yet. Written
- * before a create and whenever an entry with a hub post is retried.
+ * before each create.
  */
 export async function recordPendingMirror(
   redis: RedisClient,
@@ -155,6 +171,64 @@ export async function recordPendingMirror(
     pending.revisionId,
     { expiration: expiration() },
   );
+}
+
+/**
+ * Entries stored before pointers existed have none. Reads one batch of them per pass and returns true once all have a pointer;
+ * until then an action without a mapping can't be called finished.
+ */
+export async function backfillPendingMirrors(
+  redis: RedisClient,
+  targetSubreddit: string,
+): Promise<boolean> {
+  const key = `crosspostPendingMirrorBackfillV1:${targetSubreddit.trim().toLowerCase()}`;
+  try {
+    const saved = await redis.get(key);
+    if (saved === "done") return true;
+    const page = await redis.hScan(
+      getCrosspostPendingByRevisionKey(targetSubreddit),
+      Number(saved) || 0,
+      undefined,
+      backfillBatchSize,
+    );
+    await Promise.all(
+      page.fieldValues.map(async ({ field, value }) => {
+        // An entry that left the queue is never retried, so nothing waits on it.
+        const queued = await redis.zScore(
+          getCrosspostPendingByTimeKey(targetSubreddit),
+          field,
+        );
+        if (queued === undefined) return;
+        const pending = parsePendingCrosspost(value, field);
+        if (!pending) return;
+        // An entry known to own a hub post wins over one that only may.
+        await redis.set(
+          getPendingMirrorKey(targetSubreddit, pending.postId),
+          pending.revisionId,
+          { expiration: expiration(), nx: !pending.createdCrosspostId },
+        );
+      }),
+    );
+    // The marker expires like the pointers do; another pass then is harmless.
+    await redis.set(key, page.cursor ? String(page.cursor) : "done", {
+      expiration: expiration(),
+    });
+    logDiagnostic("info", "crosspost_pending_mirror_backfill", {
+      workflow: "crosspost",
+      phase: "pending_mirror_backfill",
+      category: page.cursor ? "partial" : "done",
+      count: page.fieldValues.length,
+    });
+    return !page.cursor;
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "crosspost_phase_failed",
+      { workflow: "crosspost", phase: "pending_mirror_backfill" },
+      error,
+    );
+    return false;
+  }
 }
 
 /** The pending entry itself decides, so a pointer left behind is harmless. */

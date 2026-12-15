@@ -320,6 +320,57 @@ describe("hub moderation and Wiki paging (11B)", () => {
       expect(mirrorState.t3_amirror).toBe("removed");
     });
 
+    it("starts no Wiki read without time for it, and catches up later", async () => {
+      await mapMirror("a");
+      addAction("remove", "a");
+      beforeRead = ({ page }) => {
+        if (page === "post") at(start + 11 * second);
+      };
+      expect((await tick()).status).toBe("partial");
+      expect(reads).toEqual([{ page: "post" }]);
+      expect(
+        line("wiki_fetch_deferred").map((l) => [l.level, l.page, l.reason]),
+      ).toEqual(
+        (["remove", "approve", "delete"] as const).map((page) => [
+          "info",
+          pages[page],
+          "deadline",
+        ]),
+      );
+      expect(await processed("remove_a")).toBeUndefined();
+
+      beforeRead = () => undefined;
+      at(start + minute);
+      expect((await tick()).status).toBe("success");
+      expect(mirrorState.t3_amirror).toBe("removed");
+    });
+
+    it("reads every page while there is just enough time", async () => {
+      beforeRead = ({ page }) => {
+        if (page === "post") at(start + 10 * second);
+      };
+      expect((await tick()).status).toBe("success");
+      expect(reads).toHaveLength(4);
+    });
+
+    it.each([
+      ["no time", 11, 4],
+      ["time", 10, 12],
+    ])(
+      "starts another pass only with time to read the Wiki (%s)",
+      async (_label, seconds, expectedReads) => {
+        hoisted.reddit.crosspost.mockRejectedValue(unavailable);
+        announce("a");
+        beforeRead = ({ page }) => {
+          if (page === "delete") at(start + seconds * second);
+        };
+        // The failed create stays pending, which asks for another pass.
+        expect((await tick()).status).toBe("partial");
+        expect(reads).toHaveLength(expectedReads);
+        expect(line("wiki_fetch_deferred")).toEqual([]);
+      },
+    );
+
     it("reports a gap once more and stops when it is too old to matter", async () => {
       await readOnce();
       at(start + 10 * minute);
@@ -563,26 +614,145 @@ describe("hub moderation and Wiki paging (11B)", () => {
       expect(await redis.zCard("crosspostRetainedActionDueV1")).toBe(0);
     });
 
-    it("waits for an entry that was already pending before the update", async () => {
-      await upsertPendingCrosspost(redis, "SubGoal", {
-        revisionId: "rev_a",
-        postId: "t3_a",
-        goal: 10,
-        firstSeenMs: start - minute,
-        nextAttemptMs: start,
-        attemptCount: 1,
-        lastError: null,
-        status: "crosspost_reconciliation_pending",
-        createdCrosspostId: "t3_amirror",
+    describe("with hub posts pending from before the update", () => {
+      const pendingBefore = (name: string, nextAttemptMs: number) =>
+        upsertPendingCrosspost(redis, "SubGoal", {
+          revisionId: `rev_${name}`,
+          postId: `t3_${name}`,
+          goal: 10,
+          firstSeenMs: start - minute,
+          nextAttemptMs,
+          attemptCount: 1,
+          lastError: null,
+          status: "crosspost_reconciliation_pending",
+          createdCrosspostId: `t3_${name}mirror`,
+        });
+      const failHScan = (times: number) => {
+        const original = FakeRedisImpl.prototype.hScan;
+        let left = times;
+        return vi
+          .spyOn(FakeRedisImpl.prototype, "hScan")
+          .mockImplementation(async function (
+            this: FakeRedisImpl,
+            ...args: Parameters<FakeRedisImpl["hScan"]>
+          ) {
+            if (args[0].startsWith("crosspostPendingByRevision") && left-- > 0)
+              throw unavailable;
+            return await original.apply(this, args);
+          });
+      };
+
+      it.each([
+        ["due now", start],
+        ["not due yet", start + minute],
+      ])("waits for one that is %s", async (_label, nextAttemptMs) => {
+        await pendingBefore("a", nextAttemptMs);
+        addAction("remove", "a");
+        const fault = failWrite("hSet", (key) => key === "crosspostList");
+        await tick();
+        fault.mockRestore();
+        expect(await processed("remove_a")).toBeUndefined();
+        at(start + 10 * minute);
+        await tick();
+        expect(mirrorState.t3_amirror).toBe("removed");
       });
-      addAction("remove", "a");
-      const fault = failWrite("hSet", (key) => key === "crosspostList");
-      await tick();
-      fault.mockRestore();
-      expect(await processed("remove_a")).toBeUndefined();
-      at(start + 10 * minute);
-      await tick();
-      expect(mirrorState.t3_amirror).toBe("removed");
+
+      it("doesn't end an action before every old entry was looked at", async () => {
+        await pendingBefore("a", start + minute);
+        addAction("remove", "a");
+        addAction("remove", "gone");
+        const fault = failHScan(99);
+        await tick();
+        expect(await processed("remove_a")).toBeUndefined();
+        expect(await processed("remove_gone")).toBeUndefined();
+        expect(reasons("action_remove_waiting_for_backfill")).toHaveLength(2);
+        expect(
+          line("crosspost_phase_failed").filter(
+            (l) => l.phase === "pending_mirror_backfill",
+          ),
+        ).not.toHaveLength(0);
+        fault.mockRestore();
+        at(start + 10 * minute);
+        await tick();
+        expect(mirrorState).toEqual({ t3_amirror: "removed" });
+        // Nothing pending ever owned this one, so it ends now.
+        expect(await processed("remove_gone")).toBe("t3_gone");
+        expect(reasons("action_remove_missing_mapping")).toHaveLength(1);
+      });
+
+      it("stops waiting once a mapping would be too old to keep", async () => {
+        addAction("remove", "a", "undated", undefined);
+        const fault = failHScan(999);
+        await tick();
+        at(start + 30 * 24 * 60 * minute - minute);
+        await tick();
+        expect(await processed("undated")).toBeUndefined();
+        at(start + 30 * 24 * 60 * minute);
+        await tick();
+        fault.mockRestore();
+        expect(await processed("undated")).toBe("t3_a");
+        expect(reasons("action_remove_missing_mapping")).toHaveLength(1);
+      });
+
+      it("doesn't wait for an entry that left the queue", async () => {
+        await pendingBefore("a", start + minute);
+        await redis.zRem("crosspostPendingByTime:subgoal", ["rev_a"]);
+        addAction("remove", "a");
+        await tick();
+        expect(reasons("action_remove_missing_mapping")).toHaveLength(1);
+      });
+
+      it("prefers the entry that owns a hub post when a source has two", async () => {
+        await upsertPendingCrosspost(redis, "SubGoal", {
+          revisionId: "rev_second",
+          postId: "t3_a",
+          goal: 20,
+          firstSeenMs: start - minute,
+          nextAttemptMs: start + 5 * minute,
+          attemptCount: 1,
+          lastError: null,
+          status: "crosspost_retrying",
+        });
+        await pendingBefore("a", start + 5 * minute);
+        addAction("remove", "a");
+        await tick();
+        expect(reasons("action_remove_waiting_for_mapping")[0]).toMatchObject({
+          crosspostId: "t3_amirror",
+        });
+      });
+
+      it("continues a long backfill where the last run stopped", async () => {
+        await pendingBefore("a", start + 5 * minute);
+        await pendingBefore("b", start + 5 * minute);
+        const entries = Object.entries(
+          await redis.hGetAll("crosspostPendingByRevision:subgoal"),
+        ).map(([field, value]) => ({ field, value }));
+        const cursors: number[] = [];
+        const original = FakeRedisImpl.prototype.hScan;
+        vi.spyOn(FakeRedisImpl.prototype, "hScan").mockImplementation(
+          async function (
+            this: FakeRedisImpl,
+            ...args: Parameters<FakeRedisImpl["hScan"]>
+          ) {
+            if (!args[0].startsWith("crosspostPendingByRevision"))
+              return await original.apply(this, args);
+            cursors.push(args[1]);
+            return args[1] === 0
+              ? { cursor: 7, fieldValues: entries.slice(0, 1) }
+              : { cursor: 0, fieldValues: entries.slice(1) };
+          },
+        );
+        for (const name of ["a", "b"]) addAction("remove", name);
+        for (let i = 0; i < 12; i += 1) {
+          at(start + i * minute);
+          await tick();
+        }
+        expect(cursors).toEqual([0, 7]);
+        expect(mirrorState).toEqual({
+          t3_amirror: "removed",
+          t3_bmirror: "removed",
+        });
+      });
     });
 
     it.each(["", "t1_comment"])(
@@ -733,6 +903,32 @@ describe("hub moderation and Wiki paging (11B)", () => {
         ]);
       },
     );
+
+    it("keeps an approve over a remove of the same second that failed first", async () => {
+      addAction("remove", "a", "first", start - minute);
+      addAction("approve", "a", "then", start - minute);
+      const getPost = hoisted.reddit.getPostById.getMockImplementation()!;
+      hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+        ...((await getPost(id)) as object),
+        remove: async () => {
+          if (mirrorFailure) throw mirrorFailure;
+          mirrorState[id] = "removed";
+        },
+        approve: async () => {
+          mirrorState[id] = "live";
+        },
+      }));
+      mirrorFailure = unavailable;
+      await tick();
+      mirrorFailure = undefined;
+      at(start + minute);
+      await tick();
+      at(start + 2 * minute);
+      await tick();
+      expect(mirrorState.t3_amirror).toBe("live");
+      expect(await processed("first")).toBe("t3_a");
+      expect(await processed("then")).toBe("t3_a");
+    });
 
     it("applies undated actions instead of judging their order", async () => {
       addAction("approve", "a", "dated", start - minute);

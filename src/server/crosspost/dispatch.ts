@@ -17,6 +17,7 @@ import {
   type CrosspostIngestionOptions,
 } from "./summary";
 import { updateFromWikis } from "./ingestion";
+import { hasTimeForWikiRead } from "./wikiPageReader";
 import { rebuildCrosspostMappings } from "./mappingRebuild";
 
 const crosspostRetryDegradedCountKey = "crosspostRetryDegradedCount";
@@ -283,7 +284,8 @@ async function runDispatchPasses(
         `[crosspost] daisy-chain pass ${pass}/${maxPasses}: pendingDepth=${pendingDepth} status=${passSummary.status}`,
       );
     }
-    if (pendingDepth === 0) {
+    // A pass that can't read the Wiki adds nothing; the next run continues.
+    if (pendingDepth === 0 || !hasTimeForWikiRead(options.wikiDeadlineMs)) {
       break;
     }
   }

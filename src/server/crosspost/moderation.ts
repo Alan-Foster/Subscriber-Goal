@@ -9,6 +9,7 @@ import {
 } from "../data/crosspostData";
 import {
   findPendingMirror,
+  getActionOrder,
   getRetainedAction,
   listDueRetainedActions,
   recordLatestAction,
@@ -16,6 +17,7 @@ import {
   storeRetainedAction,
   type RetainedAction,
 } from "../data/crosspostActions";
+import { crosspostMappingRetentionMs } from "../data/crosspostMappings";
 import { getExponentialJobBackoffCap } from "../jobs/backoff";
 import {
   logCrosspostEvent,
@@ -36,6 +38,8 @@ export type ModerationRun = {
   retryWindowMs: number;
   retryBaseDelayMs: number;
   retryMaxDelayMs: number;
+  /** False while an old pending entry may still own an unmapped hub post. */
+  pendingMirrorsKnown: boolean;
 };
 
 type MirrorPost = Awaited<ReturnType<RedditClient["getPostById"]>>;
@@ -59,14 +63,17 @@ export async function mirrorPostActions(
       await removeRetainedAction(redis, retained.revisionId);
     else actions.set(retained.revisionId, retained);
   }
-  // Same-date actions keep their order: remove, approve, delete.
+  const orderOf = ({ action, revisionDateMs }: PostActionEvent) =>
+    getActionOrder(action, revisionDateMs);
   const ordered = [...actions.values()].sort(
-    (a, b) => (a.revisionDateMs ?? 0) - (b.revisionDateMs ?? 0),
+    (a, b) => (orderOf(a) ?? 0) - (orderOf(b) ?? 0),
   );
   const newestBySource = new Map<string, number>();
-  for (const { postId, action, revisionDateMs } of ordered)
-    if (action !== "delete" && revisionDateMs !== undefined)
-      newestBySource.set(postId, revisionDateMs);
+  for (const postAction of ordered) {
+    const order = orderOf(postAction);
+    if (postAction.action !== "delete" && order !== undefined)
+      newestBySource.set(postAction.postId, order);
+  }
 
   const unhandled = new Set<string>();
   for (const postAction of ordered) {
@@ -84,7 +91,7 @@ export async function mirrorPostActions(
 export async function mirrorPostAction(
   run: ModerationRun,
   postAction: PostActionEvent,
-  newestKnownMs = postAction.revisionDateMs,
+  newestKnownOrder?: number,
 ): Promise<boolean> {
   try {
     if (postAction.action === "delete") {
@@ -94,16 +101,13 @@ export async function mirrorPostAction(
     const retained = await getRetainedAction(redis, postAction.revisionId);
     if (retained && retained.nextAttemptMs > run.nowMs) return true;
 
-    const latestMs = await recordLatestAction(
+    const order = getActionOrder(postAction.action, postAction.revisionDateMs);
+    const latest = await recordLatestAction(
       redis,
       postAction.postId,
-      newestKnownMs,
+      newestKnownOrder ?? order,
     );
-    if (
-      postAction.revisionDateMs !== undefined &&
-      latestMs !== undefined &&
-      postAction.revisionDateMs < latestMs
-    ) {
+    if (order !== undefined && latest !== undefined && order < latest) {
       run.summary.crosspostsSkipped += 1;
       logAction(run, postAction, "info", "superseded");
       await finishAction(postAction);
@@ -211,7 +215,9 @@ async function findMirror(
 /**
  * R-W7-06: a hub post can exist before its mapping is saved. The action waits
  * for as long as the pending entry that may own one, and is checked again when
- * that entry is next due.
+ * that entry is next due. Until the backfill is done, "no pending entry" isn't
+ * a known answer, so the action waits for that too. No wait outlasts the time
+ * a mapping would be kept.
  */
 async function waitForMapping(
   run: ModerationRun,
@@ -223,25 +229,30 @@ async function waitForMapping(
     run.appSettings.promoSubreddit,
     postAction.postId,
   );
-  if (!pending) return false;
   const waiting = nextRetained(
     run,
     postAction,
     retained,
     "waiting_for_mapping",
   );
+  if (
+    (!pending && run.pendingMirrorsKnown) ||
+    run.nowMs - waiting.firstSeenMs >= crosspostMappingRetentionMs
+  )
+    return false;
   await storeRetainedAction(redis, {
     ...waiting,
     nextAttemptMs:
-      pending.nextAttemptMs > run.nowMs
+      pending && pending.nextAttemptMs > run.nowMs
         ? pending.nextAttemptMs
         : run.nowMs + run.retryBaseDelayMs,
   });
   run.summary.crosspostsSkipped += 1;
-  logAction(run, postAction, "info", "waiting_for_mapping", {
+  const reason = pending ? "waiting_for_mapping" : "waiting_for_backfill";
+  logAction(run, postAction, "info", reason, {
     attemptCount: waiting.attemptCount,
     firstSeenMs: waiting.firstSeenMs,
-    ...(pending.createdCrosspostId
+    ...(pending?.createdCrosspostId
       ? { crosspostId: pending.createdCrosspostId }
       : {}),
   });

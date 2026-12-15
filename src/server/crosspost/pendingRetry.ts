@@ -6,7 +6,6 @@ import {
   removePendingCrosspost,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
-import { recordPendingMirror } from "../data/crosspostActions";
 import { crosspostMappingRetentionMs } from "../data/crosspostMappings";
 import { logCrosspostEvent } from "../utils/crosspostLogs";
 import { type LinkId } from "../types";
@@ -150,8 +149,6 @@ export async function scheduleRetry(
       ? { reconciliationAttemptCount: nextReconciliationAttemptCount }
       : {}),
   });
-  if (nextCreatedCrosspostId)
-    await recordPendingMirror(redis, appSettings.promoSubreddit, pending);
   summary.crosspostsSkipped += 1;
   logRetrySkip(
     pending,

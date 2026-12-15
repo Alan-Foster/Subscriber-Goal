@@ -48,6 +48,6 @@ export type CrosspostIngestionOptions = {
   revisionFreshnessWindowMs: number;
   maxCrosspostsPerRun: number;
   maxCrosspostsPerHour: number;
-  /** Older Wiki pages aren't read past this time. */
+  /** No Wiki read starts that could end after this time. */
   wikiDeadlineMs?: number;
 };
