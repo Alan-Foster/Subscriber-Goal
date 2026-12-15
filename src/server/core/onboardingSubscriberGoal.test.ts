@@ -1506,6 +1506,7 @@ describe("onboarding subscriber goal", () => {
 
   it("stops after three total creation-phase attempts", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await initializeOnboardingSubscriberGoal(redis as never, {
       lifecycleSource: "install",
       nowMs,
@@ -1536,6 +1537,13 @@ describe("onboarding subscriber goal", () => {
     });
     expect(hoisted.createSubscriberGoal).toHaveBeenCalledTimes(3);
     expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
+    // R-W5-11: only the final, permanent attempt prints the ending.
+    expect(onboardingEndedLines(warn)).toEqual([
+      expect.objectContaining({
+        workflow: "onboarding_subscriber_goal",
+        resultStatus: "retry_exhausted",
+      }),
+    ]);
   });
 
   it("defers unknown permission and resumes on a healthy due check", async () => {

@@ -224,12 +224,12 @@
     "4.04": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible; src/server/core/onboardingSubscriberGoal.test.ts: prints one ending warning when the warning run finds the community ineligible (R-W5-11)",
       "evidence": "src/server/core/onboardingWarningRun.ts:176",
-      "note": "The ineligible terminal is info plus console.info only."
+      "note": "The ineligible terminal is info plus console.info only. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11)."
     },
     "4.05": {
       "tests": "covered",
@@ -913,10 +913,12 @@
     "13.05": {
       "tests": "partial",
       "problem": "suspected",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "The ineligible terminal is info only."
+      "note": "The ineligible terminal is info only. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11).",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: prints one ending warning when the warning run finds the community ineligible (R-W5-11)",
+      "evidence": "src/server/core/onboardingReminderState.ts:227"
     },
     "13.06": {
       "tests": "partial",

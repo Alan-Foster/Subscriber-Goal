@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import { saveOnboardingState } from "./onboardingGoalState";
+import { mutateGoalTerminalOrSchedule } from "./onboardingGoalFailure";
 import {
   saveOnboardingReminderState,
   serializeOnboardingReminderState,
@@ -113,6 +114,30 @@ describe("onboarding ending warnings (R-W5-11)", () => {
       expect.objectContaining({
         workflow: "onboarding_subscriber_goal",
         resultStatus: "retry_exhausted",
+        operationId: "onboarding:op",
+      }),
+    ]);
+  });
+
+  it("names only the warning when it ends after the goal already ended", async () => {
+    const redis = new FakeRedisImpl();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await saveOnboardingState(redis as never, {
+      ...goal,
+      status: "complete",
+      resultStatus: "created",
+    });
+    await mutateGoalTerminalOrSchedule(
+      redis as never,
+      3_000,
+      (state) => state,
+      true,
+      serializeOnboardingReminderState({ ...reminder, result: "ineligible" }),
+    );
+    expect(endedLines()).toEqual([
+      expect.objectContaining({
+        workflow: "onboarding_reminder",
+        resultStatus: "ineligible",
         operationId: "onboarding:op",
       }),
     ]);

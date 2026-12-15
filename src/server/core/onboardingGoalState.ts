@@ -325,10 +325,18 @@ function logSavedOnboardingEnding(
     })
   )
     return;
-  const reminder = warning && parseOnboardingReminderState(warning);
+  if (warning) logSavedReminderEnding(warning, state.operationId);
+}
+
+/** R-W5-11: a warning saved without the goal state prints its own ending. */
+export function logSavedReminderEnding(
+  warning: Record<string, string>,
+  operationId?: string,
+): void {
+  const reminder = parseOnboardingReminderState(warning);
   if (reminder)
     logOnboardingEnded("onboarding_reminder", {
       ...reminder,
-      operationId: state.operationId,
+      ...(operationId ? { operationId } : {}),
     });
 }
