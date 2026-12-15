@@ -147,6 +147,32 @@ describe("safeGetWikiPageRevisions", () => {
     logSpy.mockRestore();
   });
 
+  it("asks for the page after a revision and treats an invalid date as undated", async () => {
+    const getWikiPageRevisions = vi.fn((_options: unknown) => ({
+      get: async () => [
+        { id: "rev_1", reason: "edit", date: new Date(Number.NaN) },
+      ],
+    }));
+    const reddit = { getWikiPageRevisions } as unknown as Parameters<
+      typeof safeGetWikiPageRevisions
+    >[0];
+
+    const result = await safeGetWikiPageRevisions(
+      reddit,
+      "PythiaSpeaks",
+      "post",
+      "rev_2",
+    );
+    expect(result.revisions).toEqual([{ id: "rev_1", reason: "edit" }]);
+    expect(getWikiPageRevisions.mock.calls[0]?.[0]).toMatchObject({
+      after: "rev_2",
+      limit: 100,
+    });
+
+    await safeGetWikiPageRevisions(reddit, "PythiaSpeaks", "post");
+    expect(getWikiPageRevisions.mock.calls[1]?.[0]).not.toHaveProperty("after");
+  });
+
   it("normalizes numeric revision dates expressed in seconds to milliseconds", async () => {
     const listing = {
       get: vi.fn(async () => [

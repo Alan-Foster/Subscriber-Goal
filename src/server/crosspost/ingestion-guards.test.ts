@@ -285,7 +285,8 @@ vi.mock("../utils/crosspostLogs", () => ({
   },
 }));
 
-vi.mock("../utils/redditUtils", () => ({
+vi.mock("../utils/redditUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/redditUtils")>()),
   safeGetWikiPageRevisions: (...args: unknown[]) =>
     hoisted.safeGetWikiPageRevisionsMock(...args),
 }));

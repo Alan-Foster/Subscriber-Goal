@@ -17,6 +17,7 @@ import {
   type CrosspostIngestionOptions,
 } from "./summary";
 import { updateFromWikis } from "./ingestion";
+import { hasTimeForWikiRead } from "./wikiPageReader";
 import { rebuildCrosspostMappings } from "./mappingRebuild";
 
 const crosspostRetryDegradedCountKey = "crosspostRetryDegradedCount";
@@ -28,6 +29,9 @@ const crosspostIngestionLockTtlMs = boundedLockTtlMs(
 );
 const crosspostSchedulerDaisyChainMaxPasses = 3;
 const mappingRebuildBudgetMs = 5_000;
+// Leaves a request without its own deadline (the Wiki trigger) time to act on
+// what it read before the 30-second limit.
+const wikiReadBudgetMs = 20_000;
 const getCrosspostMaxSourcePostAgeMs = (
   appSettings: ServerAppSettings,
 ): number => {
@@ -74,6 +78,7 @@ export async function processCrosspostDispatchQueue(
   reason: string,
   deadlineMs = Number.POSITIVE_INFINITY,
 ): Promise<CrosspostIngestionSummary> {
+  const startedAtMs = Date.now();
   const crosspostIngestionEnabled =
     appSettings.crosspostIngestionEnabled !== false;
   const currentInstallSubredditRaw =
@@ -176,6 +181,7 @@ export async function processCrosspostDispatchQueue(
         revisionFreshnessWindowMs,
         maxCrosspostsPerRun,
         maxCrosspostsPerHour,
+        wikiDeadlineMs: Math.min(deadlineMs, startedAtMs + wikiReadBudgetMs),
       });
       await recordDispatchOutcome(appSettings, reason, logContext, summary);
       return summary;
@@ -278,7 +284,8 @@ async function runDispatchPasses(
         `[crosspost] daisy-chain pass ${pass}/${maxPasses}: pendingDepth=${pendingDepth} status=${passSummary.status}`,
       );
     }
-    if (pendingDepth === 0) {
+    // A pass that can't read the Wiki adds nothing; the next run continues.
+    if (pendingDepth === 0 || !hasTimeForWikiRead(options.wikiDeadlineMs)) {
       break;
     }
   }

@@ -12,6 +12,7 @@ import {
   storeProcessedRevision,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
+import { backfillPendingMirrors } from "../data/crosspostActions";
 import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
 import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -32,7 +33,7 @@ import {
   getNewPostActions,
 } from "./wikiRevisions";
 import { processPendingCrossposts } from "./pending";
-import { mirrorPostAction } from "./moderation";
+import { mirrorPostActions } from "./moderation";
 import { lookupCrosspostMirror } from "./mirrorLookup";
 
 const getCrosspostRetryWindowMs = (appSettings: ServerAppSettings): number => {
@@ -103,7 +104,17 @@ export async function updateFromWikis(
     retryBaseDelayMs,
     retryWindowMs,
   );
-  const newPostBatch = await getNewPosts(appSettings);
+  const wikiOptions = {
+    nowMs,
+    ...(options.wikiDeadlineMs === undefined
+      ? {}
+      : { deadlineMs: options.wikiDeadlineMs }),
+  };
+  const newPostBatch = await getNewPosts(appSettings, {
+    ...wikiOptions,
+    // An older revision can't be crossposted anymore.
+    maxAgeMs: options.revisionFreshnessWindowMs,
+  });
   summary.revisionsFetched += newPostBatch.revisionsFetched;
   if (newPostBatch.ok) {
     fetchSuccessCount += 1;
@@ -116,7 +127,8 @@ export async function updateFromWikis(
 
   const newPostIds = newPostBatch.events;
   summary.newPostsSeen = newPostIds.length;
-  await enqueueNewPosts(appSettings, summary, nowMs, newPostIds);
+  if (await enqueueNewPosts(appSettings, summary, nowMs, newPostIds))
+    await newPostBatch.commit();
   const duePendingCrossposts = await listDuePendingCrossposts(
     redis,
     appSettings.promoSubreddit,
@@ -133,10 +145,14 @@ export async function updateFromWikis(
     hourlyHistoryKey,
     hourlyCreatedCount,
   });
+  const pendingMirrorsKnown = await backfillPendingMirrors(
+    redis,
+    appSettings.promoSubreddit,
+  );
   const actionBatches = await Promise.all([
-    getNewPostActions(appSettings, "remove"),
-    getNewPostActions(appSettings, "approve"),
-    getNewPostActions(appSettings, "delete"),
+    getNewPostActions(appSettings, "remove", wikiOptions),
+    getNewPostActions(appSettings, "approve", wikiOptions),
+    getNewPostActions(appSettings, "delete", wikiOptions),
   ]);
   const postActions = actionBatches.flatMap((batch) => batch.events);
   for (const batch of actionBatches) {
@@ -151,8 +167,22 @@ export async function updateFromWikis(
     }
   }
 
-  for (const postAction of postActions) {
-    await mirrorPostAction(appSettings, summary, nowMs, postAction);
+  const unhandled = await mirrorPostActions(
+    {
+      appSettings,
+      summary,
+      nowMs,
+      batchSize: pendingBatchSize,
+      retryWindowMs,
+      retryBaseDelayMs,
+      retryMaxDelayMs,
+      pendingMirrorsKnown,
+    },
+    postActions,
+  );
+  for (const batch of actionBatches) {
+    if (!batch.events.some(({ revisionId }) => unhandled.has(revisionId)))
+      await batch.commit();
   }
 
   if (fetchFailureCount > 0 && fetchSuccessCount === 0) {
@@ -282,12 +312,15 @@ async function deferDeletionMarkerReplay(
   });
 }
 
+// Returns false when a revision couldn't be stored, so the Wiki read position
+// stays put and the next run reads the same range again.
 async function enqueueNewPosts(
   appSettings: ServerAppSettings,
   summary: CrosspostIngestionSummary,
   nowMs: number,
   newPostIds: NewPostEvent[],
-): Promise<void> {
+): Promise<boolean> {
+  let allQueued = true;
   for (const newPost of newPostIds) {
     try {
       const existing = await getPendingCrosspost(
@@ -317,6 +350,7 @@ async function enqueueNewPosts(
         revisionId: newPost.revisionId,
       });
     } catch (queueError) {
+      allQueued = false;
       summary.crosspostsFailed += 1;
       logCrosspostEvent(
         {
@@ -331,4 +365,5 @@ async function enqueueNewPosts(
       );
     }
   }
+  return allQueued;
 }

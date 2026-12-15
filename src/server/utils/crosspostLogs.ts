@@ -16,8 +16,12 @@ export type CrosspostLogEvent =
   | "crosspost_reconciliation_succeeded"
   | "crosspost_reconciliation_failed"
   | "crosspost_reconciliation_abandoned"
+  | "crosspost_revision_gap"
+  | "crosspost_revision_gap_closed"
+  | "crosspost_revision_gap_abandoned"
   | "wiki_fetch_started"
   | "wiki_fetch_succeeded"
+  | "wiki_fetch_deferred"
   | "wiki_fetch_failed";
 
 export type CrosspostLogPayload = {
