@@ -28,6 +28,7 @@ import {
   isSourceCreateInFlight,
   recordCrosspostCreation,
 } from "./bookkeeping";
+import { isCrosspostMirrorGone } from "./mirrorLookup";
 import {
   isRetryWindowExpired,
   markTerminalFailure,
@@ -143,9 +144,13 @@ export async function processPendingCrossposts(
 
 async function processPendingCrosspost(
   run: PendingCrosspostRun,
-  pending: PendingCrosspost,
+  duePending: PendingCrosspost,
 ): Promise<void> {
   const { appSettings, summary } = run;
+  // Gains createdCrosspostId as soon as a hub post is known, so the fallback
+  // retry below can't write the entry back without it.
+  let pending = duePending;
+  let createAttempted = false;
   let sourceSubredditIsNsfwOrUnknown = false;
   let sourceCreateLock: string | undefined;
   const sourceCreateLockKey = getCrosspostCreateInFlightKey(pending.postId);
@@ -201,7 +206,9 @@ async function processPendingCrosspost(
       return;
     }
     if (existingCrosspostId) {
-      await reconcilePendingCrosspost(run, pending, existingCrosspostId);
+      const detected = pending;
+      pending = { ...pending, createdCrosspostId: existingCrosspostId };
+      await reconcilePendingCrosspost(run, detected, existingCrosspostId);
       return;
     }
     if (post.nsfw === true) {
@@ -224,12 +231,14 @@ async function processPendingCrosspost(
       await scheduleRetry(run, pending, "source_create_inflight");
       return;
     }
+    createAttempted = true;
     const crosspostId = await createCrosspost(
       run,
       pending,
       post,
       sourceSubredditInfo,
     );
+    pending = { ...pending, createdCrosspostId: crosspostId as LinkId };
     await persistCreatedCrosspost(run, pending, crosspostId);
   } catch (e) {
     const errorMessage = toErrorMessage(e);
@@ -252,21 +261,20 @@ async function processPendingCrosspost(
       !pending.createdCrosspostId &&
       (permanentFailure || sourceSubredditIsNsfwOrUnknown || missingSourcePost)
     ) {
-      const terminalReason = sourceSubredditIsNsfwOrUnknown
-        ? "source_subreddit_nsfw"
-        : missingSourcePost
-          ? "source_post_missing"
-          : /INVALID_CROSSPOST_THING|root_post_id|link that isn't working/i.test(
-                errorMessage,
-              )
-            ? "source_not_crosspostable"
-            : "target_policy_reject_or_denied";
+      const terminalReason = getTerminalReason(
+        errorMessage,
+        sourceSubredditIsNsfwOrUnknown,
+        missingSourcePost,
+      );
+      // A create Reddit refused is a failed crosspost; a source that was
+      // ruled out before the create isn't.
+      if (createAttempted) summary.crosspostsFailed += 1;
       await markTerminalFailure(run, pending, terminalReason, errorMessage);
       return;
     }
 
     summary.crosspostsFailed += 1;
-    await scheduleRetry(run, pending, "crosspost_attempt_failed", errorMessage);
+    await retryFailedAttempt(run, duePending, pending, errorMessage);
   } finally {
     if (sourceCreateLock) {
       await releaseRedisLock(redis, sourceCreateLockKey, sourceCreateLock, {
@@ -281,6 +289,49 @@ async function processPendingCrosspost(
   }
 }
 
+function getTerminalReason(
+  errorMessage: string,
+  sourceSubredditIsNsfwOrUnknown: boolean,
+  missingSourcePost: boolean,
+): string {
+  if (sourceSubredditIsNsfwOrUnknown) return "source_subreddit_nsfw";
+  if (missingSourcePost) return "source_post_missing";
+  return /INVALID_CROSSPOST_THING|root_post_id|link that isn't working/i.test(
+    errorMessage,
+  )
+    ? "source_not_crosspostable"
+    : "target_policy_reject_or_denied";
+}
+
+// `pending` is `duePending` plus the hub post's ID, if this run learned one.
+async function retryFailedAttempt(
+  run: PendingCrosspostRun,
+  duePending: PendingCrosspost,
+  pending: PendingCrosspost,
+  errorMessage: string,
+): Promise<void> {
+  const reason = "crosspost_attempt_failed";
+  try {
+    await scheduleRetry(run, pending, reason, errorMessage);
+  } catch (retryError) {
+    if (pending === duePending) throw retryError;
+    // The hub post's ID can't be saved. Keep the retry itself, so the hub scan
+    // can still find the post before anything new is created.
+    logDiagnostic(
+      "error",
+      "crosspost_phase_failed",
+      {
+        workflow: "crosspost",
+        phase: "saved_mirror_id_retry",
+        postId: pending.postId,
+        mirrorPostId: pending.createdCrosspostId,
+      },
+      retryError,
+    );
+    await scheduleRetry(run, duePending, reason, errorMessage);
+  }
+}
+
 // A deleted source never gets a new mirror. Returns true when the pending
 // entry was ended or deferred because of the deletion.
 async function handOffDeletedSource(
@@ -288,9 +339,19 @@ async function handOffDeletedSource(
   pending: PendingCrosspost,
 ): Promise<boolean> {
   if (!(await hasCrosspostDeletionMarker(redis, pending.postId))) return false;
-  const knownMirrorId =
-    pending.createdCrosspostId ??
-    (await getCorrespondingPost(redis, pending.postId));
+  const mappedId = await getCorrespondingPost(redis, pending.postId);
+  if (
+    pending.createdCrosspostId &&
+    mappedId &&
+    isLinkId(mappedId) &&
+    mappedId !== pending.createdCrosspostId
+  ) {
+    // Deletion finds one mirror at a time, through the mapping. Keep this one
+    // until the mapped mirror is deleted and its mapping removed.
+    await scheduleRetry(run, pending, "deletion_waiting_for_mapped_mirror");
+    return true;
+  }
+  const knownMirrorId = pending.createdCrosspostId ?? mappedId;
   if (knownMirrorId && isLinkId(knownMirrorId)) {
     await handOffMirrorToDeletion(run, pending, knownMirrorId);
     return true;
@@ -340,16 +401,25 @@ function recordDeletionMarkerSkip(
   });
 }
 
-// Writes the mapping for a hub post that was created earlier. A source keeps
-// its existing mapping if another mirror was mapped in the meantime.
+// Writes the mapping for a hub post that was created earlier. If the source is
+// already mapped to another hub post, this entry is the only pointer to the
+// saved one, so it ends only once Reddit confirms one of the two is gone.
 async function finishSavedCrosspost(
   run: PendingCrosspostRun,
   pending: PendingCrosspost,
-  createdCrosspostId: LinkId,
+  savedId: LinkId,
 ): Promise<void> {
   const mappedId = await getCorrespondingPost(redis, pending.postId);
   if (!mappedId || !isLinkId(mappedId)) {
-    await reconcilePendingCrosspost(run, pending, createdCrosspostId);
+    await reconcilePendingCrosspost(run, pending, savedId);
+    return;
+  }
+  if (mappedId !== savedId && !(await isCrosspostMirrorGone(savedId))) {
+    if (await isCrosspostMirrorGone(mappedId)) {
+      await reconcilePendingCrosspost(run, pending, savedId);
+    } else {
+      await scheduleRetry(run, pending, "already_mapped_to_other_mirror");
+    }
     return;
   }
   await removePendingCrosspost(
@@ -358,18 +428,14 @@ async function finishSavedCrosspost(
     pending.revisionId,
   );
   run.summary.crosspostsSkipped += 1;
-  const sameMirror = mappedId === createdCrosspostId;
-  logCrosspostEvent(
-    {
-      event: "crosspost_attempt_skipped",
-      sourcePostId: pending.postId,
-      targetSubreddit: run.appSettings.promoSubreddit,
-      crosspostId: createdCrosspostId,
-      reason: sameMirror ? "already_mapped" : "already_mapped_to_other_mirror",
-      revisionId: pending.revisionId,
-    },
-    sameMirror ? "info" : "warn",
-  );
+  logCrosspostEvent({
+    event: "crosspost_attempt_skipped",
+    sourcePostId: pending.postId,
+    targetSubreddit: run.appSettings.promoSubreddit,
+    crosspostId: savedId,
+    reason: mappedId === savedId ? "already_mapped" : "saved_mirror_gone",
+    revisionId: pending.revisionId,
+  });
 }
 
 async function shouldProcessPendingRevision(

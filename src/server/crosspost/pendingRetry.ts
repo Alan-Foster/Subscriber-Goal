@@ -186,6 +186,8 @@ function logRetrySkip(
       ...(nextReconciliationAttemptCount > 0
         ? { reconciliationAttemptCount: nextReconciliationAttemptCount }
         : {}),
+      attemptCount: pending.attemptCount + 1,
+      firstSeenMs: pending.firstSeenMs,
       ...(persistenceFailureReason
         ? { persistenceFailureReason: persistenceFailureReason }
         : {}),

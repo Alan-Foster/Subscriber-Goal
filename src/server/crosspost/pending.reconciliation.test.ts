@@ -321,20 +321,127 @@ describe("saved hub mirror reconciliation (R-W7-01)", () => {
     });
   });
 
-  it.each([
-    ["the same hub post", "t3_mirror", "info", "already_mapped"],
-    ["another hub post", "t3_other", "warn", "already_mapped_to_other_mirror"],
-  ])(
-    "keeps an existing mapping to %s and ends the entry",
-    async (_label, mapped, level, reason) => {
+  it("ends the entry when the mapping already points to the same hub post", async () => {
+    await upsertPendingCrosspost(redis, hub, saved());
+    await redis.hSet(crosspostListKey, { t3_source: "t3_mirror" });
+    await processPendingCrossposts([saved()], run());
+    expect(await mapping()).toBe("t3_mirror");
+    expect(await pending()).toBeUndefined();
+    expect(line("crosspost_attempt_skipped")).toEqual([
+      expect.objectContaining({ level: "info", reason: "already_mapped" }),
+    ]);
+  });
+
+  describe("when the source is mapped to another hub post (#454 review)", () => {
+    const active = { authorId: "t2_app", subredditName: hub };
+    const reddit = (posts: Record<string, object | Error>) =>
+      hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+        const post = posts[id] ?? active;
+        if (post instanceof Error) throw post;
+        return { id, ...post };
+      });
+    beforeEach(async () => {
       await upsertPendingCrosspost(redis, hub, saved());
-      await redis.hSet(crosspostListKey, { t3_source: mapped });
+      await redis.hSet(crosspostListKey, { t3_source: "t3_other" });
+    });
+
+    it.each([
+      ["both are live", {}, "t3_other", true],
+      ["its lookup fails", { t3_mirror: unavailable }, "t3_other", true],
+      ["the other lookup fails", { t3_other: unavailable }, "t3_other", true],
+      [
+        "the saved one is only removed",
+        { t3_mirror: { removed: true } },
+        "t3_other",
+        true,
+      ],
+      [
+        "the saved one is gone",
+        { t3_mirror: new Error("no post t3_mirror") },
+        "t3_other",
+        false,
+      ],
+      [
+        "the mapped one is gone",
+        { t3_other: new Error("no post t3_other") },
+        "t3_mirror",
+        false,
+      ],
+      [
+        "the mapped one was deleted by its author",
+        { t3_other: { removedByCategory: "deleted" } },
+        "t3_mirror",
+        false,
+      ],
+    ])(
+      "keeps the saved ID until one is confirmed gone: %s",
+      async (_label, posts, mapped, kept) => {
+        reddit(posts);
+        await processPendingCrossposts([saved()], run());
+        expect(await mapping()).toBe(mapped);
+        expect((await pending())?.createdCrosspostId).toBe(
+          kept ? "t3_mirror" : undefined,
+        );
+        expect(hoisted.reddit.crosspost).not.toHaveBeenCalled();
+      },
+    );
+
+    it("hands over the saved hub post for deletion after the mapped one", async () => {
+      await storeCrosspostDeletionMarker(redis, "t3_source", "rev_del", nowMs);
       await processPendingCrossposts([saved()], run());
-      expect(await mapping()).toBe(mapped);
+      expect(await mapping()).toBe("t3_other");
+      const kept = await pending();
+      expect(kept?.createdCrosspostId).toBe("t3_mirror");
+
+      // The deletion replay deletes the mapped hub post, then its mapping.
+      await redis.hDel(crosspostListKey, ["t3_source"]);
+      await redis.zRem(crosspostDeletionDueKey, ["t3_source"]);
+      await processPendingCrossposts([kept!], run(kept!.nextAttemptMs));
+      expect(await mapping()).toBe("t3_mirror");
+      expect(
+        await redis.zScore(crosspostDeletionDueKey, "t3_source"),
+      ).toBeDefined();
       expect(await pending()).toBeUndefined();
-      expect(line("crosspost_attempt_skipped")).toEqual([
-        expect.objectContaining({ level, reason }),
-      ]);
+    });
+  });
+
+  it.each(["a new", "a detected"])(
+    "keeps %s hub post's ID when saving the mapping and the first retry both fail",
+    async (kind) => {
+      if (kind === "a detected")
+        hoisted.reddit.getNewPosts.mockReturnValue({
+          get: async () => [
+            { id: "t3_mirror", url: "/r/Source/comments/source/x/" },
+          ],
+        });
+      await upsertPendingCrosspost(redis, hub, unsaved());
+      const original = FakeRedisImpl.prototype.hSet;
+      let retryFaults = 0;
+      const fault = vi
+        .spyOn(FakeRedisImpl.prototype, "hSet")
+        .mockImplementation(async function (this: FakeRedisImpl, key, fields) {
+          if (key === crosspostListKey) throw unavailable;
+          if (
+            retryFaults === 0 &&
+            JSON.stringify(fields).includes("t3_mirror")
+          ) {
+            retryFaults += 1;
+            throw unavailable;
+          }
+          return original.call(this, key, fields);
+        });
+      await processPendingCrossposts([unsaved()], run());
+      fault.mockRestore();
+      expect(retryFaults).toBe(1);
+
+      const kept = await pending();
+      expect(kept?.createdCrosspostId).toBe("t3_mirror");
+      await processPendingCrossposts([kept!], run(kept!.nextAttemptMs));
+      expect(await mapping()).toBe("t3_mirror");
+      expect(await pending()).toBeUndefined();
+      expect(hoisted.reddit.crosspost).toHaveBeenCalledTimes(
+        kind === "a new" ? 1 : 0,
+      );
     },
   );
 

@@ -367,13 +367,17 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
 
   it.each([
     ["FORBIDDEN", true],
+    ["OVER18_SUBREDDIT_CROSSPOST", true],
     ["RATELIMIT: try again later", false],
   ])(
     "ends a create the hub refuses for good and retries any other error (%s)",
     async (message, permanent) => {
       hoisted.reddit.crosspost.mockRejectedValueOnce(new Error(message));
       announce("a");
-      await tick();
+      expect(await tick()).toMatchObject({
+        status: "partial",
+        crosspostsFailed: 1,
+      });
       expect(Boolean(await pending("a"))).toBe(!permanent);
       vi.setSystemTime(start + 10 * minute);
       await tick();
@@ -390,7 +394,11 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
       const post = (await hoisted.reddit.getPostById("t3_a")) as object;
       hoisted.reddit.getPostById.mockResolvedValue({ ...post, ...overrides });
       announce("a");
-      await tick();
+      // Ruled out before any create, so the run didn't fail.
+      expect(await tick()).toMatchObject({
+        status: "success",
+        crosspostsFailed: 0,
+      });
       expect(creates()).toBe(0);
       expect(await pending("a")).toBeUndefined();
       expect(line("crosspost_attempt_skipped")[0]).toMatchObject({
@@ -398,6 +406,17 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
       });
     },
   );
+
+  it("doesn't count a source that is gone before the create as a failed run", async () => {
+    hoisted.reddit.getPostById.mockRejectedValue(new Error("no post t3_a"));
+    announce("a");
+    expect(await tick()).toMatchObject({
+      status: "success",
+      crosspostsFailed: 0,
+    });
+    expect(creates()).toBe(0);
+    expect(await pending("a")).toBeUndefined();
+  });
 
   it("defers when the app account can't be looked up, then creates", async () => {
     // The mapping rebuild looks the account up too, so fail the whole run.

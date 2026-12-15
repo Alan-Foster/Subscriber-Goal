@@ -164,7 +164,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: %s when the source was deleted, and logs it (R-W7-03); src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
-      "evidence": "src/server/crosspost/pending.ts:334",
+      "evidence": "src/server/crosspost/pending.ts:395",
       "note": "A source deleted before or after its mirror exists is handed to deletion; a missing source ends only an entry with no mirror.",
       "by": "S3"
     },
@@ -217,7 +217,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: %s when the source was deleted, and logs it (R-W7-03)",
-      "evidence": "src/server/crosspost/pending.ts:334",
+      "evidence": "src/server/crosspost/pending.ts:395",
       "note": "Both deletion-marker branches log crosspost_attempt_skipped with reason deletion_marker_pending. Removing the line fails both rows.",
       "by": "W7"
     },
@@ -319,7 +319,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: uses one pending queue for every spelling of the hub name; src/server/crosspost/dispatch.outcomes.test.ts: drops and logs a damaged pending record and still processes the next one",
-      "evidence": "src/server/crosspost/pending.ts:238",
+      "evidence": "src/server/crosspost/pending.ts:247",
       "note": "Tests use the literal key strings. Break check: renaming crosspostPendingByRevision fails both.",
       "by": "S5"
     },
@@ -353,7 +353,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/bookkeeping.test.ts: removes time-index orphans that are missing from the hash",
-      "evidence": "src/server/crosspost/pending.ts:273",
+      "evidence": "src/server/crosspost/pending.ts:281",
       "note": "Both pending keys are empty after a create.",
       "by": "S5"
     },
@@ -451,7 +451,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: %s when the source was deleted, and logs it (R-W7-03); src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
-      "evidence": "src/server/crosspost/pending.ts:334",
+      "evidence": "src/server/crosspost/pending.ts:395",
       "note": "The handoff to the deletion marker now logs (#450).",
       "by": "W7"
     },
@@ -481,7 +481,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: maps once when two runs finish the same entry together; src/server/crosspost/bookkeeping.test.ts: retries blind mapping writes once on a transaction conflict",
-      "evidence": "src/server/crosspost/pending.ts:716",
+      "evidence": "src/server/crosspost/pending.ts:782",
       "note": "The mapping is written in a watched transaction; a second writer leaves one mapping.",
       "by": "S7"
     },
@@ -501,7 +501,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/dispatch.outcomes.test.ts: adopts the hub post when Reddit accepted the create but the answer was lost",
-      "evidence": "src/server/crosspost/pending.ts:238",
+      "evidence": "src/server/crosspost/pending.ts:247",
       "note": "A repeated tick or a lost create answer never makes a second post.",
       "by": "S7"
     },
@@ -662,7 +662,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W7-01", "R-S9-20"],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s); src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection; src/server/crosspost/dispatch.outcomes.test.ts: defers when the app account can't be looked up, then creates",
-      "evidence": "src/server/crosspost/pending.ts:238",
+      "evidence": "src/server/crosspost/pending.ts:247",
       "note": "A permanent-looking error can no longer drop a saved mirror (#450). R-S9-11 and R-S9-20 were handled in #346.",
       "by": "S9"
     },
@@ -689,9 +689,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-03"],
-      "test": "src/server/crosspost/dispatch.outcomes.test.ts: reports partial, with the attempt and first-seen time, when every create fails (R-W7-03); src/server/crosspost/dispatch.outcomes.test.ts: reports partial when a create succeeds but its mapping can't be saved, then maps it without a second post",
-      "evidence": "src/server/crosspost/pending.ts:238",
-      "note": "Fixed in 11A (#450): both tests fail on the baseline, which reported success.",
+      "test": "src/server/crosspost/dispatch.outcomes.test.ts: reports partial, with the attempt and first-seen time, when every create fails (R-W7-03); src/server/crosspost/dispatch.outcomes.test.ts: reports partial when a create succeeds but its mapping can't be saved, then maps it without a second post; src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
+      "evidence": "src/server/crosspost/pending.ts:247",
+      "note": "Fixed in 11A (#450): both tests fail on the baseline, which reported success. A create Reddit refuses for good also counts as failed (#454 review).",
       "by": "S9"
     },
     "10.01": {
@@ -728,7 +728,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: still creates nothing for an entry without a hub post when %s; src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pendingRetry.ts:213",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "note": "An NSFW, unknown-safety or unavailable source gets no new post; an existing one is still mapped.",
       "by": "W7"
     },
@@ -745,7 +745,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
-      "evidence": "src/server/crosspost/pendingRetry.ts:213",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "note": "A hub permission denial ends as target_policy_reject_or_denied.",
       "by": "W7"
     },
@@ -755,7 +755,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: defers when the app account can't be looked up, then creates; src/server/crosspost/dispatch.outcomes.test.ts: ends the entry with a warning and no post when the source is %s",
-      "evidence": "src/server/crosspost/pending.ts:456",
+      "evidence": "src/server/crosspost/pending.ts:522",
       "note": "Break check: going ahead without a known app account fails the first test.",
       "by": "W7"
     },
@@ -877,7 +877,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450)",
-      "evidence": "src/server/crosspost/pending.ts:608",
+      "evidence": "src/server/crosspost/pending.ts:674",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12"
     },
@@ -926,7 +926,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: %s when the source was deleted, and logs it (R-W7-03)",
-      "evidence": "src/server/crosspost/pending.ts:334",
+      "evidence": "src/server/crosspost/pending.ts:395",
       "note": "The one unlogged branch, the deletion marker, now logs (#450).",
       "by": "W7"
     },
@@ -952,7 +952,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: reports partial, with the attempt and first-seen time, when every create fails (R-W7-03)",
-      "evidence": "src/server/crosspost/pending.ts:238",
+      "evidence": "src/server/crosspost/pending.ts:247",
       "note": "Fixed in 11A (#450): a run with failed crossposts reports partial.",
       "by": "W7"
     },
@@ -962,7 +962,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: adopts the hub post when Reddit accepted the create but the answer was lost; src/server/crosspost/dispatch.outcomes.test.ts: reports partial when a create succeeds but its mapping can't be saved, then maps it without a second post",
-      "evidence": "src/server/crosspost/pending.ts:622",
+      "evidence": "src/server/crosspost/pending.ts:688",
       "note": "A new crosspost is not re-read: Reddit's returned ID is the confirmation. An unconfirmed create is checked against the hub listing before any second try.",
       "by": "W7"
     },
@@ -971,9 +971,9 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-01"],
-      "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when the mapping write fails %s the retry window, then maps it",
-      "evidence": "src/server/crosspost/pending.ts:539",
-      "note": "R-W7-01 confirmed and fixed in 11A (#450): both tests fail on the baseline.",
+      "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when the mapping write fails %s the retry window, then maps it; src/server/crosspost/pending.reconciliation.test.ts: keeps the saved ID until one is confirmed gone: %s; src/server/crosspost/pending.reconciliation.test.ts: keeps %s hub post's ID when saving the mapping and the first retry both fail",
+      "evidence": "src/server/crosspost/pending.ts:605",
+      "note": "R-W7-01 confirmed and fixed in 11A (#450): both tests fail on the baseline. A saved mirror that differs from the mapped one is kept until Reddit confirms one is gone (#454 review).",
       "by": "W7"
     },
     "13.09": {
