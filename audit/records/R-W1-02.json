@@ -5,7 +5,7 @@
   "current": "13A (#460) adds Server-Timing and a 1% sample of successful GET refreshes with duration and post kind. This does not establish delivery for a particular post.",
   "location": "src/server/routes/public/refresh.ts:23; src/server/utils/requestErrorBoundary.ts:146",
   "evidence": "Before 13A at a99a025, GET refresh returned no timing header and no successful refresh diagnostic. The route test exercises both sides of the sample.",
-  "required": "adds Server-Timing and a 1% sample of successful GET refreshes with duration and post kind. This does not establish delivery for a particular post.",
+  "required": "Expose duration and post kind for a bounded sample of successful refreshes. Keep failure diagnostics independent.",
   "criticality": {
     "score": 1,
     "why": "Volume trade-off; failures are already logged."
@@ -13,5 +13,8 @@
   "related": ["R-S9-13", "#250", "#460"],
   "areas": ["10.09", "13.09"],
   "paths": ["C1-refresh"],
-  "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured."
+  "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured.",
+  "investigate": [
+    "Compare observed refresh sample volume against the hosted log budget during 16A."
+  ]
 }

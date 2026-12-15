@@ -7,12 +7,15 @@
   "location": "src/server/routes/public/init.ts:129; src/server/utils/redditUtils.ts:77; src/server/routes/public/state.ts:153",
   "evidence": "Before 13A at a99a025, rejecting styles or both identity reads caused HTTP 503 on init and refresh. The route tests now verify safe fallbacks and recovery.",
   "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured.",
-  "required": "Reproduced and fixed in 13A (#460). Optional styles, fallback username and compact activity failures log and degrade independently. Required reads still fail explicitly.",
+  "required": "Log unavailable optional fields and return a usable view. Keep required failures explicit.",
   "criticality": {
     "score": 5,
     "why": "Every viewer of every goal post in a community sees a load error while the lookup fails."
   },
   "related": ["R-S9-14", "#250", "#460"],
   "areas": ["1.03", "10.08", "9.02"],
-  "paths": ["C1-init-goal-view"]
+  "paths": ["C1-init-goal-view"],
+  "investigate": [
+    "Check that missing identity grants no privileges and unavailable activity never produces an invented count."
+  ]
 }

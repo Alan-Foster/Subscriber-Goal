@@ -14,5 +14,8 @@
     "why": "Viewers could watch frozen numbers near a goal with no sign anything is wrong."
   },
   "related": ["#250", "#237", "#238", "#460"],
-  "required": "verified the D22 decision. Failed refreshes intentionally retain the last validated view with no visible warning. Protocol and transport warnings use the bounded client reporter. The server attaches the post ID."
+  "required": "Retain the last validated view on failed refresh and log the source without a visible warning (D22).",
+  "investigate": [
+    "Check hosted client_diagnostic forwarding and the volume of sampled refresh_served lines during 16A."
+  ]
 }

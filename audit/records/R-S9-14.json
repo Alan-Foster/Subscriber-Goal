@@ -17,5 +17,8 @@
     "why": "Unlikely, but when it happens the post is stuck on a skeleton with no error and no server log."
   },
   "related": ["#250", "#238", "#460"],
-  "required": "Reproduced and fixed in 13A (#460). Both roots exit loading after an unexpected init rejection, show a localized message and recover on the existing timer."
+  "required": "End loading on unexpected initialization failures and recover within the existing retry window.",
+  "investigate": [
+    "Verify the localized error appears after a startup fault and clears on the next valid response."
+  ]
 }
