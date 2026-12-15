@@ -593,6 +593,25 @@ describe("useSubGoal tiny behavior", () => {
       expect(container.querySelector("output")?.textContent).toMatch(
         /^joined:/,
       );
+
+      // A stored fallback count has no read time and can't replace a read one.
+      hoisted.requestJsonWithRetry.mockResolvedValueOnce({
+        data: {
+          type: "refresh",
+          postId: "t3_goal",
+          state: {
+            ...regularState,
+            subscribed: false,
+            subreddit: { ...regularState.subreddit, subscribers: 74 },
+          },
+        },
+        error: null,
+        aborted: false,
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(container.querySelector("output")?.textContent).toMatch(
+        /^viewer:104:/,
+      );
     } finally {
       await act(async () => root.unmount());
       container.remove();

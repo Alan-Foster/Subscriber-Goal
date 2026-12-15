@@ -351,10 +351,44 @@ describe("publicApi routes", () => {
       { json } as unknown as Response,
     );
 
-    expect((json.mock.calls[0]?.[0] as InitResponse).state).toMatchObject({
+    const state = (json.mock.calls[0]?.[0] as InitResponse).state;
+    expect(state).toMatchObject({
       goal: 75,
       subreddit: { subscribers: 74 },
     });
+    // #436: a stored fallback count has no read time, so it can't outrank a
+    // newer live count on an open client.
+    expect(state.subreddit).not.toHaveProperty("subscriberCountReadAtMs");
+  });
+
+  it("stamps a live count with its read time even when the goal is recovered (#436)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "subscriber-goal-v1",
+      goal: 0,
+      recentSubscriber: null,
+      completedTime: 0,
+      subredditDisplayName: "ExampleSub",
+      headerText: null,
+      colorTheme: "red",
+      postHeight: "short",
+      autoCreateNextGoal: false,
+      language: "en",
+      afterSubscribeAction: { type: "disabled" },
+    });
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(apiRoutes.init)?.(
+      {} as Request,
+      { json } as unknown as Response,
+    );
+
+    const state = (json.mock.calls[0]?.[0] as InitResponse).state;
+    expect(state.subreddit).toHaveProperty(
+      "subscriberCountReadAtMs",
+      expect.any(Number),
+    );
   });
 
   it("preserves completed state while recovering its reached count", async () => {

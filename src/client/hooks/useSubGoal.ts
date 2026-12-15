@@ -87,11 +87,12 @@ function keepNewestSubscriberCount(
   }
   const currentReadAt = current.subreddit.subscriberCountReadAtMs;
   const nextReadAt = next.subreddit.subscriberCountReadAtMs;
+  // A count without a read time is the server's stored fallback (#436), so a
+  // count that was actually read stays.
   if (
     next.subreddit.id !== current.subreddit.id ||
     currentReadAt === undefined ||
-    nextReadAt === undefined ||
-    currentReadAt <= nextReadAt
+    (nextReadAt !== undefined && currentReadAt <= nextReadAt)
   ) {
     return next;
   }

@@ -180,7 +180,7 @@ export const buildState = async (
     );
   }
 
-  const subscriberCountReadAtMs =
+  let subscriberCountReadAtMs: number | undefined =
     dependencies.subscriberCountReadAtMs ?? Date.now();
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
@@ -222,6 +222,11 @@ export const buildState = async (
     });
     goal = recovery.goal;
     subscribers = recovery.subscribers;
+    // #436: a stored or default count wasn't read now, so it carries no read
+    // time and can't outrank a newer live count on an open client.
+    if (recovery.subscriberCountSource !== "current") {
+      subscriberCountReadAtMs = undefined;
+    }
   }
   const appSettings = getPublicAppSettings();
   const canViewStatistics = await canViewCurrentSubredditStatistics(
@@ -264,7 +269,9 @@ export const buildState = async (
       name: subGoalData.subredditDisplayName ?? subreddit.name,
       icon: subredditIcon,
       subscribers,
-      subscriberCountReadAtMs,
+      ...(subscriberCountReadAtMs === undefined
+        ? {}
+        : { subscriberCountReadAtMs }),
       isNsfw: isNsfwOrUnknown(subredditNsfw),
     },
   };

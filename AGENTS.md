@@ -105,7 +105,7 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 
 - Run `npm run verify` before opening a PR. It runs the same checks as CI without rewriting tracked files.
 - After local verification and a successful push, report completion without checking or waiting for GitHub CI. This applies to PR creation and updates.
-- Check GitHub CI only when the user explicitly asks you to merge. At the start of that task, check the current PR head once with `gh pr checks <PR>`. If all checks have passed, proceed with the authorized merge. If any checks have failed or none are listed, report that and leave the PR open.
+- Check GitHub CI only when the user explicitly asks you to merge. At the start of that task, check the current PR head once with `gh pr checks <PR>`. If all checks have passed, proceed with the authorized merge. If any checks have failed, report that and leave the PR open. If none are listed, wait 20 seconds for GitHub to register them and check once more; if there are still none, report that and leave the PR open.
 - If checks are listed and pending at that initial merge check, use one silent watch. Allow up to 10 minutes if the tool supports a timeout.
 
   - Bash: `gh pr checks <PR> --watch --fail-fast > /dev/null 2>&1; echo "ci_exit=$?"`

@@ -214,7 +214,7 @@ since the last run, so treat it as new.
 End with these sections, in this order. Write "None" where empty.
 
 1. **Result:** done / partly done / stopped, the PR link if any, and the
-   PR's CI result (pass, or the failing check).
+   local `npm run verify` result. Don't check GitHub CI for the report.
 2. **Evidence:** for each case, whether it failed on the baseline (and why)
    and whether it passes now.
 3. **Agent defaults:** the same entries as the PR's "Agent defaults
