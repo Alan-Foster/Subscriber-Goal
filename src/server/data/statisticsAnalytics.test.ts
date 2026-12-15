@@ -8,6 +8,7 @@ import {
   recordStatisticsJoinClick,
   recordStatisticsLoad,
 } from "./statisticsAnalytics";
+import { countsKey, hourStart } from "./statisticsKeys";
 
 const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
   const hashes = new Map<string, Record<string, string>>(),
@@ -76,7 +77,7 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
     get: async (key: string) => getString(key),
     watch: async (key: string) => {
       const owner = getString(key);
-      let write: (() => void) | undefined;
+      const queued: Array<() => unknown> = [];
       return {
         multi: async () => undefined,
         discard: async () => undefined,
@@ -86,15 +87,23 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
           value: string,
           options?: { expiration?: Date },
         ) => {
-          write = () => writeString(name, value, options?.expiration);
+          queued.push(() => writeString(name, value, options?.expiration));
+        },
+        hSet: async (name: string, values: Record<string, string>) => {
+          queued.push(() => redis.hSet(name, values));
+        },
+        hIncrBy: async (name: string, field: string, amount: number) => {
+          queued.push(() => redis.hIncrBy(name, field, amount));
+        },
+        expire: async (name: string, seconds: number) => {
+          queued.push(() => redis.expire(name, seconds));
         },
         exec: async () => {
-          if (!write) return [];
+          if (queued.length === 0) return [];
           // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
           if (getString(key) !== owner)
             throw new Error("2 UNKNOWN: redis: transaction failed");
-          write();
-          return ["OK"];
+          return queued.map((run) => run());
         },
       };
     },
@@ -167,6 +176,18 @@ describe("statistics analytics", () => {
     ).toEqual([172_801, 172_801, 172_801]);
   });
 
+  it("expires every hour's counters after 30 days", async () => {
+    const store = createRedis();
+    await recordStatisticsJoinClick(store.redis, {
+      eventId: id(1),
+      postId: "t3_one",
+      nowMs: now,
+    });
+    expect(store.hashes.get(countsKey(hourStart(now)))).toEqual({
+      join_clicks: "1",
+    });
+    expect(store.expirations.get(countsKey(hourStart(now)))).toBe(2_592_000);
+  });
   it("counts the same visitor and post once per UTC hour", async () => {
     const store = createRedis();
     await recordStatisticsLoad(store.redis, {

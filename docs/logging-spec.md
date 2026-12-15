@@ -81,6 +81,23 @@ At startup, unavailable icon, username or compact activity data can
 degrade with a warning. Refresh rejects failed lookups so polling backs
 off and the viewer keeps the validated view.
 
+## Statistics and Journey reporting
+
+- **Statistics events:** an event's claim and all its counters commit in one
+  Redis transaction, so a failed event counts nothing. It logs
+  `statistics_event_failed` (or `subscribe_side_effect_failed` with phase
+  `statistics_confirmed_join`) and counts once if the same event ID is
+  delivered again. Events aren't retried on their own, so one that is never
+  delivered again is lost.
+- **Journey events:** Join waits up to 1.5 seconds for its Journey events, then
+  answers either way. A rejection, a timeout or a rate-limited, invalid or
+  unspecified receipt warns `journey_event_failed` with a `reason`. Duplicate,
+  playtest, disabled and not-allowlisted receipts log `journey_event_skipped`
+  at info.
+- **Daily baseline:** `subscriber_baseline_recovered` (warn) marks a repaired
+  malformed baseline. `subscriber_baseline_set` (info) gives `lateByMs` when
+  the day's first count arrived more than an hour after UTC midnight.
+
 ## Client diagnostics
 
 Client code calls `logDiagnostic` like server code. Each client root

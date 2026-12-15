@@ -30,7 +30,10 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return (await response.json()) as StatisticsResponse;
+        const body = (await response.json()) as Partial<StatisticsResponse>;
+        if (!body?.metrics || !body.coverage || !body.methodology)
+          throw new Error("Statistics report is malformed.");
+        return body as StatisticsResponse;
       })
       .then(setReport)
       .catch((cause: unknown) => {
@@ -58,6 +61,39 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
   };
 };
 
+const writeClipboard = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard" },
+      cause,
+    );
+    return false;
+  }
+};
+
+/** Selects the JSON, which stays selected for a manual copy if this fails. */
+const copySelection = (input: HTMLInputElement | null): boolean => {
+  input?.focus();
+  input?.select();
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep copying available when the webview denies Clipboard API access.
+    return document.execCommand("copy");
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard_fallback" },
+      cause,
+    );
+    return false;
+  }
+};
+
 const useStatisticsExport = (
   report: StatisticsResponse | null,
   language: SubGoalLanguage,
@@ -65,33 +101,23 @@ const useStatisticsExport = (
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const json = report ? JSON.stringify(report) : "";
   const copyJson = async () => {
+    const copied =
+      (await writeClipboard(json)) || copySelection(jsonInputRef.current);
     try {
-      await navigator.clipboard.writeText(json);
       showToast({
-        text: translate(language, "statistics.copied"),
-        appearance: "success",
+        text: translate(
+          language,
+          copied ? "statistics.copied" : "statistics.copyFailed",
+        ),
+        appearance: copied ? "success" : "neutral",
       });
     } catch (cause) {
       logDiagnostic(
         "warn",
         "statistics_copy_failed",
-        { workflow: "statistics", phase: "clipboard" },
+        { workflow: "statistics", phase: "toast" },
         cause,
       );
-      jsonInputRef.current?.focus();
-      jsonInputRef.current?.select();
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep copying available when the webview denies Clipboard API access.
-      if (document.execCommand("copy")) {
-        showToast({
-          text: translate(language, "statistics.copied"),
-          appearance: "success",
-        });
-        return;
-      }
-      showToast({
-        text: translate(language, "statistics.copyFailed"),
-        appearance: "neutral",
-      });
     }
   };
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getLastKnownSubscriberCount,
   getUtcDayStartMs,
@@ -6,6 +6,7 @@ import {
   subscriberDailyStatsKey,
   subscriberDailyStatsVersion,
 } from "./subscriberDailyStats";
+import { diagnosticLines } from "../testing/diagnosticLines";
 
 class InMemoryRedis {
   private hashes = new Map<string, Map<string, string>>();
@@ -292,5 +293,62 @@ describe("subscriberDailyStats", () => {
     await expect(
       redis.hGetAll(subscriberDailyStatsKey),
     ).resolves.not.toHaveProperty(`latest:${expiredDay}`);
+  });
+});
+
+describe("14A daily baseline recovery and logs", () => {
+  const day = Date.UTC(2026, 7, 31);
+  const hour = 60 * 60 * 1000;
+  const silence = (level: "info" | "warn") =>
+    vi.spyOn(console, level).mockImplementation(() => undefined);
+  let info: ReturnType<typeof silence>;
+  let warn: ReturnType<typeof silence>;
+  beforeEach(() => {
+    info = silence("info");
+    warn = silence("warn");
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const observe = (redis: InMemoryRedis, count: number, nowMs: number) =>
+    observeDailySubscriberCount(asRedis(redis), count, { nowMs });
+  const lateLines = () => diagnosticLines(info, "subscriber_baseline_set");
+  const repairLines = () =>
+    diagnosticLines(warn, "subscriber_baseline_recovered");
+
+  it("keeps the original baseline when a retry follows a failed summary write", async () => {
+    const redis = new InMemoryRedis();
+    vi.spyOn(redis, "hSet").mockRejectedValueOnce(new Error("unavailable"));
+    await expect(observe(redis, 100, day)).rejects.toThrow("unavailable");
+    await expect(observe(redis, 104, day + 1)).resolves.toMatchObject({
+      baselineSubscribers: 100,
+      newSubscribersToday: 4,
+    });
+  });
+
+  it("logs a baseline set more than an hour after midnight, once", async () => {
+    const redis = new InMemoryRedis();
+    await Promise.all([
+      observe(redis, 100, day + hour + 1),
+      observe(redis, 101, day + hour + 1),
+    ]);
+    await observe(redis, 102, day + 2 * hour);
+    expect(lateLines()).toEqual([
+      expect.objectContaining({ day: "2026-08-31", lateByMs: hour + 1 }),
+    ]);
+  });
+
+  it("stays quiet when the first observation is within the hour", async () => {
+    await observe(new InMemoryRedis(), 100, day + hour);
+    expect(lateLines()).toEqual([]);
+    expect(repairLines()).toEqual([]);
+  });
+
+  it("logs a repaired baseline once", async () => {
+    const redis = new InMemoryRedis();
+    await redis.hSet(subscriberDailyStatsKey, { [`baseline:${day}`]: "bad" });
+    await Promise.all([observe(redis, 100, day), observe(redis, 101, day)]);
+    await observe(redis, 102, day + 1);
+    expect(repairLines()).toEqual([
+      expect.objectContaining({ day: "2026-08-31" }),
+    ]);
   });
 });

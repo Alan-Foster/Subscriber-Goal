@@ -255,11 +255,9 @@
 <rect x="432" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="446" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="460" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="467,206 474,206 474,213" fill="#f08c00"/>
 <rect x="474" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="206" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="502" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="509,206 516,206 516,213" fill="#f08c00"/>
 <rect x="516" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="544" y="206" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -384,7 +382,6 @@
 <rect x="460" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="474" y="234" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="495,234 502,234 502,241" fill="#f08c00"/>
 <rect x="502" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="516" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -2661,11 +2658,9 @@
 <rect x="432" y="822" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="446" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="460" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="467,822 474,822 474,829" fill="#f08c00"/>
 <rect x="474" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="822" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="502" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="509,822 516,822 516,829" fill="#f08c00"/>
 <rect x="516" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="822" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="544" y="822" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3228,11 +3223,9 @@
 <rect x="432" y="962" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="446" y="962" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="460" y="962" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="467,962 474,962 474,969" fill="#f08c00"/>
 <rect x="474" y="962" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="962" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="502" y="962" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="509,962 516,962 516,969" fill="#f08c00"/>
 <rect x="516" y="962" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="962" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="544" y="962" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3299,7 +3292,6 @@
 <rect x="460" y="976" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="474" y="976" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="976" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="495,976 502,976 502,983" fill="#f08c00"/>
 <rect x="502" y="976" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="516" y="976" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="976" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3354,7 +3346,6 @@
 <rect x="348" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="362" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="376" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="383,1004 390,1004 390,1011" fill="#f08c00"/>
 <rect x="390" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="404" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="418" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3363,7 +3354,6 @@
 <rect x="460" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="474" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="495,1004 502,1004 502,1011" fill="#f08c00"/>
 <rect x="502" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="516" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="1004" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3739,11 +3729,9 @@
 <rect x="432" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="446" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="460" y="1088" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="467,1088 474,1088 474,1095" fill="#f08c00"/>
 <rect x="474" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="502" y="1088" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="509,1088 516,1088 516,1095" fill="#f08c00"/>
 <rect x="516" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="1088" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="544" y="1088" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3867,7 +3855,6 @@
 <rect x="348" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="362" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="376" y="1116" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="383,1116 390,1116 390,1123" fill="#f08c00"/>
 <rect x="390" y="1116" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="404" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="418" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3876,7 +3863,6 @@
 <rect x="460" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="474" y="1116" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="1116" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="495,1116 502,1116 502,1123" fill="#f08c00"/>
 <rect x="502" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="516" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="1116" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -4834,11 +4820,9 @@
 <rect x="432" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="446" y="1354" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="460" y="1354" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="467,1354 474,1354 474,1361" fill="#f08c00"/>
 <rect x="474" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="488" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="502" y="1354" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="509,1354 516,1354 516,1361" fill="#f08c00"/>
 <rect x="516" y="1354" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="530" y="1354" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="544" y="1354" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>

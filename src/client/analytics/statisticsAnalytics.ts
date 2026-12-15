@@ -51,7 +51,9 @@ export const recordStatisticsEvent = (
     type,
     eventId,
   };
-  void Promise.resolve(
+  // The async wrapper turns a synchronous throw into a logged rejection, so
+  // reporting can't break the click it reports.
+  void (async () =>
     fetch(apiRoutes.statisticsEvent, {
       method: "POST",
       keepalive: true,
@@ -60,8 +62,7 @@ export const recordStatisticsEvent = (
         ...statisticsRequestHeaders(),
       },
       body: JSON.stringify(request),
-    }),
-  )
+    }))()
     .then((response) => {
       if (!response.ok) {
         logDiagnostic("warn", "statistics_event_failed", {

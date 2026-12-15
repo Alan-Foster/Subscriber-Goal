@@ -60,11 +60,12 @@
     "1.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
-      "note": "A malformed baseline is replaced (:162) with no line.",
-      "by": "W3"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
+      "note": "14A (#461): a repaired baseline logs once.",
+      "by": "W3",
+      "evidence": "src/server/data/subscriberDailyStats.ts:177"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -245,11 +246,12 @@
     "4.07": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
-      "note": "If no run lands near midnight, the first later count becomes the baseline and today's growth is understated.",
-      "by": "W3"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a baseline set more than an hour after midnight, once",
+      "note": "14A (#461): a baseline set more than an hour after midnight logs how late it was.",
+      "by": "W3",
+      "evidence": "src/server/data/subscriberDailyStats.ts:192"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -399,10 +401,12 @@
     "6.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01", "R-S8-03"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: uses one recovery baseline across concurrent malformed-state repairs",
-      "by": "W3"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
+      "by": "W3",
+      "evidence": "src/server/data/subscriberDailyStats.ts:177",
+      "note": "14A (#461): a repaired baseline logs once."
     },
     "6.06": {
       "tests": "not_relevant",
@@ -604,11 +608,12 @@
     "9.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: uses the first observation as the UTC-day baseline",
-      "note": "A late first observation becomes the baseline without a line.",
-      "by": "S9"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a baseline set more than an hour after midnight, once",
+      "note": "14A (#461): a baseline set more than an hour after midnight logs how late it was.",
+      "by": "S9",
+      "evidence": "src/server/data/subscriberDailyStats.ts:192"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -627,11 +632,12 @@
     "9.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01", "R-S8-03"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: uses one recovery baseline across concurrent malformed-state repairs",
-      "note": "A malformed baseline is repaired with no line.",
-      "by": "S9"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
+      "note": "14A (#461): a repaired baseline logs once.",
+      "by": "S9",
+      "evidence": "src/server/data/subscriberDailyStats.ts:177"
     },
     "9.07": {
       "tests": "not_relevant",
@@ -861,10 +867,12 @@
     "13.03": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W3-01", "R-S7-02"],
-      "test": "src/server/data/subscriberDailyStats.test.ts: recovers a malformed baseline",
-      "by": "W3"
+      "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
+      "by": "W3",
+      "evidence": "src/server/data/subscriberDailyStats.ts:177",
+      "note": "14A (#461): a repaired baseline logs once."
     },
     "13.04": {
       "tests": "not_relevant",

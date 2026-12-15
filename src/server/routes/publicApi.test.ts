@@ -1774,7 +1774,12 @@ describe("publicApi routes", () => {
 
     expect(hoisted.reddit.getPostById).toHaveBeenCalledOnce();
     expect(hoisted.reddit.subscribeToCurrentSubreddit).toHaveBeenCalledOnce();
-    expect(hoisted.recordStatisticsConfirmedJoin).toHaveBeenCalledOnce();
+    // Each delivery offers the same attempt; the store counts it once (#461).
+    expect(
+      hoisted.recordStatisticsConfirmedJoin.mock.calls.map(
+        ([, options]) => options.attemptId,
+      ),
+    ).toEqual([attemptId, attemptId]);
     expect(hoisted.applySubscriberTracking).toHaveBeenCalledOnce();
     expect(secondJson).toHaveBeenCalledWith(
       expect.objectContaining({ type: "subscribe", postId: "t3_post" }),

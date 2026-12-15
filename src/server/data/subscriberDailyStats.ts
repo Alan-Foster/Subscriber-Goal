@@ -1,4 +1,5 @@
 import type { RedisClient } from "../types";
+import { logDiagnostic } from "../../shared/diagnostics";
 
 export const subscriberDailyStatsKey = "subscriber_daily_stats_v1";
 export const subscriberDailyStatsVersion = "subscriber_daily_stats_v2";
@@ -73,6 +74,12 @@ export const getUtcDayStartMs = (nowMs: number): number => {
   const now = new Date(nowMs);
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 };
+
+/** A later first observation hides the growth since midnight, so it is logged. */
+const lateBaselineMs = 60 * 60 * 1000;
+
+const utcDayLabel = (utcDayStartMs: number): string =>
+  new Date(utcDayStartMs).toISOString().slice(0, 10);
 
 export type DailySubscriberObservation = {
   utcDayStartMs: number;
@@ -161,19 +168,33 @@ export async function observeDailySubscriberCount(
   let rawBaseline = await redis.hGet(subscriberDailyStatsKey, field);
   if (rawBaseline !== undefined && parseSubscriberCount(rawBaseline) === null) {
     const recoveryField = recoveredBaselineField(utcDayStartMs);
-    await redis.hSetNX(
+    const recovered = await redis.hSetNX(
       subscriberDailyStatsKey,
       recoveryField,
       String(latestSubscribers),
     );
+    if (recovered === 1) {
+      logDiagnostic("warn", "subscriber_baseline_recovered", {
+        workflow: "subscriber_daily_stats",
+        day: utcDayLabel(utcDayStartMs),
+      });
+    }
     rawBaseline = await redis.hGet(subscriberDailyStatsKey, recoveryField);
   }
   if (rawBaseline === undefined) {
-    await redis.hSetNX(
+    const established = await redis.hSetNX(
       subscriberDailyStatsKey,
       field,
       String(latestSubscribers),
     );
+    const lateByMs = nowMs - utcDayStartMs;
+    if (established === 1 && lateByMs > lateBaselineMs) {
+      logDiagnostic("info", "subscriber_baseline_set", {
+        workflow: "subscriber_daily_stats",
+        day: utcDayLabel(utcDayStartMs),
+        lateByMs,
+      });
+    }
     rawBaseline = await redis.hGet(subscriberDailyStatsKey, field);
   }
 

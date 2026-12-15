@@ -313,7 +313,9 @@ async function completeSubscribeTracking({
   pending: Awaited<ReturnType<typeof getPendingSubscriberTracking>>;
   trackingCreated: boolean;
 }): Promise<boolean> {
-  if (attemptId && !acceptance) {
+  // Runs on a replay too: the first delivery may have failed to count the join,
+  // and the attempt ID keeps an already counted one from counting again.
+  if (attemptId) {
     await runSubscribeSideEffect(
       operationId,
       postId,
@@ -440,7 +442,7 @@ async function sendSubscribeResponse({
         );
   logSubscribePhase(operationId, postId, "state_built");
 
-  const journeyTelemetryHandled = recordServerSubscribeSuccess(
+  const journeyTelemetryHandled = await recordServerSubscribeSuccess(
     journeyId,
     state,
   );

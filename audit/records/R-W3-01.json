@@ -2,9 +2,9 @@
   "id": "R-W3-01",
   "type": "log_gap",
   "title": "The daily subscriber baseline is repaired or set late with no line",
-  "current": "observeDailySubscriberCount replaces a malformed baseline with a recovery field (:162) and sets the day's baseline from whichever run lands first (:171). Neither is logged, so a late or repaired baseline (which understates 'new today') can't be seen in logs.",
-  "location": "src/server/data/subscriberDailyStats.ts:162; src/server/data/subscriberDailyStats.ts:171",
-  "evidence": "main e7a3864. The step line (scheduler.ts:44) shows the count but not the baseline or its age.",
+  "current": "Fixed in 14A (#461). observeDailySubscriberCount logs subscriber_baseline_recovered when it repairs a malformed baseline, and subscriber_baseline_set with lateByMs when the day's first count arrives more than an hour after midnight. Only the run that stored the baseline logs.",
+  "location": "src/server/data/subscriberDailyStats.ts:177; src/server/data/subscriberDailyStats.ts:192",
+  "evidence": "Before 14A at 15cc96c, neither case printed a line.",
   "required": "warn subscriber_baseline_recovered {day}; info subscriber_baseline_set {day, lateByMs} when the first observation is more than an hour after midnight.",
   "investigate": [],
   "criticality": {

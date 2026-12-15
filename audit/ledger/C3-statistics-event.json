@@ -26,12 +26,12 @@
     },
     "1.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "note": "Counters are incremented in parallel; a partial failure counts some fields.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "evidence": "src/server/routes/public/statistics.ts:87",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "W3"
     },
     "1.05": {
@@ -331,13 +331,13 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "evidence": "src/server/routes/public/statistics.ts:87",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S5"
     },
     "5.09": {
@@ -351,13 +351,14 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: keeps sessions on two posts apart"
     },
     "6.01": {
       "tests": "not_relevant",
@@ -403,12 +404,13 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "by": "W3"
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "evidence": "src/server/routes/public/statistics.ts:87",
+      "by": "W3",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
     "6.08": {
       "tests": "covered",
@@ -477,13 +479,13 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "evidence": "src/server/routes/public/statistics.ts:87",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S7"
     },
     "7.08": {
@@ -609,13 +611,13 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05", "R-W2-01"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "note": "Counters are incremented in parallel; a partial failure leaves some fields counted. No test injects that.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "evidence": "src/server/routes/public/statistics.ts:87",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S9"
     },
     "9.08": {
