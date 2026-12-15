@@ -283,7 +283,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: keeps the start when the goal can't be read, and schedules it later",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
       "note": "A failed goal read keeps the stored start; a later recovery run schedules it.",
       "by": "S5"
     },
@@ -344,7 +344,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:361",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:373",
       "note": "Failed recovery attempts are counted in the stored start, which ends after 12.",
       "by": "S5"
     },
@@ -405,7 +405,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:194",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
       "note": "Fixed in 12A (#452): the existing continuation recovery schedules a stored start.",
       "by": "W7",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing; src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms)"
@@ -504,7 +504,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing; src/server/core/milestoneCampaignStart.test.ts: leaves the first page its full deferral allowance after a hard start; src/server/core/milestoneCampaignStart.test.ts: still stops a page whose goal stays unreadable, without sending",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:247",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:249",
       "note": "A start backs off and ends with one error after 12 failed recovery attempts or at the seven-day deadline. The page it schedules has its own cap of 12 deferrals.",
       "by": "S7"
     },
@@ -514,7 +514,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: sends once when the first call was accepted but its answer was lost",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:194",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
       "note": "The job runs in its own request; a job that was never created is recovered.",
       "by": "S7"
     },
@@ -575,7 +575,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:194",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
       "note": "Recovery acts one minute after the completion, later than any request can still be saving it.",
       "by": "S8"
     },
@@ -630,7 +630,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:194",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
       "note": "Fixed in 12A (#452): recovery schedules a campaign whose runJob call failed.",
       "by": "S9",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: keeps the start when the goal can't be read, and schedules it later; src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing"
@@ -912,7 +912,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:194",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
       "by": "W7",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: ends a start whose completion was never saved, and the next completion starts its own",
       "note": "Fixed in 12A (#452): recovery compares the stored start with the saved completion."

@@ -84,8 +84,10 @@ export async function recoverMilestoneNotificationContinuations(
       const raw = await client.get(key);
       state = parseState(raw);
       if (!state?.child || state.continuation !== "pending") {
-        if (await removeStaleRecovery(client, key, raw)) summary.stale += 1;
-        else summary.left += 1;
+        if (await removeStaleRecovery(client, key, raw)) {
+          summary.stale += 1;
+          if (!state) logLostCampaign(key, raw);
+        } else summary.left += 1;
         continue;
       }
       if ((state.nextRecoveryAt ?? 0) > now) {
@@ -319,6 +321,16 @@ async function endCampaign(
     },
   );
   return "expired";
+}
+
+/** Without a readable page the campaign can't go on. */
+function logLostCampaign(key: string, raw: string | undefined): void {
+  logDiagnostic("warn", "milestone_notification_campaign_ended", {
+    workflow: "milestone_notification",
+    phase: "recovery_terminal",
+    postId: postIdFromPageKey(key),
+    reason: raw ? "state_invalid" : "state_missing",
+  });
 }
 
 /** Returns false when another run changed the page first. */

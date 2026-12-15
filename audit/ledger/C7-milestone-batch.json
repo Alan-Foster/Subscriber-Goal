@@ -31,7 +31,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: converges sequential and concurrent replays on one debit and send",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "by": "W7"
     },
     "1.05": {
@@ -50,7 +50,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "by": "W7"
     },
     "1.07": {
@@ -290,7 +290,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "by": "W7"
     },
     "5.01": {
@@ -370,7 +370,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -413,7 +413,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "note": "The successor here is the next page's job.",
       "by": "W7"
     },
@@ -423,7 +423,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "by": "W7"
     },
     "6.06": {
@@ -451,7 +451,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "by": "W7"
     },
     "7.01": {
@@ -459,7 +459,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
       "by": "S7"
@@ -470,7 +470,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: shares the 25K daily budget across concurrent campaigns",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -527,7 +527,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -604,7 +604,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "note": "The next page runs 1.5 seconds later. If scheduling fails, the saved page is recovered.",
       "by": "S8"
     },
@@ -708,7 +708,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: builds a bounded batch and schedules the next cursor when enabled",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "by": "W7"
     },
     "10.03": {
@@ -768,7 +768,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneBatchReporting.test.ts: reports failures that come without an error list; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend",
+      "test": "src/server/core/milestoneBatchReporting.test.ts: reports failures that come without an error list; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend; src/server/core/milestoneBatchReporting.test.ts: saves an accepted send even when its error list is malformed",
       "evidence": "src/server/core/milestoneNotifications.ts:247",
       "by": "W7",
       "note": "A send result without an error list is still reported."
@@ -865,7 +865,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotifications.ts:486",
+      "evidence": "src/server/core/milestoneNotifications.ts:488",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12",
       "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint"
@@ -956,7 +956,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: fences a stale owner before debit and after the send boundary",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "by": "W7"
     },
     "13.08": {
@@ -965,7 +965,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotifications.ts:674",
+      "evidence": "src/server/core/milestoneNotifications.ts:681",
       "by": "W7"
     },
     "13.09": {

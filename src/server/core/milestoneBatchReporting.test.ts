@@ -273,6 +273,24 @@ describe("milestone page outcomes (R-W7-09, #453)", () => {
     expect(batch()[0]).not.toHaveProperty("errors");
   });
 
+  it("saves an accepted send even when its error list is malformed", async () => {
+    platform.enqueue.mockResolvedValue({
+      successCount: 1,
+      failureCount: 0,
+      errors: [{ userId: "t2_alice" }, null],
+    });
+    const { status } = await deliver(firstPage);
+    expect(status).not.toHaveBeenCalled();
+    expect(await page()).toMatchObject({ phase: "confirmed", successCount: 1 });
+    expect(batch()).toEqual([
+      expect.objectContaining({
+        level: "warn",
+        outcome: "processed",
+        errors: "2x unknown",
+      }),
+    ]);
+  });
+
   it("reports an empty final page at info", async () => {
     optedIn([]);
     await deliver(firstPage);
@@ -444,6 +462,7 @@ describe("milestone page outcomes (R-W7-09, #453)", () => {
     await deliver(firstPage);
     expect(batch()).toEqual([
       expect.objectContaining({
+        level: "warn",
         outcome: "duplicate",
         reason: "state_invalid",
       }),
@@ -632,12 +651,31 @@ describe("milestone recovery outcomes (R-W7-09, #453)", () => {
     expect(await world.redisImpl.zCard(dueKey)).toBe(1);
   });
 
+  it.each([
+    ["can't be parsed", "{", "state_invalid"],
+    ["is gone", undefined, "state_missing"],
+  ])(
+    "says a campaign ended when its saved page %s",
+    async (_label, raw, reason) => {
+      await savePending();
+      if (raw) await world.redisImpl.set(pageKey(), raw);
+      else await world.redisImpl.del(pageKey());
+      await onPostsUpdaterJob();
+      at(start + minute);
+      await onPostsUpdaterJob();
+      expect(ended()).toEqual([
+        expect.objectContaining({ level: "warn", postId: "t3_goal", reason }),
+      ]);
+    },
+  );
+
   it("counts a stale entry it removed", async () => {
     await savePending({ continuation: "scheduled" });
     await onPostsUpdaterJob();
     expect(summaries()).toEqual([
       expect.objectContaining({ due: 1, stale: 1, scheduled: 0, left: 0 }),
     ]);
+    expect(ended()).toEqual([]);
     expect(await world.redisImpl.zCard(dueKey)).toBe(0);
   });
 

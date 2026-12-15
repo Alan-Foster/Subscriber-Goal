@@ -214,15 +214,16 @@ export async function processMilestoneNotificationBatch(
     return { status: "suppressed", done: true, cursor: "" };
   }
   const report: MilestoneBatchReport = {};
+  let result: MilestoneNotificationBatchResult;
   try {
-    const result = await deliverMilestonePage(job, campaign, options, report);
-    logMilestoneBatch(job, result.status, report, result.done);
-    return result;
+    result = await deliverMilestonePage(job, campaign, options, report);
   } catch (error) {
     // The route logs the error itself.
     logMilestoneBatch(job, report.uncertain ? "unresolved" : "failed", report);
     throw error;
   }
+  logMilestoneBatch(job, result.status, report, result.done);
+  return result;
 }
 
 function logMilestoneBatch(
@@ -232,6 +233,11 @@ function logMilestoneBatch(
   done?: boolean,
 ): void {
   const stopped = status === "unresolved" || status === "failed";
+  const problem =
+    stopped ||
+    counts.failureCount ||
+    counts.errors ||
+    reason === "state_invalid";
   const why =
     reason ??
     (stopped ? uncertain : undefined) ??
@@ -242,19 +248,15 @@ function logMilestoneBatch(
       : status === "duplicate" || status === "unresolved"
         ? "claim_lost"
         : undefined);
-  logDiagnostic(
-    stopped || counts.failureCount ? "warn" : "info",
-    "milestone_notification_batch",
-    {
-      workflow: "milestone_notification",
-      phase: "delivery",
-      postId: job.postId,
-      outcome: status,
-      ...(why ? { reason: why } : {}),
-      ...(done === undefined ? {} : { done }),
-      ...counts,
-    },
-  );
+  logDiagnostic(problem ? "warn" : "info", "milestone_notification_batch", {
+    workflow: "milestone_notification",
+    phase: "delivery",
+    postId: job.postId,
+    outcome: status,
+    ...(why ? { reason: why } : {}),
+    ...(done === undefined ? {} : { done }),
+    ...counts,
+  });
 }
 
 async function deliverMilestonePage(
@@ -604,12 +606,17 @@ async function enqueueMilestonePage(
 
 const reportedErrorTypes = 3;
 
-/** Counts failures by message. The messages can contain the user's ID. */
+/**
+ * Counts failures by message. The messages can contain the user's ID. This runs
+ * after the send and before its result is saved, so it must not throw.
+ */
 function summarizeEnqueueErrors(
   errors: EnqueueResponse["errors"] | undefined,
 ): string {
   const counts = new Map<string, number>();
-  for (const { userId, message } of errors ?? []) {
+  for (const error of Array.isArray(errors) ? errors : []) {
+    const userId = error?.userId;
+    const message = String(error?.message ?? "");
     // A shorter ID could match ordinary text.
     const bareId = userId && userId.length > 6 ? userId.slice(3) : undefined;
     const type =
