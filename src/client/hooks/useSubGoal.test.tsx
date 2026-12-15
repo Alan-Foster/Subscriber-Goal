@@ -342,12 +342,14 @@ describe("useSubGoal tiny behavior", () => {
       onMessage?.({
         type: "sub",
         newSubscriberCount: 101,
+        subscriberCountReadAtMs: 1_000,
         recentSubscriber: "bob",
       });
       await vi.advanceTimersByTimeAsync(1000);
       onMessage?.({
         type: "sub",
         newSubscriberCount: 102,
+        subscriberCountReadAtMs: 2_000,
         recentSubscriber: "carol",
       });
       await vi.advanceTimersByTimeAsync(3000);
@@ -361,6 +363,7 @@ describe("useSubGoal tiny behavior", () => {
       onMessage?.({
         type: "sub",
         newSubscriberCount: 103,
+        subscriberCountReadAtMs: 3_000,
         recentSubscriber: "dave",
       });
     });
@@ -376,6 +379,7 @@ describe("useSubGoal tiny behavior", () => {
       onMessage?.({
         type: "sub",
         newSubscriberCount: 103,
+        subscriberCountReadAtMs: 4_000,
         recentSubscriber: "dave",
       });
     });
@@ -446,6 +450,7 @@ describe("useSubGoal tiny behavior", () => {
       const message = {
         type: "sub",
         newSubscriberCount: 101,
+        subscriberCountReadAtMs: 5_000,
         recentSubscriber: "bob",
       };
       await act(async () => onMessage?.(message));
@@ -480,6 +485,137 @@ describe("useSubGoal tiny behavior", () => {
     expect(hoisted.disconnectRealtime).toHaveBeenCalledExactlyOnceWith(
       "subscriber_updates",
     );
+  });
+
+  it("orders realtime counts by when they were read and ignores invalid payloads (#436)", async () => {
+    vi.useFakeTimers();
+    hoisted.requestJsonWithRetry.mockResolvedValueOnce({
+      data: {
+        type: "init",
+        postId: "t3_goal",
+        state: {
+          ...regularState,
+          subreddit: {
+            ...regularState.subreddit,
+            subscriberCountReadAtMs: 1_000,
+          },
+        },
+      },
+      error: null,
+      aborted: false,
+    });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    document.body.append(container);
+    const shown = () =>
+      container.querySelector("output")?.textContent?.split(":")[1];
+
+    try {
+      await act(async () => root.render(<RealtimeSubscribeHarness />));
+      const onMessage = hoisted.connectRealtime.mock.calls[0]?.[0]
+        ?.onMessage as ((data: unknown) => void) | undefined;
+      const receiveCount = (count: number, subscriberCountReadAtMs: number) =>
+        act(async () =>
+          onMessage?.({
+            type: "sub",
+            newSubscriberCount: count,
+            subscriberCountReadAtMs,
+          }),
+        );
+      expect(shown()).toBe("100");
+
+      for (const invalid of [
+        null,
+        {},
+        "sub",
+        {
+          type: "sub",
+          newSubscriberCount: "105",
+          subscriberCountReadAtMs: 2_000,
+        },
+        {
+          type: "other",
+          newSubscriberCount: 105,
+          subscriberCountReadAtMs: 2_000,
+        },
+        {
+          type: "sub",
+          newSubscriberCount: 105,
+          subscriberCountReadAtMs: "2000",
+        },
+        { type: "sub", newSubscriberCount: 105 },
+        {
+          type: "sub",
+          newSubscriberCount: Number.NaN,
+          subscriberCountReadAtMs: 2_000,
+        },
+      ]) {
+        await act(async () => onMessage?.(invalid));
+      }
+      expect(shown()).toBe("100");
+      await receiveCount(108, 999);
+      expect(shown()).toBe("100");
+
+      await receiveCount(103, 2_000);
+      expect(shown()).toBe("103");
+      await receiveCount(101, 1_500);
+      expect(shown()).toBe("103");
+      // A fresh reading can be lower after members leave.
+      await receiveCount(101, 3_000);
+      expect(shown()).toBe("101");
+      await receiveCount(109, 2_500);
+      expect(shown()).toBe("101");
+      await receiveCount(109, 3_000);
+      expect(shown()).toBe("101");
+      await receiveCount(104, 4_000);
+      expect(shown()).toBe("104");
+
+      // A poll can finish after the event even though it read the count first.
+      hoisted.requestJsonWithRetry.mockResolvedValueOnce({
+        data: {
+          type: "refresh",
+          postId: "t3_goal",
+          state: {
+            ...regularState,
+            subscribed: true,
+            subreddit: {
+              ...regularState.subreddit,
+              subscribers: 95,
+              subscriberCountReadAtMs: 3_999,
+            },
+          },
+        },
+        error: null,
+        aborted: false,
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(shown()).toBe("104");
+      expect(container.querySelector("output")?.textContent).toMatch(
+        /^joined:/,
+      );
+
+      // A stored fallback count has no read time and can't replace a read one.
+      hoisted.requestJsonWithRetry.mockResolvedValueOnce({
+        data: {
+          type: "refresh",
+          postId: "t3_goal",
+          state: {
+            ...regularState,
+            subscribed: false,
+            subreddit: { ...regularState.subreddit, subscribers: 74 },
+          },
+        },
+        error: null,
+        aborted: false,
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(container.querySelector("output")?.textContent).toMatch(
+        /^viewer:104:/,
+      );
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
   });
 
   it("polls Tiny aggregate state every minute without connecting realtime", async () => {

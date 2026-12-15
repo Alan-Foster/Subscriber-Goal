@@ -92,6 +92,7 @@ type CurrentUserContext = {
 type BuildStateDependencies = {
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
+  subscriberCountReadAtMs?: number;
   trackedSubscriberPromise?: Promise<boolean>;
   userContextPromise?: Promise<CurrentUserContext>;
   subredditIconPromise?: Promise<string>;
@@ -179,6 +180,7 @@ export const buildState = async (
     );
   }
 
+  const subscriberCountRequestedAtMs = Date.now();
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
   const userPromise =
@@ -203,23 +205,13 @@ export const buildState = async (
   const [subreddit, subredditIcon, userContext, subscribed] = await Promise.all(
     [subredditPromise, iconPromise, userPromise, subscribedPromise],
   );
-  let goal = subGoalData.goal;
-  let subscribers =
-    options?.subscribersOverride ?? subreddit.numberOfSubscribers;
-  if (!isUsableSubscriberGoal(goal)) {
-    const recovery = await recoverEmergencySubscriberGoal({
-      redis,
-      postId,
-      workflow: dependencies.recoveryWorkflow ?? "subscriber_goal_state",
-      ...(dependencies.recoveryRoute
-        ? { route: dependencies.recoveryRoute }
-        : {}),
-      currentSubscribers: subscribers,
-      completed: subGoalData.completedTime > 0,
+  const { goal, subscribers, subscriberCountReadAtMs } =
+    await resolveGoalAndCount(postId, subGoalData, dependencies, {
+      subscribers:
+        options?.subscribersOverride ?? subreddit.numberOfSubscribers,
+      readAtMs:
+        dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs,
     });
-    goal = recovery.goal;
-    subscribers = recovery.subscribers;
-  }
   const appSettings = getPublicAppSettings();
   const canViewStatistics = await canViewCurrentSubredditStatistics(
     reddit,
@@ -261,10 +253,51 @@ export const buildState = async (
       name: subGoalData.subredditDisplayName ?? subreddit.name,
       icon: subredditIcon,
       subscribers,
+      ...(subscriberCountReadAtMs === undefined
+        ? {}
+        : { subscriberCountReadAtMs }),
       isNsfw: isNsfwOrUnknown(subredditNsfw),
     },
   };
 };
+
+// Falls back to emergency recovery when the stored goal is unusable. A stored
+// or default count wasn't read now, so it carries no read time and can't
+// outrank a newer live count on an open client (#436).
+async function resolveGoalAndCount(
+  postId: string,
+  subGoalData: SubGoalData,
+  dependencies: BuildStateDependencies,
+  count: { subscribers: number; readAtMs: number },
+): Promise<{
+  goal: number;
+  subscribers: number;
+  subscriberCountReadAtMs: number | undefined;
+}> {
+  if (isUsableSubscriberGoal(subGoalData.goal)) {
+    return {
+      goal: subGoalData.goal,
+      subscribers: count.subscribers,
+      subscriberCountReadAtMs: count.readAtMs,
+    };
+  }
+  const recovery = await recoverEmergencySubscriberGoal({
+    redis,
+    postId,
+    workflow: dependencies.recoveryWorkflow ?? "subscriber_goal_state",
+    ...(dependencies.recoveryRoute
+      ? { route: dependencies.recoveryRoute }
+      : {}),
+    currentSubscribers: count.subscribers,
+    completed: subGoalData.completedTime > 0,
+  });
+  return {
+    goal: recovery.goal,
+    subscribers: recovery.subscribers,
+    subscriberCountReadAtMs:
+      recovery.subscriberCountSource === "current" ? count.readAtMs : undefined,
+  };
+}
 
 export const buildSubscribeOnlyState = async (
   postId: string,

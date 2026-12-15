@@ -45,6 +45,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
   }
 
   try {
+    const subscriberCountReadAtMs = Date.now();
     const subredditPromise = timedInitOperation(initTimings, "subreddit", () =>
       reddit.getCurrentSubreddit(),
     );
@@ -135,6 +136,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
     const state = await buildState(postId, undefined, {
       subGoalData: goalDataResult.value,
       subredditPromise: Promise.resolve(subredditResult.value),
+      subscriberCountReadAtMs,
       trackedSubscriberPromise: Promise.resolve(subscriberResult.value),
       ...(subredditIconResult.value === null
         ? {}

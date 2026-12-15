@@ -125,23 +125,10 @@ A resumed run follows the same steps, with the changes in "Resuming".
    focused command, the baseline output, the post-fix output, and the
    `verify` result.
 
-   After pushing a PR, give GitHub 20 seconds to register the checks, then
-   wait for CI with one silent command. Allow up to 10 minutes if the tool
-   supports a timeout.
-
-   - Bash: `sleep 20; gh pr checks <PR> --watch --fail-fast > /dev/null 2>&1; echo "ci_exit=$?"`
-   - PowerShell: `Start-Sleep 20; gh pr checks <PR> --watch --fail-fast *> $null; "ci_exit=$LASTEXITCODE"`
-
-   A `ci_exit=0` result means the checks passed. For a nonzero result or an
-   interrupted watch, run `gh pr checks <PR>` once to see the current
-   status. If no checks appear, report that GitHub hasn't listed any checks
-   yet. Never poll CI with repeated commands.
-
-   If the status shows a failing check, read its log
-   (`gh run view <run id> --log-failed`), fix it within "Fix scope", push,
-   and use one silent watch for the new commit. After two failed fixes,
-   stop and report the failing check and its log lines. Include the CI
-   result in the report.
+   After local verification and a successful push, complete the card and
+   report the local results. Check GitHub CI only when the user explicitly
+   asks you to merge. Follow the initial merge check in
+   [AGENTS.md](../AGENTS.md#commands) for that task.
 
 10. **Leave your worktree in place** with everything committed and pushed,
     so the maintainer can inspect it. Make sure the baseline worktree is
@@ -191,9 +178,9 @@ with a comment naming the default entry, and record it.
 stored format change without a migration, a `@devvit/*` version change,
 deploy or publish commands, an edit to the starting folder, a
 permission that's still refused, or one of the stops already named in
-steps 0, 1 and 9 (an existing branch without "Resume", a decision the card
-marks open or blocking, CI still failing after two fixes). If you stop, open no PR. Commit any test
-files written so far on your branch in your worktree, and say so. Remove
+steps 0 and 1 (an existing branch without "Resume" or a decision the card
+marks open or blocking). If you stop, open no PR. Commit any test files
+written so far on your branch in your worktree, and say so. Remove
 the baseline worktree if it exists. Leave your worktree and branch in
 place: the maintainer sends "Resume", which continues from them.
 
@@ -227,7 +214,7 @@ since the last run, so treat it as new.
 End with these sections, in this order. Write "None" where empty.
 
 1. **Result:** done / partly done / stopped, the PR link if any, and the
-   PR's CI result (pass, or the failing check).
+   local `npm run verify` result. Don't check GitHub CI for the report.
 2. **Evidence:** for each case, whether it failed on the baseline (and why)
    and whether it passes now.
 3. **Agent defaults:** the same entries as the PR's "Agent defaults

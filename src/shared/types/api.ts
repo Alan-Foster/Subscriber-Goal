@@ -14,6 +14,8 @@ export type BasicSubredditData = {
   name: string;
   icon: string;
   subscribers: number;
+  /** Server time when the subreddit count request started. */
+  subscriberCountReadAtMs?: number;
   isNsfw: boolean;
 };
 
@@ -247,6 +249,7 @@ export type MilestoneNotificationJob = {
 export type RealtimeMessage = {
   type: "sub";
   newSubscriberCount: number;
+  subscriberCountReadAtMs: number;
   recentSubscriber?: string | null;
 };
 

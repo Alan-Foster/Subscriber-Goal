@@ -1581,6 +1581,72 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     ).toBeUndefined();
   });
 
+  it.each([
+    ["no marker", undefined, 1],
+    ["an empty stored marker", "", 0],
+    ["a damaged marker", { sourcePostId: "t3_late" }, 0],
+    [
+      "a readable marker",
+      { sourcePostId: "t3_late", firstRevisionId: "rev_d", recordedAtMs: 1 },
+      0,
+    ],
+  ])(
+    "creates a delayed mirror behind %s only when no deletion was recorded (R-S9-16, #436)",
+    async (_label, storedMarker, expectedCreates) => {
+      mockContext.subredditName = "SubGoal";
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      onTestFinished(() => warn.mockRestore());
+      const markerValue =
+        typeof storedMarker === "string" || storedMarker === undefined
+          ? storedMarker
+          : JSON.stringify(storedMarker);
+      if (markerValue !== undefined) {
+        await redisMock.hSet(crosspostDeletionMarkersKey, {
+          t3_late: markerValue,
+        });
+      }
+      safeGetWikiPageRevisionsMock.mockImplementation(
+        async (_reddit: unknown, _subredditName: string, page: string) =>
+          page === crosspostWikiPages.newPost
+            ? {
+                ok: true,
+                revisions: [
+                  {
+                    id: "rev_create_late",
+                    reason: "Post t3_late with goal 10",
+                    dateMs: Date.now(),
+                  },
+                ],
+                durationMs: 1,
+              }
+            : { ok: true, revisions: [], durationMs: 1 },
+      );
+      mockReddit.getPostById.mockResolvedValue({
+        id: "t3_late",
+        subredditId: "t5_source",
+        authorId: "t2_app",
+        subredditName: "CorporateGifts",
+        createdAt: Math.floor((Date.now() - 5 * 60 * 1000) / 1000),
+        nsfw: false,
+      });
+      mockReddit.getSubredditInfoById.mockResolvedValue({ isNsfw: false });
+      mockReddit.crosspost.mockResolvedValue({ id: "t3_late_mirror" });
+
+      const summary = await processCrosspostDispatchQueue(
+        baseSettings,
+        "scheduler_posts_updater",
+      );
+
+      expect(mockReddit.crosspost).toHaveBeenCalledTimes(expectedCreates);
+      expect(summary.crosspostsSkipped).toBe(1 - expectedCreates);
+      expect(await redisMock.hGet(crosspostDeletionMarkersKey, "t3_late")).toBe(
+        markerValue,
+      );
+    },
+  );
+
   it("re-arms cleanup after an in-flight create loses its first handoff write", async () => {
     mockContext.subredditName = "SubGoal";
     let mode: "create" | "delete" | "empty" = "create";
@@ -1993,6 +2059,96 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     await run();
     expect(deleteMirror).toHaveBeenCalledTimes(3);
   });
+
+  it.each([
+    ["empty marker", ""],
+    ["invalid marker identity", JSON.stringify({ sourcePostId: "t3_damaged" })],
+    [
+      "invalid retry metadata",
+      JSON.stringify({
+        sourcePostId: "t3_damaged",
+        firstRevisionId: "rev_deleted",
+        recordedAtMs: 1,
+        firstReplayFailedAtMs: "broken",
+        replayFailures: "broken",
+      }),
+    ],
+  ])(
+    "counts and caps failed mirror deletions behind %s (R-S9-16, #436)",
+    async (_label, markerValue) => {
+      mockContext.subredditName = "SubGoal";
+      safeGetWikiPageRevisionsMock.mockResolvedValue({
+        ok: true,
+        revisions: [],
+        durationMs: 1,
+      });
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      const error = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      const start = Date.now();
+      let now = start;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+      onTestFinished(() => {
+        for (const spy of [info, error, warn, clock]) spy.mockRestore();
+      });
+      await redisMock.hSet(crosspostDeletionMarkersKey, {
+        t3_damaged: markerValue,
+      });
+      await redisMock.hSet(crosspostListKey, {
+        t3_damaged: "t3_damaged_mirror",
+      });
+      await redisMock.zAdd(crosspostDeletionDueKey, {
+        member: "t3_damaged",
+        score: 1,
+      });
+      const deleteMirror = vi
+        .fn()
+        .mockRejectedValue(new Error("temporary delete failure"));
+      mockReddit.getPostById.mockResolvedValue({
+        id: "t3_damaged_mirror",
+        subredditName: "SubGoal",
+        delete: deleteMirror,
+      });
+      const run = () =>
+        processCrosspostDispatchQueue(baseSettings, "scheduler_posts_updater");
+
+      await run();
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `crosspost_delete_marker_replay_deferred.*"repeatCount":1.*"firstFailedAt":${start}`,
+          ),
+        ),
+      );
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged"),
+      ).toBe(start + 60_000);
+
+      now = start + 24 * 60 * 60_000;
+      await run();
+      expect(deleteMirror).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /crosspost_delete_marker_replay_exhausted.*"repeatCount":2/,
+        ),
+      );
+      expect(
+        await redisMock.zScore(crosspostDeletionDueKey, "t3_damaged"),
+      ).toBeUndefined();
+      expect(await redisMock.hGet(crosspostListKey, "t3_damaged")).toBe(
+        "t3_damaged_mirror",
+      );
+      expect(
+        await redisMock.hGet(crosspostDeletionMarkersKey, "t3_damaged"),
+      ).toBeDefined();
+    },
+  );
 
   it.each([
     [

@@ -273,7 +273,7 @@ async function deferDeletionMarkerReplay(
   );
   logDiagnostic("info", "crosspost_delete_marker_replay_deferred", {
     ...fields,
-    reason: failure ? "retry_scheduled" : "marker_unreadable",
+    reason: failure ? "retry_scheduled" : "marker_missing",
   });
 }
 

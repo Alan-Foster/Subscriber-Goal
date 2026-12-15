@@ -14,8 +14,8 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
-      "note": "A dropped or malformed realtime message is not tested; polling is the fallback for Tiny only."
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run; src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436)",
+      "note": "Sweep 09B (#436): malformed payloads leave the view unchanged. A dropped message is still untested; polling is the fallback for Tiny only."
     },
     "1.03": {
       "tests": "not_relevant",
@@ -408,10 +408,12 @@
       "by": "S7"
     },
     "7.02": {
-      "tests": "not_relevant",
+      "tests": "covered",
       "problem": "none",
-      "output": null,
-      "note": "No shared state that two runs could touch out of order.",
+      "output": "partial",
+      "records": ["R-W2-01"],
+      "test": "src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436)",
+      "note": "Sweep 09B (#436): Devvit does not document realtime delivery order, and a late message with a lower count used to lower the display. The client orders counts by the server time at the start of the subreddit read. It accepts a fresh lower count and rejects an older higher count. A slow refresh keeps a newer realtime count while applying the rest of the response. Legacy events can still announce joins; the regular refresh supplies the count. The ignored count prints no line.",
       "by": "S7"
     },
     "7.03": {

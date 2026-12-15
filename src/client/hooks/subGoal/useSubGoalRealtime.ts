@@ -31,15 +31,34 @@ export function useSubGoalRealtime(
       ) {
         return;
       }
-      const newSubscriberCount = message.newSubscriberCount;
+      const { newSubscriberCount, subscriberCountReadAtMs } = message;
+      if (!Number.isSafeInteger(newSubscriberCount) || newSubscriberCount < 0) {
+        return;
+      }
+      if (
+        subscriberCountReadAtMs !== undefined &&
+        (!Number.isSafeInteger(subscriberCountReadAtMs) ||
+          subscriberCountReadAtMs < 0)
+      ) {
+        return;
+      }
       const recentSubscriber =
         typeof message.recentSubscriber === "string" &&
         message.recentSubscriber.length > 0
           ? message.recentSubscriber
           : null;
       announceSubscriber(recentSubscriber, newSubscriberCount);
+      // Legacy events can announce a join. The regular refresh supplies their count.
+      if (subscriberCountReadAtMs === undefined) return;
       setState((prev) => {
         if (!prev || prev.postHeight === "tiny" || prev.postHeight === "cta") {
+          return prev;
+        }
+        // Counts can fall when members leave. Equal read times have no known order.
+        if (
+          subscriberCountReadAtMs <=
+          (prev.subreddit.subscriberCountReadAtMs ?? -1)
+        ) {
           return prev;
         }
         const completedTime =
@@ -53,6 +72,7 @@ export function useSubGoalRealtime(
           subreddit: {
             ...prev.subreddit,
             subscribers: newSubscriberCount,
+            subscriberCountReadAtMs,
           },
         };
       });

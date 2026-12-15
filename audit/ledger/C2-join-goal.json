@@ -470,7 +470,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests",
+      "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests; src/server/data/subscriberTracking.test.ts: accepts one join when two requests from the same attempt land at once (#436)",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
