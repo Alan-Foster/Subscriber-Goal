@@ -273,9 +273,9 @@ function createReddit() {
 }
 
 // R-W5-11: the warn lines a permanent onboarding ending prints.
-function onboardingEndedLines(
-  warn: ReturnType<typeof vi.spyOn>,
-): Record<string, unknown>[] {
+function onboardingEndedLines(warn: {
+  mock: { calls: unknown[][] };
+}): Record<string, unknown>[] {
   return warn.mock.calls
     .map(([line]) => String(line))
     .filter((line) => line.includes('"event":"onboarding_ended"'))

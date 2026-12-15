@@ -86,12 +86,12 @@ const expectedOnboardingEndings = new Set([
 
 export type OnboardingEnding = {
   status: string;
-  result?: string;
-  ineligibilityReason?: string;
-  existingSource?: string;
-  eligibilitySubscriberCount?: number;
-  postId?: string;
-  operationId?: string;
+  result?: string | undefined;
+  ineligibilityReason?: string | undefined;
+  existingSource?: string | undefined;
+  eligibilitySubscriberCount?: number | undefined;
+  postId?: string | undefined;
+  operationId?: string | undefined;
 };
 
 /**
