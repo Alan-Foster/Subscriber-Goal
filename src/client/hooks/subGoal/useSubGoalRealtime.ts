@@ -42,6 +42,11 @@ export function useSubGoalRealtime(
         if (!prev || prev.postHeight === "tiny" || prev.postHeight === "cta") {
           return prev;
         }
+        // Realtime only reports joins and delivery order isn't guaranteed, so
+        // a lower count is an older message, not a newer one (#436).
+        if (newSubscriberCount < prev.subreddit.subscribers) {
+          return prev;
+        }
         const completedTime =
           prev.goal && newSubscriberCount >= prev.goal
             ? (prev.completedTime ?? Date.now())

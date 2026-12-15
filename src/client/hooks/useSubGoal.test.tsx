@@ -482,6 +482,54 @@ describe("useSubGoal tiny behavior", () => {
     );
   });
 
+  it("never lowers the count from a late realtime message and ignores invalid payloads (#436)", async () => {
+    vi.useFakeTimers();
+    hoisted.requestJsonWithRetry.mockResolvedValueOnce({
+      data: { type: "init", postId: "t3_goal", state: regularState },
+      error: null,
+      aborted: false,
+    });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    document.body.append(container);
+    const shown = () =>
+      container.querySelector("output")?.textContent?.split(":")[1];
+
+    try {
+      await act(async () => root.render(<RealtimeSubscribeHarness />));
+      const onMessage = hoisted.connectRealtime.mock.calls[0]?.[0]
+        ?.onMessage as ((data: unknown) => void) | undefined;
+      expect(shown()).toBe("100");
+
+      for (const invalid of [
+        null,
+        {},
+        "sub",
+        { type: "sub", newSubscriberCount: "105" },
+        { type: "other", newSubscriberCount: 105 },
+      ]) {
+        await act(async () => onMessage?.(invalid));
+      }
+      expect(shown()).toBe("100");
+
+      await act(async () =>
+        onMessage?.({ type: "sub", newSubscriberCount: 103 }),
+      );
+      expect(shown()).toBe("103");
+      await act(async () =>
+        onMessage?.({ type: "sub", newSubscriberCount: 101 }),
+      );
+      expect(shown()).toBe("103");
+      await act(async () =>
+        onMessage?.({ type: "sub", newSubscriberCount: 104 }),
+      );
+      expect(shown()).toBe("104");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
   it("polls Tiny aggregate state every minute without connecting realtime", async () => {
     vi.useFakeTimers();
     const setTimeoutSpy = vi.spyOn(window, "setTimeout");
