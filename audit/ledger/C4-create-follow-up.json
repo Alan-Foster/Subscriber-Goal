@@ -404,7 +404,7 @@
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "W4"
     },
     "6.06": {
@@ -599,7 +599,7 @@
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps the draft through reconciliation after a lost submit response (R-W4-04); src/server/routes/internalUi.color-theme.test.ts: logs an unresolved submit when its form arrives after the draft expired (R-W4-04)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "S9"
     },
     "9.05": {
@@ -895,7 +895,7 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid",
       "evidence": "src/server/core/createSubscriberGoal.ts:385",
       "by": "W4",
-      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule."
+      "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },
     "13.09": {
       "tests": "partial",
@@ -904,7 +904,7 @@
       "records": ["R-W4-04"],
       "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:178",
       "by": "W4",
-      "note": "The manual route now logs every unresolved resubmit (#445). Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A keeps its draft for the whole schedule; #445 logs each resubmit as create_goal_submission_unresolved with the schedule.",
+      "note": "The manual route now logs every unresolved resubmit (#445). Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)"
     }
   }

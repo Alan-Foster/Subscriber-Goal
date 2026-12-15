@@ -184,7 +184,7 @@ function logUnresolvedCreateGoalSubmission(
     reconciliationNextAt:
       error.reconciliationNextAt === undefined
         ? "none"
-        : new Date(error.reconciliationNextAt).toISOString(),
+        : (new Date(error.reconciliationNextAt).toJSON() ?? "invalid"),
   });
 }
 

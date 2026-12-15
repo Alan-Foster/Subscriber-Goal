@@ -2460,6 +2460,42 @@ describe("internalUi color theme create goal routes", () => {
     }
   });
 
+  it("shows the unresolved toast when the stored retry date cannot be formatted (#445)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    hoisted.redisHashes.set(
+      "subscriber_goal_creation_v1:manual-v2:t5_example:t2_mod:create-goal-test123",
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-invalid-retry-date"],
+        ["actorUserId", "t2_mod"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+        ["reconciliationStatus", "pending"],
+        ["reconciliationAttempts", "2"],
+        ["reconciliationNextAt", "8640000000000001"],
+      ]),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    const json = vi.fn();
+    await createRouteHarness().get(
+      internalRoutes.forms.createSubscriberGoalFollowUp,
+    )?.({ body: {} } as Request, { json } as unknown as Response);
+
+    expect(json).toHaveBeenCalledWith({
+      showToast: expect.stringContaining("may already be live"),
+    });
+    expect(diagnosticLines(warn, "create_goal_submission_unresolved")).toEqual([
+      expect.objectContaining({
+        reconciliationStatus: "pending",
+        reconciliationAttempts: 2,
+        reconciliationNextAt: "invalid",
+      }),
+    ]);
+    expect(hoisted.reddit.getNewPosts).not.toHaveBeenCalled();
+    expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+  });
+
   it("logs an exhausted unresolved submit without scanning or resubmitting (#445)", async () => {
     seedCreateGoalDraft("regular", "en");
     hoisted.redisHashes.set(
