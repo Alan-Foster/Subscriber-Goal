@@ -870,6 +870,7 @@ describe("onboarding subscriber goal", () => {
           workflow: "onboarding_subscriber_goal",
           resultStatus: expect.stringMatching(/^existing/),
           postId: candidate.postId,
+          subscriberCount: 1_001,
         }),
       ]);
     },

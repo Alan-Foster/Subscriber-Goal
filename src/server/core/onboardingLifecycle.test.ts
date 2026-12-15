@@ -844,6 +844,51 @@ describe("onboarding lifecycle reconciliation", () => {
     });
   });
 
+  it("prints no second ending when an upgrade replay repeats the same outcome (R-W5-11)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const replay = (at: number) =>
+      reconcileOnboardingForLifecycle(
+        createReddit({ highlighted: true }) as never,
+        redis as never,
+        { lifecycleSource: "upgrade", nowMs: at },
+      );
+
+    await expect(replay(nowMs)).resolves.toMatchObject({ status: "existing" });
+    await expect(replay(nowMs + 60_000)).resolves.toMatchObject({
+      status: "existing",
+      postId: "t3_highlighted",
+    });
+
+    expect(diagnosticLines(warn, "onboarding_ended")).toEqual([
+      expect.objectContaining({
+        workflow: "onboarding_subscriber_goal",
+        resultStatus: "existing",
+        postId: "t3_highlighted",
+      }),
+    ]);
+  });
+
+  it("still prints the ending when an upgrade changes a finished outcome (R-W5-11)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await seedCompleted(redis, "ineligible", "ineligible");
+
+    await expect(
+      reconcileOnboardingForLifecycle(
+        createReddit({ highlighted: true }) as never,
+        redis as never,
+        { lifecycleSource: "upgrade", nowMs },
+      ),
+    ).resolves.toMatchObject({ status: "existing" });
+
+    expect(diagnosticLines(warn, "onboarding_ended")).toEqual([
+      expect.objectContaining({
+        workflow: "onboarding_subscriber_goal",
+        resultStatus: "existing",
+        postId: "t3_highlighted",
+      }),
+    ]);
+  });
+
   it.each([
     "created",
     "existing",
