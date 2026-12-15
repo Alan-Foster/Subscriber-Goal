@@ -1,12 +1,12 @@
 {
   "id": "R-W7-01",
   "type": "problem",
-  "confidence": "suspected",
+  "confidence": "confirmed",
   "title": "A hub crosspost whose mapping never saved is dropped when the retry window ends",
   "current": "scheduleRetry removes any pending entry once its retry window (default 24 h from firstSeenMs) has passed, including entries in crosspost_reconciliation_pending that hold a createdCrosspostId. The hub crosspost then stays live with no source-to-hub mapping, so moderation mirroring and deletion replay can't find it.",
   "location": "src/server/crosspost/pendingRetry.ts:58 scheduleRetry; src/server/crosspost/pending.ts:467 reconcilePendingCrosspost",
-  "evidence": "main 6eb8341. The drop prints a warn crosspost_attempt_skipped with reason <reason>_retry_window_expired and the crosspostId (:788). No test expires a reconciliation entry.",
-  "outcome": "Not observed.",
+  "evidence": "main 6eb8341. The drop prints a warn crosspost_attempt_skipped with reason <reason>_retry_window_expired and the crosspostId (:788). No test expires a reconciliation entry. 11A (#450): confirmed, and wider than first recorded. The freshness, cap, NSFW, missing-source and cooldown checks also stopped a saved mirror from being mapped. Fixed: a saved mirror goes straight to the mapping write, outlasts the retry window, and ends only after 30 days with error crosspost_reconciliation_abandoned. Tests: src/server/crosspost/pending.reconciliation.test.ts.",
+  "outcome": "Fixed in 11A (#450). Not observed in production: 7 days of r/SubGoal logs to 2026-12-15 show no lost mapping.",
   "required": "Keep reconciliation entries (createdCrosspostId set) past the window, or write the mapping before dropping, and log error crosspost_reconciliation_abandoned with crosspostId and attempt count.",
   "investigate": [
     "Does mapping rebuild (dispatch.ts runMappingRebuild) recover a hub crosspost from the hub listing after the entry is gone?",

@@ -29,6 +29,7 @@ import {
   recordCrosspostCreation,
 } from "./bookkeeping";
 import {
+  isRetryWindowExpired,
   markTerminalFailure,
   scheduleRetry,
   type PendingCrosspostRun,
@@ -149,6 +150,13 @@ async function processPendingCrosspost(
   let sourceCreateLock: string | undefined;
   const sourceCreateLockKey = getCrosspostCreateInFlightKey(pending.postId);
   try {
+    if (await handOffDeletedSource(run, pending)) return;
+    if (pending.createdCrosspostId) {
+      // R-W7-01: the hub post already exists, so the limits on creating one
+      // must not keep its mapping from being written.
+      await finishSavedCrosspost(run, pending, pending.createdCrosspostId);
+      return;
+    }
     if (!(await shouldProcessPendingRevision(run, pending))) return;
     const post = await loadFreshSourcePost(run, pending);
     if (!post) return;
@@ -187,16 +195,13 @@ async function processPendingCrosspost(
       pending.postId,
       appSettings.promoSubreddit,
     );
-    if (existingCrosspostId === "unknown" && !pending.createdCrosspostId) {
+    if (existingCrosspostId === "unknown") {
       summary.crosspostsFailed += 1;
       await scheduleRetry(run, pending, "existing_target_detection_failed");
       return;
     }
-    const reconciliationCrosspostId =
-      pending.createdCrosspostId ??
-      (existingCrosspostId === "unknown" ? undefined : existingCrosspostId);
-    if (reconciliationCrosspostId) {
-      await reconcilePendingCrosspost(run, pending, reconciliationCrosspostId);
+    if (existingCrosspostId) {
+      await reconcilePendingCrosspost(run, pending, existingCrosspostId);
       return;
     }
     if (post.nsfw === true) {
@@ -235,6 +240,8 @@ async function processPendingCrosspost(
         targetSubreddit: appSettings.promoSubreddit,
         reason: "crosspost_processing_failed",
         revisionId: pending.revisionId,
+        attemptCount: pending.attemptCount + 1,
+        firstSeenMs: pending.firstSeenMs,
         errorMessage,
       },
       "error",
@@ -242,9 +249,8 @@ async function processPendingCrosspost(
     const permanentFailure = isPermanentCrosspostError(errorMessage);
     const missingSourcePost = isMissingSourcePostError(e, pending.postId);
     if (
-      permanentFailure ||
-      sourceSubredditIsNsfwOrUnknown ||
-      missingSourcePost
+      !pending.createdCrosspostId &&
+      (permanentFailure || sourceSubredditIsNsfwOrUnknown || missingSourcePost)
     ) {
       const terminalReason = sourceSubredditIsNsfwOrUnknown
         ? "source_subreddit_nsfw"
@@ -275,44 +281,108 @@ async function processPendingCrosspost(
   }
 }
 
+// A deleted source never gets a new mirror. Returns true when the pending
+// entry was ended or deferred because of the deletion.
+async function handOffDeletedSource(
+  run: PendingCrosspostRun,
+  pending: PendingCrosspost,
+): Promise<boolean> {
+  if (!(await hasCrosspostDeletionMarker(redis, pending.postId))) return false;
+  const knownMirrorId =
+    pending.createdCrosspostId ??
+    (await getCorrespondingPost(redis, pending.postId));
+  if (knownMirrorId && isLinkId(knownMirrorId)) {
+    await handOffMirrorToDeletion(run, pending, knownMirrorId);
+    return true;
+  }
+  if (await isSourceCreateInFlight(redis, pending.postId)) {
+    await scheduleRetry(run, pending, "source_delete_create_inflight");
+    return true;
+  }
+  await removePendingCrosspost(
+    redis,
+    run.appSettings.promoSubreddit,
+    pending.revisionId,
+  );
+  await completeCrosspostDeletionMarkerReplay(redis, pending.postId);
+  recordDeletionMarkerSkip(run, pending);
+  return true;
+}
+
+async function handOffMirrorToDeletion(
+  run: PendingCrosspostRun,
+  pending: PendingCrosspost,
+  mirrorId: LinkId,
+): Promise<void> {
+  await storeCorrespondingPost(redis, pending.postId, mirrorId);
+  await scheduleCrosspostDeletionMarker(redis, pending.postId, run.nowMs);
+  await removePendingCrosspost(
+    redis,
+    run.appSettings.promoSubreddit,
+    pending.revisionId,
+  );
+  recordDeletionMarkerSkip(run, pending, mirrorId);
+}
+
+function recordDeletionMarkerSkip(
+  run: PendingCrosspostRun,
+  pending: PendingCrosspost,
+  mirrorId?: LinkId,
+): void {
+  run.summary.crosspostsSkipped += 1;
+  logCrosspostEvent({
+    event: "crosspost_attempt_skipped",
+    sourcePostId: pending.postId,
+    targetSubreddit: run.appSettings.promoSubreddit,
+    reason: "deletion_marker_pending",
+    revisionId: pending.revisionId,
+    ...(mirrorId ? { crosspostId: mirrorId } : {}),
+  });
+}
+
+// Writes the mapping for a hub post that was created earlier. A source keeps
+// its existing mapping if another mirror was mapped in the meantime.
+async function finishSavedCrosspost(
+  run: PendingCrosspostRun,
+  pending: PendingCrosspost,
+  createdCrosspostId: LinkId,
+): Promise<void> {
+  const mappedId = await getCorrespondingPost(redis, pending.postId);
+  if (!mappedId || !isLinkId(mappedId)) {
+    await reconcilePendingCrosspost(run, pending, createdCrosspostId);
+    return;
+  }
+  await removePendingCrosspost(
+    redis,
+    run.appSettings.promoSubreddit,
+    pending.revisionId,
+  );
+  run.summary.crosspostsSkipped += 1;
+  const sameMirror = mappedId === createdCrosspostId;
+  logCrosspostEvent(
+    {
+      event: "crosspost_attempt_skipped",
+      sourcePostId: pending.postId,
+      targetSubreddit: run.appSettings.promoSubreddit,
+      crosspostId: createdCrosspostId,
+      reason: sameMirror ? "already_mapped" : "already_mapped_to_other_mirror",
+      revisionId: pending.revisionId,
+    },
+    sameMirror ? "info" : "warn",
+  );
+}
+
 async function shouldProcessPendingRevision(
   run: PendingCrosspostRun,
   pending: PendingCrosspost,
 ): Promise<boolean> {
   const {
-    appSettings,
     summary,
     nowMs,
     revisionFreshnessWindowMs,
     maxCrosspostsPerRun,
     maxCrosspostsPerHour,
   } = run;
-  if (await hasCrosspostDeletionMarker(redis, pending.postId)) {
-    const knownMirrorId =
-      pending.createdCrosspostId ??
-      (await getCorrespondingPost(redis, pending.postId));
-    if (knownMirrorId && isLinkId(knownMirrorId)) {
-      await storeCorrespondingPost(redis, pending.postId, knownMirrorId);
-      await scheduleCrosspostDeletionMarker(redis, pending.postId, nowMs);
-      await removePendingCrosspost(
-        redis,
-        appSettings.promoSubreddit,
-        pending.revisionId,
-      );
-    } else if (await isSourceCreateInFlight(redis, pending.postId)) {
-      await scheduleRetry(run, pending, "source_delete_create_inflight");
-      return false;
-    } else {
-      await removePendingCrosspost(
-        redis,
-        appSettings.promoSubreddit,
-        pending.revisionId,
-      );
-      await completeCrosspostDeletionMarkerReplay(redis, pending.postId);
-    }
-    summary.crosspostsSkipped += 1;
-    return false;
-  }
   const revisionDateMs = pending.revisionDateMs;
   if (typeof revisionDateMs !== "number" || !Number.isFinite(revisionDateMs)) {
     console.info(
@@ -423,18 +493,7 @@ async function reconcilePendingCrosspost(
   });
   try {
     if (await hasCrosspostDeletionMarker(redis, pending.postId)) {
-      await storeCorrespondingPost(
-        redis,
-        pending.postId,
-        reconciliationCrosspostId,
-      );
-      await scheduleCrosspostDeletionMarker(redis, pending.postId, nowMs);
-      await removePendingCrosspost(
-        redis,
-        appSettings.promoSubreddit,
-        pending.revisionId,
-      );
-      summary.crosspostsSkipped += 1;
+      await handOffMirrorToDeletion(run, pending, reconciliationCrosspostId);
       return;
     }
     await finalizeCrosspostPersistenceAtomic({
@@ -474,6 +533,7 @@ async function reconcilePendingCrosspost(
     return;
   } catch (reconcileError) {
     const reconcileErrorMessage = toErrorMessage(reconcileError);
+    summary.crosspostsFailed += 1;
     logCrosspostEvent(
       {
         event: "crosspost_reconciliation_failed",
@@ -488,9 +548,13 @@ async function reconcilePendingCrosspost(
                 pending.reconciliationAttemptCount + 1,
             }
           : { reconciliationAttemptCount: 1 }),
+        attemptCount: pending.attemptCount + 1,
+        firstSeenMs: pending.firstSeenMs,
         errorMessage: reconcileErrorMessage,
       },
-      "warn",
+      isRetryWindowExpired(pending, run.retryWindowMs, nowMs)
+        ? "error"
+        : "warn",
     );
     await scheduleRetry(
       run,
@@ -538,17 +602,6 @@ async function createCrosspost(
       nsfw: post.nsfw ?? sourceSubredditInfo.isNsfw,
     });
     crosspostId = crosspost.id;
-    if (await hasCrosspostDeletionMarker(redis, pending.postId)) {
-      await upsertPendingCrosspost(redis, appSettings.promoSubreddit, {
-        ...pending,
-        createdCrosspostId: crosspostId as LinkId,
-        nextAttemptMs: nowMs,
-        status: "crosspost_reconciliation_pending",
-        lastError: null,
-      });
-      await storeCorrespondingPost(redis, pending.postId, crosspostId);
-      await scheduleCrosspostDeletionMarker(redis, pending.postId, nowMs);
-    }
   } catch (error) {
     logCrosspostEvent(
       {
@@ -557,6 +610,8 @@ async function createCrosspost(
         targetSubreddit: appSettings.promoSubreddit,
         reason: "dispatch_new_post",
         revisionId: pending.revisionId,
+        attemptCount: pending.attemptCount + 1,
+        firstSeenMs: pending.firstSeenMs,
         errorMessage: toErrorMessage(error),
       },
       "error",
@@ -571,6 +626,33 @@ async function createCrosspost(
     reason: "crosspost_succeeded",
     revisionId: pending.revisionId,
   });
+
+  // The hub post exists now, so a failure from here on must not lose its ID:
+  // persistCreatedCrosspost maps it and checks the deletion marker again.
+  try {
+    if (await hasCrosspostDeletionMarker(redis, pending.postId)) {
+      await upsertPendingCrosspost(redis, appSettings.promoSubreddit, {
+        ...pending,
+        createdCrosspostId: crosspostId as LinkId,
+        nextAttemptMs: nowMs,
+        status: "crosspost_reconciliation_pending",
+        lastError: null,
+      });
+      await storeCorrespondingPost(redis, pending.postId, crosspostId);
+      await scheduleCrosspostDeletionMarker(redis, pending.postId, nowMs);
+    }
+  } catch (handoffError) {
+    logDiagnostic(
+      "warn",
+      "crosspost_phase_failed",
+      {
+        workflow: "crosspost",
+        phase: "created_mirror_deletion_handoff",
+        postId: pending.postId,
+      },
+      handoffError,
+    );
+  }
 
   try {
     await setSourceCreateCooldown(redis, pending.postId);
