@@ -10,6 +10,8 @@ jobs:
     steps:
       - name: checkout repo
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - name: use node.js
         uses: actions/setup-node@v7
         with:
@@ -21,6 +23,9 @@ jobs:
         run: npm run assets:check
       - name: Validate silent-error audit
         run: npm run audit:validate
+        env:
+          # The merge commit's first parent, so a moved main still matches.
+          AUDIT_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - name: Check formatting
         run: npm run format:check
       - name: Lint

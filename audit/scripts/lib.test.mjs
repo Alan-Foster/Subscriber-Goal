@@ -1,5 +1,19 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+
+import { load } from "js-yaml";
+
 import { describe, expect, it } from "vitest";
 import {
+  loadAudit,
   expandBraces,
   globToRegExp,
   mapFilesToCategories,
@@ -364,4 +378,342 @@ describe("rendering", () => {
       "| [R-W2-01](R-W2-01.md) | problem (suspected) | 6 | t |",
     );
   });
+});
+const workflow = ".github/workflows/test.yml";
+const script = "audit/scripts/validate.mjs";
+const caller = "src/client/app/Join.test.tsx";
+const named = caller + ": reports failed delivery";
+
+function repository({ onTestFinished }) {
+  const dir = mkdtempSync(join(tmpdir(), "audit-463-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  for (const sub of [
+    "src/client/app",
+    "audit/ledger",
+    "audit/records",
+    ".github/workflows",
+  ])
+    mkdirSync(join(dir, sub), { recursive: true });
+  const write = (file, data) =>
+    writeFileSync(
+      join(dir, file),
+      typeof data === "string" ? data : JSON.stringify(data),
+    );
+  const git = (...args) => execFileSync("git", args, { cwd: dir });
+  git("init", "-q");
+  git("config", "core.autocrlf", "false");
+  write(workflow, readFileSync(workflow, "utf8"));
+  write("package.json", {
+    scripts: {
+      "audit:validate": JSON.parse(readFileSync("package.json", "utf8"))
+        .scripts["audit:validate"],
+    },
+  });
+  write(
+    "src/client/app/Join.tsx",
+    "export function deliver() { throw Error() }",
+  );
+  write(
+    caller,
+    `import {deliver} from "./Join";
+it("reports failed delivery", () => expect(deliver).toThrow());`,
+  );
+  git("add", "src");
+  write("audit/scope.json", scope);
+  write("audit/checklist.json", checklist);
+  const scheduled = {
+    ...path,
+    entry: "cron",
+    tests: [caller],
+    steps: [
+      { at: "src/client/app/Join.tsx:deliver", handoff: "scheduled_action" },
+    ],
+  };
+  const other = {
+    ...scheduled,
+    id: "C2-preview",
+    entry: "click",
+    steps: [{ ...scheduled.steps[0], handoff: "internal" }],
+  };
+  write("audit/paths.json", [scheduled, other]);
+  const required = {
+    tests: "covered",
+    test: named,
+    by: "W2",
+    problem: "suspected",
+    records: [problem.id, logGap.id],
+    output: "partial",
+    compensation: "Delivery summary identifies the failure",
+    evidence: "src/client/app/Join.tsx:1",
+  };
+  const partial = {
+    tests: "partial",
+    by: "W2",
+    problem: "none",
+    output: "logged",
+    evidence: required.evidence,
+    test: named,
+    rationale: "Only the cosmetic label variant is missing",
+  };
+  const save = () => {
+    for (const [item, cell] of [
+      [scheduled, required],
+      [other, partial],
+    ])
+      write("audit/ledger/" + item.id + ".json", {
+        path: item.id,
+        cells: {
+          7.08: { tests: "not_relevant", by: "F2", note: "No retry" },
+          13.06: cell,
+        },
+      });
+    const audit = loadAudit(dir);
+    for (const [name, layer] of [
+      ["grid", "combined"],
+      ["grid-tests", "tests"],
+      ["grid-problems", "problems"],
+      ["grid-logging", "logging"],
+    ])
+      write("audit/" + name + ".svg", renderGridSvg(audit, layer));
+    write("audit/summary.md", renderSummary(audit));
+    for (const record of audit.records)
+      write("audit/records/" + record.id + ".md", renderRecord(record));
+    write("audit/records/index.md", renderRecordIndex(audit.records));
+  };
+  for (const record of [problem, logGap])
+    write("audit/records/" + record.id + ".json", record);
+  save();
+  const check = (...args) =>
+    spawnSync(process.execPath, [resolve(script), ...args], {
+      cwd: dir,
+      env: { ...process.env, AUDIT_BASE: "" },
+      encoding: "utf8",
+    });
+  return { dir, check, required, partial, save, write, git };
+}
+
+it("runs the blocking audit command with named caller proof", (ctx) => {
+  const { dir, check } = repository(ctx);
+  const steps = load(readFileSync(workflow, "utf8")).jobs.test.steps;
+  expect(steps).toContainEqual(
+    expect.objectContaining({
+      run: "npm run audit:validate",
+      env: {
+        AUDIT_BASE:
+          "${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}",
+      },
+    }),
+  );
+  expect(
+    JSON.parse(readFileSync("package.json", "utf8")).scripts["audit:validate"],
+  ).toBe("node " + script);
+  const audit = loadAudit(dir);
+  expect(
+    audit.ledgers.find((l) => l.path === path.id).cells["13.06"].test,
+  ).toBe(named);
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("2 paths, 2 records");
+});
+function rejects(repo, reason, ...args) {
+  const result = repo.check(...args);
+  expect(result.status, result.stdout).toBe(1);
+  expect(result.stderr).toContain(reason);
+}
+
+it.for([
+  ["no_test", { tests: "no_test" }],
+  ["unreviewed", { tests: "unreviewed" }],
+  ["silent", { output: "silent" }],
+  [
+    "caller",
+    { test: "src/client/app/Helper.test.tsx: reports failed delivery" },
+  ],
+  ["caller", { test: caller + ": made up test" }],
+  ["caller", { test: "badge only" }],
+  ["compensation", { compensation: " " }],
+  ["mandatory", { tests: "partial", rationale: "only a helper" }],
+  [
+    "mandatory",
+    { tests: "partial", limitation: "no timeout", acceptance: "yes" },
+  ],
+  ["reference", { test: named + "; " + caller + ": made up test" }],
+  ["evidence", { evidence: "src/client/app/Gone.tsx:1" }],
+  ["evidence", { evidence: "see the handler" }],
+])("rejects %s at the scheduled cell (%j)", ([reason, change], ctx) => {
+  const repo = repository(ctx);
+  repo.write(
+    "src/client/app/Helper.test.tsx",
+    readFileSync(join(repo.dir, caller), "utf8"),
+  );
+  Object.assign(repo.required, change);
+  repo.save();
+  rejects(repo, "C2-join 13.06: " + reason);
+});
+it("accepts a second reference that names a real helper test", (ctx) => {
+  const repo = repository(ctx);
+  const helper = "src/client/app/Helper.test.tsx";
+  repo.write(helper, readFileSync(join(repo.dir, caller), "utf8"));
+  repo.required.test = named + "; " + helper + ": reports failed delivery";
+  repo.save();
+  expect(repo.check("--final").status).toBe(0);
+});
+it.for([
+  ["blank", "export function deliver() {\n\n throw Error() }"],
+  ["past the end", "export function deliver() { throw Error() }"],
+])("lets a source edit leave the cited line %s until final", ([, src], ctx) => {
+  const repo = repository(ctx);
+  const source = "src/client/app/Join.tsx";
+  repo.write(source, "export function deliver() {\n  throw Error();\n}");
+  repo.required.evidence = repo.partial.evidence = source + ":2";
+  repo.save();
+  expect(repo.check("--final").status).toBe(0);
+  repo.write(source, src);
+  const result = repo.check();
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("0 outstanding findings and 2 moved");
+  rejects(repo, "C2-join 13.06: line", "--final");
+});
+it("fails when the base commit cannot be read", (ctx) => {
+  const repo = repository(ctx);
+  const result = spawnSync(process.execPath, [resolve(script)], {
+    cwd: repo.dir,
+    encoding: "utf8",
+    env: { ...process.env, AUDIT_BASE: "HEAD^1" },
+  });
+  expect(result.status).not.toBe(0);
+});
+it("requires a reason for a nonmandatory partial", (ctx) => {
+  const repo = repository(ctx);
+  delete repo.partial.rationale;
+  repo.save();
+  rejects(repo, "C2-preview 13.06: rationale");
+});
+it("detects an orphan even with an existing record location", (ctx) => {
+  const repo = repository(ctx);
+  repo.write("audit/records/R-W2-03.json", {
+    ...problem,
+    id: "R-W2-03",
+    paths: [],
+  });
+  repo.save();
+  rejects(repo, "R-W2-03: orphan");
+});
+it("still rejects an unmapped tracked source", (ctx) => {
+  const repo = repository(ctx);
+  repo.write("src/unmapped.ts", "export {}");
+  repo.git("add", "src");
+  rejects(repo, "src/unmapped.ts is not mapped");
+});
+it.for([
+  "audit/summary.md",
+  "audit/grid.svg",
+  "audit/records/R-W2-01.md",
+  workflow,
+])("detects drift in %s", (file, ctx) => {
+  const repo = repository(ctx);
+  repo.write(file, "");
+  rejects(repo, file);
+});
+it("requires a runnable test and restores proof on replay", (ctx) => {
+  const repo = repository(ctx);
+  const before = readFileSync(join(repo.dir, caller), "utf8");
+  repo.write(caller, "// " + before.replaceAll("\n", " "));
+  rejects(repo, "C2-join 13.06: caller");
+  repo.write(caller, before);
+  expect(repo.check().status).toBe(0);
+});
+it.concurrent.for([1, 2])("isolates simultaneous runs %i", async (_, ctx) => {
+  const repo = repository(ctx);
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  const result = await promisify(execFile)(
+    process.execPath,
+    [resolve(script)],
+    { cwd: repo.dir },
+  );
+  expect(result.stdout).toContain("2 paths, 2 records");
+});
+
+it(
+  "keeps unsupported proof red at final sign-off and rejects moving a gap in CI",
+  { timeout: 30000 },
+  (ctx) => {
+    const repo = repository(ctx);
+    const report = () => {
+      const result = repo.check("--report");
+      expect(result.status, result.stderr).toBe(0);
+      repo.write("audit/outstanding.txt", result.stdout);
+    };
+    delete repo.partial.rationale;
+    repo.save();
+    report();
+    expect(repo.check().status).toBe(0);
+    rejects(repo, "C2-preview 13.06: rationale", "--final");
+    repo.git("add", "audit");
+    repo.git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=test@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "snapshot",
+    );
+    const base = repo.git("rev-parse", "HEAD").toString().trim();
+    repo.partial.rationale = "cosmetic only";
+    delete repo.required.compensation;
+    repo.save();
+    report();
+    const compare = () =>
+      spawnSync(process.execPath, [resolve(script)], {
+        cwd: repo.dir,
+        encoding: "utf8",
+        env: { ...process.env, AUDIT_BASE: base },
+      });
+    const moved = compare();
+    expect(moved.status).toBe(1);
+    expect(moved.stderr).toContain("C2-join 13.06: compensation");
+    repo.required.compensation = "summary";
+    repo.save();
+    report();
+    expect(compare().status).toBe(0);
+    expect(repo.check("--final").status).toBe(0);
+  },
+);
+it("requires the partial harness exception to cite a review for this cell", (ctx) => {
+  const repo = repository(ctx);
+  Object.assign(repo.required, {
+    tests: "partial",
+    limitation: "cannot kill host process",
+    acceptance:
+      "https://github.com/Alan-Foster/Subscriber-Goal/issues/463#issuecomment-123",
+  });
+  repo.save();
+  expect(repo.check("--final").status).toBe(0);
+  delete repo.required.limitation;
+  repo.save();
+  rejects(repo, "C2-join 13.06: mandatory", "--final");
+});
+it("checks indirect scheduled paths even without a scheduler step", (ctx) => {
+  const repo = repository(ctx);
+  repo.write(
+    "audit/sweep-plan.md",
+    "| " +
+      String.fromCharCode(96) +
+      "C2-preview" +
+      String.fromCharCode(96) +
+      " | 07 | Scheduled or reachable from a due job. |",
+  );
+  rejects(repo, "C2-preview 13.06: mandatory");
+});
+it("rejects silently missing cells", (ctx) => {
+  const repo = repository(ctx);
+  repo.write("audit/ledger/C2-preview.json", {
+    path: "C2-preview",
+    cells: { 13.06: repo.partial },
+  });
+  rejects(repo, "C2-preview 7.08: unreviewed");
 });
