@@ -1,4 +1,4 @@
-import { watchTestString } from "../testing/testHashWatch";
+import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { describe, expect, it, vi } from "vitest";
 import type { RedisClient } from "../types";
 import {
@@ -12,6 +12,20 @@ import {
 
 class FakeRedis {
   watch(key: string) {
+    if (key.startsWith("community_post_activity:"))
+      return watchTestHash(
+        {
+          hGetAll: async () => ({
+            members: JSON.stringify([...(this.sorted.get(key) ?? [])]),
+          }),
+          hSet: async () => {
+            throw new Error("Unexpected hash write");
+          },
+          zAdd: this.zAdd.bind(this),
+          expire: this.expire.bind(this),
+        },
+        key,
+      );
     return watchTestString(this, key);
   }
 

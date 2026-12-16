@@ -2,8 +2,8 @@
   "id": "R-S9-03",
   "type": "log_gap",
   "title": "Menu and form language lookup hides Reddit failures",
-  "current": "resolveCurrentSubredditLanguage falls back to the default language whenever getCurrentSubreddit throws, and logs nothing.",
-  "location": "src/server/routes/internalUi.common.ts:14 (resolveCurrentSubredditLanguage)",
+  "current": "Fixed in 15A (#462). All five menus use the same logged language fallback. Setup uses the installation name if Reddit is unavailable. Authorization still requires a separate successful lookup.",
+  "location": "src/server/routes/internalUi.common.ts:28",
   "areas": ["9.03", "1.03", "13.03", "4.07", "1.05"],
   "paths": [
     "C4-create-menu-setup",

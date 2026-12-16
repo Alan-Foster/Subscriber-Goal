@@ -17,6 +17,13 @@ updates:
     schedule:
       interval: "monthly"
     ignore:
+      # Keep the SDK and CLI on the same manually reviewed release.
+      - dependency-name: "@devvit/*"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "devvit"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-patch"]
       # major updates require a human to choose to
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

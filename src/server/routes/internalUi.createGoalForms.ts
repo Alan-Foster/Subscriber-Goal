@@ -1,5 +1,6 @@
 import type { UiResponse } from "@devvit/web/shared";
-import { reddit, redis } from "@devvit/web/server";
+import { resolveCurrentSubredditDefaults } from "./internalUi.common";
+import { redis } from "@devvit/web/server";
 import {
   defaultSubGoalColorTheme,
   subGoalColorThemes,
@@ -8,7 +9,6 @@ import {
   getAfterSubscribePresetMessages,
   getSubGoalPostMessages,
   defaultSubGoalLanguage,
-  resolveSubGoalLanguage,
   subGoalLanguages,
   type SubGoalLanguage,
 } from "../../shared/subGoalPostI18n";
@@ -35,8 +35,8 @@ export async function buildCreateGoalSetupForm(
   initialPostHeight: "regular" | "cta" = "regular",
   creationAttemptId = createOperationId("create-goal"),
 ): Promise<NonNullable<UiResponse["showForm"]>> {
-  const subreddit = await reddit.getCurrentSubreddit();
-  const defaultLanguage = resolveSubGoalLanguage(subreddit.language);
+  const { name, language: defaultLanguage } =
+    await resolveCurrentSubredditDefaults();
   const savedDisplayName = await getSavedSubredditDisplayName(redis);
   return {
     name: formNames.createGoalSetup,
@@ -62,7 +62,7 @@ export async function buildCreateGoalSetupForm(
           name: "subredditDisplayName",
           label: translate(defaultLanguage, "moderator.setup.displayName"),
           type: "string",
-          defaultValue: savedDisplayName ?? subreddit.name,
+          defaultValue: savedDisplayName ?? name,
           helpText: translate(
             defaultLanguage,
             "moderator.setup.displayNameHelp",

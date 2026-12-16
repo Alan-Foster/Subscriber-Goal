@@ -1,3 +1,4 @@
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 import { createHash, randomUUID } from "node:crypto";
 import type { AfterSubscribePreset } from "../../shared/afterSubscribeAction";
 import type { CompactCtaActivityMetric } from "../../shared/types/api";
@@ -48,23 +49,41 @@ export async function recordCommunityPostCreated(
   createdAt: unknown,
 ): Promise<void> {
   const createdAtMs = normalizeCreatedAtMs(createdAt);
-  if (!postId || createdAtMs === null || !Number.isFinite(createdAtMs)) {
-    // Detection only (R-S9-09): the trigger still answers 200 and the record
-    // is still skipped (or, for an invalid Date, still written) as before.
+  if (!postId.trim() || createdAtMs === null) {
     logDiagnostic("warn", "community_post_activity_not_recorded", {
       workflow: "post_create",
       phase: "activity_record",
       postId: postId || undefined,
-      reason: !postId ? "post_id_empty" : "created_at_invalid",
+      reason: !postId.trim() ? "post_id_empty" : "created_at_invalid",
       createdAtType: createdAt instanceof Date ? "Date" : typeof createdAt,
       record: "R-S9-09",
     });
+    return;
   }
-  if (!postId || createdAtMs === null) return;
   const dayStartMs = getUtcDayStartMs(createdAtMs);
   const key = postDayKey(dayStartMs);
-  await redis.zAdd(key, { member: postId, score: createdAtMs });
-  await redis.expire(key, retainedSeconds);
+  await savePostActivity(redis, key, [{ member: postId, score: createdAtMs }]);
+}
+
+async function savePostActivity(
+  redis: RedisClient,
+  key: string,
+  entries: { member: string; score: number }[],
+) {
+  await runWatchedTransaction({
+    redis,
+    keys: [key],
+    attempts: 3,
+    prepare: () => ({
+      result: undefined,
+      write: async (tx) => {
+        await tx.zAdd(key, ...entries);
+        await tx.expire(key, retainedSeconds);
+      },
+    }),
+    exhaustedError: () =>
+      new Error("Community activity changed during every update attempt."),
+  });
 }
 
 export async function getRecentCommunityPostIds(
@@ -115,14 +134,25 @@ export async function ensureCommunityPostActivityBackfill(
           pageSize: 100,
         })
         .all();
+      // One transaction per UTC day instead of one per backfilled post.
+      const buckets = new Map<string, { member: string; score: number }[]>();
       let invalidCreatedAt = 0;
       for (const post of posts) {
         const createdAtMs = normalizeCreatedAtMs(post.createdAt);
         if (createdAtMs === null) invalidCreatedAt += 1;
         if (createdAtMs !== null && createdAtMs >= oldestDayStartMs) {
-          await recordCommunityPostCreated(redis, post.id, createdAtMs);
+          if (!post.id.trim()) {
+            await recordCommunityPostCreated(redis, post.id, createdAtMs);
+            continue;
+          }
+          const key = postDayKey(getUtcDayStartMs(createdAtMs));
+          const entries = buckets.get(key) ?? [];
+          entries.push({ member: post.id, score: createdAtMs });
+          buckets.set(key, entries);
         }
       }
+      for (const [key, entries] of buckets)
+        await savePostActivity(redis, key, entries);
       if (invalidCreatedAt > 0) {
         // Detection only: these posts are still skipped, as before.
         logDiagnostic("warn", "community_post_activity_backfill_skipped", {
@@ -253,9 +283,11 @@ const parseCount = (value: string | null): number => {
 };
 
 const normalizeCreatedAtMs = (value: unknown): number | null => {
-  if (value instanceof Date) return value.getTime();
+  if (value instanceof Date)
+    return Number.isFinite(value.getTime()) ? value.getTime() : null;
   if (typeof value === "number" && Number.isFinite(value)) {
-    return value < 1_000_000_000_000 ? value * 1_000 : value;
+    const ms = value < 1_000_000_000_000 ? value * 1_000 : value;
+    return Number.isFinite(new Date(ms).getTime()) ? ms : null;
   }
   if (typeof value === "string") {
     const parsed = Date.parse(value);

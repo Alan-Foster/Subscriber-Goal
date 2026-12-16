@@ -23,23 +23,24 @@
       "note": "No Reddit API call; the trigger payload carries the post."
     },
     "1.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
-      "evidence": "src/server/routes/internalSystem.ts:162",
-      "note": "zAdd then expire; a failure between them leaves the day bucket without a TTL until the next post that day. Logged as internal_trigger_failed."
+      "test": "src/server/manifestDispatch.test.ts: does not leave an immortal bucket when expiry fails and a retry succeeds",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate with expiry failure returns 503 and logs internal_trigger_failed. The transaction discards the queued member and retry writes it with a nine-day TTL."
     },
     "1.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-09"],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/routes/internalSystem.ts:143"
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "1.06": {
       "tests": "not_relevant",
@@ -182,11 +183,12 @@
     "3.08": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-09"],
-      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
-      "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist.",
+      "by": "S3",
+      "evidence": "src/server/routes/internalSystem.ts:150"
     },
     "3.09": {
       "tests": "partial",
@@ -217,13 +219,14 @@
       "evidence": "src/server/data/ctaActivity.ts:54"
     },
     "4.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-09"],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/routes/internalSystem.ts:143"
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -270,14 +273,14 @@
       "evidence": "src/server/data/ctaActivity.ts:54"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-09"],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/routes/internalSystem.ts:143",
-      "note": "body.post ?? body accepts both payload shapes."
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "5.01": {
       "tests": "partial",
@@ -290,33 +293,33 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/ctaActivity.test.ts: logs a post-create record it skips, and still skips it (R-S9-09)",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/manifestDispatch.test.ts: records a UTC post with nine-day retention and keeps the prior day",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate isolates adjacent UTC days. ctaActivity.integration.test.ts also reads back the score and expiry with the pinned SDK. Expiry failure logs at the route.",
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/manifestDispatch.test.ts: records a UTC post with nine-day retention and keeps the prior day",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate isolates adjacent UTC days. ctaActivity.integration.test.ts also reads back the score and expiry with the pinned SDK. Expiry failure logs at the route.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/ctaActivity.test.ts: sums eligible daily activations across seven days and isolates each CTA post",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/manifestDispatch.test.ts: records a UTC post with nine-day retention and keeps the prior day",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate isolates adjacent UTC days. ctaActivity.integration.test.ts also reads back the score and expiry with the pinned SDK. Expiry failure logs at the route.",
       "by": "S5"
     },
     "5.05": {
@@ -341,23 +344,23 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/ctaActivity.test.ts: uses today's post count when the seven-day total reaches seven",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/manifestDispatch.test.ts: converges when flat and nested post deliveries overlap at midnight",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). Concurrent POSTs with the same ID produce one scored member. An interrupted expiry leaves no increment.",
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist.",
       "by": "S5"
     },
     "5.10": {
@@ -365,9 +368,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/ctaActivity.test.ts: sums eligible daily activations across seven days and isolates each CTA post",
-      "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
+      "test": "src/server/manifestDispatch.test.ts: records a UTC post with nine-day retention and keeps the prior day",
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate isolates adjacent UTC days. ctaActivity.integration.test.ts also reads back the score and expiry with the pinned SDK. Expiry failure logs at the route.",
       "by": "S5"
     },
     "6.01": {
@@ -413,14 +416,14 @@
       "note": "No terminal state."
     },
     "6.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/routes/internalSystem.ts:162",
-      "note": "zAdd succeeds and expire fails: the bucket keeps no TTL, logged as internal_trigger_failed.",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws"
+      "evidence": "src/server/routes/internalSystem.ts:169",
+      "note": "15A (#462). POST onPostCreate with expiry failure returns 503 and logs internal_trigger_failed. The transaction discards the queued member and retry writes it with a nine-day TTL.",
+      "test": "src/server/manifestDispatch.test.ts: does not leave an immortal bucket when expiry fails and a retry succeeds"
     },
     "6.08": {
       "tests": "not_relevant",
@@ -693,14 +696,14 @@
       "note": "No subscriber counts."
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-09"],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/routes/internalSystem.ts:143",
-      "note": "A changed payload shape is rejected with a warn line."
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -829,13 +832,14 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-09"],
       "by": "W5",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: rejects a post without a string ID (%j)",
-      "evidence": "src/server/routes/internalSystem.ts:143"
+      "test": "src/server/manifestDispatch.test.ts: rejects invalid post activity %j without a write",
+      "evidence": "src/server/routes/internalSystem.ts:150",
+      "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "13.03": {
       "tests": "covered",

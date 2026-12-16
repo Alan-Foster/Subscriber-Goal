@@ -3,8 +3,8 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "Dependabot can open @devvit/* upgrade PRs that AGENTS.md forbids",
-  "current": "The npm rule in .github/dependabot.yml ignores only semver-major updates. For 0.x packages, a move like 0.15.x → 0.16.0 is a semver minor, so Dependabot proposes it. It has already opened @devvit bump PRs (#18, #24, both closed).",
-  "location": ".github/dependabot.yml; package.json (@devvit/* pinned at 0.15.x); AGENTS.md (Platform version)",
+  "current": "Fixed in 15A (#462). The root npm rule filters Devvit SDK and CLI minor and patch updates alongside the existing major filter. Tests compare exact 0.15.x package and lockfile versions and keep unrelated minor updates eligible.",
+  "location": ".github/dependabot.yml:20; src/server/dependencyPolicy.test.ts:39",
   "areas": ["12.04", "12.03"],
   "paths": ["C8-route-registration"],
   "evidence": "AGENTS.md: 'Do not upgrade, add, or remove @devvit/* packages ... unless the task explicitly asks for it.' Dependabot opened #18 (@devvit/public-api 0.12.0 → 0.12.1) and #24 (@devvit/protos 0.12.1 → 0.12.4). An accepted bump could change platform behavior with no compile error.",
@@ -12,7 +12,10 @@
   "investigate": [
     "Add an ignore entry for '@devvit/*' and 'devvit' to the npm section of .github/dependabot.yml."
   ],
-  "estimatedLoc": { "code": 3, "tests": 0 },
+  "estimatedLoc": {
+    "code": 3,
+    "tests": 0
+  },
   "criticality": {
     "score": 4,
     "why": "One merged bot PR could change platform behavior across every installation."
