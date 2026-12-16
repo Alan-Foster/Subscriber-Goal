@@ -6,12 +6,40 @@ import { renderRecord, renderRecordIndex } from "./records.mjs";
 
 const present = (value) => typeof value === "string" && value.trim().length > 0;
 
+// Stop before visiting callbacks of skipped suites, including chained
+// modifiers such as describe.concurrent.skip and describe.skip.each(...).
+function skippedSuite(expression) {
+  let skipped = false;
+  while (
+    ts.isPropertyAccessExpression(expression) ||
+    ts.isCallExpression(expression) ||
+    ts.isTaggedTemplateExpression(expression)
+  ) {
+    if (ts.isTaggedTemplateExpression(expression)) {
+      expression = expression.tag;
+      continue;
+    }
+    if (
+      ts.isPropertyAccessExpression(expression) &&
+      ["skip", "todo"].includes(expression.name.text)
+    )
+      skipped = true;
+    expression = expression.expression;
+  }
+  return (
+    skipped &&
+    ts.isIdentifier(expression) &&
+    ["describe", "suite"].includes(expression.text)
+  );
+}
+
 function testNames(file, source) {
   const names = new Set();
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
   function visit(node) {
     if (ts.isCallExpression(node)) {
       let fn = node.expression;
+      if (skippedSuite(fn)) return;
       if (
         ts.isCallExpression(fn) &&
         ts.isPropertyAccessExpression(fn.expression) &&
@@ -47,14 +75,16 @@ function proofReader(read) {
     return tests.get(file).has(title.trim()) ? file : undefined;
   }
   return {
-    // "caller": no real test in the path's own files. "reference": the path
-    // has proof, but another test named beside it does not exist.
-    test(path, reference) {
-      if (!present(reference)) return "caller";
-      const named = reference.split(/;\s*(?=src\/)/u).map(declared);
-      if (!named.some((file) => file && path.tests?.includes(file)))
-        return "caller";
-      return named.includes(undefined) ? "reference" : undefined;
+    // A real helper can be the only proof left for a known caller gap.
+    // Losing that declaration must fail independently of the caller check.
+    tests(path, reference) {
+      const named = present(reference)
+        ? reference.split(/;\s*(?=src\/)/u).map(declared)
+        : [undefined];
+      return {
+        hasCaller: named.some((file) => file && path.tests?.includes(file)),
+        missingReference: named.includes(undefined),
+      };
     },
     // "evidence": no usable file reference. "line": the file exists but the
     // line is blank or past its end, which any edit above it can cause.
@@ -86,10 +116,10 @@ function issues(cell, path, area, scheduled, proof) {
   const reasons = [];
   if (cell.tests === "no_test") reasons.push("no_test");
   else {
-    const gap = proof.test(path, cell.test);
-    if (gap === "caller" && cell.tests === "partial")
-      reasons.push("caller-partial");
-    else if (gap) reasons.push(gap);
+    const { hasCaller, missingReference } = proof.tests(path, cell.test);
+    if (!hasCaller)
+      reasons.push(cell.tests === "partial" ? "caller-partial" : "caller");
+    if (missingReference) reasons.push("reference");
   }
   if (cell.tests === "partial") {
     if (mandatory(cell, area, scheduled)) {

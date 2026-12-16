@@ -33,7 +33,7 @@ function baseline(snapshot) {
   // reviewed inventory derived from 4d78fd4, including its LF line endings.
   if (
     createHash("sha256").update(snapshot).digest("hex") !==
-    "dd3ed4d5e012bc51afa4b99d3b183a9826368535ff0baeea3b72fb74948d4348"
+    "cc0040e1c06bc72c859302ad3dd0daeab52fd320001e2abd4a6cae637c4643f6"
   )
     throw Error("Missing audit baseline");
   return snapshot;
@@ -56,9 +56,14 @@ if (!errors.length) {
   // Editing a source file shifts the lines cells cite. That must not fail an
   // unrelated PR, so moved lines block final sign-off only.
   const items = final ? all : all.filter(({ reason }) => reason !== "line");
-  const snapshot = read(inventory) ?? "";
+  const snapshot = read(inventory);
   if (report && !final) {
     if (!errors.length) process.stdout.write(formatFindings(items));
+  } else if (snapshot === undefined) {
+    errors.push(
+      inventory +
+        ": missing inventory. Keep the empty file when all findings are resolved.",
+    );
   } else {
     errors.push(...compareFindings(items, final ? "" : baseline(snapshot)));
     if (!final && snapshot !== formatFindings(items))

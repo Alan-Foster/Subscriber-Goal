@@ -401,6 +401,7 @@ function repository({ onTestFinished }) {
     );
   const git = (...args) => execFileSync("git", args, { cwd: dir });
   git("init", "-q");
+  write("audit/outstanding.txt", "");
   git("config", "core.autocrlf", "false");
   write(workflow, readFileSync(workflow, "utf8"));
   write("package.json", {
@@ -650,29 +651,11 @@ it(
     report();
     expect(repo.check().status).toBe(0);
     rejects(repo, "C2-preview 13.06: rationale", "--final");
-    repo.git("add", "audit");
-    repo.git(
-      "-c",
-      "user.name=Fixture",
-      "-c",
-      "user.email=test@example.org",
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "-qm",
-      "snapshot",
-    );
-    const base = repo.git("rev-parse", "HEAD").toString().trim();
+    const compare = commitBaseline(repo);
     repo.partial.rationale = "cosmetic only";
     delete repo.required.compensation;
     repo.save();
     report();
-    const compare = () =>
-      spawnSync(process.execPath, [resolve(script)], {
-        cwd: repo.dir,
-        encoding: "utf8",
-        env: { ...process.env, AUDIT_BASE: base },
-      });
     const moved = compare();
     expect(moved.status).toBe(1);
     expect(moved.stderr).toContain("C2-join 13.06: compensation");
@@ -717,3 +700,76 @@ it("rejects silently missing cells", (ctx) => {
   });
   rejects(repo, "C2-preview 7.08: unreviewed");
 });
+
+function commitBaseline(repo) {
+  repo.git("add", "audit");
+  repo.git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=test@example.org",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-qm",
+    "snapshot",
+  );
+  const base = repo.git("rev-parse", "HEAD").toString().trim();
+  return () =>
+    spawnSync(process.execPath, [resolve(script)], {
+      cwd: repo.dir,
+      encoding: "utf8",
+      env: { ...process.env, AUDIT_BASE: base },
+    });
+}
+it(
+  "rejects a lost declaration even when the same caller gap is already open",
+  { timeout: 30000 },
+  (ctx) => {
+    const repo = repository(ctx);
+    const helper = "src/client/app/Helper.test.tsx";
+    repo.write(helper, readFileSync(join(repo.dir, caller), "utf8"));
+    repo.required.test = named.replace(caller, helper);
+    repo.save();
+    const report = repo.check("--report");
+    expect(report.stdout).toBe("C2-join caller W2:13.06\n");
+    repo.write("audit/outstanding.txt", report.stdout);
+    const compare = commitBaseline(repo);
+    expect(compare().status).toBe(0);
+    repo.required.test = "badge only";
+    repo.save();
+    repo.write("audit/outstanding.txt", repo.check("--report").stdout);
+    const result = compare();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("C2-join 13.06: reference");
+  },
+);
+
+it.for(["describe.skip", "suite.skip", "describe.skip.each([1])"])(
+  "ignores tests nested in %s",
+  (wrapper, ctx) => {
+    const repo = repository(ctx);
+    const test = 'describe("inner",()=>{it("reports failed delivery",()=>{})})';
+    repo.write(caller, 'describe("outer",()=>{' + test + "})");
+    expect(repo.check("--final").status).toBe(0);
+    repo.write(caller, wrapper + '("outer",()=>{' + test + "})");
+    rejects(repo, "C2-join 13.06: caller", "--final");
+  },
+);
+
+it(
+  "requires an empty inventory to survive the last repair",
+  { timeout: 15000 },
+  (ctx) => {
+    const repo = repository(ctx);
+    const compare = commitBaseline(repo);
+    expect(compare().status).toBe(0);
+    rmSync(join(repo.dir, "audit/outstanding.txt"));
+    const result = compare();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("audit/outstanding.txt");
+    rejects(repo, "audit/outstanding.txt", "--final");
+    repo.write("audit/outstanding.txt", "");
+    expect(compare().status).toBe(0);
+  },
+);

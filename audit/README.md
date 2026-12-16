@@ -67,9 +67,11 @@ independent caller review, approval checks and production observation.
 
 - Cite a literal `src/...test.ts: test title` or TSX equivalent in
   `test`. At least one named test must be declared in a file listed in
-  the path's `tests`. Use a semicolon between references. Every other
-  test named there must exist too, or the gate reports `reference`. The
-  gate recognizes literal Vitest titles including `each` and `for`.
+  the path's `tests`. Use a semicolon between references.
+  The gate checks every declaration independently of caller coverage.
+  Losing a helper test adds a `reference` finding even when the caller
+  gap was already open. It recognizes literal Vitest titles including
+  `each` and `for`, excluding tests under explicitly skipped suites.
   Reviewers must prove the test reaches the caller, fails on the fault
   and checks durable outcomes.
 - Supply `rationale` for incidental partials. Scheduled and indirect work,

@@ -14,14 +14,15 @@ unreviewed. Of the 1,052 cells without full test ratings, 333 carry a
 record or problem. Counts overlap across columns and records span paths.
 
 After adding the two missing route suites to the path inventory, 1,982
-distinct cells have 2,930 outstanding checks. These are review leads.
+distinct cells have 3,112 outstanding checks. These are review leads.
 They include 688 covered and 278 partial cells without a recognized path
 test, 674 mandatory and 190 other partials without the required
 justification, 188 missing tests, 65 silent outputs, 379 partial outputs
 without explicit compensation, 360 missing or malformed line references,
-75 moved lines and 33 references to a second test that no longer exists.
+75 moved lines and 215 cells with missing or unrecognized references.
+Of those 215, 182 also lack caller proof.
 The moved lines appear only in `--final`, so the pinned list holds
-2,855. Existing notes may already explain some cases. Review the actual
+3,037. Existing notes may already explain some cases. Review the actual
 caller and fault before changing code or carrying a note into a
 structured field.
 
