@@ -1324,6 +1324,10 @@
       }
     ],
     "outcome": "Every devvit.json endpoint has a handler and vice versa",
-    "tests": ["src/server/routes.config.test.ts"]
+    "tests": [
+      "src/server/routes.config.test.ts",
+      "src/server/manifestDispatch.test.ts",
+      "src/server/dependencyPolicy.test.ts"
+    ]
   }
 ]

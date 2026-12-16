@@ -37,3 +37,9 @@ tests, tests that fail before the fix, mutation runs, audit:validate).
 For new or changed tests (docs/testing.md): the test plan, and each
 deliberate break you ran with the test that went red.
 -->
+
+## Audit evidence
+
+<!-- Which workflow paths changed? If a step fails, times out or never runs,
+which diagnostic fires? Record suspected problems or test gaps in audit/records,
+check caller evidence and review any change to audit/outstanding.txt. -->
