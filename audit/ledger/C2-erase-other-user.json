@@ -36,11 +36,12 @@
     "1.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-03"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: responds once after moderator erasure continues past an identity lookup failure",
-      "note": "The username lookup is logged (:334); the menu language lookup hides Reddit failures.",
-      "by": "W2"
+      "test": "src/server/manifestDispatch.test.ts: denies an ordinary actor even when the erasure locale lookup fails",
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed. The form still checks live moderator status.",
+      "by": "W2",
+      "evidence": "src/server/routes/internalUi.common.ts:28"
     },
     "1.06": {
       "tests": "covered",
@@ -602,12 +603,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-03"],
-      "note": "The form language falls back to English when the lookup fails, with no log.",
-      "by": "S9"
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed.",
+      "by": "S9",
+      "test": "src/server/manifestDispatch.test.ts: keeps %s available in English during a locale outage",
+      "evidence": "src/server/routes/internalUi.common.ts:28"
     },
     "9.04": {
       "tests": "not_relevant",

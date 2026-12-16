@@ -6261,7 +6261,6 @@
 <polygon points="1013,1718 1020,1718 1020,1725" fill="#f08c00"/>
 <rect x="1020" y="1718" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1034" y="1718" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="1041,1718 1048,1718 1048,1725" fill="#d0312d"/>
 <text x="18" y="1743" font-size="10">12.04 Dependency updates</text>
 <rect x="250" y="1732" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="1732" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -6320,7 +6319,6 @@
 <rect x="1006" y="1732" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1020" y="1732" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1034" y="1732" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="1041,1732 1048,1732 1048,1739" fill="#d0312d"/>
 <text x="18" y="1757" font-size="10">12.05 Build configuration</text>
 <rect x="250" y="1746" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="264" y="1746" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>

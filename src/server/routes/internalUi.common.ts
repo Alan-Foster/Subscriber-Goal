@@ -12,10 +12,16 @@ import {
 } from "../utils/actorAuthorization";
 
 export async function resolveCurrentSubredditLanguage(): Promise<SubGoalLanguage> {
+  return (await resolveCurrentSubredditDefaults()).language;
+}
+
+export async function resolveCurrentSubredditDefaults() {
   try {
-    return resolveSubGoalLanguage(
-      (await reddit.getCurrentSubreddit()).language,
-    );
+    const subreddit = await reddit.getCurrentSubreddit();
+    return {
+      name: subreddit.name,
+      language: resolveSubGoalLanguage(subreddit.language),
+    };
   } catch (error) {
     // The default language is a safe fallback; the log makes the underlying
     // Reddit failure visible (R-S9-03).
@@ -29,7 +35,7 @@ export async function resolveCurrentSubredditLanguage(): Promise<SubGoalLanguage
       },
       error,
     );
-    return defaultSubGoalLanguage;
+    return { name: context.subredditName, language: defaultSubGoalLanguage };
   }
 }
 

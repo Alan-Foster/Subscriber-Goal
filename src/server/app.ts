@@ -1,3 +1,4 @@
+import { logDiagnostic } from "../shared/diagnostics";
 import express, { type Express } from "express";
 import { createTelemetryRouter } from "@devvit/analytics/server/reddit";
 import { registerInternalSystemRoutes } from "./routes/internalSystem";
@@ -33,6 +34,15 @@ export function createApp(): Express {
   registerInternalUiRoutes(router);
 
   app.use(router);
+  app.use("/internal", (req, _res, next) => {
+    logDiagnostic("warn", "internal_route_unmatched", {
+      workflow: "internal_routing",
+      method: req.method,
+      route: req.baseUrl + req.path,
+      status: 404,
+    });
+    next();
+  });
   app.use(unhandledRequestErrorHandler);
   return app;
 }

@@ -34,13 +34,14 @@
       "by": "W6"
     },
     "1.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-03", "R-S9-03"],
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:84",
-      "note": "A moderator deleting from Reddit's own UI is found only by polling.",
-      "by": "W6"
+      "evidence": "src/server/routes/internalUi.common.ts:28",
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed. Reddit-side deletion detection remains separate (R-S3-03).",
+      "by": "W6",
+      "test": "src/server/manifestDispatch.test.ts: keeps %s available in English during a locale outage"
     },
     "1.06": {
       "tests": "covered",
@@ -266,13 +267,14 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-03"],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
-      "note": "Language lookup failures fall back to English silently.",
-      "by": "W6"
+      "test": "src/server/manifestDispatch.test.ts: keeps %s available in English during a locale outage",
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed.",
+      "by": "W6",
+      "evidence": "src/server/routes/internalUi.common.ts:28"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -615,13 +617,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S9-03", "R-S9-16"],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: logs Delete a Goal metadata failures instead of leaking an UNKNOWN rejection",
-      "note": "Language lookup failures fall back to English silently.",
-      "by": "S9"
+      "test": "src/server/manifestDispatch.test.ts: keeps %s available in English during a locale outage",
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed.",
+      "by": "S9",
+      "evidence": "src/server/routes/internalUi.common.ts:28"
     },
     "9.04": {
       "tests": "covered",
@@ -887,8 +890,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-03", "R-S9-16"],
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:123",
-      "by": "W6"
+      "evidence": "src/server/routes/internalUi.common.ts:28",
+      "by": "W6",
+      "test": "src/server/manifestDispatch.test.ts: keeps %s available in English during a locale outage",
+      "note": "15A (#462). POST through createApp with getCurrentSubreddit rejected. The menu returns the expected form and logs moderator_language_lookup_failed. This only exercises the menu, not all deletion steps."
     },
     "13.04": {
       "tests": "partial",

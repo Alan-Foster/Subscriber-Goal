@@ -37,13 +37,14 @@
       "note": "Route registration has no runtime behavior for this area."
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W8-05"],
       "by": "W8",
-      "test": "src/server/routes.config.test.ts: maps triggers to the same internal endpoints",
-      "note": "devvit.json endpoints are checked against the route constants, not against the registered handlers."
+      "test": "src/server/manifestDispatch.test.ts: detects a missing upgrade registration despite unchanged manifest and constants",
+      "note": "15A (#462). createApp dispatch tests cover all 22 POST callbacks. Removing only upgrade returns 404 while install still runs. Wrong method and unknown internal path log internal_route_unmatched.",
+      "evidence": "src/server/app.ts:38"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -179,13 +180,14 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W8-05", "R-S3-01"],
-      "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints",
-      "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "test": "src/server/manifestDispatch.test.ts: detects a missing upgrade registration despite unchanged manifest and constants",
+      "note": "15A (#462). createApp dispatch tests cover all 22 POST callbacks. Removing only upgrade returns 404 while install still runs. Wrong method and unknown internal path log internal_route_unmatched.",
+      "by": "S3",
+      "evidence": "src/server/app.ts:38"
     },
     "4.01": {
       "tests": "not_relevant",
@@ -692,13 +694,14 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W8-05", "R-S3-01"],
-      "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints",
-      "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "test": "src/server/manifestDispatch.test.ts: detects a missing upgrade registration despite unchanged manifest and constants",
+      "note": "15A (#462). createApp dispatch tests cover all 22 POST callbacks. Removing only upgrade returns 404 while install still runs. Wrong method and unknown internal path log internal_route_unmatched.",
+      "by": "S12",
+      "evidence": "src/server/app.ts:38"
     },
     "12.02": {
       "tests": "not_relevant",
@@ -708,20 +711,22 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "no_test",
-      "problem": "confirmed",
+      "tests": "partial",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W2-01", "R-S12-01"],
-      "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "note": "15A (#462). The npm policy blocks platform bumps. The exact pin check catches a modified copy, and ctaActivity.integration.test.ts checks real SDK semantics. Hosted upgrade compatibility remains unverified.",
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals"
     },
     "12.04": {
-      "tests": "no_test",
-      "problem": "confirmed",
+      "tests": "partial",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W2-01", "R-S12-01"],
-      "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "note": "15A (#462). The npm policy blocks platform bumps. The exact pin check catches a modified copy, and ctaActivity.integration.test.ts checks real SDK semantics. Hosted upgrade compatibility remains unverified.",
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -745,12 +750,14 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S3-01", "R-W8-05"],
       "by": "W8",
-      "test": "src/server/routes.config.test.ts"
+      "test": "src/server/manifestDispatch.test.ts: detects a missing upgrade registration despite unchanged manifest and constants",
+      "note": "15A (#462). createApp dispatch tests cover all 22 POST callbacks. Removing only upgrade returns 404 while install still runs. Wrong method and unknown internal path log internal_route_unmatched.",
+      "evidence": "src/server/app.ts:38"
     },
     "13.02": {
       "tests": "not_relevant",
