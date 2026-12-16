@@ -136,33 +136,29 @@ export async function ensureCommunityPostActivityBackfill(
         .all();
       // One transaction per UTC day instead of one per backfilled post.
       const buckets = new Map<string, { member: string; score: number }[]>();
+      const nextDayStartMs = oldestDayStartMs + rollingWindowDays * utcDayMs;
       let invalidCreatedAt = 0;
+      let invalidIds = 0;
       for (const post of posts) {
         const createdAtMs = normalizeCreatedAtMs(post.createdAt);
-        if (createdAtMs === null) invalidCreatedAt += 1;
-        if (createdAtMs !== null && createdAtMs >= oldestDayStartMs) {
-          if (!post.id.trim()) {
-            await recordCommunityPostCreated(redis, post.id, createdAtMs);
-            continue;
-          }
-          const key = postDayKey(getUtcDayStartMs(createdAtMs));
-          const entries = buckets.get(key) ?? [];
-          entries.push({ member: post.id, score: createdAtMs });
-          buckets.set(key, entries);
+        if (createdAtMs === null || createdAtMs >= nextDayStartMs) {
+          invalidCreatedAt++;
+          continue;
         }
+        if (createdAtMs < oldestDayStartMs) continue;
+        if (typeof post.id !== "string" || !isLinkId(post.id)) {
+          invalidIds++;
+          continue;
+        }
+        const key = postDayKey(getUtcDayStartMs(createdAtMs));
+        const entries = buckets.get(key) ?? [];
+        entries.push({ member: post.id, score: createdAtMs });
+        buckets.set(key, entries);
       }
+      reportSkippedPosts("created_at_invalid", invalidCreatedAt, posts.length);
+      reportSkippedPosts("post_id_invalid", invalidIds, posts.length);
       for (const [key, entries] of buckets)
         await savePostActivity(redis, key, entries);
-      if (invalidCreatedAt > 0) {
-        // Detection only: these posts are still skipped, as before.
-        logDiagnostic("warn", "community_post_activity_backfill_skipped", {
-          workflow: "cta_activity",
-          phase: "backfill",
-          reason: "created_at_invalid",
-          skipped: invalidCreatedAt,
-          scanned: posts.length,
-        });
-      }
       await redis.set(postBackfillCompleteKey, String(nowMs));
     },
     {
@@ -180,6 +176,21 @@ export async function ensureCommunityPostActivityBackfill(
       reason: "lock_busy",
     });
   }
+}
+
+function reportSkippedPosts(
+  reason: "created_at_invalid" | "post_id_invalid",
+  skipped: number,
+  scanned: number,
+) {
+  if (skipped === 0) return;
+  logDiagnostic("warn", "community_post_activity_backfill_skipped", {
+    workflow: "cta_activity",
+    phase: "backfill",
+    reason,
+    skipped,
+    scanned,
+  });
 }
 
 type CtaClickOutcome =

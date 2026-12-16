@@ -1,6 +1,7 @@
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { describe, expect, it, vi } from "vitest";
-import type { RedisClient } from "../types";
+import { createFaultWorld } from "../testing/faultHarness";
+import type { RedditClient, RedisClient } from "../types";
 import {
   anonymousCtaDailyLimit,
   ensureCommunityPostActivityBackfill,
@@ -548,4 +549,69 @@ describe("CTA activity storage", () => {
       warn.mockRestore();
     }
   });
+});
+it.each(["future day", "missing ID", "invalid ID"])(
+  "skips a backfill post with %s while keeping the seven UTC days",
+  async (reason) => {
+    const { reddit, redis, redditImpl, redisImpl } = createFaultWorld();
+    const start = Date.UTC(2026, 8, 7);
+    for (let i = 0; i <= 7; i++)
+      redditImpl.addPost({ createdAt: new Date(start - i * day) });
+    const invalid = redditImpl.addPost({
+      createdAt: new Date(reason === "future day" ? start + day : start),
+    });
+    if (reason === "missing ID") Reflect.deleteProperty(invalid, "id");
+    if (reason === "invalid ID") Reflect.set(invalid, "id", "t1_comment");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      await ensureCommunityPostActivityBackfill(
+        reddit as unknown as RedditClient,
+        redis as unknown as RedisClient,
+        "testsub",
+        { nowMs: now },
+      );
+      expect(redisImpl.zsets.size).toBe(7);
+      expect([...redisImpl.zsets.values()].every((set) => set.size === 1)).toBe(
+        true,
+      );
+      expect(redisImpl.zsets.has("community_post_activity:" + start)).toBe(
+        true,
+      );
+      expect(
+        redisImpl.zsets.has("community_post_activity:" + (start - 6 * day)),
+      ).toBe(true);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("community_post_activity_backfill_skipped"),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);
+
+it("retries a failed day without losing or duplicating the first backfill batch", async () => {
+  const { reddit, redis, redditImpl, redisImpl, plan } = createFaultWorld();
+  for (const time of [now, now - 1, now - day])
+    redditImpl.addPost({ createdAt: new Date(time) });
+  const previous = "community_post_activity:" + Date.UTC(2026, 8, 6);
+  const today = "community_post_activity:" + Date.UTC(2026, 8, 7);
+  const run = () =>
+    ensureCommunityPostActivityBackfill(
+      reddit as unknown as RedditClient,
+      redis as unknown as RedisClient,
+      "testsub",
+      { nowMs: now },
+    );
+  plan.add({
+    target: "redis",
+    method: "tx.expire",
+    match: (args) => args[0] === previous,
+    error: new Error("13 INTERNAL: upstream unavailable"),
+  });
+  await expect(run()).rejects.toThrow("upstream unavailable");
+  expect(redisImpl.zsets.get(today)?.size).toBe(2);
+  expect(redisImpl.zsets.has(previous)).toBe(false);
+  await run();
+  expect(redisImpl.zsets.get(today)?.size).toBe(2);
+  expect(redisImpl.zsets.get(previous)?.size).toBe(1);
 });
