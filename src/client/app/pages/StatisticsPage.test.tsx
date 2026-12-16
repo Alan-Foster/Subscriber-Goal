@@ -352,6 +352,18 @@ describe("StatisticsPage", () => {
     });
 
     it.each([
+      [
+        "incomplete coverage",
+        () => Response.json({ ...emptyReport, coverage: {} }),
+      ],
+      [
+        "missing traffic",
+        () =>
+          Response.json({
+            ...emptyReport,
+            metrics: { ...emptyReport.metrics, traffic: {} },
+          }),
+      ],
       ["an unreadable body", () => new Response("<html>")],
       ["a body with no metrics", () => Response.json({ status: "error" })],
     ])("shows the load error, not values, for %s", async (_label, reply) => {
@@ -363,6 +375,12 @@ describe("StatisticsPage", () => {
       await act(async () => week?.click());
       expect(container.textContent).toContain("Couldn’t load statistics");
       expect(container.querySelector("table")).toBeNull();
+      fetchReport.mockResolvedValue(Response.json(emptyReport));
+      const retry = Array.from(container.querySelectorAll("button")).find(
+        (button) => button.textContent === "Retry",
+      );
+      await act(async () => retry?.click());
+      expect(container.querySelector("table")).not.toBeNull();
     });
   });
 });

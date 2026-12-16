@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { journeyIdHeader } from "../../../shared/goalJourneyAnalytics";
 import { apiRoutes } from "../../../shared/routes";
 import type { StatisticsResponse } from "../../../shared/types/api";
-import { countsKey, hourStart } from "../../data/statisticsKeys";
+import { countsKey, coverageKey, hourStart } from "../../data/statisticsKeys";
 import { diagnosticLines } from "../../testing/diagnosticLines";
 import { createFaultWorld, type FaultWorld } from "../../testing/faultHarness";
 import { registerInitRoutes } from "./init";
@@ -190,6 +190,51 @@ describe("14A event counters", () => {
     expect(metrics.traffic.viewingSessions.value).toBe(2);
   });
 
+  it("publishes no partial report before a load retries in a later hour", async () => {
+    const now = vi.spyOn(Date, "now");
+    const start = hourStart(Date.now()) + 60_000;
+    now.mockReturnValue(start);
+    for (const family of ["traffic", "sessions"] as const)
+      await world.redisImpl.set(
+        coverageKey(family),
+        String(hourStart(start) - 3_600_000),
+      );
+    const traffic = async () => {
+      const report = await call(apiRoutes.statistics + "?hours=24");
+      return (report.body as unknown as StatisticsResponse).metrics.traffic;
+    };
+    failCounter("loads_unsubscribed");
+    await load(id(1));
+    expect(await traffic()).toMatchObject({
+      impressions: { value: 0 },
+      viewingSessions: { value: 0 },
+    });
+    expect(world.redisImpl.bitmaps.size).toBe(0);
+    expect(
+      [...world.redisImpl.strings.keys()].some((k) => k.endsWith(":slots")),
+    ).toBe(false);
+    now.mockReturnValue(start + 3_600_000);
+    await load(id(1));
+    await load(id(1));
+    expect(await traffic()).toMatchObject({
+      impressions: { value: 1 },
+      viewingSessions: { value: 1 },
+    });
+  });
+
+  it("discards the counters and claim when a session write fails", async () => {
+    world.plan.add({ target: "redis", method: "tx.setRange", error: upstream });
+    await load(id(1));
+    expect(counts()).toEqual({});
+    expect(world.redisImpl.bitmaps.size).toBe(0);
+    expect(
+      [...world.redisImpl.strings.keys()].some((k) => k.endsWith(":slots")),
+    ).toBe(false);
+    expect(await world.redisImpl.get(coverageKey("traffic"))).toBeUndefined();
+    await load(id(1));
+    expect(counts()).toEqual({ loads_total: 1, loads_unsubscribed: 1 });
+  });
+
   it("counts a load whole on replay after one of its counters failed", async () => {
     failCounter("loads_unsubscribed");
     expect((await load(id(1))).status).toBe(200);
@@ -254,6 +299,11 @@ describe("14A event counters", () => {
     await click("join_click", id(1));
     now.mockReturnValue(start + 3_600_000);
     await click("join_click", id(1));
+    expect(
+      [...world.redisImpl.strings.keys()].some((k) =>
+        k.endsWith(String(start + 3_600_000) + ":slots"),
+      ),
+    ).toBe(false);
     expect(world.redisImpl.hashes.has(countsKey(start + 3_600_000))).toBe(
       false,
     );
@@ -354,6 +404,24 @@ describe("14A Journey reporting on Join", () => {
     );
   });
 
+  it("does not start endJourney after a timed-out interaction settles", async () => {
+    sdk.reddit.getCurrentUser.mockResolvedValue({ username: "Viewer" });
+    let release!: () => void;
+    sdk.telemetry.journeyInteraction.mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return valid;
+    });
+    expect((await join(id(1), "journey-1")).status).toBe(200);
+    expect(failures()).toEqual([
+      expect.objectContaining({ reason: "timeout" }),
+    ]);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sdk.telemetry.endJourney).not.toHaveBeenCalled();
+  });
+
   it("answers and logs a timeout when telemetry never settles", async () => {
     sdk.reddit.getCurrentUser.mockResolvedValue({ username: "Viewer" });
     sdk.telemetry.journeyInteraction.mockReturnValue(new Promise(() => {}));
@@ -399,7 +467,7 @@ describe("14A report access and reads", () => {
     expect(reply.body).not.toHaveProperty("metrics");
   });
 
-  it.each(["hGetAll", "getBuffer", "get"])(
+  it.each(["hGetAll", "getBuffer", "get", "mGet"])(
     "answers unavailable instead of zero when a %s read fails",
     async (method) => {
       expect((await report()).status).toBe(200);

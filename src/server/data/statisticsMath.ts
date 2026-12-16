@@ -14,6 +14,23 @@ export function hash32(value: string, seed = 0x811c9dc5): number {
 }
 
 export const empty = (): Uint8Array => new Uint8Array(bitmapBytes);
+/** Merge old packed bits and new slots before estimating or intersecting. */
+export function readStatisticsBitmap(
+  stored: Buffer | undefined,
+  slots: string | null,
+): Uint8Array {
+  const result = union([stored]);
+  if (!slots) return result;
+  for (
+    let index = slots.indexOf("1");
+    index >= 0 && index < bitmapBits;
+    index = slots.indexOf("1", index + 1)
+  ) {
+    const byte = index >> 3;
+    result[byte] = result[byte]! | (1 << (7 - (index % 8)));
+  }
+  return result;
+}
 export function union(
   buffers: Array<Buffer | Uint8Array | undefined>,
 ): Uint8Array {

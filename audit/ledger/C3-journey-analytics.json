@@ -43,8 +43,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-08", "R-W2-01"],
-      "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
-      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: does not start endJourney after a timed-out interaction settles",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
       "by": "W3",
       "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     },
@@ -392,14 +392,14 @@
       "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
       "by": "W3",
       "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47",
-      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log."
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log."
     },
     "7.01": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
-      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
       "by": "S7",
       "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
@@ -461,7 +461,7 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
-      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
       "by": "S7",
       "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     },
@@ -825,7 +825,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
-      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
       "by": "W3",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
       "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"

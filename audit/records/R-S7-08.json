@@ -3,7 +3,7 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "Journey analytics after a join run fire-and-forget past the response",
-  "current": "Fixed in 14A (#461). recordServerSubscribeSuccess is awaited before the response, for at most 1.5 seconds. Rejections, timeouts and refused receipts log journey_event_failed, including those from endJourney.",
+  "current": "Fixed in 14A (#461). recordServerSubscribeSuccess is awaited before the response, for at most 1.5 seconds. A late interaction cannot start endJourney after timeout. Rejections, timeouts and refused receipts log journey_event_failed, including those from endJourney.",
   "location": "src/server/analytics/goalJourneyAnalytics.ts:68",
   "areas": ["7.09", "7.01", "13.09", "1.06", "6.08"],
   "paths": ["C3-journey-analytics", "C2-join-goal"],

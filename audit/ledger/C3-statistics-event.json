@@ -29,9 +29,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: publishes no partial report before a load retries in a later hour",
       "evidence": "src/server/routes/public/statistics.ts:87",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "14A (#461): the claim, counters, coverage and session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "W3"
     },
     "1.05": {
@@ -337,7 +337,7 @@
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
       "evidence": "src/server/routes/public/statistics.ts:87",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "14A (#461): the claim, counters, coverage and session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S5"
     },
     "5.09": {
@@ -410,7 +410,7 @@
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
       "evidence": "src/server/routes/public/statistics.ts:87",
       "by": "W3",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
+      "note": "14A (#461): the claim, counters, coverage and session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
     "6.08": {
       "tests": "covered",
@@ -485,7 +485,7 @@
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
       "evidence": "src/server/routes/public/statistics.ts:87",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "14A (#461): the claim, counters, coverage and session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S7"
     },
     "7.08": {
@@ -617,7 +617,7 @@
       "records": ["R-S7-05", "R-W2-01"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
       "evidence": "src/server/routes/public/statistics.ts:87",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "14A (#461): the claim, counters, coverage and session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S9"
     },
     "9.08": {

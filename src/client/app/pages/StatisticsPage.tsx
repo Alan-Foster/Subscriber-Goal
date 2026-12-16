@@ -7,6 +7,40 @@ import { translate } from "../../../shared/i18n/catalog";
 import type { SubGoalLanguage } from "../../../shared/subGoalPostI18n";
 
 import { StatisticsReport } from "./StatisticsReport";
+import { getStatisticsMetricGroups } from "./statisticsMetricGroups";
+
+// Validate the fields consumed by the table and footer while exceptions
+// still reach the request's localized load-error and retry path.
+function parseReport(body: unknown): StatisticsResponse {
+  const report = body as StatisticsResponse;
+  const { coverage, methodology, metrics } = report;
+  const periods = [
+    coverage.trafficAndVisitors,
+    coverage.sessionsAndInteractions,
+    coverage.ctrInvariants,
+  ];
+  const validCoverage = periods.every(
+    ({ current }) =>
+      ["complete", "partial", "unavailable"].includes(current.status) &&
+      Number.isFinite(current.coveredHours) &&
+      Number.isFinite(current.requestedHours),
+  );
+  const validMethodology = [
+    methodology.sessionDefinition,
+    methodology.membership,
+    methodology.anonymousIdentity,
+  ].every((value) => typeof value === "string");
+  const validMetrics = getStatisticsMetricGroups(metrics).every((group) =>
+    group.rows.every(
+      ({ value }) =>
+        (value.value === null || Number.isFinite(value.value)) &&
+        (value.previousValue === null || Number.isFinite(value.previousValue)),
+    ),
+  );
+  if (!validCoverage || !validMethodology || !validMetrics)
+    throw new Error("Statistics report is malformed.");
+  return report;
+}
 
 type Props = { onReturn: () => void; language: SubGoalLanguage };
 const ui = {
@@ -30,10 +64,7 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const body = (await response.json()) as Partial<StatisticsResponse>;
-        if (!body?.metrics || !body.coverage || !body.methodology)
-          throw new Error("Statistics report is malformed.");
-        return body as StatisticsResponse;
+        return parseReport(await response.json());
       })
       .then(setReport)
       .catch((cause: unknown) => {

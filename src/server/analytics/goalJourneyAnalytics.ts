@@ -90,6 +90,7 @@ export async function recordServerSubscribeSuccess(
     ),
   };
 
+  let timedOut = false;
   let phase: JourneyPhase = "subscribe_result";
   const report = async (): Promise<void> => {
     await sendJourneyEvent(phase, () =>
@@ -97,7 +98,7 @@ export async function recordServerSubscribeSuccess(
         ? telemetry.journeyProgress({ ...event, progress: 0.5 })
         : telemetry.journeyInteraction(event),
     );
-    if (hasFollowupCta) return;
+    if (hasFollowupCta || timedOut) return;
     phase = "end_journey";
     await sendJourneyEvent(phase, () =>
       telemetry.endJourney({ journeyId, complete: true }),
@@ -107,6 +108,7 @@ export async function recordServerSubscribeSuccess(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(() => {
+      timedOut = true;
       logDiagnostic("warn", "journey_event_failed", {
         workflow: "journey_analytics",
         phase,

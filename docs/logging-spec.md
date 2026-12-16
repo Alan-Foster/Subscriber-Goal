@@ -83,14 +83,15 @@ off and the viewer keeps the validated view.
 
 ## Statistics and Journey reporting
 
-- **Statistics events:** an event's claim and all its counters commit in one
-  Redis transaction, so a failed event counts nothing. It logs
+- **Statistics events:** an event's claim, counters, labels, coverage and
+  visitor and session marks commit in one Redis transaction. It logs
   `statistics_event_failed` (or `subscribe_side_effect_failed` with phase
   `statistics_confirmed_join`) and counts once if the same event ID is
   delivered again. Events aren't retried on their own, so one that is never
   delivered again is lost.
 - **Journey events:** Join waits up to 1.5 seconds for its Journey events, then
-  answers either way. A rejection, a timeout or a rate-limited, invalid or
+  answers either way. A late interaction cannot start a new endJourney call
+  after timeout. A rejection, a timeout or a rate-limited, invalid or
   unspecified receipt warns `journey_event_failed` with a `reason`. Duplicate,
   playtest, disabled and not-allowlisted receipts log `journey_event_skipped`
   at info.

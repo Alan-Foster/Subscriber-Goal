@@ -75,6 +75,7 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
       return "OK";
     },
     get: async (key: string) => getString(key),
+    mGet: async (keys: string[]) => keys.map((key) => getString(key) ?? null),
     watch: async (key: string) => {
       const owner = getString(key);
       const queued: Array<() => unknown> = [];
@@ -85,9 +86,20 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
         set: async (
           name: string,
           value: string,
-          options?: { expiration?: Date },
+          options?: { nx?: boolean; expiration?: Date },
         ) => {
-          queued.push(() => writeString(name, value, options?.expiration));
+          queued.push(() => redis.set(name, value, options));
+        },
+        setRange: async (name: string, offset: number, value: string) => {
+          queued.push(() => {
+            const current = (getString(name) ?? "").padEnd(offset, "\0");
+            strings.set(
+              name,
+              current.slice(0, offset) +
+                value +
+                current.slice(offset + value.length),
+            );
+          });
         },
         hSet: async (name: string, values: Record<string, string>) => {
           queued.push(() => redis.hSet(name, values));
