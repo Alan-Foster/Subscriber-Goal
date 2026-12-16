@@ -83,12 +83,19 @@ off and the viewer keeps the validated view.
 
 ## Statistics and Journey reporting
 
-- **Statistics events:** an event's claim, counters, labels, coverage and
-  visitor and session marks commit in one Redis transaction. It logs
+- **Statistics events:** an event's claim, counters, labels, coverage and a
+  pending record of its visitor and session marks commit in one Redis
+  transaction. A failed event counts nothing. It logs
   `statistics_event_failed` (or `subscribe_side_effect_failed` with phase
   `statistics_confirmed_join`) and counts once if the same event ID is
   delivered again. Events aren't retried on their own, so one that is never
   delivered again is lost.
+- **Visitor and session marks:** set right after that transaction. If that
+  fails, `statistics_marks_deferred` warns and the event still counts. The next
+  report finishes it in the event's own hour and logs
+  `statistics_marks_recovered` with `recovered` and `dropped` counts (warn when
+  damaged or expired records were dropped). A report that can't finish them
+  answers 503 instead of showing counters without their sessions.
 - **Journey events:** Join waits up to 1.5 seconds for its Journey events, then
   answers either way. A late interaction cannot start a new endJourney call
   after timeout. A rejection, a timeout or a rate-limited, invalid or

@@ -477,18 +477,6 @@ export class FakeRedisImpl {
       watched.some(([key, before]) => this.contents(key) !== before);
     return {
       multi: async () => {},
-      setRange: async (key: string, offset: number, value: string) => {
-        queued.push(async () => {
-          const entry = this.strings.get(key) ?? { value: "" };
-          const current = entry.value.padEnd(offset, "\0");
-          entry.value =
-            current.slice(0, offset) +
-            value +
-            current.slice(offset + value.length);
-          this.strings.set(key, entry);
-          return entry.value.length;
-        });
-      },
       set: async (
         key: string,
         value: string,

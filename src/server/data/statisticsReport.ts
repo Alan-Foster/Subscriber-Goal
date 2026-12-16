@@ -6,7 +6,6 @@ import type {
 import type { RedisClient } from "../types";
 
 import {
-  readStatisticsBitmap,
   bitCount,
   compareStatisticsValues,
   difference,
@@ -16,6 +15,7 @@ import {
   round,
   union,
 } from "./statisticsMath";
+import { finishPendingMarks } from "./statisticsMarks";
 import {
   hourMs,
   retentionHours,
@@ -24,7 +24,6 @@ import {
   hourStart,
   countsKey,
   visitorKey,
-  markSlotsKey,
   sessionKey,
   ctaSessionKey,
   type CoverageFamily,
@@ -48,24 +47,9 @@ async function bitmapRows(
   hours: number[],
   key: (hour: number) => string,
 ): Promise<Uint8Array[]> {
-  // Limit each MGET to about 256 KiB even for fully occupied buckets.
-  const rows: Uint8Array[] = [];
-  const batchSize = 16;
-  for (let start = 0; start < hours.length; start += batchSize) {
-    const keys = hours.slice(start, start + batchSize).map(key);
-    const [packed, slots] = await Promise.all([
-      Promise.all(keys.map((name) => redis.getBuffer(name))),
-      redis.mGet(keys.map(markSlotsKey)),
-    ]);
-    if (slots.length !== keys.length)
-      throw new Error("Incomplete statistics marks.");
-    rows.push(
-      ...packed.map((value, index) =>
-        readStatisticsBitmap(value, slots[index]!),
-      ),
-    );
-  }
-  return rows;
+  return await Promise.all(
+    hours.map(async (hour) => union([await redis.getBuffer(key(hour))])),
+  );
 }
 async function hourlyEstimateSum(
   redis: RedisClient,
@@ -160,6 +144,7 @@ export async function getStatisticsReport(
 ): Promise<StatisticsResponse> {
   const windows = getStatisticsWindows(hours, nowMs);
   const { currentStart, previousStart } = windows;
+  await finishPendingMarks(redis, nowMs);
   const traffic = await readStatisticsTraffic(redis, windows, hours);
   const coverage = await readStatisticsCoverage(
     redis,

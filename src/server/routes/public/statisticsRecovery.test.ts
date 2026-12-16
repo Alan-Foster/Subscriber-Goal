@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { journeyIdHeader } from "../../../shared/goalJourneyAnalytics";
 import { apiRoutes } from "../../../shared/routes";
 import type { StatisticsResponse } from "../../../shared/types/api";
-import { countsKey, coverageKey, hourStart } from "../../data/statisticsKeys";
+import {
+  countsKey,
+  coverageKey,
+  hourStart,
+  pendingMarksKey,
+  sessionKey,
+} from "../../data/statisticsKeys";
 import { diagnosticLines } from "../../testing/diagnosticLines";
 import { createFaultWorld, type FaultWorld } from "../../testing/faultHarness";
 import { registerInitRoutes } from "./init";
@@ -126,6 +132,17 @@ const failCounter = (field: string, times = 1) => {
     });
 };
 
+/** Events counted but still waiting for their visitor and session marks. */
+const pending = () => world.redisImpl.hashes.get(pendingMarksKey)?.size ?? 0;
+const failMarks = (times: number) =>
+  world.plan.add({
+    target: "redis",
+    method: "bitfield",
+    match: ([key]) => String(key).startsWith("statistics:"),
+    error: upstream,
+    times,
+  });
+
 const followUpCta = {
   t3_goal_after_subscribe_action: "newest-post",
   t3_goal_after_subscribe_button_text: "Newest post",
@@ -210,9 +227,6 @@ describe("14A event counters", () => {
       viewingSessions: { value: 0 },
     });
     expect(world.redisImpl.bitmaps.size).toBe(0);
-    expect(
-      [...world.redisImpl.strings.keys()].some((k) => k.endsWith(":slots")),
-    ).toBe(false);
     now.mockReturnValue(start + 3_600_000);
     await load(id(1));
     await load(id(1));
@@ -222,14 +236,16 @@ describe("14A event counters", () => {
     });
   });
 
-  it("discards the counters and claim when a session write fails", async () => {
-    world.plan.add({ target: "redis", method: "tx.setRange", error: upstream });
+  it("counts nothing when the pending session record can't be queued", async () => {
+    world.plan.add({
+      target: "redis",
+      method: "tx.hSet",
+      match: ([key]) => key === pendingMarksKey,
+      error: upstream,
+    });
     await load(id(1));
     expect(counts()).toEqual({});
-    expect(world.redisImpl.bitmaps.size).toBe(0);
-    expect(
-      [...world.redisImpl.strings.keys()].some((k) => k.endsWith(":slots")),
-    ).toBe(false);
+    expect(pending()).toBe(0);
     expect(await world.redisImpl.get(coverageKey("traffic"))).toBeUndefined();
     await load(id(1));
     expect(counts()).toEqual({ loads_total: 1, loads_unsubscribed: 1 });
@@ -299,11 +315,6 @@ describe("14A event counters", () => {
     await click("join_click", id(1));
     now.mockReturnValue(start + 3_600_000);
     await click("join_click", id(1));
-    expect(
-      [...world.redisImpl.strings.keys()].some((k) =>
-        k.endsWith(String(start + 3_600_000) + ":slots"),
-      ),
-    ).toBe(false);
     expect(world.redisImpl.hashes.has(countsKey(start + 3_600_000))).toBe(
       false,
     );
@@ -312,6 +323,116 @@ describe("14A event counters", () => {
         key.endsWith(String(start + 3_600_000)),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("14A interrupted visitor and session marks", () => {
+  const start = hourStart(Date.UTC(2026, 10, 2, 12)) + 60_000;
+  const later = start + 3_600_000;
+  let info: ReturnType<typeof silence>;
+  const report = () => call(`${apiRoutes.statistics}?hours=24`);
+  const metrics = async () =>
+    ((await report()).body as unknown as StatisticsResponse).metrics;
+  const hourBitmaps = (time: number) =>
+    [...world.redisImpl.bitmaps.keys()].filter((key) =>
+      key.endsWith(String(hourStart(time))),
+    );
+  beforeEach(() => {
+    info = silence("info");
+    vi.spyOn(Date, "now").mockReturnValue(start);
+  });
+
+  it("leaves nothing pending after a normal event", async () => {
+    await load(id(1));
+    expect(pending()).toBe(0);
+    await report();
+    expect(diagnosticLines(info, "statistics_marks_recovered")).toEqual([]);
+    expect(diagnosticLines(warn, "statistics_marks_deferred")).toEqual([]);
+  });
+
+  it("finishes a click in its own hour when the report is opened later", async () => {
+    failMarks(4);
+    expect((await click("join_click", id(1))).status).toBe(200);
+    expect(diagnosticLines(warn, "statistics_marks_deferred")).toHaveLength(1);
+    expect(counts()).toEqual({ join_clicks: 1 });
+    expect(pending()).toBe(1);
+
+    vi.mocked(Date.now).mockReturnValue(later);
+    const { joins } = await metrics();
+    expect(joins.clicks.value).toBe(1);
+    expect(joins.uniqueClickSessions.value).toBe(1);
+    expect(
+      world.redisImpl.bitmaps.has(sessionKey("join_click", hourStart(start))),
+    ).toBe(true);
+    expect(hourBitmaps(later)).toEqual([]);
+    expect(pending()).toBe(0);
+    expect(diagnosticLines(info, "statistics_marks_recovered")).toEqual([
+      expect.objectContaining({ recovered: 1, dropped: 0 }),
+    ]);
+  });
+
+  it("counts a session once when its record outlives the marks", async () => {
+    world.plan.add({
+      target: "redis",
+      method: "hDel",
+      match: ([key]) => key === pendingMarksKey,
+      error: upstream,
+    });
+    await click("join_click", id(1));
+    expect(pending()).toBe(1);
+    await click("join_click", id(1));
+    const [first, second] = await Promise.all([metrics(), metrics()]);
+    for (const { joins } of [first, second]) {
+      expect(joins.clicks.value).toBe(1);
+      expect(joins.uniqueClickSessions.value).toBe(1);
+    }
+    expect(pending()).toBe(0);
+  });
+
+  it("answers unavailable while marks still fail, then recovers", async () => {
+    failMarks(5);
+    await click("join_click", id(1));
+    expect((await report()).status).toBe(503);
+    expect(pending()).toBe(1);
+    expect((await metrics()).joins.uniqueClickSessions.value).toBe(1);
+  });
+
+  it("drops damaged and expired records without writing their marks", async () => {
+    const mark = { key: sessionKey("all", 0), offset: 1 };
+    await world.redisImpl.hSet(pendingMarksKey, {
+      damaged: "{",
+      foreign: JSON.stringify({
+        hour: hourStart(start),
+        marks: [{ key: "subscriber_goals", offset: 1 }],
+      }),
+      expired: JSON.stringify({ hour: 0, marks: [mark] }),
+    });
+    expect((await report()).status).toBe(200);
+    expect(world.redisImpl.bitmaps.size).toBe(0);
+    expect(pending()).toBe(0);
+    expect(diagnosticLines(warn, "statistics_marks_recovered")).toEqual([
+      expect.objectContaining({ recovered: 0, dropped: 3 }),
+    ]);
+  });
+
+  it("finishes a large backlog over several reports", async () => {
+    const hour = hourStart(start);
+    await world.redisImpl.hSet(
+      pendingMarksKey,
+      Object.fromEntries(
+        Array.from({ length: 501 }, (_, offset) => [
+          `event-${offset}`,
+          JSON.stringify({
+            hour,
+            marks: [{ key: sessionKey("all", hour), offset }],
+          }),
+        ]),
+      ),
+    );
+    expect((await report()).status).toBe(503);
+    expect(pending()).toBe(1);
+    expect((await report()).status).toBe(200);
+    expect(pending()).toBe(0);
   });
 });
 
@@ -467,7 +588,7 @@ describe("14A report access and reads", () => {
     expect(reply.body).not.toHaveProperty("metrics");
   });
 
-  it.each(["hGetAll", "getBuffer", "get", "mGet"])(
+  it.each(["hGetAll", "getBuffer", "get", "hScan"])(
     "answers unavailable instead of zero when a %s read fails",
     async (method) => {
       expect((await report()).status).toBe(200);

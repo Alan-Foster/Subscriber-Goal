@@ -2,7 +2,12 @@ import { createHash, randomUUID } from "node:crypto";
 import type { RedisClient } from "../types";
 import { runWatchedTransaction } from "../utils/watchedTransaction";
 
-import { bitmapBits, hash32 } from "./statisticsMath";
+import {
+  finishEventMarks,
+  serializePendingMarks,
+  statisticsMark,
+  type StatisticsMark,
+} from "./statisticsMarks";
 import {
   hourMs,
   retentionSeconds,
@@ -12,7 +17,7 @@ import {
   hourStart,
   countsKey,
   visitorKey,
-  markSlotsKey,
+  pendingMarksKey,
   sessionKey,
   ctaSessionKey,
   type CoverageFamily,
@@ -27,16 +32,6 @@ export type { StatisticsExposure } from "./statisticsKeys";
 export { getStatisticsReport } from "./statisticsReport";
 
 type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
-
-// Devvit 0.15 has no transactional BITFIELD. One ASCII byte per hash
-// slot lets concurrent events set different marks without a read/modify/write.
-// Reserve the full width before the first mark so no later write extends it.
-async function mark(tx: Transaction, bitmapKey: string, identity: string) {
-  const key = markSlotsKey(bitmapKey);
-  await tx.setRange(key, bitmapBits, "0");
-  await tx.setRange(key, hash32(identity) % bitmapBits, "1");
-  await tx.expire(key, retentionSeconds);
-}
 
 async function ensureCoverage(
   tx: Transaction,
@@ -60,8 +55,12 @@ async function isClaimed(
 }
 
 /**
- * Queue the claim, counters, coverage and unique marks together. Replays
- * cannot create sessions in a different hour after a successful commit.
+ * Counts one event once. The claim, counters, coverage and a pending record of
+ * the event's marks commit together, so a failure leaves none of them.
+ *
+ * Devvit 0.15 has no BITFIELD inside a transaction, so the marks are set right
+ * after it. If that is interrupted, the pending record survives and the next
+ * report finishes it in the event's own hour. Setting a mark twice is harmless.
  *
  * Old bitmaps expire on their original schedule. Their bits cannot identify
  * individual events, so pre-upgrade retries may count again during rollout.
@@ -75,7 +74,7 @@ async function countEventOnce(
     fields: string[];
     ctaLabel?: { id: string; text: string };
   },
-  marks: (tx: Transaction) => Promise<void>,
+  marks: StatisticsMark[],
 ): Promise<boolean> {
   const { now, ctaLabel } = event;
   const key = claimKey(event.type, event.eventId);
@@ -83,7 +82,7 @@ async function countEventOnce(
 
   const counts = countsKey(hourStart(now));
   const expiresAt = now + dedupeWindowHours * hourMs;
-  return runWatchedTransaction<boolean>({
+  const counted = await runWatchedTransaction<boolean>({
     redis,
     keys: [key],
     attempts: 3,
@@ -104,7 +103,12 @@ async function countEventOnce(
             });
           for (const field of event.fields) await tx.hIncrBy(counts, field, 1);
           await tx.expire(counts, retentionSeconds);
-          await marks(tx);
+          if (marks.length > 0) {
+            await tx.hSet(pendingMarksKey, {
+              [key]: serializePendingMarks({ hour: hourStart(now), marks }),
+            });
+            await tx.expire(pendingMarksKey, retentionSeconds);
+          }
           if (event.type === "load") await ensureCoverage(tx, "traffic", now);
           await ensureCoverage(tx, "sessions", now);
           await ensureCoverage(tx, "ctr-invariants", now);
@@ -114,17 +118,18 @@ async function countEventOnce(
     exhaustedError: () =>
       new Error("Statistics claim changed during every update attempt."),
   });
+  if (counted && marks.length > 0) await finishEventMarks(redis, key, marks);
+  return counted;
 }
-async function markSessions(
-  tx: Transaction,
+function sessionMarks(
   hour: number,
   identity: string | undefined,
   postId: string,
   kinds: SessionKind[],
-): Promise<void> {
-  if (!identity) return;
+): StatisticsMark[] {
+  if (!identity) return [];
   const member = sessionMember(identity, postId);
-  for (const kind of kinds) await mark(tx, sessionKey(kind, hour), member);
+  return kinds.map((kind) => statisticsMark(sessionKey(kind, hour), member));
 }
 
 export async function recordStatisticsLoad(
@@ -167,17 +172,17 @@ export async function recordStatisticsLoad(
           : "loads_unsubscribed",
       ],
     },
-    async (tx) => {
-      if (options.visitorIdentity)
-        await mark(tx, visitorKey(hour), "visitor:" + options.visitorIdentity);
-      await markSessions(
-        tx,
-        hour,
-        options.visitorIdentity,
-        options.postId,
-        kinds,
-      );
-    },
+    [
+      ...(options.visitorIdentity
+        ? [
+            statisticsMark(
+              visitorKey(hour),
+              `visitor:${options.visitorIdentity}`,
+            ),
+          ]
+        : []),
+      ...sessionMarks(hour, options.visitorIdentity, options.postId, kinds),
+    ],
   );
 }
 
@@ -200,14 +205,12 @@ export async function recordStatisticsJoinClick(
       now,
       fields: ["join_clicks"],
     },
-    async (tx) => {
-      await markSessions(tx, hour, options.visitorIdentity, options.postId, [
-        "join_eligible",
-        "interaction_eligible",
-        "join_click",
-        "interaction",
-      ]);
-    },
+    sessionMarks(hour, options.visitorIdentity, options.postId, [
+      "join_eligible",
+      "interaction_eligible",
+      "join_click",
+      "interaction",
+    ]),
   );
 }
 
@@ -239,14 +242,13 @@ export async function recordStatisticsConfirmedJoin(
       now,
       fields: ["join_confirmed"],
     },
-    async (tx) => {
-      if (options.secondaryCtaEligible)
-        await markSessions(tx, hour, options.visitorIdentity, options.postId, [
+    options.secondaryCtaEligible
+      ? sessionMarks(hour, options.visitorIdentity, options.postId, [
           "subscribed",
           "secondary_eligible",
           "interaction_eligible",
-        ]);
-    },
+        ])
+      : [],
   );
 }
 
@@ -279,19 +281,21 @@ export async function recordStatisticsCtaClick(
       ],
       ctaLabel: { id, text: options.label },
     },
-    async (tx) => {
-      if (options.visitorIdentity && secondary)
-        await mark(
-          tx,
-          ctaSessionKey(id, hour),
-          sessionMember(options.visitorIdentity, options.postId),
-        );
-      await markSessions(tx, hour, options.visitorIdentity, options.postId, [
+    [
+      ...(options.visitorIdentity && secondary
+        ? [
+            statisticsMark(
+              ctaSessionKey(id, hour),
+              sessionMember(options.visitorIdentity, options.postId),
+            ),
+          ]
+        : []),
+      ...sessionMarks(hour, options.visitorIdentity, options.postId, [
         secondary ? "secondary_eligible" : "cta_only_eligible",
         "interaction_eligible",
         secondary ? "secondary_click" : "cta_only_click",
         "interaction",
-      ]);
-    },
+      ]),
+    ],
   );
 }
