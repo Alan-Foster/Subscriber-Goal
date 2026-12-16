@@ -15,6 +15,7 @@ import {
   round,
   union,
 } from "./statisticsMath";
+import { finishPendingMarks } from "./statisticsMarks";
 import {
   hourMs,
   retentionHours,
@@ -143,6 +144,7 @@ export async function getStatisticsReport(
 ): Promise<StatisticsResponse> {
   const windows = getStatisticsWindows(hours, nowMs);
   const { currentStart, previousStart } = windows;
+  await finishPendingMarks(redis, nowMs);
   const traffic = await readStatisticsTraffic(redis, windows, hours);
   const coverage = await readStatisticsCoverage(
     redis,

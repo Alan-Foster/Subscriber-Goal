@@ -8,8 +8,11 @@ import type {
   StatisticsCoverage,
   StatisticsResponse,
 } from "../../../shared/types/api";
+import { showToast } from "@devvit/web/client";
 import { StatisticsPage } from "./StatisticsPage";
 import { getStatisticsMetricGroups } from "./statisticsMetricGroups";
+
+vi.mock("@devvit/web/client", () => ({ showToast: vi.fn() }));
 
 const unavailable: StatisticsComparableValue = {
   value: null,
@@ -256,5 +259,128 @@ describe("StatisticsPage", () => {
         '[aria-label="Statistics JSON"]',
       )?.value,
     ).toBe(JSON.stringify(report));
+  });
+
+  describe("14A copy and report failures", () => {
+    const copied = "success";
+    const failed = "neutral";
+
+    const stubClipboard = (clipboard: object | undefined) =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: clipboard,
+      });
+    const stubExecCommand = (execCommand: unknown) =>
+      Object.defineProperty(document, "execCommand", {
+        configurable: true,
+        value: execCommand,
+      });
+    const jsonInput = () =>
+      container.querySelector<HTMLInputElement>(
+        '[aria-label="Statistics JSON"]',
+      )!;
+    const copy = async () => {
+      const button = Array.from(container.querySelectorAll("button")).find(
+        (candidate) => candidate.textContent === "Copy statistics",
+      );
+      expect(button).toBeDefined();
+      await act(async () => button?.click());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const toasts = () =>
+      vi
+        .mocked(showToast)
+        .mock.calls.map(
+          ([toast]) => (toast as { appearance: string }).appearance,
+        );
+
+    beforeEach(async () => {
+      vi.mocked(showToast).mockReset();
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      fetchReport.mockResolvedValue(Response.json(emptyReport));
+      await renderPage();
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "clipboard");
+      Reflect.deleteProperty(document, "execCommand");
+      vi.restoreAllMocks();
+    });
+
+    const denied = {
+      writeText: vi.fn().mockImplementation(async () => {
+        throw new DOMException("denied", "NotAllowedError");
+      }),
+    };
+    it.each([
+      ["the clipboard works", { writeText: async () => {} }, undefined, copied],
+      ["the fallback works", denied, () => true, copied],
+      ["the fallback refuses", denied, () => false, failed],
+      [
+        "the fallback throws",
+        denied,
+        () => {
+          throw new Error("blocked");
+        },
+        failed,
+      ],
+      ["neither API exists", undefined, undefined, failed],
+    ])(
+      "shows one accurate toast when %s",
+      async (_label, clipboard, execCommand, expected) => {
+        stubClipboard(clipboard);
+        stubExecCommand(execCommand);
+        await copy();
+        expect(toasts()).toEqual([expected]);
+        expect(jsonInput().value).toBe(JSON.stringify(emptyReport));
+        if (expected === failed) {
+          expect(document.activeElement).toBe(jsonInput());
+          expect(jsonInput().selectionEnd).toBe(jsonInput().value.length);
+        }
+      },
+    );
+
+    it("does not report a failed copy when only the toast failed", async () => {
+      stubClipboard({ writeText: async () => {} });
+      const execCommand = vi.fn(() => true);
+      stubExecCommand(execCommand);
+      vi.mocked(showToast).mockImplementationOnce(() => {
+        throw new Error("toast unavailable");
+      });
+      await copy();
+      expect(execCommand).not.toHaveBeenCalled();
+      expect(toasts()).toEqual([copied]);
+    });
+
+    it.each([
+      [
+        "incomplete coverage",
+        () => Response.json({ ...emptyReport, coverage: {} }),
+      ],
+      [
+        "missing traffic",
+        () =>
+          Response.json({
+            ...emptyReport,
+            metrics: { ...emptyReport.metrics, traffic: {} },
+          }),
+      ],
+      ["an unreadable body", () => new Response("<html>")],
+      ["a body with no metrics", () => Response.json({ status: "error" })],
+    ])("shows the load error, not values, for %s", async (_label, reply) => {
+      expect(container.querySelector("table")).not.toBeNull();
+      fetchReport.mockResolvedValue(reply());
+      const week = Array.from(container.querySelectorAll("button")).find(
+        (button) => button.textContent === "7 Days",
+      );
+      await act(async () => week?.click());
+      expect(container.textContent).toContain("Couldn’t load statistics");
+      expect(container.querySelector("table")).toBeNull();
+      fetchReport.mockResolvedValue(Response.json(emptyReport));
+      const retry = Array.from(container.querySelectorAll("button")).find(
+        (button) => button.textContent === "Retry",
+      );
+      await act(async () => retry?.click());
+      expect(container.querySelector("table")).not.toBeNull();
+    });
   });
 });

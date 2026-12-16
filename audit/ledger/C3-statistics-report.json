@@ -354,11 +354,11 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: sends no report to %s",
       "evidence": "src/server/routes/public/statistics.ts:124",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"

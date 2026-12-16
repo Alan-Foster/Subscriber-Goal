@@ -24,12 +24,13 @@
     },
     "1.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
-      "by": "W3"
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "by": "W3",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
     "1.05": {
       "tests": "not_relevant",
@@ -325,13 +326,13 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S5"
     },
     "5.09": {
@@ -397,12 +398,13 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
-      "by": "W3"
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "by": "W3",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
     "6.08": {
       "tests": "covered",
@@ -471,13 +473,13 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S7"
     },
     "7.08": {
@@ -601,13 +603,13 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-05"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
-      "note": "A partial counter failure leaves some fields counted.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S9"
     },
     "9.08": {

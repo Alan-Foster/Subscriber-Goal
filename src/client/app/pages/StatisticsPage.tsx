@@ -7,6 +7,40 @@ import { translate } from "../../../shared/i18n/catalog";
 import type { SubGoalLanguage } from "../../../shared/subGoalPostI18n";
 
 import { StatisticsReport } from "./StatisticsReport";
+import { getStatisticsMetricGroups } from "./statisticsMetricGroups";
+
+// Validate the fields consumed by the table and footer while exceptions
+// still reach the request's localized load-error and retry path.
+function parseReport(body: unknown): StatisticsResponse {
+  const report = body as StatisticsResponse;
+  const { coverage, methodology, metrics } = report;
+  const periods = [
+    coverage.trafficAndVisitors,
+    coverage.sessionsAndInteractions,
+    coverage.ctrInvariants,
+  ];
+  const validCoverage = periods.every(
+    ({ current }) =>
+      ["complete", "partial", "unavailable"].includes(current.status) &&
+      Number.isFinite(current.coveredHours) &&
+      Number.isFinite(current.requestedHours),
+  );
+  const validMethodology = [
+    methodology.sessionDefinition,
+    methodology.membership,
+    methodology.anonymousIdentity,
+  ].every((value) => typeof value === "string");
+  const validMetrics = getStatisticsMetricGroups(metrics).every((group) =>
+    group.rows.every(
+      ({ value }) =>
+        (value.value === null || Number.isFinite(value.value)) &&
+        (value.previousValue === null || Number.isFinite(value.previousValue)),
+    ),
+  );
+  if (!validCoverage || !validMethodology || !validMetrics)
+    throw new Error("Statistics report is malformed.");
+  return report;
+}
 
 type Props = { onReturn: () => void; language: SubGoalLanguage };
 const ui = {
@@ -30,7 +64,7 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return (await response.json()) as StatisticsResponse;
+        return parseReport(await response.json());
       })
       .then(setReport)
       .catch((cause: unknown) => {
@@ -58,6 +92,39 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
   };
 };
 
+const writeClipboard = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard" },
+      cause,
+    );
+    return false;
+  }
+};
+
+/** Selects the JSON, which stays selected for a manual copy if this fails. */
+const copySelection = (input: HTMLInputElement | null): boolean => {
+  input?.focus();
+  input?.select();
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep copying available when the webview denies Clipboard API access.
+    return document.execCommand("copy");
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard_fallback" },
+      cause,
+    );
+    return false;
+  }
+};
+
 const useStatisticsExport = (
   report: StatisticsResponse | null,
   language: SubGoalLanguage,
@@ -65,33 +132,23 @@ const useStatisticsExport = (
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const json = report ? JSON.stringify(report) : "";
   const copyJson = async () => {
+    const copied =
+      (await writeClipboard(json)) || copySelection(jsonInputRef.current);
     try {
-      await navigator.clipboard.writeText(json);
       showToast({
-        text: translate(language, "statistics.copied"),
-        appearance: "success",
+        text: translate(
+          language,
+          copied ? "statistics.copied" : "statistics.copyFailed",
+        ),
+        appearance: copied ? "success" : "neutral",
       });
     } catch (cause) {
       logDiagnostic(
         "warn",
         "statistics_copy_failed",
-        { workflow: "statistics", phase: "clipboard" },
+        { workflow: "statistics", phase: "toast" },
         cause,
       );
-      jsonInputRef.current?.focus();
-      jsonInputRef.current?.select();
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep copying available when the webview denies Clipboard API access.
-      if (document.execCommand("copy")) {
-        showToast({
-          text: translate(language, "statistics.copied"),
-          appearance: "success",
-        });
-        return;
-      }
-      showToast({
-        text: translate(language, "statistics.copyFailed"),
-        appearance: "neutral",
-      });
     }
   };
 

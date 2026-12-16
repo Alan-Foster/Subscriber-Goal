@@ -15,10 +15,60 @@ export function getRequestJourneyId(req: Request): string | undefined {
   return value ? value : undefined;
 }
 
-export function recordServerSubscribeSuccess(
+/** Longest a Join response waits for Journey reporting. */
+const journeyReportTimeoutMs = 1500;
+
+// The service received these and chose not to record them, so nothing is wrong.
+const expectedDenials: readonly string[] = [
+  "JOURNEY_RECEIPT_DENIED_DUPLICATE",
+  "JOURNEY_RECEIPT_DENIED_PLAYTEST",
+  "JOURNEY_RECEIPT_DENIED_DISABLED",
+  "JOURNEY_RECEIPT_DENIED_NOT_ALLOWLISTED",
+];
+
+type JourneyPhase = "subscribe_result" | "end_journey";
+
+/** Sends one event. Logs its failure or refusal, and never rejects. */
+async function sendJourneyEvent(
+  phase: JourneyPhase,
+  send: () => Promise<{ receipt: { status: string } }>,
+): Promise<void> {
+  try {
+    const { status } = (await send()).receipt;
+    if (status === "JOURNEY_RECEIPT_VALID") return;
+    if (expectedDenials.includes(status)) {
+      logDiagnostic("info", "journey_event_skipped", {
+        workflow: "journey_analytics",
+        phase,
+        reason: status,
+      });
+      return;
+    }
+    logDiagnostic("warn", "journey_event_failed", {
+      workflow: "journey_analytics",
+      phase,
+      reason: status,
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "journey_event_failed",
+      { workflow: "journey_analytics", phase, reason: "request_failed" },
+      error,
+    );
+  }
+}
+
+/**
+ * Reports an accepted Join to Journeys before the response is sent, because
+ * the Devvit docs don't promise that work continues after it. Waits at most
+ * `journeyReportTimeoutMs` and never fails the Join. Returns true once
+ * reporting was attempted, so the browser doesn't send the same events again.
+ */
+export async function recordServerSubscribeSuccess(
   journeyId: string | undefined,
   state: SubGoalState,
-): boolean {
+): Promise<boolean> {
   if (!journeyId) return false;
 
   const hasFollowupCta =
@@ -27,44 +77,47 @@ export function recordServerSubscribeSuccess(
       state.moderatorInstallPromoEligible) ||
     (state.afterSubscribeAction !== undefined &&
       state.afterSubscribeAction.type !== "disabled");
-  const actionDetails = createGoalJourneyDetails(
-    {
-      goalSize: state.postHeight,
-      entryState: "unsubscribed",
-      hasFollowupCta,
-    },
-    { result: "success" },
-  );
+  const event = {
+    journeyId,
+    action: "subscribe_succeeded",
+    actionDetails: createGoalJourneyDetails(
+      {
+        goalSize: state.postHeight,
+        entryState: "unsubscribed",
+        hasFollowupCta,
+      },
+      { result: "success" },
+    ),
+  };
 
-  void (async () => {
-    const response = hasFollowupCta
-      ? await telemetry.journeyProgress({
-          journeyId,
-          progress: 0.5,
-          action: "subscribe_succeeded",
-          actionDetails,
-        })
-      : await telemetry.journeyInteraction({
-          journeyId,
-          action: "subscribe_succeeded",
-          actionDetails,
-        });
-    if (response.receipt.status !== "JOURNEY_RECEIPT_VALID") {
-      console.info(
-        `[journeys] subscribe_succeeded: ${response.receipt.status} - ${response.receipt.message}`,
-      );
-    }
-    if (!hasFollowupCta) {
-      await telemetry.endJourney({ journeyId, complete: true });
-    }
-  })().catch((error: unknown) => {
-    logDiagnostic(
-      "warn",
-      "journey_event_failed",
-      { workflow: "journey_analytics", phase: "subscribe_result" },
-      error,
+  let timedOut = false;
+  let phase: JourneyPhase = "subscribe_result";
+  const report = async (): Promise<void> => {
+    await sendJourneyEvent(phase, () =>
+      hasFollowupCta
+        ? telemetry.journeyProgress({ ...event, progress: 0.5 })
+        : telemetry.journeyInteraction(event),
     );
-  });
+    if (hasFollowupCta || timedOut) return;
+    phase = "end_journey";
+    await sendJourneyEvent(phase, () =>
+      telemetry.endJourney({ journeyId, complete: true }),
+    );
+  };
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      logDiagnostic("warn", "journey_event_failed", {
+        workflow: "journey_analytics",
+        phase,
+        reason: "timeout",
+      });
+      resolve();
+    }, journeyReportTimeoutMs);
+  });
+  await Promise.race([report(), timeout]);
+  clearTimeout(timer);
   return true;
 }

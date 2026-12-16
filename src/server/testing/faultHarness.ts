@@ -110,6 +110,7 @@ function withFaults<T extends object>(
   target: "redis" | "reddit",
   impl: T,
   plan: FaultPlan,
+  methodPrefix = "",
 ): T {
   return new Proxy(impl, {
     get(object, property, receiver) {
@@ -147,7 +148,7 @@ function withFaults<T extends object>(
         };
       }
       return async (...args: unknown[]) => {
-        const fault = plan.take(target, property, args);
+        const fault = plan.take(target, `${methodPrefix}${property}`, args);
         if (fault?.mode === "throw") throw fault.error;
         const pause = async () => {
           fault!.gate!.arrive();
@@ -160,6 +161,10 @@ function withFaults<T extends object>(
         );
         if (fault?.mode === "pause" && fault.pauseAfter) await pause();
         if (fault?.mode === "commit-then-throw") throw fault.error;
+        // Commands on a transaction take faults as `tx.<method>`, so a fault
+        // on a plain command never fires inside a transaction or vice versa.
+        if (target === "redis" && property === "watch" && !methodPrefix)
+          return withFaults(target, result as object, plan, "tx.");
         return result;
       };
     },
@@ -173,6 +178,7 @@ export class FakeRedisImpl {
   hashes = new Map<string, Map<string, string>>();
   zsets = new Map<string, Map<string, number>>();
   bitmaps = new Map<string, Uint8Array>();
+  detectConflicts = false;
 
   private live(key: string): { value: string } | undefined {
     const entry = this.strings.get(key);
@@ -449,9 +455,26 @@ export class FakeRedisImpl {
     return ordered.slice(s < 0 ? ordered.length + s : s, end);
   }
 
-  /** Minimal optimistic transaction: commands queue and run on exec. */
-  async watch(..._keys: string[]) {
+  private contents(key: string): string {
+    return JSON.stringify([
+      this.live(key)?.value ?? null,
+      [...(this.hashes.get(key) ?? [])],
+      [...(this.zsets.get(key) ?? [])],
+      [...(this.bitmaps.get(key) ?? [])],
+    ]);
+  }
+
+  /**
+   * Minimal optimistic transaction: commands queue and run together on exec.
+   * With `detectConflicts`, exec throws Devvit's conflict error when a watched
+   * key's contents changed. Off by default: older suites predate it.
+   */
+  async watch(...keys: string[]) {
     const queued: Array<() => Promise<unknown>> = [];
+    const watched = keys.map((key) => [key, this.contents(key)] as const);
+    const changed = () =>
+      this.detectConflicts &&
+      watched.some(([key, before]) => this.contents(key) !== before);
     return {
       multi: async () => {},
       set: async (
@@ -479,13 +502,16 @@ export class FakeRedisImpl {
       incrBy: async (key: string, amount: number) => {
         queued.push(() => this.incrBy(key, amount));
       },
+      hIncrBy: async (key: string, field: string, amount: number) => {
+        queued.push(() => this.hIncrBy(key, field, amount));
+      },
       expire: async (key: string, seconds: number) => {
         queued.push(() => this.expire(key, seconds));
       },
       async exec() {
-        const results = [];
-        for (const run of queued) results.push(await run());
-        return results;
+        if (changed()) throw new Error("2 UNKNOWN: redis: transaction failed");
+        // Started together: no other caller can run between two commands.
+        return await Promise.all(queued.map((run) => run()));
       },
       async discard() {
         queued.length = 0;

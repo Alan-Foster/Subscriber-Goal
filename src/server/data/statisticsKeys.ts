@@ -27,6 +27,10 @@ export type StatisticsExposure =
 
 export const hourStart = (time: number) => Math.floor(time / hourMs) * hourMs;
 export const countsKey = (hour: number) => `statistics:v1:counts:${hour}`;
+/** Counted events whose visitor and session marks aren't confirmed yet. */
+export const pendingMarksKey = "statistics:v1:pending-marks";
+export const markExpired = (hour: number, now: number) =>
+  hour <= now - retentionSeconds * 1000;
 export const visitorKey = (hour: number) => `statistics:v1:visitors:${hour}`;
 export const sessionKey = (kind: SessionKind, hour: number) =>
   `statistics:v2:sessions:${kind}:${hour}`;

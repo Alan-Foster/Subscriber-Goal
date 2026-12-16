@@ -457,12 +457,12 @@
     },
     "7.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-08"],
-      "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: answers and logs a timeout when telemetry never settles",
       "by": "S7"
     },
     "7.02": {
@@ -535,13 +535,13 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-08"],
-      "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
-      "evidence": "src/server/routes/public/subscribe.ts:166",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: answers and logs a timeout when telemetry never settles",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers; failures, timeouts and refused receipts log.",
       "by": "S7"
     },
     "8.01": {

@@ -40,13 +40,13 @@
     },
     "1.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-08", "R-W2-01"],
-      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: keeps a successful subscription open when a follow-up CTA exists",
-      "note": "Journey events are fire-and-forget; failures log in the browser only (goalJourneyAnalytics.ts:223). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: does not start endJourney after a timed-out interaction settles",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
       "by": "W3",
-      "evidence": "src/shared/diagnostics.ts:153"
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     },
     "1.07": {
       "tests": "covered",
@@ -386,20 +386,23 @@
     },
     "6.08": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S7-08", "R-W2-01"],
-      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes",
-      "by": "W3"
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
+      "by": "W3",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log."
     },
     "7.01": {
       "tests": "covered",
-      "problem": "suspected",
-      "output": "partial",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
-      "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
-      "by": "S7"
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
+      "by": "S7",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     },
     "7.02": {
       "tests": "not_relevant",
@@ -453,13 +456,14 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
-      "problem": "suspected",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
-      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts only after a committed background celebration",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
+      "by": "S7",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     },
     "8.01": {
       "tests": "not_relevant",
@@ -817,12 +821,14 @@
       "by": "W3"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
-      "note": "Only the analytics service sees journeys; devvit logs show none.",
-      "by": "W3"
+      "note": "14A (#461): Join waits for Journey reporting for up to 1.5 seconds before it answers. A late interaction cannot start endJourney. Failures, timeouts and refused receipts log.",
+      "by": "W3",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: finishes reporting before it answers, with %s",
+      "evidence": "src/server/analytics/goalJourneyAnalytics.ts:47"
     }
   }
 }
