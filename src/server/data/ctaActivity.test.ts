@@ -1,6 +1,6 @@
 import { watchTestHash, watchTestString } from "../testing/testHashWatch";
 import { describe, expect, it, vi } from "vitest";
-import { createFaultWorld } from "../testing/faultHarness";
+import { createFaultWorld, Gate } from "../testing/faultHarness";
 import type { RedditClient, RedisClient } from "../types";
 import {
   anonymousCtaDailyLimit,
@@ -12,20 +12,19 @@ import {
 } from "./ctaActivity";
 
 class FakeRedis {
-  watch(key: string) {
-    if (key.startsWith("community_post_activity:"))
+  watch(key?: string) {
+    if (key === undefined)
       return watchTestHash(
         {
-          hGetAll: async () => ({
-            members: JSON.stringify([...(this.sorted.get(key) ?? [])]),
-          }),
+          // A keyless transaction queues commands without conflict detection.
+          hGetAll: async () => ({}),
           hSet: async () => {
             throw new Error("Unexpected hash write");
           },
           zAdd: this.zAdd.bind(this),
           expire: this.expire.bind(this),
         },
-        key,
+        "",
       );
     return watchTestString(this, key);
   }
@@ -614,4 +613,50 @@ it("retries a failed day without losing or duplicating the first backfill batch"
   await run();
   expect(redisImpl.zsets.get(today)?.size).toBe(2);
   expect(redisImpl.zsets.get(previous)?.size).toBe(1);
+});
+
+it("stores ten different posts arriving together in one UTC bucket", async () => {
+  const { redis, redisImpl } = createFaultWorld();
+  redisImpl.detectConflicts = true;
+  const ids = Array.from({ length: 10 }, (_, i) => "t3_post" + i);
+  const results = await Promise.allSettled(
+    ids.map((id) =>
+      recordCommunityPostCreated(redis as unknown as RedisClient, id, now),
+    ),
+  );
+  expect(results.filter((r) => r.status === "rejected")).toHaveLength(0);
+  expect(
+    redisImpl.zsets.get("community_post_activity:" + Date.UTC(2026, 8, 7)),
+  ).toEqual(new Map(ids.map((id) => [id, now])));
+});
+
+it("uses the UTC day when the backfill listing returns across midnight", async () => {
+  const { reddit, redis, redditImpl, redisImpl, plan } = createFaultWorld();
+  const midnight = Date.UTC(2026, 8, 8);
+  // The harness snapshots the listing when getNewPosts starts, before all() resolves.
+  redditImpl.addPost({ id: "t3_new", createdAt: new Date(midnight + 500) });
+  const gate = new Gate();
+  plan.add({ target: "reddit", method: "getNewPosts", mode: "pause", gate });
+  const clock = vi.spyOn(Date, "now").mockReturnValue(midnight - 1000);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  try {
+    const pending = ensureCommunityPostActivityBackfill(
+      reddit as unknown as RedditClient,
+      redis as unknown as RedisClient,
+      "testsub",
+    );
+    await gate.reached;
+    clock.mockReturnValue(midnight + 1000);
+
+    gate.release();
+    await pending;
+    expect(
+      redisImpl.zsets.get("community_post_activity:" + midnight)?.get("t3_new"),
+    ).toBe(midnight + 500);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    gate.release();
+    clock.mockRestore();
+    warn.mockRestore();
+  }
 });

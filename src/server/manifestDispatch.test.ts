@@ -360,8 +360,8 @@ it.each([
   "logs unmatched internal %s %s without request data",
   async (method, path) => {
     const reply = await send(
-      path + "?token=private-query",
-      { post, secret: "private-body" },
+      path + "?q=private-query",
+      { post, description: "private-body" },
       method,
     );
     expect(reply.status).toBe(404);
@@ -451,3 +451,20 @@ it("does not leave an immortal bucket when expiry fails and a retry succeeds", a
   );
   expect(expiry).toHaveBeenCalledWith(bucket, 9 * 86400);
 });
+
+it.each(["create-goal", "create-cta"])(
+  "uses the installation or saved display name during a %s locale failure",
+  async (slug) => {
+    const path = "/internal/menu/" + slug;
+    const displayName = async () => {
+      localeFailure();
+      const { showForm } = await dispatch(path);
+      return showForm?.form.fields.find(
+        (f) => f.name === "subredditDisplayName",
+      )?.defaultValue;
+    };
+    expect(await displayName()).toBe("testsub");
+    await world.redisImpl.set("subreddit_display_name", "TestSub");
+    expect(await displayName()).toBe("TestSub");
+  },
+);

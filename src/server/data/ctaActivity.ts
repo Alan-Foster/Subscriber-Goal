@@ -72,7 +72,8 @@ async function savePostActivity(
 ) {
   await runWatchedTransaction({
     redis,
-    keys: [key],
+    // No read depends on the day. Watching it would make independent posts conflict.
+    keys: [],
     attempts: 3,
     prepare: () => ({
       result: undefined,
@@ -82,7 +83,7 @@ async function savePostActivity(
       },
     }),
     exhaustedError: () =>
-      new Error("Community activity changed during every update attempt."),
+      new Error("Community activity transaction did not commit."),
   });
 }
 
@@ -124,9 +125,6 @@ export async function ensureCommunityPostActivityBackfill(
     postBackfillLockKey,
     postBackfillLockTtlMs,
     async () => {
-      const nowMs = options.nowMs ?? Date.now();
-      const oldestDayStartMs =
-        getUtcDayStartMs(nowMs) - (rollingWindowDays - 1) * utcDayMs;
       const posts = await reddit
         .getNewPosts({
           subredditName,
@@ -134,6 +132,10 @@ export async function ensureCommunityPostActivityBackfill(
           pageSize: 100,
         })
         .all();
+      // The listing can span UTC midnight. Classify it when it arrives.
+      const nowMs = options.nowMs ?? Date.now();
+      const oldestDayStartMs =
+        getUtcDayStartMs(nowMs) - (rollingWindowDays - 1) * utcDayMs;
       // One transaction per UTC day instead of one per backfilled post.
       const buckets = new Map<string, { member: string; score: number }[]>();
       const nextDayStartMs = oldestDayStartMs + rollingWindowDays * utcDayMs;
