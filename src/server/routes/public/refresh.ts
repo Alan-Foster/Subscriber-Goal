@@ -42,6 +42,12 @@ export function registerRefreshRoutes(router: Router): void {
         requestedAttemptId !== undefined &&
         !isValidSubscriptionAttemptId(requestedAttemptId)
       ) {
+        logDiagnostic("warn", "api_validation_failed", {
+          route: apiRoutes.refresh,
+          workflow: "refresh",
+          phase: "invalid_attempt_id",
+          status: 400,
+        });
         res.status(400).json(localizedError("errors.join.invalidAttempt"));
         return;
       }

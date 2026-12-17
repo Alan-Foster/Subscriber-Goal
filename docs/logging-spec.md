@@ -75,6 +75,9 @@ GET /api/refresh returns total duration in Server-Timing. A 1% sample of
 successful GET responses emits `refresh_served` with post kind, status and elapsed
 milliseconds. This sample shows activity and cannot prove delivery of a
 specific poll. Failure diagnostics are independent of success sampling.
+An invalid refresh attempt ID returns 400 and logs `api_validation_failed`
+with phase `invalid_attempt_id` before any receipt or goal lookup. The
+warning omits the query string and user identity.
 Client refresh failures keep the validated view and report a warning
 through the existing bounded reporter. The server supplies the post ID.
 At startup, unavailable icon, username or compact activity data can

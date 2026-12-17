@@ -195,7 +195,6 @@ const GoalHeader = ({
   isDisabled: boolean;
   balanceShareUsernameControlOnDesktop: boolean;
 }) => {
-  const iconAction = state.subscribed ? undefined : onSubscribe;
   const showNotice = Boolean(notice);
   const headerText = state.headerText ?? `r/${state.subreddit.name}`;
   return (
@@ -222,7 +221,7 @@ const GoalHeader = ({
               iconUrl={state.subreddit.icon}
               size={40}
               hoverable={false}
-              {...(iconAction ? { onClick: iconAction } : {})}
+              interactive={!state.subscribed}
             />
             <ResponsiveHeaderText text={headerText} />
           </span>

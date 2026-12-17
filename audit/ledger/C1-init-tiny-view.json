@@ -335,9 +335,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s; src/server/routes/public/postViews.test.ts: 16G honors the last confirmed Wiki decision on %s init",
       "evidence": "src/server/utils/subredditBlacklist.ts:120",
-      "note": "The helper preserves the last known blacklist after a rejected or malformed Wiki read. The route fixture supplies a warm empty cache. Caller proof of this fallback remains open (#475).",
+      "note": "Cold init exercises rejected and malformed Wiki reads at the route. A saved listing still blocks. No saved list permits access under #344.",
       "by": "S5"
     },
     "5.06": {
@@ -696,8 +696,10 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S5-02", "R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
-      "by": "W1"
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit; src/server/routes/public/postViews.test.ts: 16G distinguishes access failure from community type on %s init",
+      "by": "W1",
+      "evidence": "src/server/routes/public/init.ts:162",
+      "compensation": "api_request_failed reports a rejected required subreddit read and init returns 503. It does not establish community visibility or distinguish every permission cause. The separate blacklist check uses the last good list."
     },
     "10.05": {
       "tests": "not_relevant",
@@ -753,7 +755,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted Tiny CTA immediately on initial load"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted Tiny CTA immediately on initial load; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls; src/client/app/postViews.test.tsx: 16I updates the mounted %s layout on resize"
     },
     "11.02": {
       "tests": "covered",
@@ -761,7 +763,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/pages/SubGoalPage.responsive.test.tsx: keeps Tiny configured-only (wide=%s)"
+      "test": "src/client/app/pages/SubGoalPage.responsive.test.tsx: keeps Tiny configured-only (wide=%s); src/client/app/postViews.test.tsx: 16I updates the mounted %s layout on resize"
     },
     "11.03": {
       "tests": "covered",
@@ -774,12 +776,12 @@
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
     "11.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted disabled subscribed button immediately"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted disabled subscribed button immediately; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh"
     },
     "11.05": {
       "tests": "covered",
@@ -787,8 +789,8 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
-      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
+      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale."
     },
     "11.06": {
       "tests": "covered",
@@ -796,7 +798,8 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: truncates oversized statistics without wrapping a fitting CTA"
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: truncates oversized statistics without wrapping a fitting CTA; src/client/app/postViews.test.tsx: 16I wraps overflowing %s action labels while retaining both statistics",
+      "note": "Synthetic widths test text handling in the mounted view. Physical clipping still needs a browser or device rendering check."
     },
     "11.07": {
       "tests": "no_test",
@@ -804,7 +807,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+      "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open."
     },
     "11.08": {
       "tests": "not_relevant",
@@ -819,8 +822,8 @@
       "output": "logged",
       "records": ["R-W1-03"],
       "by": "W1",
-      "note": "The compact entry mounts through the shared boundary. A render exception in the compact view itself remains untested here.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter",
+      "note": "The mounted view throws on the initial state or after a successful poll. The real boundary renders the load error and the reporter sends client_render_failed to the synthetic endpoint. Hosted receipt is unverified.",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter; src/client/app/postViews.test.tsx: 16I contains a %s view crash on %s",
       "evidence": "src/client/ClientErrorBoundary.tsx:30"
     },
     "12.01": {
