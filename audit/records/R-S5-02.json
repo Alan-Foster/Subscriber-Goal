@@ -3,8 +3,8 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "The subreddit blacklist check fails open when the list can't be loaded",
-  "current": "isSubredditBlacklisted reads the central blacklist through the Devvit cache helper. If loading or parsing fails, it logs blacklist_check_degraded and returns false, so the subreddit is treated as allowed.",
-  "location": "src/server/utils/subredditBlacklist.ts:29",
+  "current": "Under #344 a failed Wiki read uses the saved last-known list. If no usable list exists, the community is allowed and the fallback is logged.",
+  "location": "src/server/utils/subredditBlacklist.ts:92",
   "areas": ["5.05", "9.03", "4.04", "4.03", "10.04"],
   "paths": [
     "C4-create-classic",
@@ -15,8 +15,8 @@
     "C1-init-tiny-view",
     "C1-init-cta-view"
   ],
-  "evidence": "A wiki outage, a malformed edit to the blacklist page, or a timeout makes every blacklisted subreddit pass the check for as long as the failure lasts. The failure is logged, but every check during it allows creation.",
-  "outcome": "Not observed.",
+  "evidence": "In #483 the three init route fixtures exercise the real cache loader. A rejected Wiki read without prior data allows access. After a confirmed listing, both malformed JSON and a rejected read preserve the listing and return 403. A subsequent valid empty list allows access.",
+  "outcome": "Verified locally for the three init paths only. Other callers remain outside #483.",
   "investigate": [
     "Callers: goal creation (manual, onboarding, AutoGoal), /api/init and the post-join target route. Is failing open intended in each (so a wiki outage doesn't block every community)?",
     "Keep the last good list and use it when a refresh fails, instead of failing open."

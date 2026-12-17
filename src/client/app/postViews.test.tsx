@@ -1,4 +1,9 @@
 // @vitest-environment jsdom
+import { showLoginPrompt, showToast } from "@devvit/web/client";
+import * as goalView from "./GoalAppView";
+import * as compactView from "./components/TinyActionLayout";
+import { mountClientRoot } from "../mountClientRoot";
+import { setDiagnosticReporter } from "../../shared/diagnostics";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { installClientDiagnosticReporter } from "../utils/clientDiagnosticReporter";
@@ -16,14 +21,21 @@ vi.mock("@devvit/web/client", () => ({
   navigateTo: vi.fn(),
   showLoginPrompt: vi.fn(),
 }));
+const receipt = vi.hoisted(
+  () => ({ status: "JOURNEY_RECEIPT_VALID", message: "recorded" }) as const,
+);
 vi.mock("@devvit/analytics/client/reddit", () => ({
   telemetry: {
-    appReady: vi.fn(async () => ({
-      receipt: { status: "JOURNEY_RECEIPT_VALID", message: "recorded" },
-    })),
+    // Join reaches the Journey SDK before sending its HTTP request.
+    appReady: vi.fn(async () => ({ receipt })),
+    startJourney: async () => ({ journeyId: "journey-1", receipt }),
+    getActiveJourneyId: () => "journey-1",
+    interaction: async () => ({ receipt }),
+    progress: async () => ({ receipt }),
+    endJourney: async () => ({ receipt }),
   },
 }));
-vi.mock("../hooks/useWideViewport", () => ({ useWideViewport: () => true }));
+
 const request = vi.fn<typeof fetch>();
 const container = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
@@ -31,6 +43,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", request.mockReset());
   vi.useFakeTimers();
+  viewport(true);
   root = createRoot(container);
 });
 afterEach(async () => {
@@ -527,3 +540,344 @@ it("keeps a prohibition at the recovery deadline distinct from exhaustion", asyn
     "client_init_recovery_exhausted",
   );
 });
+
+function viewport(wide: boolean) {
+  const media = Object.assign(new EventTarget(), {
+    matches: wide,
+    media: "(min-width: 640px)",
+  });
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === media.media
+      ? media
+      : Object.assign(new EventTarget(), { matches: false, media: query }),
+  );
+  return async (matches: boolean) => {
+    await act(async () => {
+      media.matches = matches;
+      media.dispatchEvent(Object.assign(new Event("change"), { matches }));
+    });
+  };
+}
+function control(name: string) {
+  const button = Array.from(container.querySelectorAll("button")).find((el) =>
+    name === "Join"
+      ? el.hasAttribute("data-subgoal-primary-cta")
+      : el.textContent === name || el.getAttribute("aria-label") === name,
+  );
+  if (!button) throw new Error("Missing button " + name);
+  return button;
+}
+async function joined() {
+  const body = await reply("regular", 124, "subscribe").json();
+  body.state.subscribed = true;
+  return Response.json(body);
+}
+it("16H confirms Join through a real button and subscribe response", async () => {
+  request
+    .mockResolvedValueOnce(reply("regular"))
+    .mockImplementation(async (url) =>
+      url === "/api/subscribe" ? joined() : Response.json({}),
+    );
+  await mount("regular");
+  await act(async () => control("Join").click());
+  expect(container.textContent).toContain("Thanks for Joining!");
+});
+it.each(["tiny", "cta"])(
+  "16I updates the mounted %s layout on resize",
+  async (height) => {
+    const resize = viewport(false);
+    request.mockResolvedValueOnce(reply(height));
+    await mount(height);
+    const action = height === "tiny" ? "Join" : "Visit community";
+    expect(container.textContent).toContain(action);
+    expect(container.querySelector("[data-subscriber-count]")).toBeNull();
+    await resize(true);
+    expectCount(height, 123);
+    await resize(false);
+    expect(container.querySelector("[data-subscriber-count]")).toBeNull();
+    expect(container.textContent).toContain(action);
+  },
+);
+
+const progressLabel = "Join r/ExampleSub using the progress bar";
+function requestBody(init?: RequestInit) {
+  if (typeof init?.body !== "string")
+    throw new Error("Expected a JSON request body");
+  return JSON.parse(init.body);
+}
+function posts() {
+  return request.mock.calls
+    .filter(([url]) => url === "/api/subscribe")
+    .map(([, init]) => {
+      expect(init?.method).toBe("POST");
+      return requestBody(init);
+    });
+}
+it.each(["r/ExampleSub", progressLabel, "Log In", "Sign Up"])(
+  "16H logged-out %s only opens login",
+  async (name) => {
+    vi.mocked(showLoginPrompt).mockClear();
+    const initial = await reply("regular").json();
+    initial.state.authenticated = false;
+    initial.state.user = null;
+    request
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockImplementation(async () => Response.json({}));
+    await mount("regular");
+    await act(async () => control(name).click());
+    expect(showLoginPrompt).toHaveBeenCalledTimes(1);
+    expect(posts()).toEqual([]);
+    expect(container.textContent).toContain("Log In");
+  },
+);
+it.each([
+  ["r/ExampleSub", "share"],
+  [progressLabel, "nsfw"],
+  ["Join", "opt-out"],
+])(
+  "16H submits once through %s and waits for confirmation",
+  async (name, policy) => {
+    const initial = await reply("regular").json();
+    initial.state.subreddit.isNsfw = policy === "nsfw";
+    let confirm!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      confirm = resolve;
+    });
+    request
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockImplementation(async (url) =>
+        url === "/api/subscribe" ? pending : Response.json({}),
+      );
+    await mount("regular");
+    const checkbox = container.querySelector<HTMLInputElement>(
+      'input[type="checkbox"]',
+    );
+    if (policy === "nsfw") expect(checkbox).toBeNull();
+    if (policy === "opt-out") await act(async () => checkbox!.click());
+    document.body.append(container);
+    onTestFinished(() => container.remove());
+    const button = control(name);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    expect(button.tabIndex).toBe(0);
+    expect(button.disabled).toBe(false);
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    expect(button.disabled).toBe(true);
+    await act(async () => button.click());
+    expect(container.textContent).not.toContain("Thanks for Joining!");
+    expect(posts()).toEqual([
+      { shareUsername: policy === "share", attemptId: expect.any(String) },
+    ]);
+    const click = request.mock.calls.find(
+      ([url]) => url === "/api/statistics-event",
+    );
+    expect(requestBody(click?.[1])).toMatchObject({
+      type: "join_click",
+      eventId: posts()[0].attemptId,
+    });
+    await act(async () => confirm(await joined()));
+    expect(container.textContent).toContain("Thanks for Joining!");
+    expect(posts()).toHaveLength(1);
+  },
+);
+it("16H allows a fresh Join after explicit rejection", async () => {
+  vi.mocked(showToast).mockClear();
+  let reject = true;
+  request
+    .mockResolvedValueOnce(reply("regular"))
+    .mockImplementation(async (url) => {
+      if (url !== "/api/subscribe") return Response.json({});
+      return reject
+        ? Response.json(
+            { status: "error", message: "Rejected" },
+            { status: 400 },
+          )
+        : joined();
+    });
+  await mount("regular");
+  await act(async () => control("Join").click());
+  expect(showToast).toHaveBeenCalledWith("Rejected");
+  expect(container.textContent).not.toContain("Thanks for Joining!");
+  reject = false;
+  await act(async () => control("Join").click());
+  expect(container.textContent).toContain("Thanks for Joining!");
+  expect(posts()).toHaveLength(2);
+  expect(posts()[1].attemptId).not.toBe(posts()[0].attemptId);
+});
+
+it.each(["regular", "tiny", "cta"])(
+  "16I retains translated %s content until a valid refresh",
+  async (height) => {
+    const delay = height === "regular" ? 30000 : 60000;
+    const label =
+      height === "cta" ? "123 suscriptores" : "Unirse a r/ExampleSub";
+    request
+      .mockResolvedValueOnce(reply(height, 123, "init", "es"))
+      .mockResolvedValueOnce(
+        Response.json({ status: "error" }, { status: 503 }),
+      )
+      .mockResolvedValueOnce(reply(height, 154, "refresh", "en"));
+    await mount(height);
+    expect(container.textContent).toContain(label);
+    await act(async () => vi.advanceTimersByTimeAsync(delay));
+    expect(container.textContent).toContain(label);
+    await act(async () => vi.advanceTimersByTimeAsync(delay * 2));
+    expect(container.textContent).not.toContain(label);
+    expect(container.textContent).toContain(
+      height === "cta" ? "154 subscribers" : "Join r/ExampleSub",
+    );
+    expectCount(height, 154);
+  },
+);
+it.each(["regular", "tiny", "cta"])(
+  "16I keeps the %s action without matchMedia across polls",
+  async (height) => {
+    vi.stubGlobal("matchMedia", undefined);
+    request
+      .mockResolvedValueOnce(reply(height))
+      .mockResolvedValueOnce(reply(height, 154, "refresh"));
+    await mount(height);
+    const name = height === "cta" ? "Visit community" : "Join";
+    const action = () =>
+      Array.from(container.querySelectorAll("button")).find((el) =>
+        el.textContent?.includes(name),
+      );
+    expect(action()?.disabled).toBe(false);
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(height === "regular" ? 30000 : 60000),
+    );
+    expect(request.mock.calls[1]?.[0]).toBe("/api/refresh");
+    expect(action()?.disabled).toBe(false);
+    if (height === "regular") expectCount(height, 154);
+    else expect(container.querySelector("[data-tiny-wide-layout]")).toBeNull();
+  },
+);
+it("16I keeps a long regular title accessible at the minimum font size", async () => {
+  document.body.append(container);
+  onTestFinished(() => container.remove());
+  const initial = await reply("regular").json();
+  const title = "A very long community title with more text than can fit";
+  initial.state.headerText = title;
+  for (const key of ["clientWidth", "scrollWidth"] as const) {
+    vi.spyOn(HTMLElement.prototype, key, "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.hasAttribute("data-subgoal-header-label")
+        ? key === "clientWidth"
+          ? 100
+          : 600
+        : 0;
+    });
+  }
+  request.mockResolvedValueOnce(Response.json(initial));
+  await mount("regular");
+  const label = control(title).querySelector<HTMLElement>(
+    "[data-subgoal-header-label]",
+  );
+  expect(label?.style.fontSize).toBe("12px");
+  expect(label?.classList.contains("truncate")).toBe(true);
+  expect(label?.textContent).toBe(title);
+});
+it.each(
+  ["regular", "tiny", "cta"].flatMap(
+    (height) =>
+      [
+        [height, "init"],
+        [height, "refresh"],
+      ] as const,
+  ),
+)("16I contains a %s view crash on %s", async (height, stage) => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const fail = (): never => {
+    throw new Error("render fault");
+  };
+  const workflow = height === "regular" ? "goal_app" : "subscribe_only_app";
+  request.mockImplementation(async (url) =>
+    url === "/api/client-diagnostic"
+      ? Response.json({})
+      : reply(height, 123, url === "/api/refresh" ? "refresh" : "init"),
+  );
+  const breakView = () => {
+    if (height === "regular")
+      vi.spyOn(goalView, "GoalAppView").mockImplementation(fail);
+    else vi.spyOn(compactView, "TinyActionLayout").mockImplementation(fail);
+  };
+  if (stage === "init") breakView();
+  await act(async () => root.unmount());
+  onTestFinished(() => setDiagnosticReporter(undefined));
+  await act(async () => {
+    root = mountClientRoot(
+      container,
+      height === "regular" ? App : SubscribeOnlyApp,
+      workflow,
+    );
+  });
+  if (stage === "refresh") {
+    expectCount(height, 123);
+    breakView();
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(height === "regular" ? 30000 : 60000),
+    );
+  }
+  expect(request.mock.calls.some(([url]) => url === "/api/" + stage)).toBe(
+    true,
+  );
+  const reports = request.mock.calls
+    .filter(([url]) => url === "/api/client-diagnostic")
+    .map(([, init]) => requestBody(init));
+  expect(reports).toContainEqual(
+    expect.objectContaining({
+      event: "client_render_failed",
+      workflow,
+      phase: "render",
+    }),
+  );
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    getSubGoalPostMessages("en").loadError,
+  );
+  const events = error.mock.calls
+    .flat()
+    .filter((x) => String(x).includes("client_render_failed"));
+  expect(events).toHaveLength(1);
+  expect(String(events[0])).toContain(workflow);
+});
+
+it.each(["tiny", "cta"])(
+  "16I wraps overflowing %s action labels while retaining both statistics",
+  async (height) => {
+    document.body.append(container);
+    onTestFinished(() => container.remove());
+    const body = await reply(height).json();
+    body.state.ctaActivity = { kind: "posts", count: 42, period: "week" };
+    if (height === "cta")
+      body.state.afterSubscribeAction.buttonText =
+        "Extremely long compact call to action requiring wrapping";
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.tinyWideLayout ? 650 : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.subscriptionButtonLabel ? 850 : 100;
+      },
+    );
+    request.mockResolvedValueOnce(Response.json(body));
+    await mount(height);
+    const label = container.querySelector<HTMLElement>(
+      "[data-subscription-button-label]",
+    );
+    expect(label?.style.whiteSpace).toBe("normal");
+    expect(label?.style.overflowWrap).toBe("anywhere");
+    expect(label?.textContent).toContain(
+      height === "cta" ? body.state.afterSubscribeAction.buttonText : "Join",
+    );
+    expectCount(height, 123);
+    expect(
+      container.querySelector("[data-compact-activity]")?.textContent,
+    ).toContain(height === "cta" ? "42" : "4");
+  },
+);

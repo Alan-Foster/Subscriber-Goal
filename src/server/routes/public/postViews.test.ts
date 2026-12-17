@@ -1,3 +1,5 @@
+import { storeSubscriptionAttemptReceipt } from "../../data/subscriptionAttempt";
+import { blacklistLastKnownKey } from "../../utils/subredditBlacklist";
 import {
   initializeLegacyAfterSubscribeActionMigration,
   processLegacyAfterSubscribeActionMigrationBatch,
@@ -16,12 +18,14 @@ import { registerRefreshRoutes } from "./refresh";
 import { userActionTimingLogger } from "../../utils/requestErrorBoundary";
 
 const sdk = vi.hoisted(() => ({
+  cold: false,
   context: {
     postId: "t3_view",
     userId: "t2_view",
     subredditName: "ExampleSub",
   },
   reddit: {
+    getWikiPage: vi.fn(),
     getCurrentUser: vi.fn(),
     getCurrentUsername: vi.fn(),
     getSubredditStyles: vi.fn(),
@@ -33,7 +37,7 @@ vi.mock("@devvit/web/server", async () => ({
   redis: new (await import("../../testing/faultHarness")).FakeRedisImpl(),
   // Use a warm empty blacklist and force a cold icon lookup on every read.
   cache: (load: () => Promise<unknown>, options: { key: string }) =>
-    options.key.includes("icon") ? load() : Promise.resolve([]),
+    sdk.cold || options.key.includes("icon") ? load() : Promise.resolve([]),
 }));
 import { redis } from "@devvit/web/server";
 const store = redis as unknown as FakeRedisImpl;
@@ -62,6 +66,7 @@ async function read(route: string, eventId?: string) {
 }
 beforeEach(async () => {
   vi.resetAllMocks();
+  sdk.cold = false;
   store.zsets.clear();
   store.hashes.clear();
   store.strings.clear();
@@ -389,3 +394,164 @@ it("13A refresh permission warning expires without touching the stored goal", as
   expect(expiry).toBeLessThanOrEqual(Date.now() + 900000);
   expect(await store.hGetAll("subscriber_goals")).toEqual(before);
 });
+
+it("16G reads the Wiki on cold init and stores the normalized list", async () => {
+  sdk.cold = true;
+  sdk.reddit.getWikiPage.mockResolvedValue({
+    content: JSON.stringify([{ name: "r/OtherSub" }]),
+  });
+  expect(await read("init")).toMatchObject({
+    status: 200,
+    body: { state: { goal: 250 } },
+  });
+  expect(sdk.reddit.getWikiPage).toHaveBeenCalledWith("SubGoal", "blacklist");
+  expect(await store.get(blacklistLastKnownKey)).toBe('["othersub"]');
+});
+
+const attempt = "123e4567-e89b-42d3-a456-426614174000";
+it.each(["bad", "", attempt + "&attemptId=" + attempt])(
+  "16G rejects and reports invalid refresh attempt %s before reading state",
+  async (value) => {
+    const warn = vi.spyOn(console, "warn");
+    const get = vi.spyOn(store, "get");
+    const goal = vi.spyOn(store, "hMGet");
+    const before = structuredClone([store.hashes, store.strings, store.zsets]);
+    for (let i = 0; i < 2; i++) {
+      expect(await read("refresh?attemptId=" + value)).toMatchObject({
+        status: 400,
+        body: { messageKey: "errors.join.invalidAttempt" },
+      });
+    }
+    expect(get).not.toHaveBeenCalled();
+    expect(goal).not.toHaveBeenCalled();
+    expect(sdk.reddit.getCurrentSubreddit).not.toHaveBeenCalled();
+    expect([store.hashes, store.strings, store.zsets]).toEqual(before);
+    const events = warn.mock.calls
+      .flat()
+      .filter((line) => String(line).includes("api_validation_failed"));
+    expect(events).toHaveLength(2);
+    for (const line of events) {
+      expect(JSON.parse(String(line).replace("[diagnostic] ", ""))).toEqual({
+        event: "api_validation_failed",
+        workflow: "refresh",
+        route: "/api/refresh",
+        phase: "invalid_attempt_id",
+        status: 400,
+      });
+    }
+  },
+);
+it("16G distinguishes an omitted attempt, matching receipt and missing post", async () => {
+  const warn = vi.spyOn(console, "warn");
+  await storeSubscriptionAttemptReceipt(redis, attempt, "t3_view", "t2_view");
+  const plain = await read("refresh");
+  expect(plain.status).toBe(200);
+  expect(plain.body).not.toHaveProperty("subscriptionAttemptConfirmed");
+  expect(await read("refresh?attemptId=" + attempt)).toMatchObject({
+    status: 200,
+    body: { subscriptionAttemptConfirmed: true },
+  });
+  expect(warn.mock.calls.flat().join(" ")).not.toContain(
+    "api_validation_failed",
+  );
+  const post = sdk.context.postId;
+  try {
+    sdk.context.postId = "";
+    expect((await read("refresh?attemptId=bad")).status).toBe(400);
+    expect(warn.mock.calls.flat().join(" ")).toContain("missing_post_id");
+    expect(warn.mock.calls.flat().join(" ")).not.toContain(
+      "invalid_attempt_id",
+    );
+  } finally {
+    sdk.context.postId = post;
+  }
+});
+async function savedGoal(height: string) {
+  if (height !== "regular")
+    await store.hSet("subscriber_goals", {
+      t3_view_goal: "0",
+      t3_view_post_height: height,
+      t3_view_post_kind:
+        height === "tiny" ? "subscribe-only-v1" : "cta-only-v1",
+    });
+  return store.hGetAll("subscriber_goals");
+}
+it.each(["regular", "tiny", "cta"])(
+  "16G distinguishes access failure from community type on %s init",
+  async (height) => {
+    const before = await savedGoal(height);
+    const error = vi.spyOn(console, "error");
+    for (const type of ["public", "restricted", "private"]) {
+      sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers: 123,
+        nsfw: false,
+        type,
+      });
+      if (type === "private") {
+        sdk.reddit.getCurrentSubreddit.mockRejectedValueOnce(
+          new Error("7 PERMISSION_DENIED: 403 Forbidden: private"),
+        );
+        const denied = await read("init", attempt);
+        expect(denied.status).toBe(503);
+        expect(denied.body).not.toHaveProperty("state");
+        expect(error.mock.calls.flat().join(" ")).toMatch(
+          /api_request_failed.*init.*503/,
+        );
+      }
+      expect(await read("init", attempt)).toMatchObject({
+        status: 200,
+        body: {
+          state: { postHeight: height, subreddit: { subscribers: 123 } },
+        },
+      });
+    }
+    expect(await store.hGetAll("subscriber_goals")).toEqual(before);
+    expect(
+      [...store.hashes.values()]
+        .filter((h) => h.has("loads_total"))
+        .map((h) => h.get("loads_total")),
+    ).toEqual(["1"]);
+  },
+);
+it.each(["regular", "tiny", "cta"])(
+  "16G honors the last confirmed Wiki decision on %s init",
+  async (height) => {
+    const before = await savedGoal(height);
+    sdk.cold = true;
+    const warn = vi.spyOn(console, "warn");
+    const wiki = sdk.reddit.getWikiPage;
+    wiki.mockRejectedValueOnce(new Error("Wiki unavailable"));
+    expect((await read("init", attempt)).status).toBe(200);
+    expect(warn.mock.calls.flat().join(" ")).toContain(
+      "blacklist_unavailable_allowed",
+    );
+    wiki
+      .mockResolvedValueOnce({ content: '[{"name":"r/EXAMPLEsub"}]' })
+      .mockResolvedValueOnce({ content: "not-json" })
+      .mockRejectedValueOnce(new Error("Wiki unavailable"));
+    for (let i = 0; i < 3; i++) {
+      warn.mockClear();
+      const result = await read("init", attempt);
+      expect(result).toMatchObject({
+        status: 403,
+        body: { messageKey: "errors.content.prohibited" },
+      });
+      expect(result.body).not.toHaveProperty("state");
+      expect(await store.get(blacklistLastKnownKey)).toBe('["examplesub"]');
+      if (i > 0) {
+        expect(warn.mock.calls.flat().join(" ")).toMatch(
+          /blacklist_check_degraded.*wiki_read/,
+        );
+        expect(warn.mock.calls.flat().join(" ")).toContain(
+          "blacklist_last_known_used",
+        );
+      }
+    }
+    wiki.mockResolvedValueOnce({ content: "[]" });
+    expect((await read("init", attempt)).status).toBe(200);
+    expect(await store.get(blacklistLastKnownKey)).toBe("[]");
+    expect(await store.hGetAll("subscriber_goals")).toEqual(before);
+  },
+);
