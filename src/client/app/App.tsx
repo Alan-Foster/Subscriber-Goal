@@ -20,6 +20,7 @@ export const App = () => {
   const {
     state,
     loading,
+    retryInit,
     submitting,
     subscribe,
     notice,
@@ -113,6 +114,7 @@ export const App = () => {
       page={page}
       prohibited={prohibited}
       loadError={messages.loadError}
+      retryInit={retryInit}
       celebration={celebration}
       onOpenNotifications={actions.handleOpenNotifications}
       content={

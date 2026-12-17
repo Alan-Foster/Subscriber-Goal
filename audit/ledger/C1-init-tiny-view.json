@@ -2,13 +2,13 @@
   "path": "C1-init-tiny-view",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/utils/fetchWithRetry.test.ts: retries a transient network error and then succeeds",
-      "note": "The shared request helper has a retry test. The mounted pre-fetch exception test exercises a different failure.",
+      "test": "src/client/utils/fetchWithRetry.test.ts: retries a transient network error and then succeeds; src/client/app/postViews.test.tsx: reports a failed %s init attempt before recovery",
+      "note": "A rejected fetch emits the init attempt diagnostic before a successful retry renders the count.",
       "evidence": "src/client/utils/fetchWithRetry.ts:373",
       "compensation": "For Tiny startup, client_request_attempt_failed can reach client_diagnostic when fetching, reading the body or processing the response throws. A request that hangs reports client_request_attempt_timeout instead (fetchWithRetry.ts:372). Neither event identifies the failed step or confirms server receipt. Reporting can also fail offline. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
@@ -229,7 +229,7 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S5-02", "R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit; src/client/app/postViews.test.tsx: never retries prohibited %s startup",
       "note": "Init returns 403 at init.ts:118 for a listed community. Lookup failures use the last known list, allowing access if none is available.",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
@@ -389,7 +389,7 @@
       "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer.",
       "by": "W1",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -417,17 +417,21 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "by": "W1"
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s",
+      "by": "W1",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
+      "compensation": "client_init_recovery_exhausted (init_recovery, exhausted) reports the end of automatic recovery. The viewer can retry manually. Delivery to client_diagnostic can fail offline, is deduplicated and shares the five-report page limit."
     },
     "6.06": {
       "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s",
       "by": "W1",
-      "note": "Open (#250). A 403 block reports client_request_failed, but recovery also stops for good when its 30-second window ends (useSubGoalLoading.ts:135 and :154). Nothing reports that, so a page stays failed after the server recovers."
+      "note": "A prohibited response ends startup without manual retry or an exhaustion warning. A 403 can report client_request_failed (init, non_retryable_status) at fetchWithRetry.ts:144.",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
+      "compensation": "client_init_recovery_exhausted (init_recovery, exhausted) reports the end of automatic recovery. The viewer can retry manually. Delivery to client_diagnostic can fail offline, is deduplicated and shares the five-report page limit."
     },
     "6.07": {
       "tests": "not_relevant",
@@ -623,7 +627,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "note": "The fallback is a bounded client retry; its exhaustion logs in the browser only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "note": "Bounded startup recovery reports exhaustion through client_init_recovery_exhausted. Browser forwarding is best effort (#415, #481).",
       "by": "S9",
       "evidence": "src/shared/diagnostics.ts:153"
     },
@@ -632,10 +636,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/utils/fetchWithRetry.test.ts: reports a terminal 403 but stays quiet on cancellation",
       "by": "S9",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "compensation": "For Tiny startup, client_request_failed can report the init phase non_retryable_status and HTTP status through client_diagnostic. This exposes how the request ended but cannot distinguish a mistaken classification from an intended rejection. It also does not show that recovery stopped for good after its 30-second window (useSubGoalLoading.ts:135). Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
+      "compensation": "For Tiny startup, client_request_failed can report the init phase non_retryable_status and HTTP status through client_diagnostic. This exposes how the request ended but cannot distinguish a mistaken classification from an intended rejection. Recovery exhaustion has its own client_init_recovery_exhausted event. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.06": {
       "tests": "covered",
@@ -644,7 +648,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:150",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:166",
       "compensation": "For Tiny startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
@@ -655,7 +659,7 @@
       "note": "The shared loading hook clears its pending recovery timer on unmount after failure. The mounted view separately demonstrates recovery after an unexpected startup failure. The hook test does not mount a specific post type.",
       "by": "S9",
       "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91"
     },
     "9.08": {
       "tests": "not_relevant",
@@ -766,7 +770,7 @@
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
       "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
     "11.04": {
@@ -898,7 +902,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
+      "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit; src/client/app/postViews.test.tsx: never retries prohibited %s startup",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
       "compensation": "The Tiny startup prohibition branch at init.ts:118 sends 403 without logging the branch. A delivered client_diagnostic can show client_request_failed (init, 403). Without a reporting client the branch remains silent. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
@@ -910,7 +914,7 @@
       "records": ["R-W2-01", "R-S9-14"],
       "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91",
       "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {

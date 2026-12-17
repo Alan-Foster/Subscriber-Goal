@@ -40,7 +40,7 @@ export const useSubGoal = () => {
     setState,
     setError,
   });
-  const loading = useSubGoalLoading({
+  const { loading, retryInit } = useSubGoalLoading({
     state,
     setState,
     setError,
@@ -59,6 +59,7 @@ export const useSubGoal = () => {
   return {
     state,
     loading,
+    retryInit,
     submitting,
     error,
     refresh,

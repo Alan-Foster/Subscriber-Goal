@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { installClientDiagnosticReporter } from "../utils/clientDiagnosticReporter";
+import { onTestFinished, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getSubGoalPostMessages } from "../../shared/subGoalPostI18n";
 import { ClientErrorBoundary } from "../ClientErrorBoundary";
 import * as analytics from "../analytics/statisticsAnalytics";
@@ -56,7 +57,7 @@ function reply(
         ? {
             type: "link",
             url: "https://www.reddit.com/r/ExampleSub/",
-            buttonText: "Visit " + subscribers,
+            buttonText: "Visit community",
             colorTheme: "red",
           }
         : { type: "disabled" },
@@ -69,7 +70,7 @@ function reply(
     user: { id: "t2_view", username: "Reader" },
     appSettings: { promoSubreddit: "SubGoal" },
     subreddit: {
-      name: "ExampleSub" + subscribers,
+      name: "ExampleSub",
       subscribers,
       growth: { count: 4, period: "today" },
       id: "t5_example",
@@ -276,3 +277,178 @@ it("shows login controls for a confirmed logged-out regular viewer", async () =>
   await mount("regular");
   expect(container.textContent).toContain("Log In");
 });
+
+function expectCount(height: string, count: number) {
+  if (height === "regular") {
+    expect(
+      container
+        .querySelector('[role="progressbar"]')
+        ?.getAttribute("aria-valuenow"),
+    ).toBe(String(count));
+  } else {
+    expect(
+      container.querySelector("[data-subscriber-count]")?.textContent,
+    ).toContain(count + " subscribers");
+  }
+}
+
+it.each(["regular", "tiny", "cta"])(
+  "updates only the %s count across failed and recovered polls",
+  async (height) => {
+    const poll = (count: number) => reply(height, count, "refresh");
+    const delay = height === "regular" ? 30000 : 60000;
+    request
+      .mockResolvedValueOnce(reply(height))
+      .mockResolvedValueOnce(poll(154))
+      .mockResolvedValueOnce(
+        Response.json({ status: "error" }, { status: 503 }),
+      )
+      .mockResolvedValueOnce(poll(168));
+    await mount(height);
+    expectCount(height, 123);
+    for (const [ms, n] of [
+      [delay, 154],
+      [delay, 154],
+      [delay * 2, 168],
+    ] as const) {
+      await act(async () => vi.advanceTimersByTimeAsync(ms));
+      expectCount(height, n);
+    }
+  },
+);
+
+it.each(["regular", "tiny", "cta"])(
+  "reports exhausted %s startup and retries only on user request",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    const reports: string[] = [];
+    onTestFinished(
+      installClientDiagnosticReporter({
+        send: async (body) => {
+          reports.push(body);
+        },
+      }),
+    );
+    request.mockImplementation(async () =>
+      Response.json(
+        { status: "error", message: "unavailable" },
+        { status: 503 },
+      ),
+    );
+    await mount(height);
+    // Flush the initial request so React starts the separate recovery effect.
+    await act(async () => vi.advanceTimersByTimeAsync(8500));
+    expect(container.textContent).toContain(
+      getSubGoalPostMessages("en").loadError,
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(80000));
+    const exhausted = () =>
+      warn.mock.calls
+        .flat()
+        .filter((x) => String(x).includes("client_init_recovery_exhausted"));
+    expect(exhausted()).toHaveLength(1);
+    expect(reports.map((body) => JSON.parse(body))).toContainEqual({
+      level: "warn",
+      event: "client_init_recovery_exhausted",
+      workflow: "init_recovery",
+      phase: "exhausted",
+    });
+    const before = request.mock.calls.length;
+    expect(before).toBeGreaterThan(1);
+    request.mockImplementation(async () => reply(height));
+    await act(async () => vi.advanceTimersByTimeAsync(600000));
+    expect(request).toHaveBeenCalledTimes(before);
+    const button = container.querySelector("button");
+    expect(button?.textContent).toBe("Try again");
+    await act(async () => {
+      button?.click();
+      button?.click();
+    });
+    expect(request).toHaveBeenCalledTimes(before + 1);
+    const ids = request.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get("X-SG-Event-ID"),
+    );
+    expect(ids[0]).toBeTruthy();
+    expect(new Set(ids).size).toBe(1);
+    expectCount(height, 123);
+    expect(exhausted()).toHaveLength(1);
+  },
+);
+
+it.each(["regular", "tiny", "cta"])(
+  "never retries prohibited %s startup",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    const error = vi.spyOn(console, "error");
+    request.mockImplementation(async () =>
+      Response.json(
+        {
+          status: "error",
+          message: "This content is prohibited",
+          messageKey: "errors.content.prohibited",
+        },
+        { status: 403 },
+      ),
+    );
+    await mount(height);
+    await act(async () => vi.advanceTimersByTimeAsync(80000));
+    expect(container.textContent).toContain("This content is prohibited");
+    expect(container.querySelector("button")).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls.flat().join(" ")).toMatch(
+      /client_request_failed.*non_retryable_status.*403/,
+    );
+    expect(warn.mock.calls.flat().join(" ")).not.toContain(
+      "client_init_recovery_exhausted",
+    );
+  },
+);
+
+it.each(["success", "unmount", "exhaustion"])(
+  "handles repeated pre-fetch errors through %s",
+  async (outcome) => {
+    const headers = vi
+      .spyOn(analytics, "statisticsRequestHeaders")
+      .mockImplementation(() => {
+        throw new Error("headers unavailable");
+      });
+    const warn = vi.spyOn(console, "warn");
+    await mount("regular");
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(headers).toHaveBeenCalledTimes(2);
+    expect(request).not.toHaveBeenCalled();
+    if (outcome === "unmount") await act(async () => root.render(null));
+    if (outcome === "success") {
+      headers.mockRestore();
+      request.mockResolvedValueOnce(reply("regular"));
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(40000));
+    expect(
+      warn.mock.calls
+        .flat()
+        .join(" ")
+        .includes("client_init_recovery_exhausted"),
+    ).toBe(outcome === "exhaustion");
+    if (outcome === "unmount") expect(headers).toHaveBeenCalledTimes(2);
+    if (outcome === "success") expectCount("regular", 123);
+    if (outcome === "exhaustion")
+      expect(container.querySelector("button")?.textContent).toBe("Try again");
+  },
+);
+
+it.each(["regular", "tiny", "cta"])(
+  "reports a failed %s init attempt before recovery",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    request
+      .mockRejectedValueOnce(new TypeError("network"))
+      .mockResolvedValueOnce(reply(height));
+    await mount(height);
+    expect(warn.mock.calls.flat().join(" ")).toMatch(
+      /client_request_attempt_failed.*init.*attempt/,
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(1500));
+    expect(request).toHaveBeenCalledTimes(2);
+    expectCount(height, 123);
+  },
+);

@@ -108,6 +108,12 @@ off and the viewer keeps the validated view.
 
 ## Client diagnostics
 
+If startup still fails at the end of the 30-second recovery window,
+`client_init_recovery_exhausted` warns once for that window. A manual retry
+starts another bounded cycle with the same load ID. A prohibited view
+offers no retry. The page limits below also apply to exhaustion, so the
+browser may be the only place this warning appears.
+
 Client code calls `logDiagnostic` like server code. Each client root
 (`mountClientRoot`) installs a reporter (`src/client/utils/clientDiagnosticReporter.ts`)
 that forwards every `warn` and `error` diagnostic to

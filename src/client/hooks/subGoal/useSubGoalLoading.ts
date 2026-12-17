@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { prohibitedContentMessage } from "../../../shared/contentPolicy";
 import type { InitResponse, SubGoalState } from "../../../shared/types/api";
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { localizeError } from "../../../shared/i18n/errors";
@@ -39,14 +40,18 @@ export function useSubGoalLoading({
   setError: Dispatch<SetStateAction<string | null>>;
   prohibited: boolean;
   loadError: string;
-}): boolean {
+}) {
   // A loaded post can change the language. Its translation must not restart init.
   const initialLoadError = useRef(loadError);
-  const [loading, setLoading] = useState(true);
+  const [phase, setPhase] = useState<"loading" | "settled" | "exhausted">(
+    "loading",
+  );
+  const loading = phase === "loading";
   const loadEventIdRef = useRef<string | null>(null);
   loadEventIdRef.current ??= createStatisticsEventId();
 
   useEffect(() => {
+    if (!loading) return;
     const controller = new AbortController();
     const { signal } = controller;
     let cancelled = false;
@@ -68,19 +73,19 @@ export function useSubGoalLoading({
       }
       if (result.error) {
         setError(localizeError(undefined, result.errorResponse, result.error));
-        setLoading(false);
+        setPhase("settled");
         return;
       }
       markInitEnd();
       setState(result.data?.state ?? null);
       setError(null);
-      setLoading(false);
+      setPhase("settled");
     };
 
     void runInit().catch((error: unknown) => {
       if (cancelled) return;
       setError(initialLoadError.current);
-      setLoading(false);
+      setPhase("settled");
       logDiagnostic(
         "error",
         "client_async_handler_failed",
@@ -93,16 +98,28 @@ export function useSubGoalLoading({
       cancelled = true;
       controller.abort();
     };
-  }, [setError, setState]);
+  }, [loading, setError, setState]);
 
   useEffect(() => {
-    if (loading || state !== null || prohibited) {
+    if (phase !== "settled" || state !== null || prohibited) {
       return;
     }
 
     let cancelled = false;
     let timeoutId: number | null = null;
     const startedAt = Date.now();
+
+    function retryOrStop() {
+      if (Date.now() - startedAt < recoveryWindowMs) {
+        scheduleRecovery();
+        return;
+      }
+      setPhase("exhausted");
+      logDiagnostic("warn", "client_init_recovery_exhausted", {
+        workflow: "init_recovery",
+        phase: "exhausted",
+      });
+    }
 
     const runRecovery = async () => {
       if (cancelled || state !== null) {
@@ -127,12 +144,11 @@ export function useSubGoalLoading({
       }
       const nextState = result.data?.state ?? null;
       if (result.error || !nextState) {
-        setError(
-          result.error
-            ? localizeError(undefined, result.errorResponse, result.error)
-            : loadError,
-        );
-        if (Date.now() - startedAt < recoveryWindowMs) scheduleRecovery();
+        const message = result.error
+          ? localizeError(undefined, result.errorResponse, result.error)
+          : loadError;
+        setError(message);
+        if (message !== prohibitedContentMessage) retryOrStop();
         return;
       }
 
@@ -151,7 +167,7 @@ export function useSubGoalLoading({
             { workflow: "init_recovery", phase: "unhandled" },
             error,
           );
-          if (Date.now() - startedAt < recoveryWindowMs) scheduleRecovery();
+          retryOrStop();
         });
       }, recoveryIntervalMs);
     }
@@ -164,7 +180,13 @@ export function useSubGoalLoading({
         window.clearTimeout(timeoutId);
       }
     };
-  }, [loading, loadError, prohibited, setError, setState, state]);
+  }, [phase, loadError, prohibited, setError, setState, state]);
 
-  return loading;
+  return {
+    loading,
+    retryInit:
+      phase === "exhausted" && !prohibited && state === null
+        ? () => setPhase("loading")
+        : undefined,
+  };
 }

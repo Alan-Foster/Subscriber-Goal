@@ -180,6 +180,7 @@ it.each(["init", "refresh"])(
 it.each(["init", "refresh"])(
   "13A %s distinguishes required read failure from missing data",
   async (route) => {
+    const error = vi.spyOn(console, "error");
     vi.spyOn(store, "hMGet").mockRejectedValueOnce(failure);
     expect(await read(route)).toMatchObject({
       status: 503,
@@ -188,6 +189,19 @@ it.each(["init", "refresh"])(
     expect(await read(route)).toMatchObject({
       status: 200,
       body: { state: { goal: 250 } },
+    });
+    const failures = error.mock.calls
+      .flat()
+      .filter((line) => String(line).includes("api_request_failed"));
+    expect(failures).toHaveLength(1);
+    expect(
+      JSON.parse(String(failures[0]).replace("[diagnostic] ", "")),
+    ).toMatchObject({
+      event: "api_request_failed",
+      workflow: route,
+      route: "/api/" + route,
+      postId: "t3_view",
+      status: 503,
     });
   },
 );
