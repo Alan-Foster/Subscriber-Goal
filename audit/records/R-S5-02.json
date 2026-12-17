@@ -1,9 +1,9 @@
 {
   "id": "R-S5-02",
   "type": "problem",
-  "confidence": "suspected",
-  "title": "The subreddit blacklist check fails open when the list can't be loaded",
-  "current": "Under #344 a failed Wiki read uses the saved last-known list. If no usable list exists, the community is allowed and the fallback is logged.",
+  "confidence": "confirmed",
+  "title": "When the Wiki is unavailable, the blacklist defaults to allowing access if no usable blacklist is saved",
+  "current": "Under the owner decision in #344, a failed Wiki read uses the last successfully parsed list. If no usable copy is available, the check logs blacklist_unavailable_allowed and allows access. This is intended on all paths, including automated creation.",
   "location": "src/server/utils/subredditBlacklist.ts:92",
   "areas": ["5.05", "9.03", "4.04", "4.03", "10.04"],
   "paths": [
@@ -15,15 +15,14 @@
     "C1-init-tiny-view",
     "C1-init-cta-view"
   ],
-  "evidence": "In #483 the three init route fixtures exercise the real cache loader. A rejected Wiki read without prior data allows access. After a confirmed listing, both malformed JSON and a rejected read preserve the listing and return 403. A subsequent valid empty list allows access.",
-  "outcome": "Verified locally for the three init paths only. Other callers remain outside #483.",
+  "evidence": "Original report before #344 (historical): isSubredditBlacklisted reads the central blacklist through the Devvit cache helper. If loading or parsing fails, it logs blacklist_check_degraded and returns false, so the subreddit is treated as allowed. A wiki outage, a malformed edit to the blacklist page, or a timeout makes every blacklisted subreddit pass the check for as long as the failure lasts. The failure is logged, but every check during it allows creation. After #344, a successful read saves the parsed list with a 30-day expiry. In #483 the three init route fixtures exercise the real cache loader. A rejected Wiki read without prior data allows access. After a confirmed listing, both malformed JSON and a rejected read preserve the listing and return 403. A subsequent valid empty list allows access.",
+  "outcome": "The fallback without a saved list is confirmed locally and intentional. The original blanket failure no longer applies. #483 exercised regular, Tiny and CTA startup. It did not verify creation or post-join callers.",
   "investigate": [
-    "Callers: goal creation (manual, onboarding, AutoGoal), /api/init and the post-join target route. Is failing open intended in each (so a wiki outage doesn't block every community)?",
-    "Keep the last good list and use it when a refresh fails, instead of failing open."
+    "Check cold-cache fallback through the remaining creation, onboarding, AutoGoal and post-join callers against the approved #344 policy."
   ],
   "criticality": {
     "score": 4,
-    "why": "A safety list that silently stops applying during an outage."
+    "why": "During a Wiki outage, a newly installed community or one with an expired or unreadable saved list can be allowed despite a listing. The fallback emits a warning."
   },
-  "related": ["#241"]
+  "related": ["#241", "#344", "#483"]
 }

@@ -83,9 +83,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
+      "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection; src/client/app/postViews.test.tsx: 16H handles one community icon click once (authenticated=%s); src/client/app/postViews.test.tsx: 16H confirms Join through a real button and subscribe response",
       "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:93",
-      "compensation": "subscribe_api_error warns on an HTTP rejection after activation. The bounded client reporter may forward it. A missing handler can leave no request or event. Mounted tests activate each control and check the outcome."
+      "compensation": "subscribe_api_error warns on an HTTP rejection after activation. The bounded client reporter may forward it. A missing handler can leave no request or event. Mounted tests activate each control and check the outcome.",
+      "note": "The title button handles clicks on its nested icon. Mounted tests check one join_click, one login prompt or one matching subscription request, and a single success toast after Join."
     },
     "2.02": {
       "tests": "covered",
@@ -93,9 +94,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
+      "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection; src/client/app/postViews.test.tsx: 16H handles one community icon click once (authenticated=%s); src/client/app/postViews.test.tsx: 16H confirms Join through a real button and subscribe response",
       "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:93",
-      "compensation": "subscribe_api_error warns on an HTTP rejection after activation. The bounded client reporter may forward it. A missing handler can leave no request or event. Mounted tests activate each control and check the outcome."
+      "compensation": "subscribe_api_error warns on an HTTP rejection after activation. The bounded client reporter may forward it. A missing handler can leave no request or event. Mounted tests activate each control and check the outcome.",
+      "note": "The title button handles clicks on its nested icon. Mounted tests check one join_click, one login prompt or one matching subscription request, and a single success toast after Join."
     },
     "2.03": {
       "tests": "not_relevant",

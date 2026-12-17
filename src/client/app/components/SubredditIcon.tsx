@@ -3,14 +3,14 @@ import { LoadingElement } from "./LoadingElement";
 type SubredditIconProps = {
   iconUrl?: string;
   size?: number;
-  onClick?: () => void;
+  interactive?: boolean;
   hoverable?: boolean;
 };
 
 export const SubredditIcon = ({
   iconUrl,
   size = 80,
-  onClick,
+  interactive = false,
   hoverable = true,
 }: SubredditIconProps) => {
   const dimensionStyle = { width: size, height: size };
@@ -24,13 +24,12 @@ export const SubredditIcon = ({
           <img
             src={iconUrl}
             alt="Subreddit icon"
-            data-celebration-interactive={onClick ? "true" : undefined}
+            data-celebration-interactive={interactive ? "true" : undefined}
             width={size}
             height={size}
             className={`h-full w-full rounded-full object-cover ${
-              onClick ? "cursor-pointer" : ""
+              interactive ? "cursor-pointer" : ""
             }`}
-            onClick={onClick}
           />
         ) : null}
       </LoadingElement>

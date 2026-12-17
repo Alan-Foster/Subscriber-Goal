@@ -642,6 +642,7 @@ async function joined(height = "regular") {
   return Response.json(body);
 }
 it("16H confirms Join through a real button and subscribe response", async () => {
+  vi.mocked(showToast).mockClear();
   request
     .mockResolvedValueOnce(reply("regular"))
     .mockImplementation(async (url) =>
@@ -650,6 +651,11 @@ it("16H confirms Join through a real button and subscribe response", async () =>
   await mount("regular");
   await act(async () => control("Join").click());
   expect(container.textContent).toContain("Thanks for Joining!");
+  expect(showToast).toHaveBeenCalledTimes(1);
+  expect(showToast).toHaveBeenCalledWith({
+    text: getSubGoalPostMessages("en").subscribeSuccessToast,
+    appearance: "success",
+  });
 });
 it.each(["tiny", "cta"])(
   "16I updates the mounted %s layout on resize",
@@ -705,6 +711,42 @@ function posts() {
       return requestBody(init);
     });
 }
+it.each([false, true])(
+  "16H handles one community icon click once (authenticated=%s)",
+  async (authenticated) => {
+    vi.mocked(showLoginPrompt).mockClear();
+    const initial = await reply("regular").json();
+    initial.state.authenticated = authenticated;
+    if (!authenticated) initial.state.user = null;
+    request
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockImplementation(async (url) =>
+        url === "/api/subscribe" ? joined() : Response.json({}),
+      );
+    await mount("regular");
+    const icon = control("r/ExampleSub").querySelector<HTMLImageElement>(
+      'img[alt="Subreddit icon"]',
+    );
+    if (!icon) throw new Error("Missing community icon");
+    expect(icon.dataset.celebrationInteractive).toBe("true");
+    await act(async () => icon.click());
+    const clicks = request.mock.calls
+      .filter(([url]) => url === "/api/statistics-event")
+      .map(([, init]) => requestBody(init))
+      .filter((event) => event.type === "join_click");
+    expect(showLoginPrompt).toHaveBeenCalledTimes(authenticated ? 0 : 1);
+    expect(clicks).toHaveLength(1);
+    if (authenticated) {
+      expect(posts()).toEqual([
+        expect.objectContaining({ attemptId: clicks[0].eventId }),
+      ]);
+      expect(container.textContent).toContain("Thanks for Joining!");
+    } else {
+      expect(posts()).toEqual([]);
+      expect(container.textContent).toContain("Log In");
+    }
+  },
+);
 it.each(["r/ExampleSub", progressLabel, "Log In", "Sign Up"])(
   "16H logged-out %s only opens login",
   async (name) => {
