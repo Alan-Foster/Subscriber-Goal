@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery"
+      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
+      "evidence": "src/client/utils/fetchWithRetry.ts:373",
+      "compensation": "For regular goal startup, client_request_attempt_failed can reach client_diagnostic when fetching, reading the body or processing the response throws. A request that hangs reports client_request_attempt_timeout instead (fetchWithRetry.ts:372). Neither event identifies the failed step or confirms server receipt. Reporting can also fail offline. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "1.02": {
       "tests": "covered",
@@ -15,7 +17,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants"
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
+      "evidence": "src/client/utils/fetchWithRetry.ts:208",
+      "compensation": "A successful regular goal startup response rejected by the validator can produce client_diagnostic with client_invalid_success_payload and phase protocol. It shows one rejected response, not that the view stayed out of date: a retry may still succeed. A valid response followed by a silent render failure is invisible. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "1.03": {
       "tests": "covered",
@@ -67,8 +71,10 @@
       "output": "partial",
       "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
-      "note": "A malformed init response is rejected in the browser (fetchWithRetry.ts:208) only.",
-      "by": "W1"
+      "note": "The browser rejects a malformed init response. Forwarding is best effort.",
+      "by": "W1",
+      "evidence": "src/client/utils/fetchWithRetry.ts:198",
+      "compensation": "For regular goal startup, client_non_json_response can reach client_diagnostic with a body classification and status. The body is omitted. Schema failures use client_invalid_success_payload at line 208. Neither catches valid-looking incorrect values. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "2.01": {
       "tests": "partial",
@@ -225,8 +231,10 @@
       "output": "partial",
       "records": ["R-S5-02", "R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
-      "note": "A blacklisted subreddit returns 403 (:117) with no line; the check fails open when the list can't load.",
-      "by": "W1"
+      "note": "Init returns 403 at init.ts:118 for a listed community. Lookup failures use the last known list, allowing access if none is available.",
+      "by": "W1",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "compensation": "A blocked regular goal startup can send client_request_failed (init, non_retryable_status, 403) to client_diagnostic. The server returns the prohibition without a reason log. The report does not identify the list entry or prove the block was justified. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "4.04": {
       "tests": "covered",
@@ -421,7 +429,8 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
-      "by": "W1"
+      "by": "W1",
+      "note": "Open (#250). A 403 block reports client_request_failed, but recovery also stops for good when its 30-second window ends (useSubGoalLoading.ts:135 and :154). Nothing reports that, so a page stays failed after the server recovers."
     },
     "6.07": {
       "tests": "not_relevant",
@@ -633,7 +642,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "compensation": "For regular goal startup, client_request_failed can report the init phase non_retryable_status and HTTP status through client_diagnostic. This exposes how the request ended but cannot distinguish a mistaken classification from an intended rejection. It also does not show that recovery stopped for good after its 30-second window (useSubGoalLoading.ts:135). Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.06": {
       "tests": "covered",
@@ -641,7 +652,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:150",
+      "compensation": "For regular goal startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
       "tests": "covered",
@@ -899,7 +912,9 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
-      "by": "W1"
+      "by": "W1",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "compensation": "The regular goal startup prohibition branch at init.ts:118 sends 403 without logging the branch. A delivered client_diagnostic can show client_request_failed (init, 403). Without a reporting client the branch remains silent. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "13.04": {
       "tests": "covered",

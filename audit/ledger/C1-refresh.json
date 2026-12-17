@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success"
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "evidence": "src/client/utils/fetchWithRetry.ts:373",
+      "compensation": "For refresh, client_request_attempt_failed can reach client_diagnostic when fetching, reading the body or processing the response throws. A request that hangs reports client_request_attempt_timeout instead (fetchWithRetry.ts:372). Neither event identifies the failed step or confirms server receipt. Reporting can also fail offline. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "1.02": {
       "tests": "partial",
@@ -16,7 +18,9 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "note": "A malformed refresh payload is rejected by isRefreshResponse; no refresh test sends one."
+      "note": "The mounted postViews cases reject malformed refresh data and retain the last validated view.",
+      "evidence": "src/client/utils/fetchWithRetry.ts:208",
+      "compensation": "A successful refresh response rejected by the validator can produce client_diagnostic with client_invalid_success_payload and phase protocol. It shows one rejected response, after which the view keeps its last state until a later poll succeeds. A valid response followed by a silent render failure is invisible. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "1.03": {
       "tests": "covered",
@@ -68,7 +72,9 @@
       "output": "partial",
       "records": ["R-W2-01", "R-W2-02"],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
-      "by": "W1"
+      "by": "W1",
+      "evidence": "src/client/utils/fetchWithRetry.ts:198",
+      "compensation": "For refresh, client_non_json_response can reach client_diagnostic with a body classification and status. The body is omitted. Schema failures use client_invalid_success_payload at line 208. Neither catches valid-looking incorrect values. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -620,7 +626,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/client/utils/fetchWithRetry.ts:144",
+      "compensation": "A failed refresh poll can reach client_diagnostic as client_request_failed (refresh). An unexpected throw in the polling loop reports client_async_handler_failed (refresh, backoff) instead (useSubGoalRefresh.ts:91). The view retains its last state. Per-page deduplication hides repeated failures with the same phase. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
       "tests": "not_relevant",
