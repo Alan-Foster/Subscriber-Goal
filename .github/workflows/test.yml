@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -49,3 +49,12 @@ jobs:
         run: npm run bundle:check
       - name: Warn about large changed files
         run: npm run size:check
+
+  # The merge rule on main requires a check named "test".
+  test:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Node version to pass
+        run: test "${{ needs.verify.result }}" = "success"
