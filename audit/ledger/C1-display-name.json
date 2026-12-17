@@ -352,10 +352,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:133",
-      "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:283",
+      "note": "Setup refuses another community's name and does not save it. Case-only changes advance.",
       "by": "S5",
-      "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
+      "test": "src/server/routes/internalUi.color-theme.test.ts: 13A rejects mismatched display names before advancing setup"
     },
     "6.01": {
       "tests": "covered",

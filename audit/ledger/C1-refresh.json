@@ -744,9 +744,9 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
       "by": "W1",
-      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures; src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view; src/client/app/postViews.test.tsx: 13A %s displays a validated refresh; src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh",
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "All three mounted views retain their text on gateway and malformed responses and update on a valid refresh. The CTA activity element retains its verified statistic after a failed request. These checks do not isolate subscriber count changes (10.09)."
+      "note": "Open caller gap (#475), the same as 10.09. Mounted tests retain the view on gateway and malformed responses and change on a valid refresh, but freezing only the displayed subscriber count survives every client test. Close this with the 10.09 regression."
     },
     "11.05": {
       "tests": "covered",
@@ -874,10 +874,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "The server returns 503 for an unavailable activity read on refresh. Separate mounted tests retain the last verified view on failed responses and recover on valid data."
+      "note": "Mounted views log client_request_failed and refresh warnings in the browser and retain the last view. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {
       "tests": "covered",

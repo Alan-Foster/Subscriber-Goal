@@ -300,9 +300,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal; src/server/routes/publicApi.test.ts: records $exposure for $postHeight with CTA=$enabled, tracked=$tracked, signedIn=$signedIn, completedTime=$completedTime",
       "evidence": "src/server/routes/public/init.ts:201",
-      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
+      "note": "Repeated load IDs increment once and leave the goal intact. The public API test checks the post, exposure and visitor passed to the recorder.",
       "by": "S5"
     },
     "5.03": {
@@ -888,10 +888,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. This checks the browser diagnostic only."
+      "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {
       "tests": "covered",
