@@ -40,7 +40,9 @@
       "src/client/hooks/useSubGoal.test.tsx",
       "src/server/routes/publicApi.test.ts",
       "src/client/app/App.test.tsx",
-      "src/client/app/viewSelection.test.ts"
+      "src/client/app/viewSelection.test.ts",
+      "src/server/routes/public/postViews.test.ts",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
@@ -73,17 +75,19 @@
     "outcome": "UI state: the tiny post renders its join button",
     "tests": [
       "src/client/subscribe-only/SubscribeOnlyApp.test.tsx",
-      "src/server/routes/publicApi.test.ts"
+      "src/server/routes/publicApi.test.ts",
+      "src/server/routes/public/postViews.test.ts",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
     "id": "C1-init-cta-view",
     "category": 1,
     "title": "Action Button (CTA) post loads",
-    "entry": "client startup (app.html, CTA post kind)",
+    "entry": "client startup (subscribe-only.html, CTA post kind)",
     "steps": [
       {
-        "at": "src/client/app/index.tsx:App",
+        "at": "src/client/subscribe-only/index.tsx:SubscribeOnlyApp",
         "handoff": "internal"
       },
       {
@@ -101,8 +105,10 @@
     ],
     "outcome": "UI state: the action button renders with its destination",
     "tests": [
-      "src/client/app/App.test.tsx",
-      "src/server/routes/publicApi.test.ts"
+      "src/client/subscribe-only/SubscribeOnlyApp.test.tsx",
+      "src/server/routes/publicApi.test.ts",
+      "src/server/routes/public/postViews.test.ts",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
@@ -132,7 +138,9 @@
     "outcome": "UI state: counts and completion state update, or a stale-state notice",
     "tests": [
       "src/client/hooks/useSubGoal.test.tsx",
-      "src/server/routes/publicApi.test.ts"
+      "src/server/routes/publicApi.test.ts",
+      "src/server/routes/public/postViews.test.ts",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
@@ -153,7 +161,9 @@
     "outcome": "Redis cache + UI header text",
     "tests": [
       "src/server/utils/subredditDisplayName.test.ts",
-      "src/server/data/subredditDisplayNameData.test.ts"
+      "src/server/data/subredditDisplayNameData.test.ts",
+      "src/server/triggers/appChanged.test.ts",
+      "src/server/routes/internalUi.color-theme.test.ts"
     ]
   },
   {

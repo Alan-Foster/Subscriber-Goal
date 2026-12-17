@@ -343,8 +343,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.color-theme.test.ts: 13A rejects mismatched display names before advancing setup",
-      "evidence": "src/server/triggers/appChanged.ts:133",
-      "note": "13A (#460). Setup refuses a different community and accepts case changes.",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:283",
+      "note": "Setup returns a toast for a mismatched name and advances for case-only changes. Expected validation errors do not throw. Unexpected setup failures use internal_ui_failed.",
       "by": "S5"
     },
     "5.10": {
