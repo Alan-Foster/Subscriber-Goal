@@ -105,7 +105,7 @@ export function useSubGoalLoading({
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
     let timeoutId: number | null = null;
     const startedAt = Date.now();
 
@@ -122,13 +122,14 @@ export function useSubGoalLoading({
     }
 
     const runRecovery = async () => {
-      if (cancelled || state !== null) {
+      if (controller.signal.aborted || state !== null) {
         return;
       }
 
       const result = await requestJsonWithRetry<InitResponse>(
         "/api/init",
         {
+          signal: controller.signal,
           headers: statisticsRequestHeaders(
             loadEventIdRef.current ?? undefined,
           ),
@@ -139,7 +140,7 @@ export function useSubGoalLoading({
           validate: isInitResponse,
         },
       );
-      if (cancelled || result.aborted) {
+      if (controller.signal.aborted || result.aborted) {
         return;
       }
       const nextState = result.data?.state ?? null;
@@ -160,7 +161,7 @@ export function useSubGoalLoading({
     function scheduleRecovery(): void {
       timeoutId = window.setTimeout(() => {
         void runRecovery().catch((error: unknown) => {
-          if (cancelled) return;
+          if (controller.signal.aborted) return;
           logDiagnostic(
             "error",
             "client_async_handler_failed",
@@ -175,7 +176,7 @@ export function useSubGoalLoading({
     scheduleRecovery();
 
     return () => {
-      cancelled = true;
+      controller.abort();
       if (timeoutId) {
         window.clearTimeout(timeoutId);
       }

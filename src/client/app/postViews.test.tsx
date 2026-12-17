@@ -452,3 +452,78 @@ it.each(["regular", "tiny", "cta"])(
     expectCount(height, 123);
   },
 );
+
+it.each(["fetch", "backoff"])(
+  "cancels recovery during %s on unmount",
+  async (stage) => {
+    vi.spyOn(analytics, "statisticsRequestHeaders").mockImplementationOnce(
+      () => {
+        throw new Error("initial headers unavailable");
+      },
+    );
+    const warn = vi.spyOn(console, "warn");
+    const error = vi.spyOn(console, "error");
+    request.mockImplementation(async (_, init) => {
+      if (stage === "backoff")
+        return Response.json(
+          { status: "error", message: "busy" },
+          { status: 503 },
+        );
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Aborted", "AbortError")),
+          { once: true },
+        );
+      });
+    });
+    await mount("regular");
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(request).toHaveBeenCalledTimes(1);
+    const signal = request.mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    if (stage === "backoff")
+      expect(warn.mock.calls.flat().join(" ")).toContain(
+        "client_request_retry",
+      );
+    warn.mockClear();
+    error.mockClear();
+    await act(async () => root.render(null));
+    if (stage === "fetch") expect(signal?.aborted).toBe(true);
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps a prohibition at the recovery deadline distinct from exhaustion", async () => {
+  const warn = vi.spyOn(console, "warn");
+  const headers = vi.spyOn(analytics, "statisticsRequestHeaders");
+  // Fail the initial load and the five retries before the 30-second boundary.
+  for (let i = 0; i < 6; i++)
+    headers.mockImplementationOnce(() => {
+      throw new Error("headers unavailable");
+    });
+  request.mockImplementation(async () =>
+    Response.json(
+      {
+        status: "error",
+        message: "This content is prohibited",
+        messageKey: "errors.content.prohibited",
+      },
+      { status: 403 },
+    ),
+  );
+  await mount("regular");
+  await act(async () => vi.advanceTimersByTimeAsync(29999));
+  expect(request).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(container.textContent).toContain("This content is prohibited");
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(container.querySelector("button")).toBeNull();
+  expect(warn.mock.calls.flat().join(" ")).not.toContain(
+    "client_init_recovery_exhausted",
+  );
+});

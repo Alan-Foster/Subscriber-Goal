@@ -431,7 +431,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s",
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s; src/client/app/postViews.test.tsx: keeps a prohibition at the recovery deadline distinct from exhaustion",
       "by": "W1",
       "note": "A prohibited response ends startup without manual retry or an exhaustion warning. A 403 can report client_request_failed (init, non_retryable_status) at fetchWithRetry.ts:144.",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
@@ -646,7 +646,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/utils/fetchWithRetry.test.ts: reports a terminal 403 but stays quiet on cancellation",
+      "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/utils/fetchWithRetry.test.ts: reports a terminal 403 but stays quiet on cancellation; src/client/app/postViews.test.tsx: keeps a prohibition at the recovery deadline distinct from exhaustion",
       "by": "S9",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
       "compensation": "For regular goal startup, client_request_failed can report the init phase non_retryable_status and HTTP status through client_diagnostic. This exposes how the request ended but cannot distinguish a mistaken classification from an intended rejection. Recovery exhaustion has its own client_init_recovery_exhausted event. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
@@ -658,7 +658,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:166",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:167",
       "compensation": "For regular goal startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
@@ -666,9 +666,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "The shared loading hook clears its pending recovery timer on unmount after failure. The mounted view separately demonstrates recovery after an unexpected startup failure. The hook test does not mount a specific post type.",
+      "note": "Unmounting clears the scheduled timer and aborts an active recovery fetch or retry delay. Mounted regular-view tests check for further requests and diagnostic noise. A mounted post can recover from an earlier failure.",
       "by": "S9",
-      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
+      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/app/postViews.test.tsx: cancels recovery during %s on unmount",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91"
     },
     "9.08": {
