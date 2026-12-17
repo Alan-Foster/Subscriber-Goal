@@ -22,7 +22,7 @@
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
       "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
-      "note": "getCurrentSubreddit failure is caught per item.",
+      "note": "The caller uses the canonical subreddit name when the display name is absent and persists the scheduled continuation. Open failure case (#473): reject getCurrentSubreddit at jobs/milestoneNotificationRecovery.ts:119 and assert the per-item failure diagnostic and pending retry. The scheduler rejection test does not exercise this lookup.",
       "by": "W7"
     },
     "1.04": {
@@ -65,7 +65,7 @@
       "test": "src/server/core/milestoneBatchReporting.test.ts: counts a stale entry it removed; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: says a campaign ended when its saved page %s",
       "note": "A missing or unreadable saved page ends the campaign with a line naming the post (#453).",
       "by": "W7",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311"
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:325"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -248,7 +248,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off",
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
+      "evidence": "src/server/utils/cronRun.ts:273",
       "note": "While delivery is off, recovery does nothing and the run reports delivery_disabled.",
       "by": "W7"
     },
@@ -318,10 +318,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
-      "note": "Saved pages expire after 14 days; an entry without its page is removed as stale.",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:325",
+      "note": "Open caller gap (#473). The deferral test checks the counter expiry only. milestoneBatchReporting.test.ts checks normal page expiry and milestoneNotifications.test.ts checks retry timing. Neither checks that rescheduleRecovery retains the saved page until 14 days after completion and expires it then. A missing page is logged as stale.",
       "by": "S5",
-      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days"
+      "test": "src/server/core/milestoneNotificationDefer.test.ts: counts each run and backs off when it runs twice"
     },
     "5.05": {
       "tests": "not_relevant",
@@ -369,7 +369,7 @@
       "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "Each due entry is its own page key, with the post ID and completion time. Redis is per installation.",
       "by": "S5",
-      "test": "src/server/core/milestoneBatchReporting.test.ts: counts pages left when time runs out %s; src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: counts pages left when time runs out %s; src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart; src/server/core/milestoneBatchReporting.test.ts: takes 20 pages per run and the rest on the next"
     },
     "6.01": {
       "tests": "covered",
@@ -438,7 +438,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks; src/server/core/milestoneBatchReporting.test.ts: keeps a continuation published while recovery holds an older missing-page read",
       "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "by": "W7"
     },
@@ -449,7 +449,7 @@
       "records": [],
       "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails",
       "by": "S7"
     },
     "7.02": {
@@ -495,7 +495,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "A lost scheduling answer is retried with backoff.",
       "by": "S7"
     },
@@ -511,8 +511,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:385",
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -561,7 +561,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311",
       "note": "Backoff steps and the exact deadline are tested.",
       "by": "S8",
       "test": "src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms); src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery"
@@ -598,8 +598,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -608,7 +608,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable",
       "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "by": "S9"
     },
@@ -818,7 +818,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/manifestDispatch.test.ts: dispatches the updater; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater",
       "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "The cron and the job route are declared in devvit.json.",
       "by": "S12"
@@ -842,10 +842,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12",
-      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint"
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -860,7 +860,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled; src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off",
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
+      "evidence": "src/server/utils/cronRun.ts:273",
       "note": "Delivery is a code constant, off in production.",
       "by": "S12"
     },
@@ -876,10 +876,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-09"],
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
+      "evidence": "src/server/utils/cronRun.ts:273",
       "note": "While delivery is off, the run reports delivery_disabled before any recovery line.",
       "by": "W7",
-      "test": "src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off"
+      "test": "src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater"
     },
     "13.02": {
       "tests": "covered",
@@ -950,8 +950,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:382",
+      "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater; src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
+      "evidence": "src/server/utils/cronRun.ts:273",
       "by": "W7"
     }
   }

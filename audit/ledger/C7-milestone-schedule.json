@@ -27,8 +27,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign; src/server/core/milestoneCampaignStart.test.ts: starts one campaign when two requests complete the goal at once; src/server/core/milestoneCampaignStart.test.ts: starts the campaign of a goal the posts updater completes",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:69",
       "note": "Completion is saved before scheduling; a later failure is logged.",
       "by": "W7"
     },
@@ -61,8 +61,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so",
+      "evidence": "src/server/core/milestoneNotifications.ts:144",
       "by": "W7"
     },
     "2.01": {
@@ -217,8 +217,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign; src/server/core/milestoneCampaignStart.test.ts: starts one campaign when two requests complete the goal at once",
+      "evidence": "src/server/data/goalCompletionStatus.ts:136",
       "by": "W7"
     },
     "4.04": {
@@ -229,7 +229,7 @@
       "note": "A completion without a link ID logs milestone_notification_suppressed with reason invalid_post_id (#452).",
       "by": "W7",
       "test": "src/server/core/milestoneCampaignStart.test.ts: completes a goal without a post ID and says why it has no campaign; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
-      "evidence": "src/server/data/goalCompletionStatus.ts:207"
+      "evidence": "src/server/data/goalCompletionStatus.ts:203"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -243,7 +243,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled",
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
       "evidence": "src/server/core/milestoneNotifications.ts:131",
       "by": "W7"
     },
@@ -283,7 +283,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: keeps the start when the goal can't be read, and schedules it later",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:110",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
       "note": "A failed goal read keeps the stored start; a later recovery run schedules it.",
       "by": "S5"
     },
@@ -303,7 +303,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: keeps the stored start for 14 days",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:69",
       "note": "Tests use the literal due-index and start keys.",
       "by": "S5"
     },
@@ -312,7 +312,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:69",
       "note": "The start expires 14 days after the completion, seven days after its last possible send.",
       "by": "S5",
       "test": "src/server/core/milestoneCampaignStart.test.ts: keeps the stored start for 14 days"
@@ -344,7 +344,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:373",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "Failed recovery attempts are counted in the stored start, which ends after 12.",
       "by": "S5"
     },
@@ -353,8 +353,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/core/milestoneNotifications.test.ts: validates scheduler payloads; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so",
+      "evidence": "src/server/core/milestoneNotifications.ts:144",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -364,7 +364,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:69",
       "note": "The start key holds the post ID and completion time. Redis is per installation.",
       "by": "S5"
     },
@@ -387,8 +387,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign",
-      "evidence": "src/server/core/milestoneNotifications.ts:131",
+      "test": "src/server/data/subGoalData.display-name.test.ts: allows only one concurrent completion caller to start the campaign; src/server/core/milestoneCampaignStart.test.ts: starts the campaign of a goal the posts updater completes",
+      "evidence": "src/server/core/milestoneNotifications.ts:144",
       "by": "W7"
     },
     "6.04": {
@@ -396,8 +396,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subGoalData.display-name.test.ts: prepares the campaign before isolating an auto-next failure",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/data/subGoalData.display-name.test.ts: prepares the campaign before isolating an auto-next failure; src/server/core/milestoneCampaignStart.test.ts: queues the next goal even when the whole campaign handoff fails",
+      "evidence": "src/server/data/goalCompletionStatus.ts:229",
       "by": "W7"
     },
     "6.05": {
@@ -405,7 +405,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "Fixed in 12A (#452): the existing continuation recovery schedules a stored start.",
       "by": "W7",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing; src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms)"
@@ -439,9 +439,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/data/goalCompletionStatus.ts:193",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once",
       "by": "S7"
     },
     "7.02": {
@@ -450,7 +450,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: starts one campaign when two requests complete the goal at once",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/data/goalCompletionStatus.ts:136",
       "note": "The completion lease admits one caller, so one campaign starts.",
       "by": "S7"
     },
@@ -460,7 +460,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: starts one campaign when two requests complete the goal at once",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/data/goalCompletionStatus.ts:136",
       "note": "Only the request that holds the completion lease stores the start.",
       "by": "S7"
     },
@@ -504,7 +504,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing; src/server/core/milestoneCampaignStart.test.ts: leaves the first page its full deferral allowance after a hard start; src/server/core/milestoneCampaignStart.test.ts: still stops a page whose goal stays unreadable, without sending",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:249",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:246",
       "note": "A start backs off and ends with one error after 12 failed recovery attempts or at the seven-day deadline. The page it schedules has its own cap of 12 deferrals.",
       "by": "S7"
     },
@@ -514,7 +514,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: sends once when the first call was accepted but its answer was lost",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "The job runs in its own request; a job that was never created is recovered.",
       "by": "S7"
     },
@@ -551,7 +551,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: sends from a start recovered at the last usable moment; src/server/core/milestoneCampaignStart.test.ts: ends a start whose job would run at or after the deadline (%i ms)",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:311",
       "note": "The deadline is checked against the time the job will run, on both sides. The one-minute first due time is tested too.",
       "by": "S8"
     },
@@ -575,7 +575,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once",
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "Recovery acts one minute after the completion, later than any request can still be saving it.",
       "by": "S8"
     },
@@ -591,8 +591,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/core/milestoneCampaignStart.test.ts: completes and still calls the scheduler when the start can't be stored",
+      "evidence": "src/server/core/milestoneCampaignStart.ts:69",
       "by": "S9"
     },
     "9.02": {
@@ -607,7 +607,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
       "evidence": "src/server/core/milestoneNotifications.ts:131",
       "by": "S9"
     },
@@ -630,7 +630,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "note": "Fixed in 12A (#452): recovery schedules a campaign whose runJob call failed.",
       "by": "S9",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: keeps the start when the goal can't be read, and schedules it later; src/server/core/milestoneCampaignStart.test.ts: backs off, then stops with one error while the scheduler keeps refusing"
@@ -793,7 +793,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-W7-10"],
-      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so; src/server/manifestDispatch.test.ts: dispatches a valid milestone job without sending notifications",
       "note": "Limitation: the manifest is a static contract with no runtime line. The test checks that the task name maps to its route.",
       "by": "S12"
     },
@@ -816,10 +816,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/data/goalCompletionStatus.ts:193",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12",
-      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint"
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -834,7 +834,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "evidence": "src/server/core/milestoneNotifications.ts:131",
       "note": "Delivery is a code constant, off in production; while it is off, no campaign state is written.",
       "by": "S12"
     },
@@ -852,15 +852,15 @@
       "records": ["R-W7-10"],
       "note": "The skip for a non-link ID now logs (#452).",
       "by": "W7",
-      "test": "src/server/core/milestoneCampaignStart.test.ts: completes a goal without a post ID and says why it has no campaign",
-      "evidence": "src/server/data/goalCompletionStatus.ts:207"
+      "test": "src/server/core/milestoneCampaignStart.test.ts: completes a goal without a post ID and says why it has no campaign; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so",
+      "evidence": "src/server/data/goalCompletionStatus.ts:203"
     },
     "13.02": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
       "evidence": "src/server/core/milestoneNotifications.ts:131",
       "by": "W7"
     },
@@ -886,7 +886,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled",
+      "test": "src/server/core/milestoneNotifications.test.ts: does not schedule when the production gate is disabled; src/server/core/milestoneCampaignStart.test.ts: stores and schedules nothing while delivery is off",
       "evidence": "src/server/core/milestoneNotifications.ts:131",
       "by": "W7"
     },
@@ -912,7 +912,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W7-08"],
-      "evidence": "src/server/core/milestoneNotificationRecovery.ts:196",
+      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
       "by": "W7",
       "test": "src/server/core/milestoneCampaignStart.test.ts: lets the updater schedule a start whose first call was refused, and sends once; src/server/core/milestoneCampaignStart.test.ts: ends a start whose completion was never saved, and the next completion starts its own",
       "note": "Fixed in 12A (#452): recovery compares the stored start with the saved completion."
