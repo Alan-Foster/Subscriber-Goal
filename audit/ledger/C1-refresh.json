@@ -300,8 +300,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
-      "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
+      "evidence": "src/server/routes/public/refresh.ts:107",
+      "note": "The refresh route reads the migrated action and display name without changing the other post.",
       "by": "S5"
     },
     "5.04": {
@@ -310,8 +310,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A refresh permission warning expires without touching the stored goal",
-      "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
+      "evidence": "src/server/routes/public/refresh.ts:107",
+      "note": "The private-community warning claim expires in 15 minutes, leaving the goal untouched.",
       "by": "S5"
     },
     "5.05": {
@@ -355,8 +355,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A serves actionless posts after upgrade without changing another post",
-      "evidence": "src/server/routes/public/refresh.ts:102",
-      "note": "13A (#460). Refresh preserves per-post fields. The permission diagnostic claim expires after 15 minutes.",
+      "evidence": "src/server/routes/public/refresh.ts:107",
+      "note": "The refresh route reads the migrated action and display name without changing the other post.",
       "by": "S5"
     },
     "6.01": {
@@ -394,8 +394,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W2-01"],
-      "test": "src/client/app/postViews.test.tsx: 13A caps repeated refresh delays and stops on unmount",
-      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context.",
+      "test": "src/client/app/postViews.test.tsx: 13A caps repeated refresh delays and stops on unmount; src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view",
+      "note": "Repeated gateway failures retain the view, back off to 15 minutes and stop on unmount. A structured failure separately reports client_request_failed.",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
@@ -592,8 +592,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W2-01"],
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
-      "note": "13A (#460). A failed optional read rejects refresh. The viewer retains verified content and polling backs off.",
+      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "note": "The server returns 503 for an unavailable activity read on refresh. Separate mounted tests retain the last verified view on failed responses and recover on valid data.",
       "by": "S9",
       "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
@@ -702,10 +702,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W1-02"],
-      "test": "src/server/routes/public/postViews.test.ts: 13A samples successful refresh diagnostics without sampling failures",
-      "note": "13A (#460). GET timing uses Server-Timing and a 1% refresh_served sample. Failure reporting is independent.",
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "note": "Open caller gap (#475). The component checks the supplied subscriber count on first render. The route checks the returned count and the #436 hook test rejects older counts. Neither proves that polling displays a newer count. Freezing only subscribers survived all client tests because the postViews fixture repeats the number in the name and CTA. Hold those labels constant and assert the count itself after refresh.",
       "by": "W1",
-      "evidence": "src/server/utils/requestErrorBoundary.ts:146"
+      "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
     "10.10": {
       "tests": "covered",
@@ -744,9 +744,9 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
       "by": "W1",
-      "test": "src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "13A (#460). D22 preserves the rendered view without a warning. The client reporter forwards bounded failures and the server attaches post context."
+      "note": "Open caller gap (#475), the same as 10.09. Mounted tests retain the view on gateway and malformed responses and change on a valid refresh, but freezing only the displayed subscriber count survives every client test. Close this with the 10.09 regression."
     },
     "11.05": {
       "tests": "covered",
@@ -787,7 +787,7 @@
       "by": "W1",
       "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
       "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
-      "evidence": "src/client/ClientErrorBoundary.tsx:40"
+      "evidence": "src/client/ClientErrorBoundary.tsx:30"
     },
     "12.01": {
       "tests": "partial",
@@ -874,10 +874,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; keeps Join available without a username and retains the last view during failed refresh; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "test": "src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "13A (#460). A failed optional read rejects refresh. The viewer retains verified content and polling backs off."
+      "note": "Mounted views log client_request_failed and refresh warnings in the browser and retain the last view. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {
       "tests": "covered",
@@ -916,9 +916,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-02", "R-W2-01"],
-      "note": "13A (#460). GET timing uses Server-Timing and a 1% refresh_served sample. Failure reporting is independent.",
+      "note": "Server-Timing and a sample of refresh_served events expose successful refresh activity (R-W1-02). Failed reads report api_request_failed independently. Sampling cannot establish delivery for an individual post.",
       "by": "W1",
-      "test": "src/server/routes/public/postViews.test.ts: 13A samples successful refresh diagnostics without sampling failures",
+      "test": "src/server/routes/public/postViews.test.ts: 13A samples successful refresh diagnostics without sampling failures; src/server/routes/public/postViews.test.ts: 13A exposes successful GET refresh timing without body changes",
       "evidence": "src/server/utils/requestErrorBoundary.ts:146"
     }
   }

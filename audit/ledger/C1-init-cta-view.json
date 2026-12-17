@@ -197,9 +197,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt",
+      "test": "src/server/routes/publicApi.test.ts: initializes CTA-only posts without subscriber state; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter",
       "evidence": "src/server/routes/public/init.ts:36",
-      "note": "Assessed from audit/reviews/s3-events.md.",
+      "note": "The public router registers the init handler used to return CTA state. The root test checks the compact mount separately. The missing-post diagnostic requires a running handler and cannot detect absent registration.",
       "by": "S3"
     },
     "4.01": {
@@ -207,9 +207,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-02", "R-W2-01"],
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "by": "W1"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI; src/server/routes/public/postViews.test.ts: 13A %s renders the saved compact post",
+      "evidence": "src/server/routes/public/init.ts:162",
+      "by": "W1",
+      "note": "The route returns CTA state. With supplied hook state, SubscribeOnlyApp renders the action and navigates without subscribing."
     },
     "4.02": {
       "tests": "covered",
@@ -299,9 +300,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal; src/server/routes/publicApi.test.ts: records $exposure for $postHeight with CTA=$enabled, tracked=$tracked, signedIn=$signedIn, completedTime=$completedTime",
       "evidence": "src/server/routes/public/init.ts:201",
-      "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
+      "note": "Repeated load IDs increment once and leave the goal intact. The public API test checks the post, exposure and visitor passed to the recorder.",
       "by": "S5"
     },
     "5.03": {
@@ -329,9 +330,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes. #344: a failed read uses the last known list, or allows.",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s",
+      "evidence": "src/server/utils/subredditBlacklist.ts:120",
+      "note": "The helper preserves the last known blacklist after a rejected or malformed Wiki read. The route fixture supplies a warm empty cache. Caller proof of this fallback remains open (#475).",
       "by": "S5"
     },
     "5.06": {
@@ -380,10 +381,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
+      "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
     "6.02": {
       "tests": "not_relevant",
@@ -479,9 +480,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/App.test.tsx: shows continuous ambient confetti on an already-completed %s goal",
-      "evidence": "src/server/routes/public/init.ts:158",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:203",
+      "note": "Repeated CTA init requests sharing a load ID record one load. The test does not cover every startup side effect.",
       "by": "S7"
     },
     "7.06": {
@@ -638,9 +639,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-14", "R-W2-01"],
-      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count.",
+      "note": "The shared loading hook clears its pending recovery timer on unmount after failure. The mounted view separately demonstrates recovery after an unexpected startup failure. The hook test does not mount a specific post type.",
       "by": "S9",
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
@@ -731,7 +732,8 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI; src/server/routes/public/postViews.test.ts: 13A %s renders the saved compact post",
+      "note": "The route returns CTA state. With supplied hook state, SubscribeOnlyApp renders the action and navigates without subscribing."
     },
     "11.02": {
       "tests": "partial",
@@ -747,9 +749,9 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
+      "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
     "11.04": {
       "tests": "partial",
@@ -797,18 +799,18 @@
       "output": "logged",
       "records": ["R-W1-03"],
       "by": "W1",
-      "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
-      "evidence": "src/client/ClientErrorBoundary.tsx:40"
+      "note": "The compact entry mounts through the shared boundary. A render exception in the compact view itself remains untested here.",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter",
+      "evidence": "src/client/ClientErrorBoundary.tsx:30"
     },
     "12.01": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt",
+      "test": "src/server/routes.config.test.ts: keeps Tiny posts on a dedicated 100px entrypoint; src/server/core/post.test.ts: submits CTA-only posts through the 100px compact entrypoint; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
       "evidence": "src/server/routes/public/init.ts:36",
-      "note": "Assessed from audit/reviews/s12-config.md.",
+      "note": "The CTA submitter selects the compact entry mapped to subscribe-only.html. The cited init diagnostic only reports a missing post ID after startup. There is no runtime diagnostic for an absent manifest entry.",
       "by": "S12"
     },
     "12.02": {
@@ -886,10 +888,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count."
+      "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {
       "tests": "covered",
