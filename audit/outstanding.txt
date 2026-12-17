@@ -1,6 +1,6 @@
 C1-init-goal-view mandatory W1:2.01 W1:2.02 S8:8.04 S8:8.05 W1:11.04 W1:11.07
-C1-init-goal-view compensation W1:2.01 W1:2.02 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
-C1-init-goal-view evidence W1:2.01 W1:2.02 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
+C1-init-goal-view compensation W1:2.01 W1:2.02 W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
+C1-init-goal-view evidence W1:2.01 W1:2.02 W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
 C1-init-goal-view caller-partial W1:2.02 W1:11.07
 C1-init-goal-view rationale S3:3.09 S7:7.02 S7:7.05 S7:7.06 S7:7.07 S7:7.09 S12:12.01
 C1-init-goal-view caller S5:5.05 S7:7.01 S9:9.01 W1:11.02 W1:11.05 W1:11.06 W1:11.09
@@ -9,16 +9,16 @@ C1-init-tiny-view caller-partial W1:1.01 W1:1.02 S3:3.09 S7:7.06 S8:8.05
 C1-init-tiny-view mandatory W1:1.01 W1:1.02 S8:8.05 W1:11.04
 C1-init-tiny-view caller W1:1.08 S5:5.05 S5:5.09 W1:6.05 W1:6.06 S7:7.01 S7:7.08 S9:9.01 S9:9.03 S9:9.04 S9:9.05 S9:9.06 W1:11.02 W1:11.05 W1:11.06 W1:11.09
 C1-init-tiny-view rationale S3:3.09 S7:7.02 S7:7.05 S7:7.06 S7:7.07 S12:12.01
+C1-init-tiny-view compensation W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
+C1-init-tiny-view evidence W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
 C1-init-tiny-view no_test S7:7.03 W1:11.07 S12:12.04 S12:12.05
-C1-init-tiny-view compensation W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
-C1-init-tiny-view evidence W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
 C1-init-cta-view caller-partial W1:1.01 W1:1.02 S7:7.06 S8:8.05 W1:11.02 W1:11.04
 C1-init-cta-view mandatory W1:1.01 W1:1.02 S8:8.05 W1:11.02 W1:11.04
 C1-init-cta-view caller W1:1.08 W1:2.05 W1:4.07 S5:5.05 S5:5.09 W1:6.05 W1:6.06 S7:7.01 S9:9.01 S9:9.03 S9:9.04 S9:9.05 S9:9.06 W1:11.05 W1:11.06 W1:11.09
 C1-init-cta-view rationale S3:3.09 S7:7.02 S7:7.05 S7:7.06 S7:7.07 S12:12.01
+C1-init-cta-view compensation W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
+C1-init-cta-view evidence W1:6.05 W1:10.04 W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
 C1-init-cta-view no_test S7:7.03 W1:11.07 S12:12.04
-C1-init-cta-view compensation W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
-C1-init-cta-view evidence W1:11.01 W1:11.02 W1:11.04 W1:11.05 W1:11.06 W1:11.07
 C1-refresh mandatory W1:1.02 S8:8.04 S8:8.05 S8:8.06 S9:9.04 W1:11.01
 C1-refresh caller-partial S3:3.09 W1:11.01
 C1-refresh rationale S3:3.09 S7:7.02 S7:7.06 S7:7.08 S7:7.09 S12:12.01

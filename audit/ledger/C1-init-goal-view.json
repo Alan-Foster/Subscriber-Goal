@@ -9,7 +9,7 @@
       "by": "W1",
       "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
       "evidence": "src/client/utils/fetchWithRetry.ts:373",
-      "compensation": "For regular goal startup, a failed fetch can reach client_diagnostic as client_request_attempt_failed (attempt). It identifies a transport failure, not whether the server received the request. An offline browser can also lose the report."
+      "compensation": "For regular goal startup, client_request_attempt_failed can reach client_diagnostic when fetching, reading the body or processing the response throws. The event cannot identify which step failed or confirm server receipt. Reporting can also fail offline."
     },
     "1.02": {
       "tests": "covered",
@@ -421,9 +421,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "by": "W1",
-      "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "compensation": "For regular goal startup, client_request_failed (init, exhausted_budget) can reach client_diagnostic when one request exhausts its retry budget. It does not mark expiry of the separate 30-second recovery window or prove that the timer fired."
+      "by": "W1"
     },
     "6.06": {
       "tests": "covered",
@@ -705,9 +703,7 @@
       "output": "partial",
       "records": ["R-S5-02", "R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit",
-      "by": "W1",
-      "evidence": "src/server/utils/subredditBlacklist.ts:127",
-      "compensation": "During regular goal startup, blacklist_unavailable_allowed warns when no usable saved list can replace the failed lookup. This identifies degraded access checks, not community privacy or the correctness of a particular access decision."
+      "by": "W1"
     },
     "10.05": {
       "tests": "not_relevant",
