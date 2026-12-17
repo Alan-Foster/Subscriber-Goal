@@ -378,7 +378,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer.",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
@@ -641,7 +641,7 @@
       "records": ["R-S9-14", "R-W2-01"],
       "note": "The shared loading hook clears its pending recovery timer on unmount after failure. The mounted view separately demonstrates recovery after an unexpected startup failure. The hook test does not mount a specific post type.",
       "by": "S9",
-      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
@@ -752,7 +752,7 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
@@ -893,10 +893,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). Unexpected startup failure exits loading with a localized error, logs and recovers on the existing timer. Render failures retain the root fallback."
+      "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. This checks the browser diagnostic only."
     },
     "13.05": {
       "tests": "covered",

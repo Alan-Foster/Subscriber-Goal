@@ -197,9 +197,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/post.test.ts: submits CTA-only posts through the 100px compact entrypoint; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "test": "src/server/routes/publicApi.test.ts: initializes CTA-only posts without subscriber state; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter",
       "evidence": "src/server/routes/public/init.ts:36",
-      "note": "The submitter selects the compact entry and the compact root mounts SubscribeOnlyApp. Registration on the deployed platform is outside the fixture.",
+      "note": "The public router registers the init handler used to return CTA state. The root test checks the compact mount separately. The missing-post diagnostic requires a running handler and cannot detect absent registration.",
       "by": "S3"
     },
     "4.01": {
@@ -381,7 +381,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
@@ -641,7 +641,7 @@
       "records": ["R-S9-14", "R-W2-01"],
       "note": "The shared loading hook clears its pending recovery timer on unmount after failure. The mounted view separately demonstrates recovery after an unexpected startup failure. The hook test does not mount a specific post type.",
       "by": "S9",
-      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86"
     },
     "9.08": {
@@ -749,7 +749,7 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
-      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
@@ -810,7 +810,7 @@
       "records": [],
       "test": "src/server/routes.config.test.ts: keeps Tiny posts on a dedicated 100px entrypoint; src/server/core/post.test.ts: submits CTA-only posts through the 100px compact entrypoint; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
       "evidence": "src/server/routes/public/init.ts:36",
-      "note": "The manifest maps the shared compact entry to subscribe-only.html. The CTA submission selects that entry and the component renders its action.",
+      "note": "The CTA submitter selects the compact entry mapped to subscribe-only.html. The cited init diagnostic only reports a missing post ID after startup. There is no runtime diagnostic for an absent manifest entry.",
       "by": "S12"
     },
     "12.02": {
@@ -888,10 +888,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-14"],
-      "test": "src/client/app/postViews.test.tsx: omits unknown activity and retains the known statistic through a failed refresh; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/server/routes/public/postViews.test.ts: 13A %s omits unavailable activity without inventing a count",
+      "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "W1",
       "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:86",
-      "note": "13A (#460). CTA startup hides unavailable activity. A failed refresh preserves the verified count."
+      "note": "The mounted compact view logs client_async_handler_failed after a startup exception and recovers on the next timer. This checks the browser diagnostic only."
     },
     "13.05": {
       "tests": "covered",

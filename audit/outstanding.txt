@@ -24,7 +24,7 @@ C1-refresh evidence W1:1.01 W1:1.02 W1:1.08 W1:4.02 S9:9.06 W1:11.01 W1:11.05 W1
 C1-refresh mandatory W1:1.02 S8:8.04 S8:8.05 S8:8.06 S9:9.04 W1:11.01
 C1-refresh caller-partial S3:3.09 W1:11.01
 C1-refresh rationale S3:3.09 S7:7.02 S7:7.06 S7:7.08 S7:7.09 S12:12.01
-C1-refresh caller S7:7.01 S9:9.01 W1:11.05 W1:11.09
+C1-refresh caller S7:7.01 S9:9.01 W1:10.09 W1:11.05 W1:11.09
 C1-refresh no_test S7:7.04 W1:11.07 S12:12.04 S12:12.05
 C1-display-name no_test S3:3.01 S3:3.02 S7:7.03 S7:7.05 S7:7.06 S12:12.04
 C1-display-name caller S7:7.01 S9:9.01
