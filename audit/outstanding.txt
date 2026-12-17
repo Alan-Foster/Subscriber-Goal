@@ -322,26 +322,15 @@ C6-goal-health no_test S3:3.05 S9:9.03
 C6-goal-health silent W6:4.02 W6:4.04 W6:6.05 W6:6.07 S8:8.01 S9:9.03 S9:9.06 S9:9.07 S9:9.08 W6:10.01 W6:10.02 W6:10.04 W6:10.09 W6:13.01 W6:13.02 W6:13.03 W6:13.06
 C6-goal-health evidence S5:5.01 S5:5.09
 C6-goal-health caller S7:7.01 S9:9.01
-C7-crosspost-dispatch caller W7:1.03 W7:1.04 W7:1.05 W7:1.06 W7:1.08 S3:3.05 S3:3.07 S3:3.09 W7:4.01 W7:4.02 W7:4.03 W7:4.04 W7:4.05 W7:4.06 W7:4.07 W7:4.10 S5:5.01 S5:5.02 S5:5.03 S5:5.08 S5:5.09 S5:5.10 W7:6.01 W7:6.05 W7:6.06 W7:6.07 W7:6.08 S7:7.01 S7:7.02 S7:7.04 S7:7.05 S7:7.06 S7:7.08 S7:7.09 S8:8.01 S8:8.02 S8:8.04 S8:8.05 S8:8.06 S8:8.07 S8:8.08 S9:9.01 S9:9.03 S9:9.04 S9:9.05 S9:9.06 S9:9.07 S9:9.08 W7:10.01 W7:10.02 W7:10.03 W7:10.04 W7:10.06 W7:10.07 W7:10.08 S12:12.01 W7:13.01 W7:13.02 W7:13.03 W7:13.05 W7:13.06 W7:13.07 W7:13.08 W7:13.09
-C7-crosspost-dispatch caller-partial S12:12.04
 C7-crosspost-dispatch mandatory S12:12.04
-C7-crosspost-ingestion caller W7:1.03 W7:1.04 W7:1.08 S5:5.01 S5:5.02 S5:5.03 S5:5.04 S5:5.07 S5:5.08 S5:5.09 W7:6.01 W7:6.05 W7:6.07 S7:7.01 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S7:7.07 S7:7.08 S7:7.09 S8:8.05 S8:8.06 S9:9.01 S9:9.03 S9:9.06 S9:9.07 S9:9.08 W7:10.01 W7:10.02 W7:10.06 W7:10.08 W7:13.01 W7:13.06 W7:13.07 W7:13.08 W7:13.09
-C7-crosspost-ingestion reference W7:6.01 W7:6.05 S7:7.08 S9:9.06
-C7-crosspost-ingestion caller-partial S12:12.04
 C7-crosspost-ingestion mandatory S12:12.04
-C7-moderation-mirror caller W7:1.03 W7:1.04 W7:1.05 W7:1.06 W7:1.08 S3:3.05 S3:3.06 W7:4.01 W7:4.02 W7:4.03 W7:4.04 W7:4.05 W7:4.06 W7:4.09 S5:5.01 S5:5.02 S5:5.03 S5:5.07 S5:5.09 S5:5.10 W7:6.01 W7:6.05 W7:6.06 W7:6.07 W7:6.08 S7:7.01 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S7:7.08 S8:8.04 S8:8.08 S9:9.01 S9:9.02 S9:9.03 S9:9.05 S9:9.06 S9:9.07 S9:9.08 W7:10.02 W7:10.04 W7:10.06 W7:10.08 W7:10.10 W7:13.01 W7:13.02 W7:13.03 W7:13.05 W7:13.06 W7:13.07 W7:13.08 W7:13.09
-C7-moderation-mirror reference W7:6.05 S7:7.08
-C7-moderation-mirror caller-partial S12:12.04
+C7-crosspost-ingestion caller W7:13.01 W7:13.09
+C7-moderation-mirror caller W7:6.01 W7:13.01 W7:13.09
 C7-moderation-mirror mandatory S12:12.04
-C7-milestone-schedule caller W7:1.04 W7:1.06 S3:3.07 W7:4.03 W7:4.04 S5:5.01 S5:5.02 S5:5.03 S5:5.04 S5:5.08 S5:5.10 W7:6.03 W7:6.04 W7:6.05 W7:6.07 S7:7.01 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S7:7.08 S7:7.09 S8:8.01 S8:8.02 S8:8.04 S8:8.07 S9:9.01 S9:9.06 S9:9.07 W7:10.08 S12:12.01 W7:13.01 W7:13.03 W7:13.06 W7:13.08 W7:13.09
 C7-milestone-schedule silent S12:12.01
-C7-milestone-schedule caller-partial S12:12.04
 C7-milestone-schedule mandatory S12:12.04
-C7-milestone-batch caller W7:1.03 W7:1.05 W7:1.08 S3:3.07 S3:3.09 W7:4.01 W7:4.02 W7:4.04 W7:4.09 S5:5.01 S5:5.02 S5:5.03 S5:5.04 S5:5.10 W7:6.06 S7:7.01 S7:7.05 S7:7.06 S7:7.09 S8:8.01 S8:8.02 S8:8.03 S8:8.04 S8:8.07 S8:8.08 S9:9.01 S9:9.05 S9:9.08 W7:10.01 W7:10.08 W7:10.10 S12:12.01 W7:13.01 W7:13.03 W7:13.05 W7:13.06 W7:13.09
+C7-milestone-batch caller W7:4.04 S5:5.10 S8:8.03
 C7-milestone-batch mandatory S9:9.06 S12:12.04
-C7-milestone-batch caller-partial S12:12.04
-C7-milestone-recovery caller W7:1.04 W7:1.06 W7:1.08 S3:3.07 W7:4.01 W7:4.02 W7:4.03 W7:4.06 S5:5.03 S5:5.04 S5:5.08 S5:5.10 W7:6.01 W7:6.04 W7:6.05 W7:6.06 W7:6.07 W7:6.08 S7:7.01 S7:7.02 S7:7.04 S7:7.05 S7:7.06 S7:7.08 S7:7.09 S8:8.01 S8:8.02 S8:8.03 S8:8.04 S8:8.05 S8:8.07 S8:8.08 S9:9.01 S9:9.06 S9:9.07 S9:9.08 W7:10.02 W7:10.08 S12:12.01 S12:12.06 W7:13.01 W7:13.02 W7:13.03 W7:13.05 W7:13.06 W7:13.07 W7:13.08 W7:13.09
-C7-milestone-recovery caller-partial S12:12.04
 C7-milestone-recovery mandatory S12:12.04
 C8-posts-updater-run reference W8:1.05 W8:4.07 W8:4.10 W8:6.07 S7:7.05 S8:8.01 S9:9.03 S9:9.06 S9:9.07 W8:10.06 W8:10.07
 C8-posts-updater-run compensation W8:1.05 S3:3.07 S3:3.09 W8:6.07 S8:8.01 S8:8.02 S8:8.08 S9:9.07 S12:12.01 W8:13.01 W8:13.07 W8:13.09

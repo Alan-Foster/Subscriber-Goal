@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats INVALID_CROSSPOST_THING root_post_id as terminal skip and processes revision",
-      "evidence": "src/server/crosspost/pending.ts:546",
+      "evidence": "src/server/crosspost/pending.ts:677",
       "by": "W7"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:625",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "by": "W7"
     },
     "1.05": {
@@ -39,7 +39,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats seconds timestamps as valid and eligible for freshness checks",
-      "evidence": "src/server/crosspost/pending.ts:349",
+      "evidence": "src/server/crosspost/pendingRetry.ts:178",
       "by": "W7"
     },
     "1.06": {
@@ -47,8 +47,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
-      "evidence": "src/server/crosspost/dispatch.ts:402",
+      "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold; src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick",
+      "evidence": "src/server/triggers/scheduler.ts:254",
       "by": "W7"
     },
     "1.07": {
@@ -64,7 +64,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips and processes when revision age is unknown",
-      "evidence": "src/server/crosspost/pending.ts:309",
+      "evidence": "src/server/crosspost/pendingRetry.ts:178",
       "by": "W7"
     },
     "2.01": {
@@ -180,7 +180,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:104",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips stale source posts older than freshness window",
-      "evidence": "src/server/crosspost/pending.ts:357",
+      "evidence": "src/server/crosspost/pendingRetry.ts:178",
       "by": "W7"
     },
     "4.02": {
@@ -236,7 +236,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pendingRetry.ts:167",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "by": "W7"
     },
     "4.05": {
@@ -279,8 +279,8 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:222",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing; src/server/crosspost/dispatch.outcomes.test.ts: doesn't count a source that is gone before the create as a failed run; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -290,7 +290,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: backfills an existing crosspost mapping even if the source has since been removed",
-      "evidence": "src/server/crosspost/pending.ts:455",
+      "evidence": "src/server/crosspost/pending.ts:592",
       "by": "W7"
     },
     "5.01": {
@@ -309,7 +309,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:625",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -352,8 +352,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/bookkeeping.test.ts: removes time-index orphans that are missing from the hash",
-      "evidence": "src/server/crosspost/pending.ts:284",
+      "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/bookkeeping.test.ts: removes time-index orphans that are missing from the hash; src/server/crosspost/dispatch.outcomes.test.ts: stops reporting partial for a source that always fails once its retry window ends",
+      "evidence": "src/server/crosspost/dispatch.ts:166",
       "note": "Both pending keys are empty after a create.",
       "by": "S5"
     },
@@ -423,7 +423,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:470",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "by": "W7"
     },
     "6.06": {
@@ -442,7 +442,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:649",
+      "evidence": "src/server/crosspost/pending.ts:809",
       "by": "W7"
     },
     "6.08": {
@@ -460,9 +460,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/pending.ts:625",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/crosspost/dispatch.outcomes.test.ts: reports partial when a create succeeds but its mapping can't be saved, then maps it without a second post",
       "by": "S7"
     },
     "7.02": {
@@ -481,7 +481,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: maps once when two runs finish the same entry together; src/server/crosspost/bookkeeping.test.ts: retries blind mapping writes once on a transaction conflict",
-      "evidence": "src/server/crosspost/pending.ts:785",
+      "evidence": "src/server/crosspost/pending.ts:608",
       "note": "The mapping is written in a watched transaction; a second writer leaves one mapping.",
       "by": "S7"
     },
@@ -511,7 +511,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: gives up on a hung Wiki read after 10 seconds and still sends due crossposts",
-      "evidence": "src/server/utils/redditUtils.ts:128",
+      "evidence": "src/server/utils/redditUtils.ts:141",
       "note": "Wiki reads stop after 10 s (break check: 20 s fails). Other Reddit calls have no timeout of their own; the 30-second request limit ends them, and the entry stays queued with its lock expiring by TTL.",
       "by": "S7"
     },
@@ -528,7 +528,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:625",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -547,7 +547,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:104",
       "note": "Manifest cron, not runJob, so an upgrade replaces it.",
       "by": "S8"
@@ -557,7 +557,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:104",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
@@ -585,7 +585,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: %s a second crosspost of the same source around the one-hour cooldown; src/server/crosspost/dispatch.outcomes.test.ts: %s an earlier create around the one-hour edge of the hourly cap; src/server/crosspost/pending.reconciliation.test.ts: %s an unmappable hub post at the 30-day mapping retention boundary",
-      "evidence": "src/server/crosspost/pendingRetry.ts:86",
+      "evidence": "src/server/crosspost/pendingRetry.ts:178",
       "note": "Break checks: moving the cooldown or hourly window by one minute fails its test.",
       "by": "S8"
     },
@@ -615,7 +615,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks; src/server/crosspost/dispatch.outcomes.test.ts: warns after three failing runs in a row and clears the count on a clean run",
-      "evidence": "src/server/crosspost/dispatch.ts:104",
+      "evidence": "src/server/crosspost/dispatch.ts:350",
       "by": "S8"
     },
     "9.01": {
@@ -623,8 +623,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/crosspost/pending.ts:546",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/crosspost/dispatch.outcomes.test.ts: reports failure and keeps the queue when pending work can't be read",
+      "evidence": "src/server/crosspost/dispatch.ts:196",
       "by": "S9"
     },
     "9.02": {
@@ -632,8 +632,8 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:546",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing; src/server/crosspost/dispatch.outcomes.test.ts: doesn't count a source that is gone before the create as a failed run; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "note": "'Target missing' is decided by a broad text match against any error. 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping.",
       "by": "S9"
     },
@@ -653,7 +653,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:649",
+      "evidence": "src/server/crosspost/pending.ts:809",
       "by": "S9"
     },
     "9.05": {
@@ -672,7 +672,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: treats mapping persistence failure as unhealthy and retries reconciliation",
-      "evidence": "src/server/crosspost/pending.ts:470",
+      "evidence": "src/server/crosspost/pending.ts:785",
       "by": "S9"
     },
     "9.07": {
@@ -681,7 +681,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: marks terminal revision fallback when all persistence fails after create",
-      "evidence": "src/server/crosspost/pending.ts:649",
+      "evidence": "src/server/crosspost/pending.ts:809",
       "by": "S9"
     },
     "9.08": {
@@ -699,7 +699,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W7-02"],
-      "evidence": "src/server/crosspost/pending.ts:102",
+      "evidence": "src/server/crosspost/pending.ts:108",
       "note": "The hub duplicate scan reads the newest posts; a failed read counts as no duplicate. 03B (#339): a failed scan is unknown; the pending item is rescheduled (existing retry window) and a complete scan with a match is adopted.",
       "by": "W7",
       "test": "src/server/crosspost/pending.duplicateScan.test.ts: keeps the item pending and submits nothing when the scan fails"
@@ -709,7 +709,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: suppresses daisy-chain pass logs when a successful pass clears the backlog",
+      "test": "src/server/crosspost/hubModeration.test.ts: starts another pass only with time to read the Wiki (%s); src/server/crosspost/ingestion-guards.test.ts: suppresses daisy-chain pass logs when a successful pass clears the backlog",
       "evidence": "src/server/crosspost/dispatch.ts:283",
       "by": "W7"
     },
@@ -719,7 +719,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
-      "evidence": "src/server/crosspost/pendingRetry.ts:167",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "by": "W7"
     },
     "10.04": {
@@ -727,7 +727,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: still creates nothing for an entry without a hub post when %s; src/server/crosspost/ingestion-guards.test.ts: terminally skips %s",
+      "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: still creates nothing for an entry without a hub post when %s; src/server/crosspost/ingestion-guards.test.ts: terminally skips %s; src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
       "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "note": "An NSFW, unknown-safety or unavailable source gets no new post; an existing one is still mapped.",
       "by": "W7"
@@ -745,7 +745,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
-      "evidence": "src/server/crosspost/pendingRetry.ts:215",
+      "evidence": "src/server/crosspost/pending.ts:677",
       "note": "A hub permission denial ends as target_policy_reject_or_denied.",
       "by": "W7"
     },
@@ -765,7 +765,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: enforces hourly cap using install history",
-      "evidence": "src/server/crosspost/pendingRetry.ts:132",
+      "evidence": "src/server/crosspost/pendingRetry.ts:178",
       "by": "W7"
     },
     "10.09": {
@@ -780,8 +780,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing",
-      "evidence": "src/server/crosspost/pending.ts:349",
+      "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing; src/server/crosspost/dispatch.outcomes.test.ts: doesn't count a source that is gone before the create as a failed run; src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
+      "evidence": "src/server/crosspost/pendingRetry.ts:215",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -853,7 +853,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450); src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/manifestDispatch.test.ts: dispatches the updater; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:104",
       "by": "S12"
     },
@@ -876,7 +876,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes.config.test.ts: runs the posts updater every minute with Reddit and Redis access (#450)",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s)",
       "evidence": "src/server/crosspost/pending.ts:677",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12"
@@ -907,7 +907,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:128",
       "by": "W7"
     },
@@ -916,8 +916,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
-      "evidence": "src/server/crosspost/dispatch.ts:196",
+      "test": "src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick; src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
+      "evidence": "src/server/triggers/scheduler.ts:254",
       "by": "W7"
     },
     "13.03": {
@@ -962,7 +962,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: adopts the hub post when Reddit accepted the create but the answer was lost; src/server/crosspost/dispatch.outcomes.test.ts: reports partial when a create succeeds but its mapping can't be saved, then maps it without a second post",
-      "evidence": "src/server/crosspost/pending.ts:691",
+      "evidence": "src/server/crosspost/pending.ts:608",
       "note": "A new crosspost is not re-read: Reddit's returned ID is the confirmation. An unconfirmed create is checked against the hub listing before any second try.",
       "by": "W7"
     },
@@ -981,8 +981,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
-      "evidence": "src/server/crosspost/dispatch.ts:104",
+      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install; src/server/triggers/scheduler.test.ts: reports the hub's ingestion outcome, counting a failed ingestion (R-W8-04); src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
+      "evidence": "src/server/crosspost/dispatch.ts:350",
       "by": "W7"
     }
   }

@@ -1109,8 +1109,12 @@
     ],
     "outcome": "Crosspost created and mapped once",
     "tests": [
-      "src/server/crosspost/pending.missing-source.test.ts",
-      "src/server/crosspost/bookkeeping.test.ts"
+      "src/server/crosspost/ingestion-guards.test.ts",
+      "src/server/crosspost/pending.reconciliation.test.ts",
+      "src/server/triggers/scheduler.test.ts",
+      "src/server/crosspost/dispatch.outcomes.test.ts",
+      "src/server/crosspost/pending.duplicateScan.test.ts",
+      "src/server/crosspost/hubModeration.test.ts"
     ]
   },
   {
@@ -1131,7 +1135,8 @@
     "outcome": "Requests validated and queued",
     "tests": [
       "src/server/crosspost/ingestion-guards.test.ts",
-      "src/server/data/crosspostData.test.ts"
+      "src/server/crosspost/dispatch.outcomes.test.ts",
+      "src/server/crosspost/hubModeration.test.ts"
     ]
   },
   {
@@ -1146,7 +1151,10 @@
       }
     ],
     "outcome": "Hub crosspost removed/approved/deleted to match",
-    "tests": ["src/server/crosspost/bookkeeping.test.ts"]
+    "tests": [
+      "src/server/crosspost/ingestion-guards.test.ts",
+      "src/server/crosspost/hubModeration.test.ts"
+    ]
   },
   {
     "id": "C7-milestone-schedule",
@@ -1160,7 +1168,10 @@
       }
     ],
     "outcome": "Campaign job scheduled (or disabled path logged)",
-    "tests": ["src/server/core/milestoneNotifications.test.ts"]
+    "tests": [
+      "src/server/core/milestoneCampaignStart.test.ts",
+      "src/server/core/milestoneNotifications.test.ts"
+    ]
   },
   {
     "id": "C7-milestone-batch",
@@ -1180,6 +1191,7 @@
     "outcome": "Notifications sent within daily limits; continuation scheduled",
     "tests": [
       "src/server/core/milestoneNotifications.test.ts",
+      "src/server/core/milestoneBatchReporting.test.ts",
       "src/server/routes/internalSystem.notifications.test.ts"
     ]
   },
@@ -1199,7 +1211,12 @@
       }
     ],
     "outcome": "Continuations rescheduled or exhausted with a log",
-    "tests": ["src/server/core/milestoneNotifications.recovery.test.ts"]
+    "tests": [
+      "src/server/core/milestoneCampaignStart.test.ts",
+      "src/server/core/milestoneNotifications.test.ts",
+      "src/server/core/milestoneBatchReporting.test.ts",
+      "src/server/core/milestoneNotifications.recovery.test.ts"
+    ]
   },
   {
     "id": "C8-posts-updater-run",
