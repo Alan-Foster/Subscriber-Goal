@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { showLoginPrompt, showToast } from "@devvit/web/client";
+import { navigateTo, showLoginPrompt, showToast } from "@devvit/web/client";
 import * as goalView from "./GoalAppView";
 import * as compactView from "./components/TinyActionLayout";
 import { mountClientRoot } from "../mountClientRoot";
@@ -567,8 +567,8 @@ function control(name: string) {
   if (!button) throw new Error("Missing button " + name);
   return button;
 }
-async function joined() {
-  const body = await reply("regular", 124, "subscribe").json();
+async function joined(height = "regular") {
+  const body = await reply(height, 124, "subscribe").json();
   body.state.subscribed = true;
   return Response.json(body);
 }
@@ -586,16 +586,39 @@ it.each(["tiny", "cta"])(
   "16I updates the mounted %s layout on resize",
   async (height) => {
     const resize = viewport(false);
-    request.mockResolvedValueOnce(reply(height));
+    vi.mocked(navigateTo).mockClear();
+    request
+      .mockResolvedValueOnce(reply(height))
+      .mockImplementation(async (url) =>
+        url === "/api/subscribe" ? joined(height) : Response.json({}),
+      );
     await mount(height);
     const action = height === "tiny" ? "Join" : "Visit community";
     expect(container.textContent).toContain(action);
     expect(container.querySelector("[data-subscriber-count]")).toBeNull();
+    // :disabled includes controls disabled by an ancestor fieldset.
+    expect(control(action).matches(":disabled")).toBe(false);
     await resize(true);
     expectCount(height, 123);
+    expect(control(action).matches(":disabled")).toBe(false);
     await resize(false);
     expect(container.querySelector("[data-subscriber-count]")).toBeNull();
     expect(container.textContent).toContain(action);
+    expect(control(action).matches(":disabled")).toBe(false);
+
+    await resize(true);
+    await act(async () => control(action).click());
+    if (height === "tiny") {
+      expect(posts()).toHaveLength(1);
+      expect(container.textContent).toContain("Joined r/ExampleSub");
+      expect(navigateTo).not.toHaveBeenCalled();
+    } else {
+      expect(navigateTo).toHaveBeenCalledTimes(1);
+      expect(navigateTo).toHaveBeenCalledWith(
+        "https://www.reddit.com/r/ExampleSub/",
+      );
+      expect(posts()).toEqual([]);
+    }
   },
 );
 
@@ -719,7 +742,8 @@ it.each(["regular", "tiny", "cta"])(
       .mockResolvedValueOnce(
         Response.json({ status: "error" }, { status: 503 }),
       )
-      .mockResolvedValueOnce(reply(height, 154, "refresh", "en"));
+      .mockResolvedValueOnce(reply(height, 154, "refresh", "en"))
+      .mockResolvedValueOnce(reply(height, 168, "refresh", "de"));
     await mount(height);
     expect(container.textContent).toContain(label);
     await act(async () => vi.advanceTimersByTimeAsync(delay));
@@ -730,6 +754,15 @@ it.each(["regular", "tiny", "cta"])(
       height === "cta" ? "154 subscribers" : "Join r/ExampleSub",
     );
     expectCount(height, 154);
+    // A successful poll must respect a non-default language too.
+    await act(async () => vi.advanceTimersByTimeAsync(delay));
+    if (height === "regular") expectCount(height, 168);
+    else
+      expect(
+        container.querySelector("[data-subscriber-count]")?.textContent,
+      ).toBe("168 Abonnenten");
+    if (height !== "cta")
+      expect(control("Join").textContent).toContain("r/ExampleSub beitreten");
   },
 );
 it.each(["regular", "tiny", "cta"])(

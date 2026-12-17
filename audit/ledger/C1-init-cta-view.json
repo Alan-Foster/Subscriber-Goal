@@ -791,7 +791,7 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
-      "note": "A mounted Spanish view retains its language on failed refresh and applies English labels after the next valid response. This does not test every locale."
+      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale."
     },
     "11.06": {
       "tests": "covered",
