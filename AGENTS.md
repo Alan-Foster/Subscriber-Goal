@@ -8,6 +8,7 @@ This file is the instructions for every coding agent working here (Codex, Claude
 
 - This app is pinned to **Devvit 0.15.x**. The exact patch version is in `package.json`, and every `@devvit/*` package uses that same exact version. Docs and audit files say "0.15.x" so a patch bump doesn't require editing them.
 - Do not upgrade, add, or remove `@devvit/*` packages, and do not run `npm audit fix --force`, unless the task explicitly asks for it.
+- Develop with **Node 26**. Devvit 0.15.x builds the server for Node 22 (`target: 'node22'` in `@devvit/start`), so keep `@types/node` on 22 and don't use newer Node APIs in `src/server` or `src/shared`. CI runs on both versions.
 - The documentation tools describe the **latest** Devvit release, which may be newer than the installed 0.15.x. If the docs describe an API, option, or behavior that the installed types in `node_modules/@devvit/*` do not have, stop and report the mismatch. Never "upgrade" the code to match the docs.
 
 ## Devvit documentation is required

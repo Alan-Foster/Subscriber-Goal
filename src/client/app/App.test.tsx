@@ -347,15 +347,17 @@ describe("App", () => {
   it("opens notification settings and returns without triggering confetti", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            type: "notification-settings",
-            authenticated: true,
-            enabled: false,
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
+      // Settings load twice, and a response body can only be read once.
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              type: "notification-settings",
+              authenticated: true,
+              enabled: false,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
       ),
     );
     const container = document.createElement("div");
