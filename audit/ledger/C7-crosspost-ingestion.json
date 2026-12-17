@@ -527,9 +527,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
+      "test": "src/server/data/crosspostData.test.ts: confirms both marker and due handoff before returning",
       "evidence": "src/server/crosspost/ingestion.ts:309",
-      "note": "The replay tests cover a failed mirror deletion, its next due time and exhaustion. The separate in-flight create branch before a mapping exists (ingestion.ts:226) still needs a due-time assertion (#473, #248).",
+      "note": "Open caller gap (#473). The helper confirms the initial due score. The 404 and #349 replay cases in ingestion-guards.test.ts cover failed deletes. Neither catches removal of the reschedule at ingestion.ts:226 when creation is in flight without a mapping. Assert the new due score, no early replay and cleanup once mapped.",
       "by": "S7"
     },
     "7.09": {

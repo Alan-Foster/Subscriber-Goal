@@ -20,9 +20,9 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-09"],
-      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child; src/server/core/milestoneBatchReporting.test.ts: names the post and attempt when scheduling the next page fails",
+      "test": "src/server/core/milestoneNotifications.recovery.test.ts: checks the $label before scheduling the saved child",
       "evidence": "src/server/core/milestoneNotificationRecovery.ts:108",
-      "note": "getCurrentSubreddit failure is caught per item.",
+      "note": "The caller uses the canonical subreddit name when the display name is absent and persists the scheduled continuation. Open failure case (#473): reject getCurrentSubreddit at jobs/milestoneNotificationRecovery.ts:119 and assert the per-item failure diagnostic and pending retry. The scheduler rejection test does not exercise this lookup.",
       "by": "W7"
     },
     "1.04": {
@@ -318,10 +318,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/milestoneNotificationRecovery.ts:79",
-      "note": "Saved pages expire after 14 days; an entry without its page is removed as stale.",
+      "evidence": "src/server/core/milestoneNotificationRecovery.ts:325",
+      "note": "Open caller gap (#473). The deferral test checks the counter expiry only. milestoneBatchReporting.test.ts checks normal page expiry and milestoneNotifications.test.ts checks retry timing. Neither checks that rescheduleRecovery retains the saved page until 14 days after completion and expires it then. A missing page is logged as stale.",
       "by": "S5",
-      "test": "src/server/core/milestoneBatchReporting.test.ts: schedules the next page 1.5 seconds later and keeps its state 14 days; src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery"
+      "test": "src/server/core/milestoneNotificationDefer.test.ts: counts each run and backs off when it runs twice"
     },
     "5.05": {
       "tests": "not_relevant",
