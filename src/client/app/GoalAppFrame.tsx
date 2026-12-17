@@ -1,3 +1,4 @@
+import { RetryInitButton } from "./components/RetryInitButton";
 import type { ReactNode } from "react";
 import { prohibitedContentMessage } from "../../shared/contentPolicy";
 import type { SubGoalState } from "../../shared/types/api";
@@ -25,6 +26,7 @@ export function GoalAppFrame({
   page,
   prohibited,
   loadError,
+  retryInit,
   celebration,
   content,
   onOpenNotifications,
@@ -33,6 +35,7 @@ export function GoalAppFrame({
   page: PageName;
   prohibited: boolean;
   loadError: string;
+  retryInit?: (() => void) | undefined;
   celebration: ReturnType<typeof useCelebration>;
   content: ReactNode;
   onOpenNotifications: () => void;
@@ -80,6 +83,7 @@ export function GoalAppFrame({
         ) : (
           <div className="text-center text-sm text-[color:var(--sg-text-muted)]">
             {prohibited ? prohibitedContentMessage : loadError}
+            {!prohibited && <RetryInitButton onRetry={retryInit} />}
           </div>
         )}
         {compactState ? (

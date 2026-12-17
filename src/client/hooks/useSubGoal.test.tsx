@@ -103,7 +103,7 @@ const NoticeHarness = () => {
 const LoadingHarness = () => {
   const [state, setState] = useState<SubGoalState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loading = useSubGoalLoading({
+  const { loading } = useSubGoalLoading({
     state,
     setState,
     setError,

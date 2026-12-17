@@ -23,6 +23,7 @@ export type ClientDiagnosticReport = {
  */
 export const clientDiagnosticEvents = [
   "client_async_handler_failed",
+  "client_init_recovery_exhausted",
   "client_invalid_success_payload",
   "client_non_json_response",
   "client_render_failed",

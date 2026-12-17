@@ -16,6 +16,7 @@ describe("requestJsonWithRetry", () => {
   });
 
   it("retries a transient network error and then succeeds", async () => {
+    const warn = vi.spyOn(console, "warn");
     let calls = 0;
     vi.stubGlobal(
       "fetch",
@@ -39,11 +40,37 @@ describe("requestJsonWithRetry", () => {
       },
     );
 
+    expect(warn.mock.calls.flat().join(" ")).toMatch(
+      /client_request_attempt_failed.*init.*attempt/,
+    );
     expect(result.error).toBeNull();
     expect(result.data).toEqual({ ok: true });
     expect(calls).toBe(2);
   });
 
+  it("reports a terminal 403 but stays quiet on cancellation", async () => {
+    const error = vi.spyOn(console, "error");
+    const warn = vi.spyOn(console, "warn");
+    const fetch = vi.fn(async () =>
+      jsonResponse({ status: "error", message: "blocked" }, 403),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const result = await requestJsonWithRetry("/api/init", {});
+    expect(result.status).toBe(403);
+    expect(error.mock.calls.flat().join(" ")).toMatch(
+      /client_request_failed.*init.*non_retryable_status.*403/,
+    );
+    error.mockClear();
+    const controller = new AbortController();
+    controller.abort();
+    expect(
+      (await requestJsonWithRetry("/api/init", { signal: controller.signal }))
+        .aborted,
+    ).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
   it("retries 503/429 but does not retry 400", async () => {
     let calls503 = 0;
     vi.stubGlobal(

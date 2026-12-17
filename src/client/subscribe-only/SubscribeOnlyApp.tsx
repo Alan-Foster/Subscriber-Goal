@@ -1,3 +1,4 @@
+import { RetryInitButton } from "../app/components/RetryInitButton";
 import { useEffect, useRef, useState } from "react";
 import { prohibitedContentMessage } from "../../shared/contentPolicy";
 import { getSubGoalPostMessages } from "../../shared/subGoalPostI18n";
@@ -19,7 +20,8 @@ import { useTinyNotificationActions } from "./useTinyNotificationActions";
 import { useTinySubscription } from "./useTinySubscription";
 
 export const SubscribeOnlyApp = () => {
-  const { state, loading, submitting, subscribe, prohibited } = useSubGoal();
+  const { state, loading, retryInit, submitting, subscribe, prohibited } =
+    useSubGoal();
   const [viewPhase, setViewPhase] =
     useState<TinySubscribeViewPhase>("subscribe");
   const readyReportedRef = useRef(false);
@@ -87,9 +89,10 @@ export const SubscribeOnlyApp = () => {
     return (
       <div
         role="alert"
-        className="sg-goal-frame flex h-[100px] items-center justify-center text-center text-sm"
+        className="sg-goal-frame flex h-[100px] flex-col items-center justify-center text-center text-sm"
       >
         {messages.loadError}
+        <RetryInitButton onRetry={retryInit} />
       </div>
     );
   if (loading || !state) {

@@ -710,8 +710,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-13", "R-W1-02"],
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
-      "note": "Open caller gap (#475). The component checks the supplied subscriber count on first render. The route checks the returned count and the #436 hook test rejects older counts. Neither proves that polling displays a newer count. Freezing only subscribers survived all client tests because the postViews fixture repeats the number in the name and CTA. Hold those labels constant and assert the count itself after refresh.",
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI; src/client/app/postViews.test.tsx: updates only the %s count across failed and recovered polls; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
+      "note": "Mounted regular, Tiny and CTA views update the count with fixed labels, retain it on a 503 and accept the next valid count. Freezing subscribers alone breaks all three cases (#481). The request diagnostic cannot detect a rendering failure.",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
@@ -752,9 +752,9 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S9-13"],
       "by": "W1",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI; src/client/app/postViews.test.tsx: updates only the %s count across failed and recovered polls; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
       "evidence": "src/client/utils/fetchWithRetry.ts:144",
-      "note": "Open caller gap (#475), the same as 10.09. Mounted tests retain the view on gateway and malformed responses and change on a valid refresh, but freezing only the displayed subscriber count survives every client test. Close this with the 10.09 regression."
+      "note": "Mounted regular, Tiny and CTA views update the count with fixed labels, retain it on a 503 and accept the next valid count. Freezing subscribers alone breaks all three cases (#481). The request diagnostic cannot detect a rendering failure."
     },
     "11.05": {
       "tests": "covered",
