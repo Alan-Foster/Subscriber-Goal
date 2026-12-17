@@ -7,6 +7,8 @@ export default defineConfig(({ command }) => ({
   plugins: [react(), tailwind(), ...(command === "build" ? [devvit()] : [])],
   test: {
     exclude: ["**/node_modules/**", "**/dist/**", "**/.stryker-tmp/**"],
+    // Newer Node versions define their own empty localStorage, which hides jsdom's.
+    execArgv: ["--no-experimental-webstorage"],
     setupFiles: ["src/server/testing/diagnosticFieldCap.setup.ts"],
     coverage: {
       provider: "v8",

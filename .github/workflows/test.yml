@@ -7,6 +7,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 26 is the development version. Devvit builds the server for Node 22.
+        node-version: ["26.x", "22.x"]
     steps:
       - name: checkout repo
         uses: actions/checkout@v5
@@ -15,7 +20,7 @@ jobs:
       - name: use node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "22.x"
+          node-version: ${{ matrix.node-version }}
           cache: "npm"
       - name: Install dependencies
         run: npm ci
