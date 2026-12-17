@@ -119,6 +119,22 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 - Never run `npm run deploy` or `npm run launch`. Never run `devvit upload` or `devvit publish`.
 - Regenerate `package-lock.json` only when dependencies change, and confirm the diff has no unrelated changes (an older npm once dropped `libc` fields from it).
 
+### Keep local main current
+
+The **main checkout** is the folder that has `main` checked out (`git worktree list` shows it). The repository owner edits there and expects it to match `origin/main`.
+
+- **After every PR merge,** bring the main checkout up to date. A merge task isn't finished until this is done.
+
+  1. `git fetch origin`
+  2. `git status --short --branch`, to find uncommitted files and commits that aren't on `origin/main`.
+  3. `git pull --ff-only`
+  4. `npm ci`, if the pull changed `package.json` or `package-lock.json`.
+  5. Confirm that `git rev-parse HEAD` and `git rev-parse origin/main` print the same commit.
+
+- **Before starting work,** fetch and compare the same way. If local `main` is behind, update it first. Create new branches from `origin/main`, never from a local `main` you haven't checked. Test-card runs don't change the main checkout ([`docs/test-cards.md`](docs/test-cards.md)): they report that it is behind instead of updating it.
+- **Always tell the user in chat about unsaved work in the main checkout:** name the modified, staged and untracked files, and any commits that were never pushed. Do this even when the pull succeeds. If there are none, say local `main` matches `origin/main`.
+- **Never discard that work to make the pull succeed.** Don't reset, stash, clean, overwrite, commit or push it unless the user asks. If the pull is refused, or another branch is checked out there, leave the folder as it is, say that local `main` is still behind and why, and ask what to do.
+
 ## Tests
 
 - Every bug fix adds a test that fails before the fix.
