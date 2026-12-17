@@ -527,3 +527,72 @@ it("keeps a prohibition at the recovery deadline distinct from exhaustion", asyn
     "client_init_recovery_exhausted",
   );
 });
+
+it.each(["regular", "tiny", "cta"])(
+  "offers %s retry only after automatic recovery stops",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    request.mockImplementation(async () =>
+      Response.json({ status: "error", message: "busy" }, { status: 503 }),
+    );
+    await mount(height);
+    const exhausted = () =>
+      warn.mock.calls
+        .flat()
+        .join(" ")
+        .includes("client_init_recovery_exhausted");
+    let failedWhileRecovering = 0;
+    for (let second = 0; second < 60 && !exhausted(); second++) {
+      expect(container.querySelector("button")).toBeNull();
+      if (
+        container.textContent?.includes(getSubGoalPostMessages("en").loadError)
+      )
+        failedWhileRecovering++;
+      await act(async () => vi.advanceTimersByTimeAsync(1000));
+    }
+    // The error was on screen without a button while recovery was running.
+    expect(failedWhileRecovering).toBeGreaterThan(0);
+    expect(exhausted()).toBe(true);
+    expect(container.querySelector("button")?.textContent).toBe("Try again");
+  },
+);
+
+it.each([
+  ["regular", "fetch"],
+  ["regular", "backoff"],
+  ["tiny", "fetch"],
+  ["tiny", "backoff"],
+  ["cta", "fetch"],
+  ["cta", "backoff"],
+])("cancels the first %s load during %s on unmount", async (height, stage) => {
+  const warn = vi.spyOn(console, "warn");
+  const error = vi.spyOn(console, "error");
+  request.mockImplementation(async (_, init) => {
+    if (stage === "backoff")
+      return Response.json(
+        { status: "error", message: "busy" },
+        { status: 503 },
+      );
+    return new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener(
+        "abort",
+        () => reject(new DOMException("Aborted", "AbortError")),
+        { once: true },
+      );
+    });
+  });
+  await mount(height);
+  expect(request).toHaveBeenCalledTimes(1);
+  const signal = request.mock.calls[0]?.[1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  if (stage === "backoff")
+    expect(warn.mock.calls.flat().join(" ")).toContain("client_request_retry");
+  warn.mockClear();
+  error.mockClear();
+  await act(async () => root.render(null));
+  if (stage === "fetch") expect(signal?.aborted).toBe(true);
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+});
