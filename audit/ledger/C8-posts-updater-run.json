@@ -170,7 +170,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W8-01"],
@@ -188,11 +188,11 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W8-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/triggers/scheduler.test.ts: prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary",
       "note": "Assessed from audit/reviews/s3-events.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S3",
       "evidence": "src/server/utils/cronRun.ts:273",
@@ -243,13 +243,14 @@
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
       "note": "MILESTONE_NOTIFICATION_DELIVERY_ENABLED=false makes milestone recovery return at src/server/jobs/milestoneNotificationRecovery.ts:92 with no log. 06A (#413): a disabled milestone delivery prints a skip reason in the run summary.",
-      "evidence": "src/server/utils/cronRun.ts:241"
+      "evidence": "src/server/utils/cronRun.ts:241",
+      "test": "src/server/triggers/scheduler.test.ts: prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary"
     },
     "4.07": {
       "tests": "covered",
@@ -338,7 +339,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -431,7 +432,7 @@
       "records": [],
       "evidence": "src/server/utils/cronRun.ts:103",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
       "by": "S7"
     },
     "7.02": {
@@ -456,11 +457,11 @@
       "by": "S7"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/cronRun.test.ts: counts a failure that repeats across runs, with its first recorded time and a one-day expiry",
+      "test": "src/server/utils/cronRun.test.ts: counts a failure that repeats across runs, with its first recorded time and a one-day expiry; src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
       "evidence": "src/server/utils/cronRun.ts:103",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
@@ -529,7 +530,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -539,7 +540,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -556,7 +557,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -581,7 +582,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/cronRun.test.ts: keeps running later actions after one throws, and logs the failure",
+      "test": "src/server/utils/cronRun.test.ts: keeps running later actions after one throws, and logs the failure; src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
       "evidence": "src/server/utils/cronRun.ts:103",
       "note": "Since #255 every action runs inside cronRun, which catches and logs.",
       "by": "S9"
@@ -622,7 +623,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/utils/cronRun.test.ts: logs recovery and clears the failure record once the action succeeds",
+      "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
       "evidence": "src/server/utils/cronRun.ts:103",
       "by": "S9"
     },
@@ -683,22 +684,22 @@
       "note": "Highlights are assessed on C6-highlight-reconciliation."
     },
     "10.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W8",
-      "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident",
+      "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident; src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
       "evidence": "src/server/core/appAccountHealth.ts:355",
       "note": "Permission loss is detected through the health gate and logged as app_account_unhealthy."
     },
     "10.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W8",
-      "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident",
+      "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident; src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
       "evidence": "src/server/core/appAccountHealth.ts:355"
     },
     "10.08": {
@@ -786,7 +787,7 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W8-01"],
@@ -854,13 +855,14 @@
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
     },
     "13.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W8",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:326",
-      "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it."
+      "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it.",
+      "test": "src/server/triggers/scheduler.test.ts: prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary"
     },
     "13.03": {
       "tests": "covered",

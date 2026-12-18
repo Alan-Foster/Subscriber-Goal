@@ -389,9 +389,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:44",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/utils/requestErrorBoundary.test.ts: logs a failed error response once instead of throwing it to Express",
       "by": "S7"
     },
     "7.02": {
@@ -423,13 +423,14 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/requestErrorBoundary.ts:44",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/utils/requestErrorBoundary.test.ts: handles concurrent request timing logs independently without mixing routes"
     },
     "7.07": {
       "tests": "not_relevant",

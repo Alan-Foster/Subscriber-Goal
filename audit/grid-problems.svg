@@ -3119,10 +3119,8 @@
 <rect x="936" y="934" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="943,934 950,934 950,941" fill="#f08c00"/>
 <rect x="950" y="934" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="957,934 964,934 964,941" fill="#d0312d"/>
 <rect x="964" y="934" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="978" y="934" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="985,934 992,934 992,941" fill="#d0312d"/>
 <rect x="992" y="934" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1006" y="934" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1020" y="934" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3575,7 +3573,6 @@
 <rect x="936" y="1046" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="950" y="1046" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="964" y="1046" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="971,1046 978,1046 978,1053" fill="#d0312d"/>
 <rect x="978" y="1046" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="992" y="1046" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1006" y="1046" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
@@ -3835,7 +3832,6 @@
 <rect x="936" y="1102" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="943,1102 950,1102 950,1109" fill="#d0312d"/>
 <rect x="950" y="1102" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="957,1102 964,1102 964,1109" fill="#d0312d"/>
 <rect x="964" y="1102" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="971,1102 978,1102 978,1109" fill="#d0312d"/>
 <rect x="978" y="1102" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -4021,7 +4017,6 @@
 <rect x="950" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="964" y="1158" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="978" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="985,1158 992,1158 992,1165" fill="#f08c00"/>
 <rect x="992" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1006" y="1158" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="1013,1158 1020,1158 1020,1165" fill="#f08c00"/>
@@ -4384,7 +4379,6 @@
 <rect x="964" y="1242" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="971,1242 978,1242 978,1249" fill="#d0312d"/>
 <rect x="978" y="1242" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="985,1242 992,1242 992,1249" fill="#d0312d"/>
 <rect x="992" y="1242" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1006" y="1242" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="1013,1242 1020,1242 1020,1249" fill="#d0312d"/>
@@ -4794,10 +4788,8 @@
 <rect x="936" y="1340" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <polygon points="943,1340 950,1340 950,1347" fill="#d0312d"/>
 <rect x="950" y="1340" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="957,1340 964,1340 964,1347" fill="#d0312d"/>
 <rect x="964" y="1340" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="978" y="1340" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<polygon points="985,1340 992,1340 992,1347" fill="#d0312d"/>
 <rect x="992" y="1340" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1006" y="1340" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="1020" y="1340" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>

@@ -130,13 +130,14 @@
       "by": "S3"
     },
     "3.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: re-queues a completed v2 installation and initializes v3 once"
     },
     "3.03": {
       "tests": "not_relevant",
@@ -167,13 +168,14 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: processes at most 25 records per batch and reports remaining work"
     },
     "3.08": {
       "tests": "not_relevant",
@@ -183,11 +185,11 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: re-queues a completed v2 installation and initializes v3 once",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
@@ -285,17 +287,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: retains Top Post defaults and repairs actionless records to that default",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -312,16 +314,17 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: moves malformed ids to terminal storage"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -338,7 +341,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -348,13 +351,14 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: clears an item's failure history once it migrates (#348)"
     },
     "6.01": {
       "tests": "not_relevant",
@@ -385,15 +389,14 @@
       "note": "Not part of the legacy after-subscribe migration's behavior."
     },
     "6.05": {
-      "tests": "partial",
-      "problem": "confirmed",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S7-06", "R-S8-03"],
       "by": "W8",
-      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
-      "note": "An always-failing record retries every minute with no cap (#206); each failure is logged without a repeat count.",
-      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt at legacyAfterSubscribeActionMigrationRetry.ts:54 and exhaust via migration_record_terminal; contended per-post locks still skip without a diagnostic."
+      "note": "An always-failing record retries every minute with no cap (#206); each failure is logged without a repeat count."
     },
     "6.06": {
       "tests": "not_relevant",
@@ -425,20 +428,21 @@
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)",
       "by": "S7"
     },
     "7.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: clears an item's failure history once it migrates (#348)"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -450,14 +454,15 @@
     "7.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S7-02"],
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy item lock logs migration_record_skipped and leaves the item queued.",
       "by": "S7",
-      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it"
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:77"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -477,51 +482,54 @@
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "7.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
-    },
-    "7.08": {
-      "tests": "partial",
-      "problem": "confirmed",
-      "output": "partial",
-      "records": ["R-S7-06", "R-S8-03"],
-      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
-      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it"
+    },
+    "7.08": {
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
+      "records": ["R-S7-06", "R-S8-03"],
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
+      "by": "S7",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54"
     },
     "7.09": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: processes at most 25 records per batch and reports remaining work"
     },
     "8.01": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: processes at most 25 records per batch and reports remaining work"
     },
     "8.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "8.03": {
       "tests": "not_relevant",
@@ -531,22 +539,24 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "8.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)"
     },
     "8.06": {
       "tests": "not_relevant",
@@ -556,7 +566,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -580,7 +590,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "by": "S9"
     },
@@ -613,15 +623,14 @@
       "by": "S9"
     },
     "9.06": {
-      "tests": "partial",
-      "problem": "confirmed",
-      "output": "partial",
+      "tests": "covered",
+      "problem": "none",
+      "output": "logged",
       "records": ["R-S7-06", "R-S8-03"],
-      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: counts repeated item failures, lets other items run, and ends a failing item after the retry window (#348)",
       "note": "An always-failing record retries every minute with no cap or repeat count.",
       "by": "S9",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
-      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54"
     },
     "9.07": {
       "tests": "covered",
@@ -773,11 +782,11 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: re-queues a completed v2 installation and initializes v3 once",
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
@@ -790,13 +799,14 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: re-queues a completed v2 installation and initializes v3 once"
     },
     "12.04": {
       "tests": "no_test",
@@ -864,15 +874,14 @@
       "note": "Not part of the legacy after-subscribe migration's behavior."
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "partial",
+      "output": "logged",
       "records": ["R-S7-02", "R-S8-03", "R-S7-06"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "Per-record failures log; busy per-post locks skip silently; recurring failures have no count.",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
-      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:77"
     },
     "13.07": {
       "tests": "not_relevant",

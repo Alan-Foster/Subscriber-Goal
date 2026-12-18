@@ -280,4 +280,23 @@ describe("user action timing logger", () => {
       /^\[timing\] route=\/api\/subscribe ms=\d+ status=200$/,
     );
   });
+
+  it("handles concurrent request timing logs independently without mixing routes", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    await Promise.all([
+      post("/api/subscribe", { type: "subscribe" }),
+      post("/internal/form/create-goal/setup", { showToast: "ok" }),
+    ]);
+
+    const lines = info.mock.calls.map((call) => String(call[0]));
+    expect(lines).toHaveLength(2);
+    expect(lines.some((line) => line.includes("route=/api/subscribe"))).toBe(
+      true,
+    );
+    expect(
+      lines.some((line) =>
+        line.includes("route=/internal/form/create-goal/setup"),
+      ),
+    ).toBe(true);
+  });
 });

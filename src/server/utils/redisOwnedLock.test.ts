@@ -1,4 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { FakeRedisImpl } from "../testing/faultHarness";
+import {
+  CommunityGoalMutationInProgressError,
+  communityGoalMutationLockKey,
+  communityGoalMutationLockTtlMs,
+  withCommunityGoalMutationLease,
+} from "../core/communityGoalMutation";
 import type { RedisClient } from "../types";
 import { releaseOwnedRedisLock, withRedisLock } from "./redisOwnedLock";
 import { watchTestString } from "../testing/testHashWatch";
@@ -235,5 +242,49 @@ describe("releaseOwnedRedisLock", () => {
     ).resolves.toBe(false);
     expect(transaction.unwatch).toHaveBeenCalledOnce();
     expect(transaction.del).not.toHaveBeenCalled();
+  });
+
+  it("lets a later caller acquire the community mutation lease after an unreleased lock expires", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const fake = new FakeRedisImpl();
+      const client = fake as unknown as RedisClient;
+      // Simulate a holder killed before releasing its lease.
+      await fake.set(communityGoalMutationLockKey, "killed-holder", {
+        nx: true,
+        expiration: new Date(Date.now() + communityGoalMutationLockTtlMs),
+      });
+
+      await expect(
+        withCommunityGoalMutationLease(
+          client,
+          async () => "never",
+          undefined,
+          undefined,
+          "recovery_waiter",
+        ),
+      ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
+      expect(
+        info.mock.calls.some((args) =>
+          String(args[0]).includes("community_lease_busy"),
+        ),
+      ).toBe(true);
+
+      // Once the 60 s TTL expires, the next caller acquires cleanly.
+      vi.setSystemTime(Date.now() + communityGoalMutationLockTtlMs + 1);
+      await expect(
+        withCommunityGoalMutationLease(
+          client,
+          async () => "acquired",
+          undefined,
+          undefined,
+          "recovery_waiter",
+        ),
+      ).resolves.toBe("acquired");
+    } finally {
+      info.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
