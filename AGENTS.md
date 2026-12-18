@@ -161,7 +161,7 @@ Every PR description includes the following sections. GitHub pre-fills them from
 
 ## Review guidelines
 
-An independent audit of a PR, by a different session or model from the one that wrote it, follows [`docs/pr-audit.md`](docs/pr-audit.md). When reviewing a PR in this repository, flag:
+An independent audit of a PR, by a different session or model from the one that wrote it, follows [`docs/pr-audit.md`](docs/pr-audit.md) (including the required `.claude/agents/silent-failure-hunter.md` and `.claude/agents/pr-test-analyzer.md` diff passes). When reviewing a PR in this repository, flag:
 
 - A Devvit or Reddit API used or changed without a docs link in the PR, or used in a way that contradicts the docs or the installed 0.15.x types.
 - A loop or job that could exceed the 30-second limit or is not bounded and batched.
