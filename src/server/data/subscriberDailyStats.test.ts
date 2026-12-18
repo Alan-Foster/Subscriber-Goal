@@ -351,4 +351,24 @@ describe("14A daily baseline recovery and logs", () => {
       expect.objectContaining({ day: "2026-08-31" }),
     ]);
   });
+
+  it("preserves the baseline when one concurrent observation fails to write", async () => {
+    const redis = new InMemoryRedis();
+    const originalHSet = redis.hSet.bind(redis);
+    let calls = 0;
+    vi.spyOn(redis, "hSet").mockImplementation(async (key, fields) => {
+      calls += 1;
+      if (calls === 1) throw new Error("transient write failure");
+      return originalHSet(key, fields);
+    });
+    const results = await Promise.allSettled([
+      observe(redis, 100, day),
+      observe(redis, 105, day + 1),
+    ]);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const followUp = await observe(redis, 108, day + 2);
+    expect(followUp.baselineSubscribers).toBe(100);
+    expect(followUp.newSubscribersToday).toBe(8);
+  });
 });

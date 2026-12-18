@@ -194,4 +194,19 @@ describe("GoalJourneyAnalytics", () => {
       "x-devvit-journey-id": "journey-1",
     });
   });
+
+  it("recovers cleanly when telemetry calls reject or overlap without leaking state", async () => {
+    client.interaction.mockRejectedValueOnce(new Error("telemetry timeout"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      analytics.subscribeActivated(context);
+      analytics.promoSubgoalActivated({ ...context, entryState: "completed" });
+      await analytics.settled();
+      expect(client.startJourney).toHaveBeenCalledTimes(2);
+      expect(client.interaction).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

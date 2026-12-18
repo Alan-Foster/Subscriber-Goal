@@ -2,7 +2,7 @@
   "path": "C3-statistics-event",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
@@ -66,9 +66,11 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02", "R-W2-01"],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: counts a %s whole on replay after a counter failed",
       "note": "A malformed event returns 400 (:32) with no line.",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -190,21 +192,25 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.01": {
       "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02", "R-W2-01"],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
-      "by": "W3"
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
+      "by": "W3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -225,9 +231,11 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02", "R-W2-01"],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Ineligible joins return 400 (:51) with no line.",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.05": {
       "tests": "not_relevant",
@@ -274,17 +282,17 @@
       "by": "W3"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses; src/server/routes/public/statisticsRecovery.test.ts: counts nothing when the pending session record can't be queued",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -294,17 +302,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
+      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s); src/server/routes/public/statisticsRecovery.test.ts: does not mark a later hour's session when an old event is replayed",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -349,13 +357,13 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: drops damaged and expired records without writing their marks",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -432,7 +440,7 @@
       "records": [],
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/statisticsRecovery.test.ts: returns 503 and logs statistics_event_failed when a statistics event write fails",
       "by": "S7"
     },
     "7.02": {
@@ -443,7 +451,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent delivery deduplication is verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; multi-region Redis network partitions are outside unit scope."
     },
     "7.03": {
       "tests": "partial",
@@ -453,7 +462,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent event claims are verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; arbitrary interleavings beyond the fake are outside unit scope."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -470,7 +480,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Retry and same-post session deduplication without storing raw identities is verified in statisticsAnalytics.test.ts; browser tab eviction timing is outside unit scope."
     },
     "7.06": {
       "tests": "partial",
@@ -480,7 +491,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "48-hour event expiration without extension on retry is verified in statisticsAnalytics.test.ts; wall-clock drift on Redis servers is outside unit scope."
     },
     "7.07": {
       "tests": "covered",
@@ -500,7 +512,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Session and retry deduplication across replays is verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; multi-day retention sweeps are outside unit scope."
     },
     "7.09": {
       "tests": "not_relevant",
@@ -531,7 +544,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -573,7 +586,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: returns 503 and logs statistics_event_failed when a statistics event write fails",
       "evidence": "src/shared/diagnostics.ts:153",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
@@ -586,12 +599,15 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "note": "When browser storage is unavailable, the visitor ID falls back to an in-memory one. The allow-silent reason was reviewed and holds.",
-      "by": "S9"
+      "by": "S9",
+      "test": "src/client/analytics/statisticsAnalytics.test.ts: falls back to an in-memory visitor ID when browser storage throws",
+      "evidence": "src/client/analytics/statisticsAnalytics.ts:68",
+      "compensation": "Storage read/write exceptions fall back to an in-memory visitor ID by design (allow-silent reviewed); subsequent transport/server errors log statistics_event_failed at statisticsAnalytics.ts:68."
     },
     "9.04": {
       "tests": "not_relevant",
@@ -625,11 +641,11 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
+      "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries; src/server/routes/public/statisticsRecovery.test.ts: returns 503 and logs statistics_event_failed when a statistics event write fails",
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "A failed write is logged and returns an error; no test asserts the failure response.",
       "by": "S9"
@@ -768,13 +784,15 @@
       "note": "No interface of its own: it runs in the background of a post already rendered."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
+      "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -791,22 +809,26 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/statistics.ts:85",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/client/analytics/statisticsAnalytics.test.ts: sends the event once and stays quiet when it is accepted",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",
@@ -827,8 +849,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
-      "by": "W3"
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
+      "by": "W3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "13.02": {
       "tests": "not_relevant",
@@ -842,8 +866,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers",
-      "by": "W3"
+      "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
+      "by": "W3",
+      "evidence": "src/server/routes/public/statistics.ts:85",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "13.04": {
       "tests": "covered",

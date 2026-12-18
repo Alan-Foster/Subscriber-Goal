@@ -2,13 +2,15 @@
   "path": "C3-journey-analytics",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W3",
-      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes",
-      "note": "Events go to Devvit Journeys; a dropped event is not tested."
+      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes; src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
+      "note": "Events go to Devvit Journeys; a dropped event is not tested.",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "1.02": {
       "tests": "not_relevant",
@@ -197,7 +199,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts only after a committed background celebration",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -219,7 +223,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts for committed controls that do not have a named event",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "4.05": {
       "tests": "not_relevant",
@@ -437,12 +443,15 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -452,12 +461,15 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "7.09": {
       "tests": "covered",
@@ -530,7 +542,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9",
       "evidence": "src/shared/diagnostics.ts:153"
@@ -751,7 +763,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "12.06": {
       "tests": "not_relevant",

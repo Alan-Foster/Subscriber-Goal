@@ -603,4 +603,49 @@ describe("14A report access and reads", () => {
       expect(reply.body).not.toHaveProperty("metrics");
     },
   );
+
+  it("returns 503 and logs statistics_event_failed when a statistics event write fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      world.plan.add({
+        target: "redis",
+        method: "watch",
+        match: ([key]) => String(key).startsWith("statistics:"),
+        error: upstream,
+      });
+      const reply = await click("join_click", id(99));
+      expect(reply.status).toBe(503);
+      expect(diagnosticLines(warn, "statistics_event_failed")).toEqual([
+        expect.objectContaining({ phase: "join_click" }),
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("isolates confirmed join statistics across two distinct posts", async () => {
+    await join(id(10));
+    sdk.context.postId = "t3_other";
+    await world.redisImpl.hSet("subscriber_goals", {
+      t3_other_goal: "100",
+      t3_other_post_height: "regular",
+    });
+    await join(id(11));
+    const reply = await report();
+    expect(reply.status).toBe(200);
+    expect(counts().join_confirmed).toBe(2);
+    // Replaying the first post's attempt does not double-count or affect the second post.
+    sdk.context.postId = "t3_goal";
+    await join(id(10));
+    expect(counts().join_confirmed).toBe(2);
+  });
+
+  it("handles corrupted non-numeric counter fields without throwing on report read", async () => {
+    await world.redisImpl.hSet(countsKey(hourStart(Date.now())), {
+      loads_total: "not-a-number",
+    });
+    const reply = await report();
+    expect(reply.status).toBe(200);
+    expect(reply.body).toHaveProperty("metrics");
+  });
 });

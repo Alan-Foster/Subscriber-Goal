@@ -201,7 +201,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
+      "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining; src/server/routes/public/statisticsRecovery.test.ts: counts nothing when Reddit refuses the join",
       "evidence": "src/server/routes/public/subscribe.ts:199",
       "note": "Replayed acceptances skip the stat by design.",
       "by": "W3"
@@ -265,17 +265,17 @@
       "by": "W3"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -285,17 +285,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
+      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s); src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -336,7 +336,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -346,13 +346,14 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/routes/public/statisticsRecovery.test.ts: isolates confirmed join statistics across two distinct posts"
     },
     "6.01": {
       "tests": "not_relevant",
@@ -422,7 +423,7 @@
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "by": "S7"
     },
     "7.02": {
@@ -433,7 +434,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent delivery deduplication is verified in statisticsAnalytics.test.ts; multi-region Redis partitions are outside unit scope."
     },
     "7.03": {
       "tests": "partial",
@@ -443,7 +445,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent event claims are verified in statisticsAnalytics.test.ts; arbitrary interleavings beyond the fake are outside unit scope."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -471,7 +474,8 @@
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "48-hour claim expiry without extension on retry is verified in statisticsAnalytics.test.ts; Redis server clock drift is outside unit scope."
     },
     "7.07": {
       "tests": "covered",
@@ -523,7 +527,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -565,7 +569,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "by": "S9"
     },
@@ -776,13 +780,15 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",
