@@ -126,8 +126,6 @@ C3-daily-baseline caller-partial S3:3.09 S8:8.01
 C3-daily-baseline caller S7:7.01 S9:9.01
 C3-daily-baseline silent S7:7.04
 C3-daily-baseline no_test S7:7.05 S12:12.04
-C3-daily-baseline compensation S7:7.08 W3:13.06
-C3-daily-baseline evidence S7:7.08 W3:13.06
 C3-daily-baseline reference S8:8.01
 C4-create-menu-setup caller-partial W4:2.02 W4:13.02 W4:13.05 W4:13.09
 C4-create-menu-setup rationale W4:2.02 W4:2.06 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S12:12.03 W4:13.02 W4:13.09
