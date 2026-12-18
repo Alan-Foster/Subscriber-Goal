@@ -1312,7 +1312,10 @@
       }
     ],
     "outcome": "Every action runs or logs why not; one summary line per run",
-    "tests": ["src/server/triggers/scheduler.test.ts"]
+    "tests": [
+      "src/server/triggers/scheduler.test.ts",
+      "src/server/core/schedulerJobCleanup.integration.test.ts"
+    ]
   },
   {
     "id": "C8-job-runner",

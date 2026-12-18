@@ -199,13 +199,14 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-05"],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs create_goal_setup_skipped on missing user and opens setup cleanly when signed in",
       "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
-      "by": "S3"
+      "by": "S3",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137"
     },
     "4.01": {
       "tests": "covered",
@@ -797,13 +798,14 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-05"],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: registers all deletion and erasure endpoints through the existing registrar",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs create_goal_setup_skipped on missing user and opens setup cleanly when signed in",
       "note": "Assessed from audit/reviews/s3-events.md. #445: a menu item Reddit never shows (#412) never reaches app code, so the app cannot log it; R-W4-05 covers the missing-user case, which now logs create_goal_setup_skipped.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137"
     },
     "12.02": {
       "tests": "not_relevant",

@@ -16,15 +16,7 @@ C3-statistics-report no_test W3:11.07
 C3-journey-analytics no_test S12:12.05
 C3-daily-baseline mandatory S7:7.08 S8:8.08
 C3-daily-baseline no_test S12:12.04
-C4-create-menu-setup mandatory S3:3.09 S12:12.01
-C4-create-menu-setup silent S3:3.09 S12:12.01
-C4-create-classic mandatory W4:13.09
-C4-create-tiny mandatory W4:13.09
-C4-create-cta mandatory W4:13.09
-C4-create-follow-up mandatory W4:13.09
 C4-submission-recovery no_test S12:12.04
-C4-submission-recovery mandatory W4:13.09
-C4-submission-recovery silent W4:13.09
 C5-install no_test S12:12.04
 C5-upgrade no_test S12:12.04
 C5-post-create-activity no_test S12:12.04
@@ -47,9 +39,8 @@ C7-milestone-schedule mandatory S12:12.04
 C7-milestone-batch mandatory S12:12.04
 C7-milestone-recovery mandatory S12:12.04
 C8-posts-updater-run mandatory S8:8.01 S8:8.02 S8:8.08
-C8-posts-updater-run caller S12:12.03
 C8-posts-updater-run no_test S12:12.04 W8:13.01 W8:13.07 W8:13.09
-C8-job-runner no_test S5:5.04 S8:8.03 S12:12.04 W8:13.09
+C8-job-runner no_test S12:12.04 W8:13.09
 C8-post-kind-migration no_test S12:12.04
 C8-after-subscribe-migration no_test S12:12.04
 C8-community-mutation-lease no_test S12:12.04
