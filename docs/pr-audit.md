@@ -64,6 +64,8 @@ model from the one that wrote the PR.
      data written by older versions, and the 30-second budget.
    - Look for behavior the spec didn't ask for, especially any change to a
      policy in `AGENTS.md` "Behavior policies".
+   - Run the `.claude/agents/silent-failure-hunter.md` checklist against the PR
+     diff and include any confirmed findings in section 3 (**Findings**).
 
 3. **Test pass.**
    1. **Coverage map.** For each behavior from step 1, list the tests that
@@ -89,6 +91,9 @@ model from the one that wrote the PR.
       loosened expectations, removed assertions, and new `skip` or
       `it.fails`. `AGENTS.md` allows these only with an explanation in the
       PR.
+   6. **PR test analyzer pass.** Run the `.claude/agents/pr-test-analyzer.md`
+      checklist against the PR diff and include any confirmed gaps in section 3
+      (**Findings**).
 
 4. **Run the checks.** Run `npm run verify` at the head commit and record the
    result.

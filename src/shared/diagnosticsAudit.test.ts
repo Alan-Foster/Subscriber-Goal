@@ -213,6 +213,240 @@ const hasUnmountedExpressApp = (file: string, sourceText: string): boolean => {
   return createsExpressApp && !mountsErrorHandler;
 };
 
+const collectSameFileLogHelpers = (source: ts.SourceFile): Set<string> => {
+  const helpers = new Set<string>();
+  for (const stmt of source.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+      const bodyText = stmt.body.getText(source);
+      if (
+        diagnosticLoggerPattern.test(bodyText) ||
+        crosspostLoggerPattern.test(bodyText)
+      ) {
+        helpers.add(stmt.name.text);
+      }
+    }
+  }
+  return helpers;
+};
+
+const textCallsLogger = (
+  text: string,
+  helpers: ReadonlySet<string>,
+): boolean => {
+  if (diagnosticLoggerPattern.test(text) || crosspostLoggerPattern.test(text)) {
+    return true;
+  }
+  for (const helper of helpers) {
+    if (new RegExp(`\\b${helper}\\s*\\(`, "u").test(text)) return true;
+  }
+  return false;
+};
+
+const auditRoute5xxDiagnostics = (
+  file: string,
+  sourceText: string,
+): string[] => {
+  if (!/\.\s*(?:status|sendStatus)\s*\(/u.test(sourceText)) return [];
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const helpers = collectSameFileLogHelpers(source);
+  const offenders: string[] = [];
+  const directBlockLogs = (block: ts.Block): boolean => {
+    if (block.getFullText(source).includes(expectedControlFlowAnnotation)) {
+      return true;
+    }
+    return block.statements.some((stmt) => {
+      if (ts.isTryStatement(stmt)) return false;
+      if (
+        ts.isIfStatement(stmt) &&
+        /\b(?:return|throw)\b/u.test(stmt.getText(source))
+      ) {
+        return false;
+      }
+      return textCallsLogger(stmt.getText(source), helpers);
+    });
+  };
+  const visit = (node: ts.Node, scope: ts.Node | null): void => {
+    let nextScope = scope;
+    if (ts.isBlock(node)) {
+      nextScope = node;
+    } else if (
+      node.parent &&
+      ts.isIfStatement(node.parent) &&
+      (node === node.parent.thenStatement ||
+        node === node.parent.elseStatement) &&
+      !ts.isBlock(node)
+    ) {
+      nextScope = node;
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      (node.expression.name.text === "status" ||
+        node.expression.name.text === "sendStatus") &&
+      node.arguments[0]
+    ) {
+      const argText = node.arguments[0].getText(source).trim();
+      const numeric = Number(argText);
+      const isPossible5xx =
+        (Number.isInteger(numeric) && numeric >= 500 && numeric < 600) ||
+        /\b5\d\d\b/u.test(argText);
+      if (isPossible5xx) {
+        const logged =
+          nextScope !== null &&
+          (ts.isBlock(nextScope)
+            ? directBlockLogs(nextScope)
+            : nextScope
+                .getFullText(source)
+                .includes(expectedControlFlowAnnotation) ||
+              textCallsLogger(nextScope.getText(source), helpers));
+        if (!logged) {
+          const line =
+            source.getLineAndCharacterOfPosition(node.getStart(source)).line +
+            1;
+          offenders.push(
+            `${file}:${line} ${node.expression.name.text}(${argText})`,
+          );
+        }
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, nextScope));
+  };
+  visit(source, null);
+  return offenders;
+};
+
+const auditWholeCollectionRedisReads = (
+  file: string,
+  sourceText: string,
+): string[] => {
+  if (!/\b(?:zScan|hScan|hGetAll|zRange)\s*\(/u.test(sourceText)) return [];
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const offenders: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression)
+    ) {
+      const method = node.expression.name.text;
+      if (method === "zScan" || method === "hScan" || method === "hGetAll") {
+        const line =
+          source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        offenders.push(`${file}:${line} ${method}`);
+      } else if (
+        method === "zRange" &&
+        node.arguments.some((arg) => {
+          const text = arg.getText(source).trim();
+          return text === "-1" || /^["'][+-]?inf["']$/iu.test(text);
+        })
+      ) {
+        const line =
+          source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        offenders.push(`${file}:${line} ${method}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return offenders;
+};
+
+const diffRatchetBaseline = (
+  counts: Record<string, number>,
+  baseline: Record<string, number>,
+): string[] => {
+  const files = new Set([...Object.keys(baseline), ...Object.keys(counts)]);
+  const mismatches: string[] = [];
+  for (const file of [...files].sort()) {
+    const count = counts[file] ?? 0;
+    const expected = baseline[file] ?? 0;
+    if (count > expected) {
+      mismatches.push(`${file}: ${count} > baseline ${expected}`);
+    } else if (count < expected) {
+      mismatches.push(
+        `${file}: ${count} < baseline ${expected} (lower the baseline in diagnosticsAudit.test.ts)`,
+      );
+    }
+  }
+  return mismatches;
+};
+
+const auditSilentCatchEarlyReturns = (
+  file: string,
+  sourceText: string,
+): number => {
+  if (!/\bcatch\b/u.test(sourceText)) return 0;
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const helpers = collectSameFileLogHelpers(source);
+  const stmtHasReturn = (stmt: ts.Node): boolean => {
+    let hasReturn = false;
+    const findReturn = (child: ts.Node): void => {
+      if (child !== stmt && ts.isFunctionLike(child)) return;
+      if (ts.isReturnStatement(child)) hasReturn = true;
+      ts.forEachChild(child, findReturn);
+    };
+    findReturn(stmt);
+    return hasReturn;
+  };
+  const countSilentBranchReturns = (stmt: ts.Statement): number => {
+    if (stmt.getFullText(source).includes(expectedControlFlowAnnotation)) {
+      return 0;
+    }
+    if (ts.isIfStatement(stmt)) {
+      return (
+        countSilentBranchReturns(stmt.thenStatement) +
+        (stmt.elseStatement ? countSilentBranchReturns(stmt.elseStatement) : 0)
+      );
+    }
+    if (ts.isBlock(stmt)) {
+      let branchCount = 0;
+      let branchSawLog = false;
+      for (const inner of stmt.statements) {
+        if (branchSawLog) break;
+        if (ts.isIfStatement(inner)) {
+          branchCount += countSilentBranchReturns(inner);
+          continue;
+        }
+        if (textCallsLogger(inner.getText(source), helpers)) {
+          branchSawLog = true;
+          continue;
+        }
+        if (stmtHasReturn(inner)) branchCount += 1;
+      }
+      return branchCount;
+    }
+    if (textCallsLogger(stmt.getText(source), helpers)) return 0;
+    return stmtHasReturn(stmt) ? 1 : 0;
+  };
+  let count = 0;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCatchClause(node) &&
+      !node.block.getFullText(source).includes(expectedControlFlowAnnotation)
+    ) {
+      count += countSilentBranchReturns(node.block);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return count;
+};
+
 describe("production error diagnostics", () => {
   it("does not contain unreported catch handlers", () => {
     const offenders = getProductionFiles().flatMap((file) =>
@@ -404,5 +638,220 @@ describe("production error diagnostics", () => {
         "const app = express(); app.use(unhandledRequestErrorHandler);",
       ),
     ).toBe(false);
+  });
+
+  it("logs every 5xx route failure branch through logDiagnostic", () => {
+    const routeFiles = ts.sys
+      .readDirectory(join(globalThis.process.cwd(), "src/server/routes"), [
+        ".ts",
+      ])
+      .filter(
+        (file) =>
+          !file.includes(".test.") &&
+          !file.endsWith(".d.ts") &&
+          !file.endsWith(".testHelpers.ts"),
+      );
+    const offenders = routeFiles.flatMap((file) =>
+      auditRoute5xxDiagnostics(
+        relative(globalThis.process.cwd(), file).replaceAll("\\", "/"),
+        readFileSync(file, "utf8"),
+      ),
+    );
+    expect(offenders, "Unlogged 5xx route failure branches").toEqual([]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
+        "function handle(res) { res.status(503).json({ status: 'error' }); }",
+      ),
+    ).toEqual(["fixture.ts:1 status(503)"]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
+        "function handle(res) { if (bad) return res.sendStatus(503); try { run(); } catch (e) { logDiagnostic('error', 'x', {}, e); } }",
+      ),
+    ).toEqual(["fixture.ts:1 sendStatus(503)"]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
+        "function handle(res, recorded) { res.status(recorded ? 200 : 503).json({}); }",
+      ),
+    ).toEqual(["fixture.ts:1 status(recorded ? 200 : 503)"]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
+        "function handle(res) { logDiagnostic('error', 'route_failed', {}); res.status(503).json({}); }",
+      ),
+    ).toEqual([]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
+        "function logFail() { logDiagnostic('warn', 'deferred', {}); }\nfunction handle(res) { logFail(); res.status(503).json({}); }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not add new whole-collection Redis reads (hGetAll / hScan / zScan / unbounded zRange)", () => {
+    // Lookups, not scans (AGENTS.md, #357): existing bounded/maintenance sites
+    // are baselined below with an exact ratchet (drops must lower the baseline).
+    const baseline: Record<string, number> = {
+      "src/server/core/appAccountHealth.ts": 5,
+      "src/server/core/appAccountModeratorEvents.ts": 3,
+      "src/server/core/appAccountRecovery.ts": 4,
+      "src/server/core/appAccountRecoveryState.ts": 1,
+      "src/server/core/automaticGoalRetry.ts": 1,
+      "src/server/core/createSubscriberGoal.ts": 2,
+      "src/server/core/createSubscriberGoalRecovery.ts": 2,
+      "src/server/core/goalHealth.ts": 1,
+      "src/server/core/goalHealthInventory.ts": 1,
+      "src/server/core/highlightReconciliation.ts": 1,
+      "src/server/core/onboardingGoalState.ts": 1,
+      "src/server/core/onboardingLegacyState.ts": 3,
+      "src/server/core/onboardingLifecycle.ts": 2,
+      "src/server/core/onboardingState.ts": 2,
+      "src/server/core/onboardingSubscriberGoal.ts": 1,
+      "src/server/core/scheduledPostDisplacement.ts": 1,
+      "src/server/core/schedulerJobCleanup.ts": 1,
+      "src/server/crosspost/bookkeeping.ts": 3,
+      "src/server/crosspost/mappingCleanup.ts": 2,
+      "src/server/crosspost/mappingRebuild.ts": 2,
+      "src/server/data/appAccountHealthRetry.ts": 1,
+      "src/server/data/autoCreateNextGoalSchedule.ts": 2,
+      "src/server/data/crosspostActions.ts": 2,
+      "src/server/data/crosspostData.ts": 1,
+      "src/server/data/highlightContradiction.ts": 1,
+      "src/server/data/legacyAfterSubscribeActionMigration.ts": 2,
+      "src/server/data/postKindMigration.ts": 1,
+      "src/server/data/postOperationalState.ts": 1,
+      "src/server/data/recentSubscriberErasure.ts": 1,
+      "src/server/data/recentSubscriberOrderBackfill.ts": 1,
+      "src/server/data/scheduledPostDisplacementQueue.ts": 1,
+      "src/server/data/statisticsMarks.ts": 1,
+      "src/server/data/statisticsReport.ts": 1,
+      "src/server/data/subscriberDailyStats.ts": 2,
+      "src/server/data/subscriberGoalCandidates.ts": 1,
+      "src/server/data/subscriberGoalPostRegistry.ts": 1,
+      "src/server/data/subscriberGoalRegistryBackfill.ts": 1,
+      "src/server/data/subscriberStatsRemoval.ts": 1,
+      "src/server/data/updaterData.ts": 2,
+      "src/server/jobs/appAccountRecovery.ts": 4,
+      "src/server/jobs/onboarding.ts": 1,
+      "src/server/jobs/postRetirement.ts": 1,
+      "src/server/jobs/queue.ts": 1,
+      "src/server/utils/highlightFailureNotifications.ts": 2,
+    };
+    const serverFiles = ts.sys
+      .readDirectory(join(globalThis.process.cwd(), "src/server"), [".ts"])
+      .filter(
+        (file) =>
+          !file.includes(".test.") &&
+          !file.endsWith(".d.ts") &&
+          !file.replaceAll("\\", "/").includes("/testing/"),
+      );
+    const counts: Record<string, number> = {};
+    for (const file of serverFiles) {
+      const rel = relative(globalThis.process.cwd(), file).replaceAll(
+        "\\",
+        "/",
+      );
+      const found = auditWholeCollectionRedisReads(
+        rel,
+        readFileSync(file, "utf8"),
+      );
+      if (found.length > 0) counts[rel] = found.length;
+    }
+    expect(
+      diffRatchetBaseline(counts, baseline),
+      "Whole-collection Redis read baseline drift",
+    ).toEqual([]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        "await redis.zRange(key, 0, -1);",
+      ),
+    ).toEqual(["fixture.ts:1 zRange"]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        'await redis.zRange(key, "-inf", "+inf", { by: "score" });',
+      ),
+    ).toEqual(["fixture.ts:1 zRange"]);
+    expect(
+      auditWholeCollectionRedisReads("fixture.ts", "await redis.hGetAll(key);"),
+    ).toEqual(["fixture.ts:1 hGetAll"]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        "await redis.hScan(key, 0); await redis.zScan(key, 0);",
+      ),
+    ).toEqual(["fixture.ts:1 hScan", "fixture.ts:1 zScan"]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        "await redis.zRange(key, 0, 10); await redis.zScore(key, member); await redis.hGet(key, field);",
+      ),
+    ).toEqual([]);
+    expect(diffRatchetBaseline({ "a.ts": 0 }, { "a.ts": 1 })).toEqual([
+      "a.ts: 0 < baseline 1 (lower the baseline in diagnosticsAudit.test.ts)",
+    ]);
+  });
+
+  it("does not add silent early returns inside catch blocks before logDiagnostic", () => {
+    // Silent-error audit (#237 / #252): an early return before logDiagnostic
+    // inside a catch block drops errors silently unless annotated.
+    const baseline: Record<string, number> = {
+      "src/client/utils/fetchWithRetry.ts": 1,
+      "src/server/core/autoCreateNextGoal.ts": 1,
+      "src/server/core/autoCreateNextGoalPrerequisites.ts": 1,
+      "src/server/core/createSubscriberGoal.ts": 1,
+      "src/server/core/createSubscriberGoalRecovery.ts": 1,
+      "src/server/core/onboardingLifecycle.ts": 1,
+      "src/server/core/onboardingSubscriberGoal.ts": 1,
+      "src/server/core/onboardingWarning.ts": 1,
+      "src/server/crosspost/mirrorLookup.ts": 1,
+      "src/server/crosspost/moderation.ts": 1,
+      "src/server/data/goalCompletionStatus.ts": 1,
+      "src/server/routes/internalUi.createGoal.ts": 2,
+      "src/server/routes/public/clientDiagnostic.ts": 1,
+    };
+    const counts: Record<string, number> = {};
+    for (const file of getProductionFiles()) {
+      const rel = relative(globalThis.process.cwd(), file).replaceAll(
+        "\\",
+        "/",
+      );
+      const count = auditSilentCatchEarlyReturns(
+        rel,
+        readFileSync(file, "utf8"),
+      );
+      if (count > 0) counts[rel] = count;
+    }
+    expect(
+      diffRatchetBaseline(counts, baseline),
+      "Silent early returns inside catch blocks baseline drift",
+    ).toEqual([]);
+    expect(
+      auditSilentCatchEarlyReturns(
+        "fixture.ts",
+        "try { run(); } catch (error) { if (abort) return null; logDiagnostic('error', 'failed', {}, error); }",
+      ),
+    ).toBe(1);
+    expect(
+      auditSilentCatchEarlyReturns(
+        "fixture.ts",
+        "try { run(); } catch (error) { if (a) { logDiagnostic('warn', 'a', {}, error); return 1; } else { return 2; } }",
+      ),
+    ).toBe(1);
+    expect(
+      auditSilentCatchEarlyReturns(
+        "fixture.ts",
+        "try { run(); } catch (error) { logDiagnostic('error', 'failed', {}, error); if (abort) return null; }",
+      ),
+    ).toBe(0);
+    expect(
+      auditSilentCatchEarlyReturns(
+        "fixture.ts",
+        "try { run(); } catch (error) { // diagnostic-allow-silent: expected abort\n if (abort) return null; logDiagnostic('error', 'failed', {}, error); }",
+      ),
+    ).toBe(0);
   });
 });
