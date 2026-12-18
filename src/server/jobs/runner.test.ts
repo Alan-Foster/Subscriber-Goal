@@ -396,4 +396,34 @@ describe("due job dispatcher", () => {
     expect(handle).toHaveBeenCalledOnce();
     expect(await impl.zRange(dueJobsKey, 0, -1)).toHaveLength(30);
   });
+
+  it("removes the job record and due index when a worker returns remove and skips on replay", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const now = Date.now();
+    const handle = vi.fn(async () => ({ status: "remove" as const }));
+    const jobs = [
+      defineDueJob({
+        storage: storage("job"),
+        lockKey: "test_job_lock:job",
+        lockTtlMs: 60_000,
+        backoff: { ...retryPolicy, maxAttempts: 2 },
+        handle,
+      }),
+    ];
+    await enqueue(redis, "job", now);
+
+    const first = await dispatchDueJobs(redis, jobs, { now: () => now });
+    expect(first.get("job")).toBe("complete");
+    expect(handle).toHaveBeenCalledOnce();
+    expect(await impl.hGetAll(storage("job").stateKey)).toEqual({});
+    expect(await impl.zScore(dueJobsKey, "job")).toBeUndefined();
+
+    // A subsequent dispatch must not re-run a removed job.
+    const second = await dispatchDueJobs(redis, jobs, {
+      now: () => now + 60_000,
+    });
+    expect(second.size).toBe(0);
+    expect(handle).toHaveBeenCalledOnce();
+  });
 });

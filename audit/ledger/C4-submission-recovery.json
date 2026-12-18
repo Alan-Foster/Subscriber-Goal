@@ -943,13 +943,14 @@
       "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
       "note": "A manual unknown operation that is never resubmitted produces no further line. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "W4",
-      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)"
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445)",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:178"
     }
   }
 }

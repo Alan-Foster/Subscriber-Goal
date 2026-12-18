@@ -298,13 +298,14 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (05C, #350): job records have no expiry by design; the set of job IDs is fixed (at most 9 per installation), so they do not grow.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/jobs/runner.test.ts: removes the job record and due index when a worker returns remove and skips on replay"
     },
     "5.05": {
       "tests": "not_relevant",
@@ -527,13 +528,14 @@
       "evidence": "src/server/jobs/runner.ts:423"
     },
     "8.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. Limitation (05C, #350): runner jobs are not cancelled through the scheduler; a worker ends a record by returning remove, and scheduler-level cancellation is 01A's inventory.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/jobs/runner.test.ts: removes the job record and due index when a worker returns remove and skips on replay"
     },
     "8.04": {
       "tests": "covered",
