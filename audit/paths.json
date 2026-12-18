@@ -904,8 +904,7 @@
     "tests": [
       "src/server/core/autoCreateNextGoal.test.ts",
       "src/server/core/automaticGoalRetry.test.ts",
-      "src/server/data/autoGoalState.integration.test.ts",
-      "src/server/jobs/automaticGoalRetry.test.ts"
+      "src/server/data/autoGoalState.integration.test.ts"
     ]
   },
   {
