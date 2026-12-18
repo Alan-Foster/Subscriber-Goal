@@ -291,8 +291,9 @@ describe("production error diagnostics", () => {
   });
 
   it("mounts unhandledRequestErrorHandler on every Express app instance", () => {
-    const expressAppPattern = /\bexpress\s*\(\s*\)/u;
-    const errorHandlerPattern = /\bunhandledRequestErrorHandler\b/u;
+    const hasUnwrappedExpressApp = (text: string): boolean =>
+      /\bexpress\s*\(\s*\)/u.test(text) &&
+      !/\bunhandledRequestErrorHandler\b/u.test(text);
     const offenders = getProductionFiles()
       .map((file) => ({
         relativeFile: relative(globalThis.process.cwd(), file).replaceAll(
@@ -301,14 +302,17 @@ describe("production error diagnostics", () => {
         ),
         text: readFileSync(file, "utf8"),
       }))
-      .filter(
-        ({ text }) =>
-          expressAppPattern.test(text) && !errorHandlerPattern.test(text),
-      )
+      .filter(({ text }) => hasUnwrappedExpressApp(text))
       .map(({ relativeFile }) => relativeFile);
     expect(
       offenders,
       "Express apps missing unhandledRequestErrorHandler",
     ).toEqual([]);
+    expect(hasUnwrappedExpressApp("const app = express();")).toBe(true);
+    expect(
+      hasUnwrappedExpressApp(
+        "const app = express(); app.use(unhandledRequestErrorHandler);",
+      ),
+    ).toBe(false);
   });
 });

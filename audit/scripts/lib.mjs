@@ -205,6 +205,28 @@ export function listEntryPoints(rootDir) {
       found.add(match[1]);
     }
   }
+  const routesDir = join(rootDir, "src", "server", "routes");
+  if (existsSync(routesDir)) {
+    const walk = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (
+          entry.name.endsWith(".ts") &&
+          !entry.name.includes(".test.") &&
+          !entry.name.endsWith(".testHelpers.ts")
+        ) {
+          const source = readFileSync(full, "utf8");
+          for (const match of source.matchAll(
+            /\b(?:router|app)\.(?:get|post|put|delete|patch|all)\s*\(\s*["'](\/(?:api|internal)\/[^"']+)["']/gu,
+          )) {
+            found.add(match[1]);
+          }
+        }
+      }
+    };
+    walk(routesDir);
+  }
   return [...found].sort();
 }
 

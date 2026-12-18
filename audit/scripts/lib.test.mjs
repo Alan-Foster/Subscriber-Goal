@@ -408,6 +408,9 @@ function repository({ onTestFinished }) {
     scripts: {
       "audit:validate": JSON.parse(readFileSync("package.json", "utf8"))
         .scripts["audit:validate"],
+      "test:coverage": JSON.parse(readFileSync("package.json", "utf8")).scripts[
+        "test:coverage"
+      ],
     },
   });
   write(
@@ -795,6 +798,14 @@ it("rejects an unmapped entry point and accepts when mapped in paths.json", (ctx
     repo,
     'paths.json C2-join: unknown or removed entry point "/internal/triggers/removed-trigger"',
   );
+  paths[0].endpoints = ["/internal/triggers/on-app-install"];
+  repo.write("audit/paths.json", paths);
+  mkdirSync(join(repo.dir, "src/server/routes"), { recursive: true });
+  repo.write(
+    "src/server/routes/extra.ts",
+    'router.post("/api/rogue", () => {});',
+  );
+  rejects(repo, 'paths.json: entry point "/api/rogue" is not mapped to a path');
 });
 
 it("rejects removing blocking test:coverage from the CI workflow", (ctx) => {

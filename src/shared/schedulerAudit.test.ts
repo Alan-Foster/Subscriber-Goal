@@ -65,24 +65,43 @@ function parseAllowlist(markdown: string): AllowlistEntry[] {
   return entries;
 }
 
-function collectStringConstants(files: SourceEntry[]): Map<string, string> {
-  const constants = new Map<string, string>();
+function collectStringConstants(files: SourceEntry[]): {
+  byFile: Map<string, Map<string, string>>;
+  exported: Map<string, string>;
+} {
+  const byFile = new Map<string, Map<string, string>>();
+  const exported = new Map<string, string>();
   for (const { file, text } of files) {
+    const locals = new Map<string, string>();
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node): void => {
       if (
-        ts.isVariableDeclaration(node) &&
-        ts.isIdentifier(node.name) &&
-        node.initializer &&
-        ts.isStringLiteralLike(node.initializer)
+        ts.isVariableStatement(node) &&
+        node.declarationList.flags & ts.NodeFlags.Const
       ) {
-        constants.set(node.name.text, node.initializer.text);
+        const isExported =
+          node.modifiers?.some(
+            (mod) => mod.kind === ts.SyntaxKind.ExportKeyword,
+          ) ?? false;
+        for (const decl of node.declarationList.declarations) {
+          if (
+            ts.isIdentifier(decl.name) &&
+            decl.initializer &&
+            ts.isStringLiteralLike(decl.initializer)
+          ) {
+            locals.set(decl.name.text, decl.initializer.text);
+            if (isExported) {
+              exported.set(decl.name.text, decl.initializer.text);
+            }
+          }
+        }
       }
       ts.forEachChild(node, visit);
     };
     visit(sf);
+    byFile.set(file, locals);
   }
-  return constants;
+  return { byFile, exported };
 }
 
 function auditScheduledJobs({
@@ -124,8 +143,11 @@ function auditScheduledJobs({
     }
   }
 
-  const constants = collectStringConstants(files);
+  const { byFile, exported } = collectStringConstants(files);
   for (const { file, text } of files) {
+    const locals = byFile.get(file);
+    const resolveIdent = (ident: string): string | undefined =>
+      locals?.get(ident) ?? exported.get(ident);
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node): void => {
       if (
@@ -146,6 +168,13 @@ function auditScheduledJobs({
         let resolvedName: string | undefined;
         let hasCron = false;
         for (const prop of arg.properties) {
+          if (ts.isShorthandPropertyAssignment(prop)) {
+            if (prop.name.text === "cron") hasCron = true;
+            if (prop.name.text === "name") {
+              resolvedName = resolveIdent(prop.name.text);
+            }
+            continue;
+          }
           if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name)) {
             continue;
           }
@@ -154,7 +183,7 @@ function auditScheduledJobs({
             if (ts.isStringLiteralLike(prop.initializer)) {
               resolvedName = prop.initializer.text;
             } else if (ts.isIdentifier(prop.initializer)) {
-              resolvedName = constants.get(prop.initializer.text);
+              resolvedName = resolveIdent(prop.initializer.text);
             }
           }
         }
@@ -419,7 +448,7 @@ describe("scheduled-job allowlist and cron-rule guards (#252)", () => {
         files: [
           {
             file: "src/server/cron.ts",
-            text: 'scheduler.runJob({ name: "app-account-recovery-job", cron: "* * * * *" });',
+            text: 'const cron = "* * * * *"; scheduler.runJob({ name: "app-account-recovery-job", cron });',
           },
         ],
       }),
@@ -428,16 +457,28 @@ describe("scheduled-job allowlist and cron-rule guards (#252)", () => {
     ]);
   });
 
-  it("enforces the cron rule on onPostsUpdaterJob", () => {
-    const file = "src/server/triggers/scheduler.ts";
-    const sourceText = readFileSync(
-      join(globalThis.process.cwd(), file),
-      "utf8",
-    );
-    expect(
-      auditCronJobHandler(file, sourceText, "onPostsUpdaterJob"),
-      "Repeating cron actions must go through startCronRun / run.action",
-    ).toEqual([]);
+  it("enforces the cron rule on every recurring task in devvit.json", () => {
+    const root = globalThis.process.cwd();
+    const devvit = JSON.parse(
+      readFileSync(join(root, "devvit.json"), "utf8"),
+    ) as { scheduler?: { tasks?: Record<string, DevvitTask> } };
+    const cronHandlers: Record<string, { file: string; handler: string }> = {
+      "posts-updater-job": {
+        file: "src/server/triggers/scheduler.ts",
+        handler: "onPostsUpdaterJob",
+      },
+    };
+    const recurringTasks = Object.entries(devvit.scheduler?.tasks ?? {})
+      .filter(([, task]) => Boolean(task.cron))
+      .map(([name]) => name);
+    expect(recurringTasks.sort()).toEqual(Object.keys(cronHandlers).sort());
+    for (const { file, handler } of Object.values(cronHandlers)) {
+      const sourceText = readFileSync(join(root, file), "utf8");
+      expect(
+        auditCronJobHandler(file, sourceText, handler),
+        "Repeating cron actions must go through startCronRun / run.action",
+      ).toEqual([]);
+    }
   });
 
   it("rejects unwrapped repeating cron actions and missing run.finish in synthetic fixtures", () => {
