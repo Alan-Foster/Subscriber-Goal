@@ -175,6 +175,7 @@ An independent audit of a PR, by a different session or model from the one that 
 - A step that advances, or ends something permanently, on a single source's answer or on a failed, empty or uncertain lookup (confirmation rule).
 - A scheduler task or `runJob` name added, renamed or removed without a step that cancels the old jobs (no untracked jobs).
 - A new data handoff (Reddit call, Redis write or transaction, route, trigger, job) whose failure prints nothing to `devvit logs`.
+- An audit ledger cell changed from `●` (`logged`) to `○` (`partial`/`silent`), or from `🟩` (`covered`) to `🟨` (`partial`/`no_test`), without an explanation and supporting record or acceptance.
 - New duplicate logic when an existing helper already does the job.
 - Missing tests for the cases listed under "Tests".
 - Tests that would still pass if the change were broken or reverted, mocks that only test themselves, or assertions on details the contract doesn't promise (`docs/testing.md`).

@@ -40,6 +40,9 @@ deliberate break you ran with the test that went red.
 
 ## Audit evidence
 
-<!-- Which workflow paths changed? If a step fails, times out or never runs,
-which diagnostic fires? Record suspected problems or test gaps in audit/records,
-check caller evidence and review any change to audit/outstanding.txt. -->
+<!--
+- Which workflow paths does this touch? If a step fails, times out, or never
+  runs, which diagnostic fires?
+- Did you find a suspected problem or a test gap? Add an `audit/records` entry.
+- Check caller evidence and review any change to `audit/outstanding.txt`.
+-->

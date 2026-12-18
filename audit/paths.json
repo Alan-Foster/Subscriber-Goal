@@ -4,6 +4,7 @@
     "category": 1,
     "title": "Classic goal post loads its first screen",
     "entry": "client startup (app.html)",
+    "endpoints": ["/api/init", "app.html"],
     "steps": [
       {
         "at": "src/client/app/index.tsx:App",
@@ -50,6 +51,7 @@
     "category": 1,
     "title": "Tiny (subscribe-only) post loads",
     "entry": "client startup (subscribe-only.html)",
+    "endpoints": ["/api/init", "subscribe-only.html"],
     "steps": [
       {
         "at": "src/client/subscribe-only/index.tsx:SubscribeOnlyApp",
@@ -85,6 +87,7 @@
     "category": 1,
     "title": "Action Button (CTA) post loads",
     "entry": "client startup (subscribe-only.html, CTA post kind)",
+    "endpoints": ["/api/init", "subscribe-only.html"],
     "steps": [
       {
         "at": "src/client/subscribe-only/index.tsx:SubscribeOnlyApp",
@@ -116,6 +119,7 @@
     "category": 1,
     "title": "Open post refreshes its counts",
     "entry": "client timer / visibility change",
+    "endpoints": ["/api/refresh"],
     "steps": [
       {
         "at": "src/client/hooks/subGoal/useSubGoalRefresh.ts:useSubGoalRefresh",
@@ -171,6 +175,7 @@
     "category": 2,
     "title": "User joins from a classic goal post",
     "entry": "click: Join button",
+    "endpoints": ["/api/subscribe"],
     "steps": [
       {
         "at": "src/client/app/hooks/useGoalAppSubscription.ts:useGoalAppSubscription",
@@ -216,6 +221,7 @@
     "category": 2,
     "title": "User joins from a Tiny post",
     "entry": "click: Tiny join button",
+    "endpoints": ["/api/subscribe"],
     "steps": [
       {
         "at": "src/client/subscribe-only/useTinySubscription.ts:useTinySubscription",
@@ -291,6 +297,7 @@
     "category": 2,
     "title": "Post-join button resolves its destination",
     "entry": "click: post-join action",
+    "endpoints": ["/api/after-subscribe-target"],
     "steps": [
       {
         "at": "src/client/app/components/AfterSubscribeButton.tsx:AfterSubscribeButton",
@@ -317,6 +324,7 @@
     "category": 2,
     "title": "Action Button click is recorded and navigates",
     "entry": "click: CTA button",
+    "endpoints": ["/api/cta-click"],
     "steps": [
       {
         "at": "src/client/app/components/AfterSubscribeButton.tsx:AfterSubscribeButton",
@@ -343,6 +351,7 @@
     "category": 2,
     "title": "User changes milestone notification preference",
     "entry": "click: notification switch",
+    "endpoints": ["/api/notification-settings"],
     "steps": [
       {
         "at": "src/client/app/hooks/useNotificationSettings.ts:useNotificationSettings",
@@ -387,6 +396,7 @@
     "category": 2,
     "title": "Moderator erases another user's data",
     "entry": "menu: Erase Another User's Data → form",
+    "endpoints": ["/internal/menu/erase-data", "/internal/form/erase-data"],
     "steps": [
       {
         "at": "src/server/routes/internalUi.eraseData.ts:registerEraseDataRoutes",
@@ -415,6 +425,10 @@
     "category": 2,
     "title": "User erases their own data",
     "entry": "menu: Remove My Own Data → form",
+    "endpoints": [
+      "/internal/menu/erase-my-data",
+      "/internal/form/erase-my-data"
+    ],
     "steps": [
       {
         "at": "src/server/routes/internalUi.eraseData.ts:registerEraseDataRoutes",
@@ -439,6 +453,7 @@
     "category": 3,
     "title": "Page load and click statistics are recorded",
     "entry": "client page load / click",
+    "endpoints": ["/api/statistics-event"],
     "steps": [
       {
         "at": "src/client/analytics/statisticsAnalytics.ts:recordStatisticsEvent",
@@ -487,6 +502,7 @@
     "category": 3,
     "title": "Moderator opens the statistics report",
     "entry": "client: Statistics page",
+    "endpoints": ["/api/statistics"],
     "steps": [
       {
         "at": "src/client/app/pages/StatisticsPage.tsx:StatisticsPage",
@@ -558,6 +574,11 @@
     "category": 4,
     "title": "Moderator opens Create a New Goal / Action Button",
     "entry": "menu: Create a New Goal / Create an Action Button",
+    "endpoints": [
+      "/internal/menu/create-goal",
+      "/internal/menu/create-cta",
+      "/internal/form/create-goal/setup"
+    ],
     "steps": [
       {
         "at": "src/server/routes/internalUi.createGoal.ts:registerCreateGoalRoutes",
@@ -588,6 +609,7 @@
     "category": 4,
     "title": "Moderator creates a classic goal post",
     "entry": "form: createSubscriberGoalForm",
+    "endpoints": ["/internal/form/create-goal/subscriber-goal"],
     "steps": [
       {
         "at": "src/server/routes/internalUi.createGoal.ts:registerCreateGoalRoutes",
@@ -627,6 +649,7 @@
     "category": 4,
     "title": "Moderator creates a Tiny post",
     "entry": "form: createSubscribeOnlyForm",
+    "endpoints": ["/internal/form/create-goal/subscribe-only"],
     "steps": [
       {
         "at": "src/server/routes/internalUi.createGoal.ts:registerCreateGoalRoutes",
@@ -648,6 +671,7 @@
     "category": 4,
     "title": "Moderator creates an Action Button post",
     "entry": "form: createCtaOnlyForm",
+    "endpoints": ["/internal/form/create-goal/cta-only"],
     "steps": [
       {
         "at": "src/server/routes/internalUi.createGoal.ts:registerCreateGoalRoutes",
@@ -669,6 +693,11 @@
     "category": 4,
     "title": "Follow-up form after a validation problem",
     "entry": "form: *FollowUpForm",
+    "endpoints": [
+      "/internal/form/create-goal/subscriber-goal/follow-up",
+      "/internal/form/create-goal/subscribe-only/follow-up",
+      "/internal/form/create-goal/cta-only/follow-up"
+    ],
     "steps": [
       {
         "at": "src/server/routes/internalUi.createGoalForms.ts:buildCreateGoalFollowUpForm",
@@ -709,6 +738,7 @@
     "category": 5,
     "title": "App install initializes the community",
     "entry": "trigger: onAppInstall",
+    "endpoints": ["/internal/triggers/on-app-install"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -735,6 +765,7 @@
     "category": 5,
     "title": "App upgrade reconciles state",
     "entry": "trigger: onAppUpgrade",
+    "endpoints": ["/internal/triggers/on-app-upgrade"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -761,6 +792,7 @@
     "category": 5,
     "title": "New community posts are recorded for onboarding",
     "entry": "trigger: onPostCreate",
+    "endpoints": ["/internal/triggers/on-post-create"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -962,6 +994,7 @@
     "category": 6,
     "title": "Moderator actions on goal posts are handled",
     "entry": "trigger: onModAction",
+    "endpoints": ["/internal/triggers/on-mod-action"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -1076,6 +1109,7 @@
     "category": 6,
     "title": "App account recovery job",
     "entry": "runJob: app-account-recovery-job",
+    "endpoints": ["/internal/scheduler/app-account-recovery-job"],
     "steps": [
       {
         "at": "src/server/core/appAccountRecovery.ts:scheduleAppAccountRecovery",
@@ -1098,6 +1132,7 @@
     "category": 6,
     "title": "Moderator deletes a goal",
     "entry": "menu: Delete This Goal → form",
+    "endpoints": ["/internal/menu/delete-goal", "/internal/form/delete-goal"],
     "steps": [
       {
         "at": "src/server/routes/internalUi.deleteGoal.ts:registerDeleteGoalRoutes",
@@ -1255,6 +1290,7 @@
     "category": 7,
     "title": "Milestone notification batch is delivered",
     "entry": "runJob: milestone-notification-job",
+    "endpoints": ["/internal/scheduler/milestone-notification-job"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -1301,6 +1337,7 @@
     "category": 8,
     "title": "posts-updater-job run orchestration",
     "entry": "cron: posts-updater-job (*/1 * * * *)",
+    "endpoints": ["/internal/scheduler/posts-updater-job"],
     "steps": [
       {
         "at": "src/server/routes/internalSystem.ts:registerInternalSystemRoutes",
@@ -1413,6 +1450,7 @@
     "category": 8,
     "title": "Server routes and manifest registration",
     "entry": "server startup",
+    "endpoints": ["/api/client-diagnostic"],
     "steps": [
       {
         "at": "src/server/app.ts:registerPublicApiRoutes",
