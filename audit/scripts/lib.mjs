@@ -174,6 +174,40 @@ export function listSourceFiles(rootDir, scopeRoot) {
     .map((file) => file.replaceAll("\\", "/").slice(scopeRoot.length + 1));
 }
 
+/** Collects all declared app entry points from devvit.json and src/shared/routes.ts. */
+export function listEntryPoints(rootDir) {
+  const found = new Set();
+  const devvitPath = join(rootDir, "devvit.json");
+  if (existsSync(devvitPath)) {
+    const devvit = readJson(devvitPath);
+    for (const entry of Object.values(devvit.post?.entrypoints ?? {})) {
+      if (typeof entry?.entry === "string") found.add(entry.entry);
+    }
+    for (const item of devvit.menu?.items ?? []) {
+      if (typeof item?.endpoint === "string") found.add(item.endpoint);
+    }
+    for (const endpoint of Object.values(devvit.forms ?? {})) {
+      if (typeof endpoint === "string") found.add(endpoint);
+    }
+    for (const endpoint of Object.values(devvit.triggers ?? {})) {
+      if (typeof endpoint === "string") found.add(endpoint);
+    }
+    for (const task of Object.values(devvit.scheduler?.tasks ?? {})) {
+      if (typeof task?.endpoint === "string") found.add(task.endpoint);
+    }
+  }
+  const routesPath = join(rootDir, "src", "shared", "routes.ts");
+  if (existsSync(routesPath)) {
+    const source = readFileSync(routesPath, "utf8");
+    for (const match of source.matchAll(
+      /["'](\/(?:api|internal)\/[^"']+)["']/gu,
+    )) {
+      found.add(match[1]);
+    }
+  }
+  return [...found].sort();
+}
+
 // ───────────── Ownership ─────────────
 
 /** The issue key that owns a cell: sweep sections by S<n>, flow sections by W<category>. */
@@ -370,12 +404,39 @@ function validatePaths(audit, ctx, errors) {
   }
 }
 
+function validateEntryPoints(audit, entryPoints, errors) {
+  const declared = new Set(entryPoints);
+  const mapped = new Set();
+  for (const path of audit.paths) {
+    for (const endpoint of path.endpoints ?? []) {
+      mapped.add(endpoint);
+      if (!declared.has(endpoint)) {
+        errors.push(
+          `paths.json ${path.id}: unknown or removed entry point "${endpoint}"`,
+        );
+      }
+    }
+  }
+  for (const endpoint of declared) {
+    if (!mapped.has(endpoint)) {
+      errors.push(
+        `paths.json: entry point "${endpoint}" is not mapped to a path`,
+      );
+    }
+  }
+}
+
 /**
  * Validates the whole audit. `files` are tracked files under the scope root;
  * `fileExists(repoRelativePath)` checks the working tree; the optional
- * `readText(repoRelativePath)` lets path steps be checked for their symbol.
+ * `readText(repoRelativePath)` lets path steps be checked for their symbol;
+ * the optional `entryPoints` list requires every declared entry point to be
+ * mapped in `audit/paths.json`.
  */
-export function validateAudit(audit, { files, fileExists, readText }) {
+export function validateAudit(
+  audit,
+  { files, fileExists, readText, entryPoints },
+) {
   const errors = [];
   const areaById = new Map(
     audit.checklist.areas.map((area) => [area.id, area]),
@@ -418,6 +479,7 @@ export function validateAudit(audit, { files, fileExists, readText }) {
   }
 
   validatePaths(audit, ctx, errors);
+  if (entryPoints) validateEntryPoints(audit, entryPoints, errors);
 
   const seenRecords = new Set();
   for (const record of audit.records) {

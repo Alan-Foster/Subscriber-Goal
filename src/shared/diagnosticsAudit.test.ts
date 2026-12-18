@@ -268,4 +268,47 @@ describe("production error diagnostics", () => {
       .map(({ relativeFile }) => relativeFile);
     expect(offenders, "Direct operational console calls").toEqual([]);
   });
+
+  it("releases Redis locks only through releaseOwnedRedisLock", () => {
+    const directLockDelete = /\bredis\.del\s*\([^;\n]*lock/iu;
+    const allowedFile = "src/server/utils/redisOwnedLock.ts";
+    const offenders = getProductionFiles()
+      .map((file) => ({
+        file,
+        relativeFile: relative(globalThis.process.cwd(), file).replaceAll(
+          "\\",
+          "/",
+        ),
+      }))
+      .filter(({ relativeFile }) => relativeFile !== allowedFile)
+      .filter(({ file }) => directLockDelete.test(readFileSync(file, "utf8")))
+      .map(({ relativeFile }) => relativeFile);
+    expect(offenders, "Direct redis.del on lock keys").toEqual([]);
+    expect(directLockDelete.test("await redis.del(lockKey)")).toBe(true);
+    expect(
+      directLockDelete.test("await releaseOwnedRedisLock(redis, key, token)"),
+    ).toBe(false);
+  });
+
+  it("mounts unhandledRequestErrorHandler on every Express app instance", () => {
+    const expressAppPattern = /\bexpress\s*\(\s*\)/u;
+    const errorHandlerPattern = /\bunhandledRequestErrorHandler\b/u;
+    const offenders = getProductionFiles()
+      .map((file) => ({
+        relativeFile: relative(globalThis.process.cwd(), file).replaceAll(
+          "\\",
+          "/",
+        ),
+        text: readFileSync(file, "utf8"),
+      }))
+      .filter(
+        ({ text }) =>
+          expressAppPattern.test(text) && !errorHandlerPattern.test(text),
+      )
+      .map(({ relativeFile }) => relativeFile);
+    expect(
+      offenders,
+      "Express apps missing unhandledRequestErrorHandler",
+    ).toEqual([]);
+  });
 });

@@ -2,7 +2,12 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { listSourceFiles, loadAudit, validateAudit } from "./lib.mjs";
+import {
+  listEntryPoints,
+  listSourceFiles,
+  loadAudit,
+  validateAudit,
+} from "./lib.mjs";
 import {
   artifacts,
   compareFindings,
@@ -42,8 +47,10 @@ function baseline(snapshot) {
 const rootDir = process.cwd();
 const audit = loadAudit(rootDir);
 const files = listSourceFiles(rootDir, audit.scope.root);
+const entryPoints = listEntryPoints(rootDir);
 const { errors, mapping } = validateAudit(audit, {
   files,
+  entryPoints,
   fileExists: (file) => statSync(file, { throwIfNoEntry: false })?.isFile(),
   readText: read,
 });

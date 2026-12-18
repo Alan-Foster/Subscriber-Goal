@@ -773,3 +773,36 @@ it(
     expect(compare().status).toBe(0);
   },
 );
+
+it("rejects an unmapped entry point and accepts when mapped in paths.json", (ctx) => {
+  const repo = repository(ctx);
+  repo.write("devvit.json", {
+    triggers: { onAppInstall: "/internal/triggers/on-app-install" },
+  });
+  rejects(
+    repo,
+    'paths.json: entry point "/internal/triggers/on-app-install" is not mapped to a path',
+  );
+  const paths = JSON.parse(
+    readFileSync(join(repo.dir, "audit/paths.json"), "utf8"),
+  );
+  paths[0].endpoints = ["/internal/triggers/on-app-install"];
+  repo.write("audit/paths.json", paths);
+  expect(repo.check().status).toBe(0);
+  paths[0].endpoints = ["/internal/triggers/removed-trigger"];
+  repo.write("audit/paths.json", paths);
+  rejects(
+    repo,
+    'paths.json C2-join: unknown or removed entry point "/internal/triggers/removed-trigger"',
+  );
+});
+
+it("rejects removing blocking test:coverage from the CI workflow", (ctx) => {
+  const repo = repository(ctx);
+  const ci = readFileSync(join(repo.dir, workflow), "utf8").replace(
+    "npm run test:coverage",
+    "npm run lint:ci",
+  );
+  repo.write(workflow, ci);
+  rejects(repo, workflow + ": missing blocking npm run test:coverage");
+});

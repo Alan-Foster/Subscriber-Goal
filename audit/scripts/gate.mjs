@@ -224,6 +224,15 @@ export function artifacts(audit, read) {
       "node audit/scripts/validate.mjs"
   )
     errors.push(workflow + ": missing blocking npm run audit:validate");
+  if (
+    !job?.steps?.some(
+      (step) =>
+        step.run === "npm run test:coverage" &&
+        step.if === undefined &&
+        !step["continue-on-error"],
+    )
+  )
+    errors.push(workflow + ": missing blocking npm run test:coverage");
   return errors;
 }
 
