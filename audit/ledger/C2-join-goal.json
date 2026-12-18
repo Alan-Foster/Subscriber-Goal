@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button"
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:134",
+      "compensation": "A timed-out subscribe POST emits subscribe_request_timeout. Browser forwarding is bounded and cannot tell whether Reddit applied the request."
     },
     "1.02": {
       "tests": "covered",
@@ -15,7 +17,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload"
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:112",
+      "compensation": "subscribe_invalid_success_payload flags a malformed success before reconciliation. It cannot detect a well-shaped but stale reply or guarantee forwarding."
     },
     "1.03": {
       "tests": "covered",
@@ -77,7 +81,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps one request and connection through a subscribe, realtime notice, and unmount"
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps one request and connection through a subscribe, realtime notice, and unmount; src/client/app/postViews.test.tsx: 16H confirms Join through a real button and subscribe response",
+      "evidence": "src/client/app/hooks/useGoalAppSubscription.ts:131",
+      "compensation": "client_async_handler_failed catches an escaping click rejection. It cannot observe a missing handler or a click that never reaches it."
     },
     "2.02": {
       "tests": "partial",
@@ -85,7 +91,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls"
+      "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login"
     },
     "2.03": {
       "tests": "not_relevant",
@@ -129,7 +135,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection"
     },
     "2.09": {
       "tests": "partial",
@@ -499,10 +505,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
-      "evidence": "src/server/routes/public/subscribe.ts:166",
+      "test": "src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
+      "evidence": "src/client/app/hooks/useGoalAppSubscription.ts:131",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Overlapping activations send one POST. Explicit rejection releases the guard and a fresh attempt succeeds with another ID. These controls do not model concurrent server deliveries."
     },
     "7.06": {
       "tests": "covered",
@@ -905,8 +912,10 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
-      "note": "A missing postId (:54) returns 400 before the first phase line.",
-      "by": "W2"
+      "note": "Missing post IDs and unsupported post kinds exit through rejectSubscribe. These are explicit rejections, not detection of a missing request.",
+      "by": "W2",
+      "evidence": "src/server/routes/public/request.ts:49",
+      "compensation": "api_request_rejected records explicit subscribe validation exits before the join call. A request that never reaches the route leaves no such signal."
     },
     "13.02": {
       "tests": "covered",

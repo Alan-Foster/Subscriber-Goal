@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-05", "R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:246",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:286",
       "by": "W2"
     },
     "1.04": {
@@ -29,9 +29,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:280",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form; src/server/routes/internalUi.eraseData.integration.test.ts: a retry once the username resolves finishes the erasure and reports success",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
+      "by": "W2",
+      "note": "erase_self_failed includes the active phase for thrown untracking or recent cleanup failures. Timeouts use erase_user_data_timed_out. The unit fixture checks dispatch, not storage."
     },
     "1.05": {
       "tests": "not_relevant",
@@ -78,7 +79,9 @@
       "records": [],
       "by": "W2",
       "test": "src/server/routes.config.test.ts: keeps moderator and self-erasure menu visibility distinct",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266"
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "rationale": "The manifest test checks the public self menu endpoint and visibility. Static configuration cannot prove display in each Reddit client.",
+      "note": "An uncaught menu handler error reaches unhandled_request_error. A missing menu item cannot reach that boundary."
     },
     "2.03": {
       "tests": "covered",
@@ -109,8 +112,10 @@
       "output": "logged",
       "records": [],
       "by": "W2",
-      "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266"
+      "test": "src/server/routes/internalUi.eraseData.test.ts: erases the current user's data from the self-erasure form; src/server/routes.config.test.ts: keeps moderator and self-erasure menu visibility distinct; src/server/routes/internalUi.eraseData.test.ts: rejects self-erasure when the user is not logged in",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "rationale": "The form test exercises the current user and cleanup arguments. The menu declaration cannot establish host rendering or authenticated submission.",
+      "note": "An uncaught menu handler error reaches unhandled_request_error. A missing menu item cannot reach that boundary."
     },
     "2.07": {
       "tests": "not_relevant",
@@ -125,8 +130,8 @@
       "output": "logged",
       "records": [],
       "by": "W2",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "note": "Erasure is idempotent by design; no test submits it twice."
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
+      "note": "The integration replay checks two success toasts and another user. Concurrent submissions and full before/after state are still untested."
     },
     "2.09": {
       "tests": "not_relevant",
@@ -416,7 +421,7 @@
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
       "test": "src/server/data/subscriberTracking.test.ts: sweeps a community with 100 goal posts in one erasure request",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "by": "W2"
     },
     "6.07": {
@@ -425,7 +430,7 @@
       "output": "logged",
       "records": ["R-S9-05"],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "W2"
     },
@@ -435,7 +440,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "by": "W2"
     },
     "7.01": {
@@ -480,20 +485,22 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: responds once after moderator erasure continues past an identity lookup failure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: a repeated erasure reports the same outcome and changes nothing more",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Two serial submissions return success and preserve Bob. The assertion does not snapshot every key or test simultaneous submissions."
     },
     "7.06": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
+      "test": "src/server/routes/internalUi.eraseData.test.ts: reports a %s timeout as a timeout, not a failure, and passes a 5 s deadline (#357); src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:361",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "The form passes a five-second deadline and distinguishes timeout from generic failure. The stub cannot establish which writes committed before interruption. The separate fence test exercises the data layer only."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -592,9 +599,9 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "note": "Any username lookup failure is treated as 'skip the cleanup'.",
+      "test": "src/server/routes/internalUi.eraseData.test.ts: reports self-erasure as incomplete when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure uses the stored username when the session lookup fails",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:286",
+      "note": "A failed session lookup warns. A stored name can still finish cleanup. Only a name unavailable from both sources leads to username_unknown.",
       "by": "S9"
     },
     "9.03": {
@@ -627,7 +634,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "S9"
     },
@@ -637,7 +644,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "by": "S9"
     },
     "9.08": {
@@ -863,9 +870,10 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-05", "R-S9-03"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: still reports self-erasure success but logs the skipped recent-subscriber cleanup (R-S9-05)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:266",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.test.ts: reports self-erasure as incomplete when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:315",
+      "by": "W2",
+      "note": "09A reports incomplete when no name is available. The route test checks the warning and response. The integration fixture retains the name-only entry."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -888,7 +896,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
-      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user; src/server/routes/internalUi.eraseData.test.ts: reports self-erasure as incomplete when no username was known",
       "evidence": "src/server/routes/internalUi.eraseData.ts:315",
       "by": "W2",
       "note": "Sweep 09A: with no username from the session or stats, the result is incomplete and logs erase_self_incomplete."
@@ -899,7 +907,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:336",
       "by": "W2"
     },
     "13.08": {

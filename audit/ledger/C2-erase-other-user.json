@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: responds once after moderator erasure continues past an identity lookup failure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:334",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:409",
       "by": "W2"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.eraseData.test.ts: responds once with a failure when moderator erasure throws",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "by": "W2"
     },
     "1.05": {
@@ -83,7 +83,9 @@
       "records": [],
       "by": "W2",
       "test": "src/server/routes.config.test.ts: keeps moderator and self-erasure menu visibility distinct",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170"
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "rationale": "The manifest test checks the moderator-only menu endpoint and visibility. Static configuration cannot prove display in each Reddit client.",
+      "note": "An uncaught menu handler error reaches unhandled_request_error. A missing menu item cannot reach that boundary."
     },
     "2.03": {
       "tests": "covered",
@@ -114,8 +116,10 @@
       "output": "logged",
       "records": [],
       "by": "W2",
-      "test": "src/server/routes/internalUi.eraseData.test.ts: blocks moderator erasure after membership is revoked",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170"
+      "test": "src/server/routes/internalUi.eraseData.test.ts: blocks moderator erasure after membership is revoked; src/server/routes.config.test.ts: keeps moderator and self-erasure menu visibility distinct",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "rationale": "The form rechecks current membership after the menu opens. Revoked access is denied, leaving actual host visibility unobserved.",
+      "note": "An uncaught menu handler error reaches unhandled_request_error. A missing menu item cannot reach that boundary."
     },
     "2.07": {
       "tests": "not_relevant",
@@ -421,7 +425,7 @@
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
       "test": "src/server/data/subscriberTracking.test.ts: sweeps a community with 100 goal posts in one erasure request",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "by": "W2"
     },
     "6.07": {
@@ -430,7 +434,7 @@
       "output": "logged",
       "records": ["R-S9-04"],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "W2"
     },
@@ -440,7 +444,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "by": "W2"
     },
     "7.01": {
@@ -495,10 +499,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
+      "test": "src/server/routes/internalUi.eraseData.test.ts: reports a %s timeout as a timeout, not a failure, and passes a 5 s deadline (#357); src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:361",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "The form passes a five-second deadline and distinguishes timeout from generic failure. The stub cannot establish which writes committed before interruption. The separate fence test exercises the data layer only."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -632,7 +637,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "S9"
     },
@@ -642,7 +647,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "by": "S9"
     },
     "9.08": {
@@ -870,9 +875,10 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-04", "R-S9-03"],
-      "test": "src/server/routes/internalUi.eraseData.test.ts: logs that moderator erasure by user ID didn't run the recent-subscriber cleanup (R-S9-04)",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "by": "W2"
+      "test": "src/server/routes/internalUi.eraseData.test.ts: reports moderator erasure by user ID as incomplete only when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "by": "W2",
+      "note": "09A reports incomplete when no name is available. The route test checks the warning and response. The integration fixture retains the name-only entry."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -895,7 +901,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-04"],
-      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username; src/server/routes/internalUi.eraseData.test.ts: reports moderator erasure by user ID as incomplete only when no username was known",
       "evidence": "src/server/routes/internalUi.eraseData.ts:214",
       "note": "Sweep 09A: ID erasure clears ordered entries itself; with no username the result is incomplete and logs erase_user_data_incomplete.",
       "by": "W2"
@@ -906,7 +912,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
       "by": "W2"
     },
     "13.08": {

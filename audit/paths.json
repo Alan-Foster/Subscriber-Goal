@@ -207,7 +207,8 @@
       "src/server/routes/publicApi.test.ts",
       "src/server/data/subscriberTracking.test.ts",
       "src/client/app/components/SubscriptionButton.test.tsx",
-      "src/client/hooks/useSubGoal.test.tsx"
+      "src/client/hooks/useSubGoal.test.tsx",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
@@ -257,7 +258,8 @@
     "outcome": "UI shows the confirmed join state",
     "tests": [
       "src/server/data/subscriptionAttempt.test.ts",
-      "src/client/hooks/useSubGoal.test.tsx"
+      "src/client/hooks/useSubGoal.test.tsx",
+      "src/server/routes/publicApi.test.ts"
     ]
   },
   {
@@ -311,7 +313,7 @@
     "entry": "click: CTA button",
     "steps": [
       {
-        "at": "src/client/app/hooks/useGoalPageActions.ts:useGoalPageActions",
+        "at": "src/client/app/components/AfterSubscribeButton.tsx:AfterSubscribeButton",
         "handoff": "client_request"
       },
       {
@@ -326,7 +328,8 @@
     "outcome": "Redis click record + navigation",
     "tests": [
       "src/server/data/ctaActivity.test.ts",
-      "src/server/routes/publicApi.test.ts"
+      "src/server/routes/publicApi.test.ts",
+      "src/client/app/components/AfterSubscribeButton.test.tsx"
     ]
   },
   {
@@ -369,7 +372,8 @@
     "outcome": "Redis tracking consistent with accepted joins",
     "tests": [
       "src/server/data/subscriberTracking.test.ts",
-      "src/server/triggers/scheduler.test.ts"
+      "src/server/triggers/scheduler.test.ts",
+      "src/server/routes.config.test.ts"
     ]
   },
   {
@@ -392,7 +396,12 @@
       }
     ],
     "outcome": "User's data removed from Redis + moderator toast",
-    "tests": ["src/server/routes/internalUi.eraseData.test.ts"]
+    "tests": [
+      "src/server/routes/internalUi.eraseData.test.ts",
+      "src/server/routes/internalUi.eraseData.integration.test.ts",
+      "src/server/routes.config.test.ts",
+      "src/server/manifestDispatch.test.ts"
+    ]
   },
   {
     "id": "C2-erase-my-data",
@@ -410,7 +419,12 @@
       }
     ],
     "outcome": "Own data removed + toast",
-    "tests": ["src/server/routes/internalUi.eraseData.test.ts"]
+    "tests": [
+      "src/server/routes/internalUi.eraseData.test.ts",
+      "src/server/routes/internalUi.eraseData.integration.test.ts",
+      "src/server/routes.config.test.ts",
+      "src/server/manifestDispatch.test.ts"
+    ]
   },
   {
     "id": "C3-statistics-event",

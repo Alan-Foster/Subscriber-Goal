@@ -494,20 +494,22 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
-      "evidence": "src/server/routes/public/refresh.ts:113",
+      "test": "src/client/app/postViews.test.tsx: 13A caps repeated refresh delays and stops on unmount",
+      "evidence": "src/client/utils/fetchWithRetry.ts:142",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Regular 503 polls back off to 900 seconds and retain the validated count. The timer control omits background tab throttling and real transport delays."
     },
     "7.09": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount",
-      "evidence": "src/server/routes/public/refresh.ts:113",
+      "test": "src/client/app/postViews.test.tsx: 13A caps repeated refresh delays and stops on unmount",
+      "evidence": "src/client/hooks/subGoal/useSubGoalRefresh.ts:89",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Unmount prevents another scheduled request. The catch reports a rejected refresh while active, but the test stops between ticks and cannot establish cancellation of in-flight work."
     },
     "8.01": {
       "tests": "not_relevant",

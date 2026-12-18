@@ -14,8 +14,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run; src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436)",
-      "note": "Sweep 09B (#436): malformed payloads leave the view unchanged. A dropped message is still untested; polling is the fallback for Tiny only."
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run; src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436); src/client/hooks/useSubGoal.test.tsx: reports a realtime connection failure to the server once (R-W2-01)",
+      "note": "Sweep 09B (#436): malformed payloads leave the view unchanged. A dropped message is still untested; polling is the fallback for Tiny only.",
+      "evidence": "src/client/hooks/subGoal/useSubGoalRealtime.ts:116",
+      "compensation": "realtime_connection_failed reports synchronous connection errors. It cannot detect a dropped event or a silently invalid payload."
     },
     "1.03": {
       "tests": "not_relevant",
@@ -372,8 +374,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
-      "by": "W2"
+      "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run; src/client/hooks/useSubGoal.test.tsx: reports a realtime connection failure to the server once (R-W2-01)",
+      "by": "W2",
+      "evidence": "src/client/hooks/subGoal/useSubGoalRealtime.ts:116",
+      "compensation": "A thrown connection attempt emits realtime_connection_failed and clears the guard. Reporting is bounded and cannot confirm a later connection delivered updates."
     },
     "6.06": {
       "tests": "not_relevant",
@@ -858,7 +862,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "note": "A client that never connects leaves no server-side trace.",
+      "note": "A client that never connects leaves no server-side trace. The connection-error test reaches connectRealtime. It cannot prove detection when the call never runs.",
       "by": "W2"
     }
   }

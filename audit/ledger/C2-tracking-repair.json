@@ -279,7 +279,9 @@
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:177",
+      "compensation": "subscriber_tracking_pending_read_failed records a rejected read. It does not establish that a later delivery reads the pending work."
     },
     "5.02": {
       "tests": "partial",
@@ -352,7 +354,9 @@
       "records": ["R-S9-16"],
       "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:212",
+      "compensation": "subscriber_tracking_unusable_removed reports an unusable entry after cleanup. A valid-looking but incorrect operation may pass the guard."
     },
     "5.10": {
       "tests": "partial",
@@ -398,8 +402,10 @@
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "note": "Retries back off to one hour and never stop; failures have no repeat count.",
-      "by": "W2"
+      "note": "05B counts failed apply attempts and stops at the cap. A failed reschedule can leave the prior queue member due without advancing that count.",
+      "by": "W2",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:301",
+      "compensation": "subscriber_tracking_reschedule_failed records the operation but does not confirm progress or bound repeated reschedule failures."
     },
     "6.06": {
       "tests": "covered",
@@ -498,7 +504,9 @@
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): repair retries stop after 27 attempts (about 24 h); the pending record keeps its final count and leaves the queue, logged once as subscriber_tracking_repair_exhausted (R-S7-06).",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:285",
+      "compensation": "subscriber_tracking_repair_exhausted reports the persisted cap. A failure before the updated count commits can leave the old due member."
     },
     "7.09": {
       "tests": "partial",
@@ -515,9 +523,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
-      "evidence": "src/server/triggers/scheduler.ts:211",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "evidence": "src/server/triggers/scheduler.ts:330",
+      "note": "The manifest maps posts-updater-job to the expected endpoint. scheduler_task_failed only applies once the maintenance callback runs. Registration alone cannot establish delivery or worker entry.",
       "by": "S8"
     },
     "8.02": {
@@ -632,7 +640,9 @@
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
       "note": "Retries never stop and repeated failures carry no count.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
+      "compensation": "subscriber_tracking_repair_failed includes repeatCount and firstSeenAt. The separate reschedule step may itself fail before saving the attempt."
     },
     "9.07": {
       "tests": "covered",
@@ -848,8 +858,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:211",
-      "by": "W2"
+      "evidence": "src/server/triggers/scheduler.ts:298",
+      "by": "W2",
+      "note": "The cron order test detects a changed label but passes with processSubscriberTrackingRepairs replaced by an empty result. Require an observable queued operation through the job."
     },
     "13.02": {
       "tests": "covered",
@@ -888,7 +899,9 @@
       "records": ["R-S8-03", "R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
       "note": "The run summary counts failures; a failing item repeats with no count.",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
+      "compensation": "Apply and cleanup errors report the operation and attempt. This cannot reveal a worker never called by the scheduler."
     },
     "13.07": {
       "tests": "not_relevant",

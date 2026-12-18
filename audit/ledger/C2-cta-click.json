@@ -8,7 +8,9 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates even when tracking fails during %s",
-      "note": "Tracking failure is tolerated by design; nothing records that the click was lost."
+      "note": "Tracking failure is tolerated by design; nothing records that the click was lost.",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:88",
+      "compensation": "cta_click_tracking_failed reports a non-OK HTTP response. A keepalive request lost on page exit may never settle in the client."
     },
     "1.02": {
       "tests": "not_relevant",
@@ -70,7 +72,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: records every tracked direct-link activation without delaying navigation"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: records every tracked direct-link activation without delaying navigation",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:227",
+      "compensation": "client_async_handler_failed reports an escaping activation failure, leaving a missing click handler invisible."
     },
     "2.02": {
       "tests": "partial",
@@ -195,7 +199,8 @@
       "records": ["R-W2-02"],
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates persisted HTTPS links without calling the dynamic endpoint",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "The configured button invokes the navigation callback under a simulated click. The desktop fixture does not exercise the host event bridge."
     },
     "4.01": {
       "tests": "covered",
@@ -869,8 +874,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: reuses the Statistics visitor identifier for public activity without waiting for recording",
-      "by": "W2"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: reuses the Statistics visitor identifier for public activity without waiting for recording; src/client/app/components/AfterSubscribeButton.test.tsx: reports a failed click record to the server once, without the destination (R-W2-01)",
+      "by": "W2",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:96",
+      "compensation": "A rejected tracking promise emits cta_click_tracking_failed without the destination. Duplicate suppression and page exit can hide subsequent attempts."
     },
     "13.05": {
       "tests": "not_relevant",
