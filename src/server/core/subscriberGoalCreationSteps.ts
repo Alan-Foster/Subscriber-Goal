@@ -1,41 +1,25 @@
-import {
-  getUnretiredGoalSuccessor,
-  saveLiveGoalSuccessor,
-} from "../data/postRetirementState";
+import { getUnretiredGoalSuccessor } from "../data/postRetirementState";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalPostHeight } from "../../shared/subGoalPostHeight";
 import { applyGoalPostFrameStyle, createGoalPost } from "./post";
 import {
   cancelAllAutoCreateNextGoals,
-  cancelAutoCreateNextGoal,
   postHeightSuffix,
   postKindSuffix,
   postCompletedTimeSuffix,
   registerNewCtaOnlyPost,
   registerNewSubGoalPost,
   registerNewSubscribeOnlyPost,
-  getSubredditDisplayNameForPost,
-  setSubredditDisplayNameForPost,
   subscriberGoalsKey,
   type CrosspostDispatchResult,
 } from "../data/subGoalData";
 import { setSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
-import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
 import { isLinkId } from "../types";
-import {
-  createFailedHighlightResult,
-  isCapacityOnlyHighlightFailure,
-  highlightAndVerifyPost,
-  highlightVerificationIntervalMs,
-  highlightVerificationMaxWaitMs,
-  type HighlightResult,
-} from "../utils/communityHighlights";
 import {
   ctaOnlyTextFallbackMaker,
   subscribeOnlyTextFallbackMaker,
   textFallbackMaker,
 } from "../utils/textFallback";
-import { toErrorMessage } from "../utils/crosspostLogs";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { translate } from "../../shared/i18n/catalog";
 import {
@@ -50,15 +34,7 @@ import {
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
 import { ensureSubscriberGoalPostFlair } from "./subscriberGoalPostFlair";
 import { checkAppAccountHealth } from "./appAccountHealth";
-import {
-  getCanonicalGoalPointer,
-  saveCanonicalGoalPointer,
-} from "../data/highlightManagement";
-import {
-  recurringHighlightRepairIntervalMs,
-  scheduleHighlightRepair,
-} from "../data/highlightRepair";
-import { clearHighlightContradictionIncident } from "../data/highlightContradiction";
+import { getCanonicalGoalPointer } from "../data/highlightManagement";
 import {
   isSubscriberGoalPostRetired,
   retireSubscriberGoalPost,
@@ -80,10 +56,14 @@ import {
   type GoalCreationInput,
   type GoalCreationRecoveryHooks,
   SubscriberGoalCreationInProgressError,
-  budgetedCreationStepBlocker,
   createTerminalCreationResult,
   deferBudgetedCreationStep,
 } from "./subscriberGoalCreationModel";
+import {
+  approveAndHighlightGoal,
+  recordCreationHighlightOutcome,
+  updateOlderGoalPosts,
+} from "./subscriberGoalCreationFinish";
 
 export async function createSubscriberGoalInternal(
   input: GoalCreationInput,
@@ -454,184 +434,6 @@ async function registerCreatedGoal(
     await recovery?.onRegistrationCompleted(post.id, crosspostDispatchResult);
   }
   return crosspostDispatchResult;
-}
-
-// Leaves most of the 30-second request for approval and highlighting, which
-// run after this best-effort backfill.
-export const displayNameBackfillBudgetMs = 5_000;
-
-async function updateOlderGoalPosts(
-  { reddit, redis, options }: GoalCreationInput,
-  subreddit: CreationSubreddit,
-  post: GoalPost,
-  existingClassicGoalPostIds: Array<GoalPost["id"]>,
-  isCompactActionPost: boolean,
-  recovery?: GoalCreationRecoveryHooks,
-): Promise<void> {
-  if (!isCompactActionPost) {
-    for (const olderPostId of existingClassicGoalPostIds) {
-      if (olderPostId === post.id) continue;
-      if (await saveLiveGoalSuccessor(redis, olderPostId, post.id))
-        await cancelAutoCreateNextGoal(redis, olderPostId);
-    }
-  }
-
-  // #396: the inventory reads are optional work too; skip them when the
-  // finishing reserve no longer fits.
-  if (
-    !recovery?.recoveredPost &&
-    deferBudgetedCreationStep(options, "goal_backfill_deferred", {
-      phase: "display_name_backfill",
-      postId: post.id,
-      attempted: 0,
-    })
-  )
-    return;
-  const trackedPosts = recovery?.recoveredPost
-    ? []
-    : await getTrackedPosts(redis);
-  const queuedPosts = recovery?.recoveredPost
-    ? []
-    : await getQueuedUpdates(redis);
-  const activePostIds = [...new Set([...trackedPosts, ...queuedPosts])];
-  const backfillDeadlineMs = Date.now() + displayNameBackfillBudgetMs;
-  for (const [index, activePostId] of activePostIds.entries()) {
-    // #396: the request deadline can end the backfill before its own cap.
-    const reason =
-      Date.now() >= backfillDeadlineMs
-        ? "budget_exhausted"
-        : budgetedCreationStepBlocker(options);
-    if (reason) {
-      // The rest stay tracked and are backfilled by the next creation.
-      logDiagnostic("info", "goal_backfill_deferred", {
-        workflow: "create_subscriber_goal",
-        phase: "display_name_backfill",
-        postId: post.id,
-        attempted: index,
-        deferred: activePostIds.length - index,
-        reason,
-      });
-      break;
-    }
-    if (!isLinkId(activePostId)) {
-      continue;
-    }
-    try {
-      // #357: a keyed read skips posts that already show this name, so only
-      // posts that need the change cost a Reddit lookup.
-      const storedName = await getSubredditDisplayNameForPost(
-        redis,
-        activePostId,
-      );
-      if (storedName === options.subredditDisplayName) continue;
-      const activePost = await reddit.getPostById(activePostId);
-      if (activePost.subredditId !== subreddit.id) {
-        continue;
-      }
-      await setSubredditDisplayNameForPost(
-        redis,
-        activePostId,
-        options.subredditDisplayName,
-        new Date(),
-      );
-    } catch (backfillError) {
-      logDiagnostic(
-        "warn",
-        "goal_backfill_failed",
-        {
-          workflow: "create_subscriber_goal",
-          phase: "display_name_backfill",
-          postId: activePostId,
-        },
-        backfillError,
-      );
-    }
-  }
-}
-
-async function approveAndHighlightGoal(
-  { reddit, redis, options }: GoalCreationInput,
-  subreddit: CreationSubreddit,
-  post: GoalPost,
-  existingClassicGoalPostIds: Array<GoalPost["id"]>,
-  isCompactActionPost: boolean,
-): Promise<HighlightResult> {
-  await post.approve();
-  let highlightResult: HighlightResult;
-  try {
-    const highlightHealth = await checkAppAccountHealth({
-      reddit,
-      redis,
-      subredditName: subreddit.name,
-      subredditId: subreddit.id,
-      language: options.language,
-      notify: false,
-    });
-    highlightResult =
-      highlightHealth.healthy && highlightHealth.status === "healthy"
-        ? await highlightAndVerifyPost(reddit, subreddit, post, {
-            maxWaitMs:
-              options.highlightVerification?.maxWaitMs ??
-              highlightVerificationMaxWaitMs,
-            intervalMs:
-              options.highlightVerification?.intervalMs ??
-              highlightVerificationIntervalMs,
-            ...(!isCompactActionPost
-              ? { removableManagedPostIds: existingClassicGoalPostIds }
-              : {}),
-          })
-        : createFailedHighlightResult(
-            post.id,
-            "permission",
-            "Manage Posts permission could not be verified, so no Community Highlight changes were attempted.",
-          );
-  } catch (error) {
-    const errorMessage = toErrorMessage(error);
-    logDiagnostic(
-      "warn",
-      "highlight_operation_failed",
-      {
-        workflow: "create_subscriber_goal",
-        phase: "replacement",
-        postId: post.id,
-      },
-      error,
-    );
-    highlightResult = createFailedHighlightResult(
-      post.id,
-      "write",
-      errorMessage,
-    );
-  }
-  return highlightResult;
-}
-
-async function recordCreationHighlightOutcome(
-  redis: RedisClient,
-  options: CreateSubscriberGoalOptions,
-  post: GoalPost,
-  highlightResult: HighlightResult,
-  isCompactActionPost: boolean,
-): Promise<void> {
-  if (!isCompactActionPost && highlightResult.issues.length === 0) {
-    await saveCanonicalGoalPointer(redis, {
-      canonicalPostId: post.id,
-      reconciledAt: Date.now(),
-    });
-    await clearHighlightContradictionIncident(redis);
-  } else if (highlightResult.issues.length > 0) {
-    const capacityOnly =
-      options.automaticPermissionCheck &&
-      isCapacityOnlyHighlightFailure(highlightResult);
-    await scheduleHighlightRepair(redis, {
-      delayMs: capacityOnly
-        ? recurringHighlightRepairIntervalMs
-        : 5 * 60 * 1000,
-      force: !capacityOnly,
-      reason: `${options.reconciliationContext ?? "manual_creation"}_highlight_degraded`,
-      targetPostId: post.id,
-    });
-  }
 }
 
 async function getExistingGoalPostIds(
