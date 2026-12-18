@@ -212,7 +212,8 @@
       "test": "src/client/app/App.test.tsx: routes logged-out title and progress activation to the native login prompt",
       "evidence": "src/server/routes/public/init.ts:36",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Logged-out and authenticated init handlers are verified in App.test.tsx and publicApi.test.ts; an entrypoint Reddit never loads cannot reach app code."
     },
     "4.01": {
       "tests": "covered",
@@ -466,7 +467,7 @@
       "records": [],
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "S7"
     },
     "7.02": {
@@ -477,16 +478,18 @@
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Completed-state recovery and actionless init preservation are tested in publicApi.test.ts and postViews.test.ts; multi-tab cross-client ordering is out of scope for unit tests."
     },
     "7.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/routes/public/postViews.test.ts: handles simultaneous %s init requests without double-counting loads or corrupting state"
     },
     "7.04": {
       "tests": "not_relevant",
@@ -525,7 +528,8 @@
       "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Permission-denied fallbacks and optional style/identity failures are tested in publicApi.test.ts and postViews.test.ts; live Reddit latency variance cannot be simulated in fakes."
     },
     "7.08": {
       "tests": "covered",
@@ -545,7 +549,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount",
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Unmount cleanup of pending initialization recovery timers is verified in useSubGoal.test.tsx and postViews.test.tsx; browser tab suspension behavior is outside jsdom."
     },
     "8.01": {
       "tests": "not_relevant",
@@ -569,7 +574,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -579,7 +584,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -614,7 +619,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "evidence": "src/shared/diagnostics.ts:153",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
@@ -776,7 +781,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/viewSelection.test.ts: selects %s for %j; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation"
+      "test": "src/client/app/viewSelection.test.ts: selects %s for %j; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.02": {
       "tests": "covered",
@@ -784,7 +791,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/pages/SubGoalPage.responsive.test.tsx: does not render subscriber data in a narrow viewport; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls"
+      "test": "src/client/app/pages/SubGoalPage.responsive.test.tsx: does not render subscriber data in a narrow viewport; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.03": {
       "tests": "covered",
@@ -802,7 +811,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: starts the five-second welcome window only after regular state renders; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh"
+      "test": "src/client/hooks/useSubGoal.test.tsx: starts the five-second welcome window only after regular state renders; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.05": {
       "tests": "covered",
@@ -811,7 +822,9 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
-      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale."
+      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.06": {
       "tests": "covered",
@@ -820,7 +833,9 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/client/app/components/ResponsiveHeaderText.test.tsx: uses the existing ellipsis presentation when 12px cannot fit; src/client/app/postViews.test.tsx: 16I keeps a long regular title accessible at the minimum font size",
-      "note": "Synthetic widths test text handling in the mounted view. Physical clipping still needs a browser or device rendering check."
+      "note": "Synthetic widths test text handling in the mounted view. Physical clipping still needs a browser or device rendering check.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.07": {
       "tests": "partial",
@@ -829,7 +844,9 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/client/hooks/useWideViewport.test.tsx: treats an environment without matchMedia as narrow; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls",
-      "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open."
+      "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.08": {
       "tests": "not_relevant",
@@ -856,7 +873,8 @@
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
       "evidence": "src/server/routes/public/init.ts:36",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Route and permission-diagnostic tests verify runtime behavior; absent manifest entrypoints are checked statically in routes.config.test.ts rather than at runtime."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -873,22 +891,26 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/postViews.test.ts: 13A %s reads an actionless legacy goal and optional identity",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/init.ts:158",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/client/app/postViews.test.tsx: 13A %s displays a validated refresh",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",

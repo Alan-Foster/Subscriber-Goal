@@ -124,22 +124,24 @@
       "note": "Server-only path: the user interaction is assessed on the client path that triggers it."
     },
     "3.01": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/triggers/appChanged.test.ts: uses subredditName from context and resolves the subreddit for lifecycle repairs; src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
     },
     "3.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context; src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails"
     },
     "3.03": {
       "tests": "not_relevant",
@@ -425,7 +427,7 @@
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers",
       "by": "S7"
     },
     "7.02": {
@@ -440,13 +442,14 @@
       "rationale": "The lifecycle fixture inserts a custom name between read and default write. Removing NX overwrites it. This isolates installation initialization and leaves concurrent moderator edits outside the fixture."
     },
     "7.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
     },
     "7.04": {
       "tests": "not_relevant",
@@ -456,22 +459,24 @@
       "by": "S7"
     },
     "7.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers"
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers"
     },
     "7.07": {
       "tests": "not_relevant",
@@ -555,7 +560,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers",
       "evidence": "src/server/triggers/appChanged.ts:106",
       "by": "S9"
     },
@@ -766,13 +771,15 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/appChanged.ts:106",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",
