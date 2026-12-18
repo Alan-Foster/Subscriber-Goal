@@ -246,7 +246,7 @@ const auditRoute5xxDiagnostics = (
   file: string,
   sourceText: string,
 ): string[] => {
-  if (!/\.\s*status\s*\(\s*5\d\d/u.test(sourceText)) return [];
+  if (!/\.\s*(?:status|sendStatus)\s*\(\s*5\d\d/u.test(sourceText)) return [];
   const source = ts.createSourceFile(
     file,
     sourceText,
@@ -255,29 +255,62 @@ const auditRoute5xxDiagnostics = (
   );
   const helpers = collectSameFileLogHelpers(source);
   const offenders: string[] = [];
-  const visit = (node: ts.Node, enclosingBlock: ts.Block | null): void => {
-    const block = ts.isBlock(node) ? node : enclosingBlock;
+  const directBlockLogs = (block: ts.Block): boolean => {
+    if (block.getFullText(source).includes(expectedControlFlowAnnotation)) {
+      return true;
+    }
+    return block.statements.some((stmt) => {
+      if (ts.isTryStatement(stmt)) return false;
+      if (
+        ts.isIfStatement(stmt) &&
+        /\b(?:return|throw)\b/u.test(stmt.getText(source))
+      ) {
+        return false;
+      }
+      return textCallsLogger(stmt.getText(source), helpers);
+    });
+  };
+  const visit = (node: ts.Node, scope: ts.Node | null): void => {
+    let nextScope = scope;
+    if (ts.isBlock(node)) {
+      nextScope = node;
+    } else if (
+      node.parent &&
+      ts.isIfStatement(node.parent) &&
+      (node === node.parent.thenStatement ||
+        node === node.parent.elseStatement) &&
+      !ts.isBlock(node)
+    ) {
+      nextScope = node;
+    }
     if (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "status" &&
+      (node.expression.name.text === "status" ||
+        node.expression.name.text === "sendStatus") &&
       node.arguments[0]
     ) {
       const code = Number(node.arguments[0].getText(source));
       if (code >= 500 && code < 600) {
-        const blockText = block ? block.getFullText(source) : "";
         const logged =
-          blockText.includes(expectedControlFlowAnnotation) ||
-          textCallsLogger(blockText, helpers);
+          nextScope !== null &&
+          (ts.isBlock(nextScope)
+            ? directBlockLogs(nextScope)
+            : nextScope
+                .getFullText(source)
+                .includes(expectedControlFlowAnnotation) ||
+              textCallsLogger(nextScope.getText(source), helpers));
         if (!logged) {
           const line =
             source.getLineAndCharacterOfPosition(node.getStart(source)).line +
             1;
-          offenders.push(`${file}:${line} status(${code})`);
+          offenders.push(
+            `${file}:${line} ${node.expression.name.text}(${code})`,
+          );
         }
       }
     }
-    ts.forEachChild(node, (child) => visit(child, block));
+    ts.forEachChild(node, (child) => visit(child, nextScope));
   };
   visit(source, null);
   return offenders;
@@ -330,29 +363,53 @@ const auditSilentCatchEarlyReturns = (
     file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const helpers = collectSameFileLogHelpers(source);
+  const stmtHasReturn = (stmt: ts.Node): boolean => {
+    let hasReturn = false;
+    const findReturn = (child: ts.Node): void => {
+      if (child !== stmt && ts.isFunctionLike(child)) return;
+      if (ts.isReturnStatement(child)) hasReturn = true;
+      ts.forEachChild(child, findReturn);
+    };
+    findReturn(stmt);
+    return hasReturn;
+  };
+  const countSilentBranchReturns = (stmt: ts.Statement): number => {
+    if (stmt.getFullText(source).includes(expectedControlFlowAnnotation)) {
+      return 0;
+    }
+    if (ts.isIfStatement(stmt)) {
+      return (
+        countSilentBranchReturns(stmt.thenStatement) +
+        (stmt.elseStatement ? countSilentBranchReturns(stmt.elseStatement) : 0)
+      );
+    }
+    if (ts.isBlock(stmt)) {
+      let branchCount = 0;
+      let branchSawLog = false;
+      for (const inner of stmt.statements) {
+        if (branchSawLog) break;
+        if (ts.isIfStatement(inner)) {
+          branchCount += countSilentBranchReturns(inner);
+          continue;
+        }
+        if (textCallsLogger(inner.getText(source), helpers)) {
+          branchSawLog = true;
+          continue;
+        }
+        if (stmtHasReturn(inner)) branchCount += 1;
+      }
+      return branchCount;
+    }
+    if (textCallsLogger(stmt.getText(source), helpers)) return 0;
+    return stmtHasReturn(stmt) ? 1 : 0;
+  };
   let count = 0;
   const visit = (node: ts.Node): void => {
     if (
       ts.isCatchClause(node) &&
       !node.block.getFullText(source).includes(expectedControlFlowAnnotation)
     ) {
-      let sawLog = false;
-      for (const stmt of node.block.statements) {
-        if (textCallsLogger(stmt.getText(source), helpers)) {
-          if (!ts.isIfStatement(stmt)) sawLog = true;
-          continue;
-        }
-        if (!sawLog) {
-          let hasReturn = false;
-          const findReturn = (child: ts.Node): void => {
-            if (child !== stmt && ts.isFunctionLike(child)) return;
-            if (ts.isReturnStatement(child)) hasReturn = true;
-            ts.forEachChild(child, findReturn);
-          };
-          findReturn(stmt);
-          if (hasReturn) count += 1;
-        }
-      }
+      count += countSilentBranchReturns(node.block);
     }
     ts.forEachChild(node, visit);
   };
@@ -580,6 +637,12 @@ describe("production error diagnostics", () => {
     expect(
       auditRoute5xxDiagnostics(
         "fixture.ts",
+        "function handle(res) { if (bad) return res.sendStatus(503); try { run(); } catch (e) { logDiagnostic('error', 'x', {}, e); } }",
+      ),
+    ).toEqual(["fixture.ts:1 sendStatus(503)"]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
         "function handle(res) { logDiagnostic('error', 'route_failed', {}); res.status(503).json({}); }",
       ),
     ).toEqual([]);
@@ -683,6 +746,12 @@ describe("production error diagnostics", () => {
       auditSilentCatchEarlyReturns(
         "fixture.ts",
         "try { run(); } catch (error) { if (abort) return null; logDiagnostic('error', 'failed', {}, error); }",
+      ),
+    ).toBe(1);
+    expect(
+      auditSilentCatchEarlyReturns(
+        "fixture.ts",
+        "try { run(); } catch (error) { if (a) { logDiagnostic('warn', 'a', {}, error); return 1; } else { return 2; } }",
       ),
     ).toBe(1);
     expect(
