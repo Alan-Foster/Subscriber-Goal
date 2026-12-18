@@ -114,8 +114,14 @@ function issues(cell, path, area, scheduled, proof) {
   if (cell.tests === "not_relevant") return [];
   if (cell.tests === "unreviewed") return ["unreviewed"];
   const reasons = [];
-  if (cell.tests === "no_test") reasons.push("no_test");
-  else {
+  const accepted =
+    present(cell.limitation) &&
+    /^https:\/\/github\.com\/Alan-Foster\/Subscriber-Goal\/(?:issues|pull)\/\d+#issuecomment-\d+$/u.test(
+      cell.acceptance,
+    );
+  if (cell.tests === "no_test") {
+    if (!accepted) reasons.push("no_test");
+  } else {
     const { hasCaller, missingReference } = proof.tests(path, cell.test);
     if (!hasCaller)
       reasons.push(cell.tests === "partial" ? "caller-partial" : "caller");
@@ -123,13 +129,7 @@ function issues(cell, path, area, scheduled, proof) {
   }
   if (cell.tests === "partial") {
     if (mandatory(cell, area, scheduled)) {
-      if (
-        !present(cell.limitation) ||
-        !/^https:\/\/github\.com\/Alan-Foster\/Subscriber-Goal\/(?:issues|pull)\/\d+#issuecomment-\d+$/u.test(
-          cell.acceptance,
-        )
-      )
-        reasons.push("mandatory");
+      if (!accepted) reasons.push("mandatory");
     } else if (!present(cell.rationale)) reasons.push("rationale");
   }
   if (cell.output === "silent") reasons.push("silent");

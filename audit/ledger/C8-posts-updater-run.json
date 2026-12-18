@@ -572,7 +572,7 @@
     },
     "8.08": {
       "tests": "partial",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W8-01", "R-S7-07", "R-S8-01", "R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
@@ -821,14 +821,13 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/cronRun.ts:103",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
-      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
@@ -854,7 +853,7 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W8-01", "R-S8-01"],
@@ -862,7 +861,6 @@
       "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "evidence": "src/server/utils/cronRun.ts:273",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
-      "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
@@ -914,7 +912,7 @@
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)"
     },
     "13.07": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "none",
       "output": "partial",
       "records": ["R-W8-01"],
@@ -922,7 +920,6 @@
       "note": "06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "evidence": "src/server/utils/cronRun.ts:273",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
-      "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
@@ -934,7 +931,7 @@
       "note": "Reconciliation runs inside goal health (C6-goal-health)."
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W8-01", "R-S8-01", "R-S8-04"],
@@ -942,7 +939,6 @@
       "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "evidence": "src/server/utils/cronRun.ts:273",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
-      "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     }

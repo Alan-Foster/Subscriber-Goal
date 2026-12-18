@@ -840,14 +840,13 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
-      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },

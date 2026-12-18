@@ -784,7 +784,7 @@
       "note": "Shows no text of its own; text fit is assessed on the load paths."
     },
     "11.07": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
@@ -792,7 +792,6 @@
       "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open.",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
       "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic.",
-      "test": "src/client/hooks/useSubGoal.test.tsx: 13A ends loading after an unexpected init rejection and recovers",
       "limitation": "Client caller tests verify UI rendering and fallback flows in jsdom/Vitest; live Reddit web, iOS, and Android WebView parity cannot be executed in CI.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },

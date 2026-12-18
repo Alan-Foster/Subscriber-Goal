@@ -17,7 +17,7 @@
     "score": 3,
     "why": "Work is delayed by a minute, not lost, but a silent gap would also hide a cron that stopped entirely."
   },
-  "related": ["R-W8-01", "R-S8-01", "#240", "#207"],
+  "related": ["R-W8-01", "R-S8-01", "#237", "#240", "#207"],
   "areas": ["8.02", "13.09"],
   "paths": ["C8-posts-updater-run"]
 }

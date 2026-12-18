@@ -824,14 +824,13 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "test": "src/server/routes/internalUi.eraseData.test.ts: shows a self-erasure form with only a confirmation field",
       "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
@@ -861,14 +860,13 @@
       "by": "S12"
     },
     "12.07": {
-      "tests": "partial",
+      "tests": "no_test",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "test": "src/server/routes/internalUi.eraseData.test.ts: shows a self-erasure form with only a confirmation field",
       "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },

@@ -817,3 +817,19 @@ it("rejects removing blocking test:coverage from the CI workflow", (ctx) => {
   repo.write(workflow, ci);
   rejects(repo, workflow + ": missing blocking npm run test:coverage");
 });
+
+it("allows an accepted no_test cell only with both limitation and acceptance URL", (ctx) => {
+  const repo = repository(ctx);
+  repo.required.tests = "no_test";
+  delete repo.required.test;
+  repo.save();
+  rejects(repo, "C2-join 13.06: no_test", "--final");
+  repo.required.limitation = "Live platform cron delivery cannot run in CI";
+  repo.required.acceptance = "not-a-url";
+  repo.save();
+  rejects(repo, "C2-join 13.06: no_test", "--final");
+  repo.required.acceptance =
+    "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-12345";
+  repo.save();
+  expect(repo.check("--final").status).toBe(0);
+});
