@@ -709,7 +709,8 @@
     "outcome": "Onboarding armed; account recorded; repair scheduled",
     "tests": [
       "src/server/triggers/appChanged.test.ts",
-      "src/server/core/onboardingLifecycle.test.ts"
+      "src/server/core/onboardingLifecycle.test.ts",
+      "src/server/core/upgradeReplay.test.ts"
     ]
   },
   {
@@ -734,7 +735,8 @@
     "outcome": "Migrations and reconciliation done or deferred with a log",
     "tests": [
       "src/server/triggers/appChanged.test.ts",
-      "src/server/core/upgradeReplay.test.ts"
+      "src/server/core/upgradeReplay.test.ts",
+      "src/server/core/onboardingLifecycle.test.ts"
     ]
   },
   {
@@ -753,7 +755,10 @@
       }
     ],
     "outcome": "Redis community activity",
-    "tests": ["src/server/data/ctaActivity.test.ts"]
+    "tests": [
+      "src/server/data/ctaActivity.test.ts",
+      "src/server/manifestDispatch.test.ts"
+    ]
   },
   {
     "id": "C5-onboarding-warning",
@@ -771,7 +776,10 @@
       }
     ],
     "outcome": "Modmail sent once; state advanced",
-    "tests": ["src/server/core/onboardingReminder.test.ts"]
+    "tests": [
+      "src/server/core/onboardingReminder.test.ts",
+      "src/server/core/upgradeReplay.test.ts"
+    ]
   },
   {
     "id": "C5-onboarding-goal",
@@ -803,7 +811,9 @@
     "outcome": "Exactly one highlighted goal, or a logged terminal reason",
     "tests": [
       "src/server/core/onboardingSubscriberGoal.test.ts",
-      "src/server/core/onboardingLifecycle.test.ts"
+      "src/server/core/onboardingLifecycle.test.ts",
+      "src/server/core/upgradeReplay.test.ts",
+      "src/server/core/onboardingSubscriberGoal.integration.test.ts"
     ]
   },
   {
@@ -824,7 +834,9 @@
     "outcome": "completedTime set once; successor scheduled at +24 h",
     "tests": [
       "src/server/data/subGoalData.goal.test.ts",
-      "src/server/core/raceConditions.test.ts"
+      "src/server/core/raceConditions.test.ts",
+      "src/server/data/subGoalData.display-name.test.ts",
+      "src/server/data/autoGoalState.integration.test.ts"
     ]
   },
   {
@@ -916,7 +928,8 @@
     "outcome": "Goal removed from active tracking, with pending cleanup retried by the updater",
     "tests": [
       "src/server/core/completedGoalReconciliation.test.ts",
-      "src/server/core/postRetirement.test.ts"
+      "src/server/core/postRetirement.test.ts",
+      "src/server/core/goalDiscovery.integration.test.ts"
     ]
   },
   {

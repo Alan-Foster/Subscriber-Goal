@@ -157,7 +157,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
       "evidence": "src/server/routes/internalSystem.ts:143",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "onPostCreate dispatch and malformed payload handling are verified in manifestDispatch.test.ts; live Reddit trigger payload drift is not simulated."
     },
     "3.05": {
       "tests": "not_relevant",
@@ -198,7 +199,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Static catch-handler audit checks unreported catches only; live Devvit onPostCreate registration is outside unit mocks."
     },
     "4.01": {
       "tests": "covered",
@@ -450,7 +452,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates concurrent anonymous deliveries without consuming extra quota slots",
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent day-bucket updates are verified against fake Redis in ctaActivity.test.ts; live multi-worker Redis timing is not simulated."
     },
     "7.03": {
       "tests": "partial",
@@ -460,7 +463,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates concurrent anonymous deliveries without consuming extra quota slots",
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent post-create writes are verified in ctaActivity.test.ts; live concurrent Devvit trigger invocations are not simulated."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -477,7 +481,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Duplicate post IDs are deduplicated in the Redis sorted set in ctaActivity.test.ts; live duplicate webhook delivery is not simulated."
     },
     "7.06": {
       "tests": "no_test",
@@ -623,7 +628,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "If expire fails after zAdd, the day bucket keeps no TTL until the next post that day.",
-      "by": "S9"
+      "by": "S9",
+      "rationale": "Expiry failure recovery on retry is verified in manifestDispatch.test.ts; an isolated expiry failure with no subsequent post leaves the bucket without TTL until another post arrives."
     },
     "9.08": {
       "tests": "not_relevant",
@@ -776,7 +782,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "onPostCreate route registration is verified in manifestDispatch.test.ts; live Devvit manifest trigger delivery is outside unit mocks."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -829,7 +836,8 @@
       "records": [],
       "by": "W5",
       "evidence": "src/server/routes/internalSystem.ts:162",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws"
+      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "rationale": "Route failure logging is verified in manifestDispatch.test.ts; throws before handler entry rely on requestErrorBoundary."
     },
     "13.02": {
       "tests": "covered",
@@ -864,7 +872,8 @@
       "records": [],
       "by": "W5",
       "evidence": "src/server/data/ctaActivity.ts:54",
-      "note": "Skips log at warn."
+      "note": "Skips log at warn.",
+      "rationale": "Skipped post-create records log at warn in ctaActivity.ts:54; normal recorded posts stay quiet at info/warn."
     },
     "13.06": {
       "tests": "not_relevant",

@@ -21,7 +21,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels when a started modmail dispatch cannot be confirmed",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when a started modmail dispatch cannot be confirmed (R-W5-21)",
       "evidence": "src/server/core/onboardingWarningFailure.ts:235"
     },
     "1.04": {
@@ -30,7 +30,7 @@
       "output": "logged",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
       "evidence": "src/server/core/onboardingWarningFailure.ts:235"
     },
     "1.05": {
@@ -63,7 +63,9 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
-      "note": "An unparseable reminder state returns not_due with no per-run log."
+      "note": "An unparseable reminder state returns not_due with no per-run log.",
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked at info when a pending reminder runs; an unparseable reminder state returns not_due without a per-run diagnostic."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -228,7 +230,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible; src/server/core/onboardingSubscriberGoal.test.ts: prints one ending warning when the warning run finds the community ineligible (R-W5-11)",
-      "evidence": "src/server/core/onboardingWarningRun.ts:176",
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
       "note": "The ineligible terminal is info plus console.info only. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11)."
     },
     "4.05": {
@@ -272,7 +274,9 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible"
+      "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible",
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked at info when a pending reminder runs; an unparseable reminder state returns not_due without a per-run diagnostic."
     },
     "4.10": {
       "tests": "partial",
@@ -407,7 +411,7 @@
       "output": "logged",
       "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels a stale dispatching state without resending",
+      "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
       "evidence": "src/server/core/onboardingWarning.ts:336"
     },
     "6.06": {
@@ -425,7 +429,7 @@
       "output": "logged",
       "records": ["R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
       "evidence": "src/server/core/onboardingWarningFailure.ts:235"
     },
     "6.08": {
@@ -624,7 +628,9 @@
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "note": "Unparseable onboarding state reads as absent.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked at info when a pending reminder runs; an unparseable reminder state returns not_due without a per-run diagnostic."
     },
     "9.04": {
       "tests": "not_relevant",
@@ -678,7 +684,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: defers the warning when an existing goal's identity is unknown (#225)",
+      "test": "src/server/core/onboardingReminder.test.ts: defers the warning when an existing goal's identity is unknown (#225, #344)",
       "evidence": "src/server/core/onboardingWarningFailure.ts:124",
       "note": "03B (#339): unknown goal identity defers the warning through the existing prerequisite retry."
     },
@@ -697,7 +703,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: sends a warning for an eligible public NSFW subreddit with no goal",
-      "evidence": "src/server/core/onboardingWarningRun.ts:176"
+      "evidence": "src/server/core/onboardingWarningRun.ts:202"
     },
     "10.04": {
       "tests": "partial",
@@ -705,7 +711,8 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingWarningRun.ts:176"
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked with subredditType at info; info filtering hides community visibility skips."
     },
     "10.05": {
       "tests": "covered",
@@ -750,14 +757,17 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps a community with exactly 1,000 subscribers eligible",
-      "evidence": "src/server/core/onboardingWarningRun.ts:176"
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; info filtering hides safety skips."
     },
     "10.10": {
       "tests": "no_test",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingWarningRun.ts:202",
+      "compensation": "onboardingWarningRun.ts:202 logs onboarding_eligibility_checked at info when a pending reminder runs; an unparseable reminder state returns not_due without a per-run diagnostic."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -927,7 +937,7 @@
       "records": ["R-S9-18", "R-W5-15"],
       "by": "W5",
       "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
-      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by processDueOnboardingReminder and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
+      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by %s and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
       "note": "PR #427 self-review: the cron counts a caught warning execution error and the next healthy index lookup still dispatches the saved warning."
     },
     "13.07": {
@@ -936,7 +946,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels when sent-modmail confirmation cannot be persisted",
+      "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
       "evidence": "src/server/core/onboardingWarningFailure.ts:235"
     },
     "13.08": {
@@ -945,7 +955,7 @@
       "output": "logged",
       "records": ["R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingReminder.test.ts: cancels a stale dispatching state without resending",
+      "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
       "evidence": "src/server/core/onboardingWarning.ts:336"
     },
     "13.09": {

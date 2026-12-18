@@ -31,9 +31,10 @@
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state; src/server/core/upgradeReplay.test.ts: reports unreadable onboarding state on each tick without replacing it; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is missing; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is malformed; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is read_error",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:264",
-      "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed. 07C (#426): malformed state is distinct from an empty initial read or a confirmed completion. A missing or malformed creation reload defers this attempt. The real cron dispatcher reports each unreadable-state outcome without replacing the stored hash. A thrown creation reload also defers without applying retry state from the earlier snapshot. Faults are injected at the creation boundary, and each warning is checked for the original operation ID and reason."
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not arm onboarding from malformed state; src/server/core/upgradeReplay.test.ts: reports unreadable onboarding state on each tick without replacing it; src/server/core/upgradeReplay.test.ts: defers a due goal when the creation reload is %s",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:248",
+      "note": "State read failures and conflicts warn once per process; Redis write failures propagate to scheduler_task_failed. 07C (#426): malformed state is distinct from an empty initial read or a confirmed completion. A missing or malformed creation reload defers this attempt. The real cron dispatcher reports each unreadable-state outcome without replacing the stored hash. A thrown creation reload also defers without applying retry state from the earlier snapshot. Faults are injected at the creation boundary, and each warning is checked for the original operation ID and reason.",
+      "compensation": "onboardingSubscriberGoal.ts logs initialization skips (:143/:248) and Redis write failures propagate to scheduler_task_failed; read-failure warnings are deduplicated per process."
     },
     "1.05": {
       "tests": "not_relevant",
@@ -66,7 +67,8 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: migrates legacy v1 JSON work",
-      "evidence": "src/server/core/onboardingSubscriberGoal.ts:264"
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:248",
+      "compensation": "onboardingSubscriberGoal.ts warns on unreadable state once per process; unparseable legacy fields can defer without per-tick escalation."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -203,7 +205,9 @@
       "output": "partial",
       "records": ["R-W5-10", "R-W5-11"],
       "by": "W5",
-      "note": "Pause and prerequisite-defer branches return without a log line."
+      "note": "Pause and prerequisite-defer branches return without a log line.",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "4.02": {
       "tests": "covered",
@@ -221,7 +225,9 @@
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11", "R-S5-02"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: suppresses creation when a goal appears after the initial duplicate check"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: suppresses creation when a goal appears after the initial duplicate check",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "4.04": {
       "tests": "partial",
@@ -230,7 +236,7 @@
       "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding; src/server/core/onboardingSubscriberGoal.test.ts: does not automatically create an onboarding goal at %i subscribers",
-      "evidence": "src/server/core/onboardingGoalCreation.ts:158",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
       "note": "The ineligible terminal is logged only at info. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11)."
     },
     "4.05": {
@@ -276,7 +282,9 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: requires at least 1,000 subscribers for automatic onboarding",
-      "note": "!(count >= min) treats NaN or missing as ineligible."
+      "note": "!(count >= min) treats NaN or missing as ineligible.",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "4.10": {
       "tests": "not_relevant",
@@ -330,7 +338,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s",
       "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): automated onboarding creation defers while the blacklist is unreadable. #344: onboarding uses the last known list, or allows; it no longer defers on an unreadable blacklist.",
       "by": "S5"
@@ -389,7 +397,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: arms creation from the actual successful modmail time",
-      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229"
     },
     "6.02": {
       "tests": "covered",
@@ -421,7 +429,9 @@
       "records": ["R-W5-02", "R-W5-05", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
-      "note": "07C (#426): the processing-replay guard now checks onboarding_goal_processing_resumed in addition to exactly one creation after the prior lock is gone. A fresh creation does not emit the resumed event."
+      "note": "07C (#426): the processing-replay guard now checks onboarding_goal_processing_resumed in addition to exactly one creation after the prior lock is gone. A fresh creation does not emit the resumed event.",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:140",
+      "compensation": "onboardingGoalCreation.ts:140 logs onboarding_goal_processing_resumed at info when resuming an interrupted processing state; info-level filtering hides resumed runs."
     },
     "6.06": {
       "tests": "partial",
@@ -447,7 +457,9 @@
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: terminates orphan recovery when a different completed goal appears",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "7.01": {
       "tests": "covered",
@@ -522,7 +534,9 @@
       "records": ["R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not remap or cancel onboarding follow-up work for a superseded retry",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "7.09": {
       "tests": "partial",
@@ -659,7 +673,9 @@
       "records": ["R-W5-01", "R-W5-11"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
       "note": "One subscriber-count read can end onboarding as ineligible, logged at info only.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "9.06": {
       "tests": "partial",
@@ -667,7 +683,9 @@
       "output": "partial",
       "records": ["R-W5-05", "R-W5-02", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "9.07": {
       "tests": "partial",
@@ -694,7 +712,9 @@
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recognizes a highlighted Tiny post and an author-search legacy app post"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recognizes a highlighted Tiny post and an author-search legacy app post",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "10.02": {
       "tests": "no_test",
@@ -710,7 +730,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: uses the latest NSFW status for the action and crosspost flag",
-      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229"
     },
     "10.04": {
       "tests": "partial",
@@ -719,7 +739,8 @@
       "records": ["R-W5-01", "R-W5-11", "R-S5-02"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: rejects a restricted NSFW subreddit",
-      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked with subredditType at info; info filtering hides community visibility skips."
     },
     "10.05": {
       "tests": "covered",
@@ -764,7 +785,8 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: skips a community that drops to 39 subscribers after its warning",
-      "evidence": "src/server/core/onboardingGoalCreation.ts:158"
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; info filtering hides safety skips."
     },
     "10.10": {
       "tests": "partial",
@@ -773,7 +795,9 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.integration.test.ts: B defers when highlighted goal identity is unavailable and skips same-time replay",
-      "note": "The #310 legacy-goal cases cover unavailable developer data. The separate missing numberOfSubscribers case remains untested."
+      "note": "The #310 legacy-goal cases cover unavailable developer data. The separate missing numberOfSubscribers case remains untested.",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -941,7 +965,7 @@
       "output": "silent",
       "records": ["R-W5-03", "R-W5-10", "R-S9-08"],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by processDueOnboardingSubscriberGoal and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
+      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by %s and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
       "evidence": "src/server/core/onboarding.ts:53",
       "note": "PR #427 self-review: caught execution and onboarding index errors reach the cron reporter."
     },
@@ -960,7 +984,9 @@
       "output": "partial",
       "records": ["R-W5-05", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
+      "evidence": "src/server/core/onboardingGoalCreation.ts:229",
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "13.09": {
       "tests": "covered",
