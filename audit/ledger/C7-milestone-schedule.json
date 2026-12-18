@@ -791,11 +791,12 @@
     "12.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W7-10"],
       "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint; src/server/core/milestoneCampaignStart.test.ts: schedules page one exactly once and says so; src/server/manifestDispatch.test.ts: dispatches a valid milestone job without sending notifications",
-      "note": "Limitation: the manifest is a static contract with no runtime line. The test checks that the task name maps to its route.",
-      "by": "S12"
+      "note": "Static manifest routing is verified by routes.config.test.ts and manifestDispatch.test.ts; runtime runJob failure (including a broken task name) logs milestone_notification_schedule_failed at goalCompletionStatus.ts:193.",
+      "by": "S12",
+      "evidence": "src/server/data/goalCompletionStatus.ts:193"
     },
     "12.02": {
       "tests": "not_relevant",

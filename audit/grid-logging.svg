@@ -8602,8 +8602,7 @@
 <rect x="586" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="593" cy="1697" r="3" fill="#1b1f23"/>
 <rect x="600" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="607" cy="1697" r="3" fill="none" stroke="#1b1f23"/>
-<path d="M 607 1694 A 3 3 0 0 1 607 1700 Z" fill="#1b1f23"/>
+<circle cx="607" cy="1697" r="3" fill="#1b1f23"/>
 <rect x="614" y="1690" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="628" y="1690" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="642" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
@@ -8637,7 +8636,7 @@
 <rect x="908" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="915" cy="1697" r="3" fill="#1b1f23"/>
 <rect x="922" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
-<circle cx="929" cy="1697" r="3" fill="none" stroke="#1b1f23"/>
+<circle cx="929" cy="1697" r="3" fill="#1b1f23"/>
 <rect x="936" y="1690" width="14" height="14" fill="#c8ccd0" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="950" y="1690" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="957" cy="1697" r="3" fill="#1b1f23"/>

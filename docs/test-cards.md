@@ -117,8 +117,12 @@ A resumed run follows the same steps, with the changes in "Resuming".
    file after this, including the ledger in step 8 or a new source file,
    run `npm run verify` again. The result you report must come from the
    last commit.
-8. **Update the audit ledger** only as "Audit scope" allows, then run
-   `npm run verify` again (it includes `audit:validate`).
+8. **Update the audit ledger** only as "Audit scope" allows: never map a
+   mock-backed or helper-only test file in `audit/paths.json`, cite the
+   failure-specific `logDiagnostic` line in `evidence` (not a success log),
+   and refresh `audit/outstanding.txt` (`node audit/scripts/validate.mjs --report`)
+   when cells close. Then run `npm run verify` again (it includes
+   `audit:validate`).
 9. **Open a pull request**, but don't merge it. Use the sections `AGENTS.md`
    requires (what changed and why with the issue link, docs consulted, data
    compatibility, verification). Paste the card's "Review evidence": the

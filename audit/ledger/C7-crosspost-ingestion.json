@@ -527,9 +527,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/crosspostData.test.ts: confirms both marker and due handoff before returning",
+      "test": "src/server/data/crosspostData.test.ts: confirms both marker and due handoff before returning; src/server/crosspost/hubModeration.test.ts: reschedules a due deletion marker while source creation is in flight and cleans up once mapped",
       "evidence": "src/server/crosspost/ingestion.ts:309",
-      "note": "Open caller gap (#473). The helper confirms the initial due score. The 404 and #349 replay cases in ingestion-guards.test.ts cover failed deletes. Neither catches removal of the reschedule at ingestion.ts:226 when creation is in flight without a mapping. Assert the new due score, no early replay and cleanup once mapped.",
+      "note": "Caller test in hubModeration.test.ts exercises ingestion.ts:226 via processCrosspostDispatchQueue: verifies new due score while source creation is in flight, no early replay, and mirror deletion + due-queue cleanup once mapped.",
       "by": "S7"
     },
     "7.09": {
@@ -887,7 +887,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/crosspost/hubModeration.test.ts: skips crosspost ingestion and moderation mirroring outside the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:128",
       "by": "W7"
     },
@@ -963,7 +963,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "test": "src/server/crosspost/hubModeration.test.ts: logs start and completion summary on the authority install for ingestion and moderation mirroring",
       "evidence": "src/server/crosspost/dispatch.ts:350",
       "by": "W7"
     }

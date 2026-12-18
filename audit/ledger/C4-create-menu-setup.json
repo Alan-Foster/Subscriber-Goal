@@ -76,14 +76,13 @@
       "note": "No user click on this path; the interface only loads or updates."
     },
     "2.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W4",
-      "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
-      "rationale": "Static route-config test checks menu endpoint paths only; runtime menu dispatch and locale fallback are exercised in internalUi.color-theme.test.ts and manifestDispatch.test.ts."
+      "test": "src/server/routes.config.test.ts: includes expected menu endpoints; src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
     },
     "2.03": {
       "tests": "covered",
@@ -454,9 +453,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:161",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.color-theme.test.ts: logs internal_ui_failed and returns a failure toast when setup draft save rejects",
       "by": "S7"
     },
     "7.02": {
@@ -482,13 +481,14 @@
       "rationale": "Concurrent resume of an older setup callback is tested with fake Redis, not live concurrent Devvit server invocations."
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: serializes concurrent %s callbacks without corrupting the stored draft"
     },
     "7.05": {
       "tests": "partial",
@@ -558,7 +558,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -568,7 +568,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -603,8 +603,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:267",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.color-theme.test.ts: logs internal_ui_failed and returns a failure toast when setup draft save rejects",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:161",
       "by": "S9"
     },
     "9.02": {
@@ -824,13 +824,16 @@
       "rationale": "Draft version handling is verified for newer-attempt preservation; older unversioned live drafts are not replayed across upgrades."
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
+      "limitation": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly and type-check catches signature changes.",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",
@@ -864,13 +867,13 @@
       "evidence": "src/server/routes/internalUi.createGoal.ts:137"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:20",
       "by": "W4",
-      "rationale": "Unhandled throws before the route try block reach requestErrorBoundary; no menu-specific pre-handler throw test is cited."
+      "test": "src/server/routes/internalUi.color-theme.test.ts: reports pre-handler errors through unhandledRequestErrorHandler on %s"
     },
     "13.03": {
       "tests": "covered",
@@ -890,14 +893,15 @@
       "by": "W4"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W4-01"],
       "note": "Setup outcomes are visible only in the info [timing] line. Limitation (05C, #350): setup outcomes appear in the info [timing] line; log levels and volume are sweep 06's (D15).",
       "by": "W4",
       "evidence": "src/server/routes/internalUi.createGoal.ts:137",
-      "compensation": "Missing-user setup skips log create_goal_setup_skipped at info; successful setup opens only appear in the info timing line."
+      "compensation": "Missing-user setup skips log create_goal_setup_skipped at info; successful setup opens only appear in the info timing line.",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs create_goal_setup_skipped on missing user and opens setup cleanly when signed in"
     },
     "13.06": {
       "tests": "not_relevant",
@@ -927,7 +931,8 @@
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4",
-      "rationale": "Missing-user skips log create_goal_setup_skipped, while a menu action Reddit never delivers (#412) cannot reach app logging."
+      "rationale": "Missing-user skips are covered and logged as create_goal_setup_skipped; a menu action Reddit never delivers (#412) cannot reach app code.",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: logs create_goal_setup_skipped on missing user and opens setup cleanly when signed in"
     }
   }
 }

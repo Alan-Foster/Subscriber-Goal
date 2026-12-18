@@ -381,7 +381,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "test": "src/server/crosspost/hubModeration.test.ts: logs start and completion summary on the authority install for ingestion and moderation mirroring",
       "evidence": "src/server/crosspost/dispatch.ts:104",
       "by": "W7"
     },
@@ -868,7 +868,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs",
+      "test": "src/server/crosspost/hubModeration.test.ts: skips crosspost ingestion and moderation mirroring outside the authority install",
       "evidence": "src/server/crosspost/dispatch.ts:128",
       "by": "W7"
     },
@@ -942,7 +942,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install",
+      "test": "src/server/crosspost/hubModeration.test.ts: logs start and completion summary on the authority install for ingestion and moderation mirroring",
       "evidence": "src/server/crosspost/dispatch.ts:350",
       "by": "W7"
     }

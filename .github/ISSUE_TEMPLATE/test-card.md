@@ -188,3 +188,12 @@ same workflow path and the same failure mode, called through that path's
 entry point. A shared helper's unit test can support several cells, but a
 cell is `covered` only with a test at its own caller. Name the test in each
 cell's `test` field.
+
+- Never add a test file to `audit/paths.json` if it mocks the path's own core
+  code (`vi.mock(...)`) or only calls lower-level storage/utility helpers
+  without invoking the path's entry or core function.
+- For failure-oriented cells, cite the `logDiagnostic` line that reports that
+  specific failure in `evidence`, not a success or completion summary log.
+- After closing cells, regenerate `audit/records`, grids, and
+  `audit/outstanding.txt` (`node audit/scripts/validate.mjs --report`) so the
+  CI evidence gate stays green.

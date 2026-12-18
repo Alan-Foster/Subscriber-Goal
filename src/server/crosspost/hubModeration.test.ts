@@ -19,9 +19,12 @@ vi.mock("@devvit/web/server", () => ({
   context: { subredditName: "SubGoal" },
 }));
 
+import { getCrosspostCreateInFlightKey } from "./bookkeeping";
 import { processCrosspostDispatchQueue } from "./dispatch";
 import { getWikiReadStateKey } from "./wikiPageReader";
 import {
+  crosspostDeletionDueKey,
+  crosspostDeletionMarkersKey,
   crosspostWikiPages,
   getPendingCrosspost,
   storeProcessedRevision,
@@ -1052,5 +1055,100 @@ describe("hub moderation and Wiki paging (11B)", () => {
       for (const [, { expiresAt }] of found)
         expect(expiresAt).toBe(start + 31 * day);
     }
+  });
+
+  it("reschedules a due deletion marker while source creation is in flight and cleans up once mapped", async () => {
+    const inFlightKey = getCrosspostCreateInFlightKey("t3_inflight");
+    await redis.hSet(crosspostDeletionMarkersKey, {
+      t3_inflight: JSON.stringify({
+        sourcePostId: "t3_inflight",
+        requestedAtMs: start,
+      }),
+    });
+    await redis.zAdd(crosspostDeletionDueKey, {
+      member: "t3_inflight",
+      score: start,
+    });
+    await redis.set(inFlightKey, "1", {
+      expiration: new Date(start + 5 * minute),
+    });
+
+    const first = await tick();
+    expect(first.actionsMirrored).toBe(0);
+    expect(await redis.zScore(crosspostDeletionDueKey, "t3_inflight")).toBe(
+      start + minute,
+    );
+    expect(
+      await redis.hGet(crosspostDeletionMarkersKey, "t3_inflight"),
+    ).toBeDefined();
+
+    // No early replay before the rescheduled due time.
+    at(start + 30 * second);
+    const early = await tick();
+    expect(early.actionsMirrored).toBe(0);
+    expect(await redis.zScore(crosspostDeletionDueKey, "t3_inflight")).toBe(
+      start + minute,
+    );
+
+    // Once mapped and due, the mirror is deleted and marker + mapping are cleaned up.
+    await mapMirror("inflight");
+    await redis.del(inFlightKey);
+    const deleteMirror = vi.fn(async () => undefined);
+    const originalGetPostById =
+      hoisted.reddit.getPostById.getMockImplementation();
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+      if (id === "t3_inflightmirror") {
+        return {
+          id,
+          subredditName: "SubGoal",
+          delete: deleteMirror,
+        };
+      }
+      return originalGetPostById ? originalGetPostById(id) : undefined;
+    });
+
+    at(start + minute);
+    const done = await tick();
+    expect(done.actionsMirrored).toBe(1);
+    expect(deleteMirror).toHaveBeenCalledOnce();
+    expect(
+      await redis.zScore(crosspostDeletionDueKey, "t3_inflight"),
+    ).toBeUndefined();
+    expect(
+      await redis.hGet(crosspostDeletionMarkersKey, "t3_inflight"),
+    ).toBeDefined();
+    expect(await redis.hGet("crosspostList", "t3_inflight")).toBeUndefined();
+  });
+
+  it("skips crosspost ingestion and moderation mirroring outside the authority install", async () => {
+    const summary = await processCrosspostDispatchQueue(
+      { ...settings, crosspostAuthoritySubreddit: "OtherHub" },
+      "scheduler_posts_updater",
+    );
+    expect(summary.status).toBe("success");
+    expect(reads).toEqual([]);
+    expect(line("crosspost_retry_started")).toHaveLength(1);
+    expect(line("crosspost_retry_skipped")).toEqual([
+      expect.objectContaining({
+        level: "info",
+        reason: "non_authority",
+      }),
+    ]);
+  });
+
+  it("logs start and completion summary on the authority install for ingestion and moderation mirroring", async () => {
+    await mapMirror("a");
+    addAction("remove", "a");
+    const summary = await tick();
+    expect(summary.status).toBe("success");
+    expect(summary.actionsMirrored).toBe(1);
+    expect(line("crosspost_retry_started")).toHaveLength(1);
+    expect(line("crosspost_retry_succeeded")).toEqual([
+      expect.objectContaining({
+        level: "info",
+        status: "success",
+        actionsMirrored: 1,
+      }),
+    ]);
   });
 });
