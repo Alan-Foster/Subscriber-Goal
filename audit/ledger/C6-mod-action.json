@@ -417,7 +417,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
       "by": "W6"
     },
@@ -633,7 +633,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
       "by": "S9"
     },

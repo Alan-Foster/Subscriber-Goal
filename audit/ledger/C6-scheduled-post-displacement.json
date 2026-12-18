@@ -217,7 +217,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07", "R-S7-02", "R-S9-07", "R-S9-10"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "repinGoal's skip returns (:79, :95, :102) and an expired check (:241) print nothing.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -239,7 +239,7 @@
       "note": "Retired, completed or already-reached goals are skipped at :95 with no line.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -418,7 +418,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "A check dropped after its retry window (:241) prints nothing.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -638,7 +638,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "A check dropped after its retry window (:241) prints nothing.",
       "by": "S9",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -747,7 +747,7 @@
       "note": "A goal already reached (subscribers >= goal) is skipped silently at :95.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "10.10": {
       "tests": "covered",
@@ -893,7 +893,7 @@
       "records": ["R-W6-07"],
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "13.03": {
       "tests": "partial",
@@ -902,7 +902,7 @@
       "records": ["R-W6-07", "R-S7-02", "R-S9-07"],
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "13.04": {
       "tests": "not_relevant",

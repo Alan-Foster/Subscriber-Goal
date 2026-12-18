@@ -226,8 +226,8 @@ C6-app-repair caller S7:7.01 S9:9.01
 C6-app-repair silent S7:7.04
 C6-app-repair reference W6:13.01 W6:13.05 W6:13.09
 C6-scheduled-post-displacement mandatory S3:3.06 S3:3.07 S3:3.08 W6:4.02 W6:4.04 W6:4.10 S5:5.01 S5:5.03 S5:5.04 S5:5.06 S5:5.07 S7:7.05 S7:7.06 S7:7.08 S8:8.04 S8:8.05 S8:8.07 S8:8.08 W6:10.06 W6:10.09 S12:12.03 W6:13.02 W6:13.03 W6:13.05 W6:13.08 W6:13.09
-C6-scheduled-post-displacement reference W6:4.02 W6:4.04 S5:5.03 W6:6.06 S9:9.05 W6:10.09 W6:13.02 W6:13.03 W6:13.05 W6:13.08 W6:13.09
 C6-scheduled-post-displacement caller-partial S5:5.03 W6:13.05 W6:13.08 W6:13.09
+C6-scheduled-post-displacement reference S5:5.03 W6:13.05 W6:13.08 W6:13.09
 C6-scheduled-post-displacement no_test S5:5.10 S8:8.06 S12:12.04
 C6-scheduled-post-displacement caller S7:7.01 S9:9.01
 C6-scheduled-post-displacement silent S7:7.04
