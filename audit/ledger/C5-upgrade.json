@@ -22,8 +22,9 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208",
-      "note": "Highlight discovery during upgrade logs its outcome and failure counts."
+      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "note": "Highlight discovery during upgrade logs its outcome and failure counts.",
+      "rationale": "Upgrade highlight discovery logs outcomes and failure counts in onboardingLifecycle.test.ts; live Reddit highlight API anomalies remain outside mocks."
     },
     "1.04": {
       "tests": "covered",
@@ -31,7 +32,7 @@
       "output": "logged",
       "records": ["R-W5-13", "R-W5-02", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: reports upgrade onboarding setup failure and leaves the due worker to recover; src/server/triggers/appChanged.test.ts: reports a single scheduleOnboardingReminder failure with phase onboarding_reminder_schedule; src/server/triggers/appChanged.test.ts: reports a single scheduleAppRepair failure with phase lifecycle_repair_schedule",
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: reports %s onboarding setup failure and leaves the due worker to recover; src/server/triggers/appChanged.test.ts: reports a single %s failure with phase %s",
       "evidence": "src/server/triggers/appChanged.ts:68",
       "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks. 07B (#422): an S7 after the repair marker logs app_changed_phase_failed with phase onboarding_reconciliation and the lifecycle source. The due worker recovers the arm and sends one warning without trigger redelivery. Earlier evidence: src/server/routes/internalSystem.ts:75. The trigger now distinguishes repair scheduling and the reminder write from the goal-arm and reconciliation calls."
     },
@@ -69,7 +70,8 @@
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
       "evidence": "src/server/core/onboardingLifecycle.ts:174",
-      "note": "Unparseable state is preserved and logged at info only; nothing repairs it."
+      "note": "Unparseable state is preserved and logged at info only; nothing repairs it.",
+      "compensation": "Unparseable onboarding state is preserved and logged at info via onboardingLifecycle.ts:745; no automatic repair runs for corrupt records."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -194,7 +196,8 @@
       "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Upgrade replay is verified in unit tests; live duplicate Reddit upgrade trigger ordering is not simulated."
     },
     "3.09": {
       "tests": "partial",
@@ -204,7 +207,8 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Static catch-handler audit checks unreported catches only; live upgrade trigger registration is outside unit mocks."
     },
     "4.01": {
       "tests": "partial",
@@ -212,7 +216,9 @@
       "output": "partial",
       "records": ["R-W5-14", "R-W5-11", "R-W5-12"],
       "by": "W5",
-      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found"
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "4.02": {
       "tests": "partial",
@@ -221,7 +227,9 @@
       "records": ["R-W5-14"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: keeps a pre-marker ambiguous submission blocked and never resubmits",
-      "note": "Four unchanged returns (:156, :235, :286, :299) skip logReconciliationDecision."
+      "note": "Four unchanged returns (:156, :235, :286, :299) skip logReconciliationDecision.",
+      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "4.03": {
       "tests": "covered",
@@ -240,7 +248,8 @@
       "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:176"
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info; uncertain community metadata during upgrade is not elevated to warn."
     },
     "4.05": {
       "tests": "not_relevant",
@@ -265,7 +274,8 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: repairs a completed legacy goal whose auto setting was never recorded",
-      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "rationale": "Upgrade lifecycle tests verify fallback defaults for missing fields; not every malformed legacy combination is enumerated."
     },
     "4.08": {
       "tests": "not_relevant",
@@ -280,7 +290,9 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "!(count >= min) treats a missing count as ineligible."
+      "note": "!(count >= min) treats a missing count as ineligible.",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "4.10": {
       "tests": "partial",
@@ -289,7 +301,8 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "rationale": "Upgrade highlight inspection logs optional fields in onboardingLifecycle.test.ts without asserting every absent-field permutation."
     },
     "5.01": {
       "tests": "partial",
@@ -342,7 +355,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209)",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
@@ -410,7 +423,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: records completion at upgrade time when the target is met without a timestamp",
-      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+      "evidence": "src/server/core/onboardingLifecycle.ts:745"
     },
     "6.04": {
       "tests": "covered",
@@ -419,7 +432,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: creates exactly one successor however often upgrade and recovery run",
-      "evidence": "src/server/core/onboardingLifecycle.ts:382"
+      "evidence": "src/server/core/onboardingLifecycle.ts:745"
     },
     "6.05": {
       "tests": "covered",
@@ -428,7 +441,9 @@
       "records": ["R-W5-14", "R-W5-02", "R-W5-11", "R-W5-13"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: keeps the deferral when the reconciliation fails partway, and finishes it on the retry; src/server/core/onboardingLifecycle.test.ts: resumes exhausted onboarding lookup only with complete original metadata (safe=%s); src/server/core/onboardingLifecycle.test.ts: defers migration and releases the workflow lock when the old warning lock is busy",
-      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry. 07C (#426): blocked legacy warning migration and pending or unrearmable submission reconciliation emit their exact unchanged reasons. Submission skips include the original operation ID. Contention omits uninspected state and retains live legacy lock ownership."
+      "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry. 07C (#426): blocked legacy warning migration and pending or unrearmable submission reconciliation emit their exact unchanged reasons. Submission skips include the original operation ID. Contention omits uninspected state and retains live legacy lock ownership.",
+      "evidence": "src/server/triggers/appChanged.ts:68",
+      "compensation": "Failed upgrade arm writes log app_changed_phase_failed at appChanged.ts:68 and recover via the due onboarding worker; trigger-level retries remain unverified locally."
     },
     "6.06": {
       "tests": "partial",
@@ -436,7 +451,9 @@
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
-      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found"
+      "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "6.07": {
       "tests": "covered",
@@ -455,7 +472,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: sends one warning and creates one goal even when an upgrade races the warning",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+      "evidence": "src/server/core/onboardingLifecycle.ts:234"
     },
     "7.01": {
       "tests": "covered",
@@ -504,7 +521,8 @@
       "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Repeated upgrade idempotency is verified in onboardingLifecycle.test.ts and upgradeReplay.test.ts; live concurrent Devvit upgrade calls are not simulated."
     },
     "7.06": {
       "tests": "partial",
@@ -514,7 +532,8 @@
       "test": "src/server/core/upgradeReplay.test.ts: keeps a legacy queued successor at the original 24-hour deadline and creates it once",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Upgrade deferral and recovery are verified in unit tests; live 30-second trigger timeout preemption is not simulated."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -611,9 +630,10 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208",
+      "evidence": "src/server/core/onboardingLifecycle.ts:234",
       "note": "Highlight discovery failures are counted and logged apart from Redis failures.",
-      "by": "S9"
+      "by": "S9",
+      "rationale": "Highlight discovery separates Reddit lookup failures from Redis failures in onboardingLifecycle.test.ts; live API error shapes remain partially mocked."
     },
     "9.03": {
       "tests": "partial",
@@ -622,7 +642,9 @@
       "records": ["R-W5-02", "R-W5-11"],
       "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
       "note": "Unparseable onboarding state reads as absent.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "9.04": {
       "tests": "not_relevant",
@@ -638,7 +660,9 @@
       "records": ["R-W5-12", "R-W5-01", "R-W5-11"],
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
       "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only. 03B (#339): an unusable count no longer marks onboarding ineligible. An unknown subreddit type at upgrade is not changed here. #344: an unknown subreddit type no longer marks onboarding ineligible either.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "9.06": {
       "tests": "covered",
@@ -647,7 +671,9 @@
       "records": ["R-S9-17", "R-W5-14", "R-W5-13", "R-W5-02", "R-W5-11"],
       "test": "src/server/core/upgradeReplay.test.ts: restores goal creation once for an install that ended as delivery_unknown, without a warning (R-W5-21)",
       "note": "Re-arming runs only in this trigger; a busy community lease skips it until the next upgrade, and Devvit's retry of a failed trigger is unconfirmed.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/triggers/appChanged.ts:187",
+      "compensation": "Busy lease deferrals log onboarding_lifecycle_reconciliation_skipped at info (:187) and hand off to app repair; platform trigger redelivery after a 503 remains unverified locally."
     },
     "9.07": {
       "tests": "covered",
@@ -676,7 +702,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+      "evidence": "src/server/core/onboardingLifecycle.ts:234"
     },
     "10.02": {
       "tests": "no_test",
@@ -684,7 +710,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208",
+      "evidence": "src/server/core/onboardingLifecycle.ts:234",
       "note": "searchInspected is logged, but nothing says whether the search was complete."
     },
     "10.03": {
@@ -694,7 +720,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: recovers legacy NSFW onboarding once across repeated upgrades",
-      "evidence": "src/server/triggers/appChanged.ts:176"
+      "evidence": "src/server/triggers/appChanged.ts:216"
     },
     "10.04": {
       "tests": "partial",
@@ -702,7 +728,9 @@
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
-      "note": "subredditType 'unknown' at upgrade ends onboarding as ineligible."
+      "note": "subredditType 'unknown' at upgrade ends onboarding as ineligible.",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "10.05": {
       "tests": "covered",
@@ -720,7 +748,8 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
-      "evidence": "src/server/core/onboardingLifecycle.ts:208"
+      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "rationale": "Highlight discovery records permission/lookup failures in onboardingLifecycle.test.ts; live moderator permission revocation during upgrade is not simulated."
     },
     "10.07": {
       "tests": "covered",
@@ -748,14 +777,17 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:176"
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; unexpected safety metadata is not elevated to warn."
     },
     "10.10": {
       "tests": "no_test",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "11.01": {
       "tests": "not_relevant",
@@ -828,7 +860,8 @@
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Upgrade initialization is verified in appChanged.test.ts; live Devvit manifest trigger wiring is outside unit mocks."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -842,10 +875,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/appChanged.test.ts: logs an upgrade whose onboarding reconciliation was skipped by a busy lease (R-S9-17)",
+      "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209)",
       "evidence": "src/server/routes/internalSystem.ts:75",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Upgrade contention and legacy onboarding formats are verified in appChanged.test.ts and upgradeReplay.test.ts; live upgrades from 2.0.1–2.8.1 cohorts cannot be exercised locally (D10)."
     },
     "12.04": {
       "tests": "no_test",
@@ -893,14 +927,18 @@
       "output": "partial",
       "records": ["R-W5-14"],
       "by": "W5",
-      "note": "legacy_workflow_in_progress (:156) returns before any reconciliation log."
+      "note": "legacy_workflow_in_progress (:156) returns before any reconciliation log.",
+      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "13.03": {
       "tests": "partial",
       "problem": "none",
       "output": "partial",
       "records": ["R-W5-14", "R-W5-02", "R-W5-11", "R-W5-12"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -915,7 +953,9 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "note": "Preserved-unparseable and ineligible outcomes are info-level only. 07C (#426): the ineligible mark now saves through the shared onboarding save helper, which prints warn onboarding_ended; no install or upgrade caller test asserts it yet."
+      "note": "Preserved-unparseable and ineligible outcomes are info-level only. 07C (#426): the ineligible mark now saves through the shared onboarding save helper, which prints warn onboarding_ended; no install or upgrade caller test asserts it yet.",
+      "evidence": "src/server/triggers/appChanged.ts:216",
+      "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "13.06": {
       "tests": "partial",
@@ -923,7 +963,8 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:250"
+      "evidence": "src/server/triggers/appChanged.ts:340",
+      "rationale": "Upgrade setup logs onboarding_lifecycle_setup_complete at appChanged.ts:340; no dedicated test asserts every failure-branch setup field."
     },
     "13.07": {
       "tests": "partial",
@@ -931,8 +972,9 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:250",
-      "note": "State is re-read after reconciliation and printed."
+      "evidence": "src/server/triggers/appChanged.ts:340",
+      "note": "State is re-read after reconciliation and printed.",
+      "rationale": "Post-reconciliation state is re-read and logged at appChanged.ts:340; no dedicated test asserts postcondition drift after a silent write drop."
     },
     "13.08": {
       "tests": "covered",

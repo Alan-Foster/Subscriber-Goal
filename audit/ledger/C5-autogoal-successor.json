@@ -30,7 +30,7 @@
       "output": "logged",
       "records": ["R-S7-04"],
       "by": "W5",
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
@@ -63,7 +63,7 @@
       "output": "logged",
       "records": ["R-S9-15", "R-W5-07", "R-W5-17"],
       "by": "W5",
-      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
       "note": "07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15)."
     },
@@ -214,7 +214,7 @@
       "output": "logged",
       "records": ["R-W5-08"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)",
       "note": "Lease busy (:171), stale run time (:180) and old source lock (:188) count as skipped in the summary but print no reason. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
@@ -294,7 +294,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15).",
       "by": "S5"
@@ -304,7 +304,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S5"
@@ -334,7 +334,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s",
       "evidence": "src/server/core/autoCreateNextGoal.ts:165",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): a failed blacklist read is cached as an error, not []; automated creation defers on unknown (createSubscriberGoal.test.ts: defers automated creation while the blacklist is unreadable). #344: by owner decision a failed read now uses the last known list, or allows when none was ever read; automated creation no longer defers on it.",
       "by": "S5"
@@ -367,7 +367,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15).",
       "by": "S5"
@@ -412,7 +412,9 @@
       "records": ["R-W5-07", "R-W5-08", "R-S7-04"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: does not map or cancel follow-up work for a superseded creation retry",
-      "note": "An existing successor cancels the queue entry (:276-:282) with no log."
+      "note": "An existing successor cancels the queue entry (:276-:282) with no log.",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:251",
+      "compensation": "autoCreateNextGoal.ts:251 logs auto_create_goal_suppressed at info and :278 logs auto_create_goal_cancelled at warn; info-only suppressions are hidden by warn/error filters."
     },
     "6.05": {
       "tests": "covered",
@@ -430,8 +432,9 @@
       "records": ["R-W5-07", "R-S9-11", "R-W5-08"],
       "by": "W5",
       "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
-      "evidence": "src/server/core/autoCreateNextGoalRetry.ts:121",
-      "note": "A terminal source post cancels the successor with console.info only (:379, :393)."
+      "evidence": "src/server/core/autoCreateNextGoalRetry.ts:157",
+      "note": "A terminal source post cancels the successor with console.info only (:379, :393).",
+      "compensation": "autoCreateNextGoalRetry.ts:157 logs unresolved submissions at warn and autoCreateNextGoal.ts:278 logs cancellations at warn, while terminal-source skips and run summaries remain info-level."
     },
     "6.07": {
       "tests": "covered",
@@ -439,7 +442,7 @@
       "output": "logged",
       "records": ["R-S7-04"],
       "by": "W5",
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
@@ -484,7 +487,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-08"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
       "by": "S7",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198"
@@ -514,7 +517,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S7"
@@ -544,7 +547,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-08"],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
       "by": "S8",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198"
@@ -554,7 +557,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due; src/server/core/faultInjection.test.ts: reindexes a missing AutoGoal job without advancing its saved retry; src/server/jobs/automaticGoalRetry.test.ts: reindexes an interrupted worker even when the source deadline moved; src/server/jobs/automaticGoalRetry.test.ts: reports repeated index failures without changing the worker retry; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in exhausted state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in complete state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: leaves a present index alone when its score differs from the saved deadline",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: does not create a goal before any job is due; src/server/core/faultInjection.test.ts: reindexes a missing AutoGoal job without advancing its saved retry; src/server/jobs/automaticGoalRetry.test.ts: reindexes an interrupted worker even when the source deadline moved; src/server/jobs/automaticGoalRetry.test.ts: reports repeated index failures without changing the worker retry; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in %s state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: leaves a present index alone when its score differs from the saved deadline",
       "evidence": "src/server/jobs/automaticGoalRetry.ts:38",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 07B (#422): the real due dispatcher restores a missing entry and waits for the recorded worker retry deadline. Earlier evidence: src/server/core/goalHealth.ts:234. PR #423 review follow-up: the dispatcher reports failed index repair to the cron failure reporter and resumes an interrupted worker after the prior job lock expires, even when another source is now due. Terminal records are re-armed from a still-queued source. A present index is preserved and a missing-index repair logs its saved attempt count and deadline.",
       "by": "S8"
@@ -659,7 +662,9 @@
       "records": ["R-W5-07", "R-S9-11", "R-W5-08", "R-S9-19"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
       "note": "Missing source data permanently cancels the successor, at info only.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:278",
+      "compensation": "autoCreateNextGoal.ts:278 logs auto_create_goal_cancelled at warn when a source is missing or terminal; info-only skips are excluded from warn/error filters."
     },
     "9.06": {
       "tests": "covered",
@@ -675,7 +680,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails; src/server/core/faultInjection.test.ts: reindexes a missing AutoGoal job without advancing its saved retry; src/server/jobs/automaticGoalRetry.test.ts: reindexes an interrupted worker even when the source deadline moved; src/server/jobs/automaticGoalRetry.test.ts: reports repeated index failures without changing the worker retry; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in exhausted state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in complete state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: leaves a present index alone when its score differs from the saved deadline",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04); src/server/core/faultInjection.test.ts: reindexes a missing AutoGoal job without advancing its saved retry; src/server/jobs/automaticGoalRetry.test.ts: reindexes an interrupted worker even when the source deadline moved; src/server/jobs/automaticGoalRetry.test.ts: reports repeated index failures without changing the worker retry; src/server/jobs/automaticGoalRetry.test.ts: re-arms a worker in %s state when its source is still queued; src/server/jobs/automaticGoalRetry.test.ts: leaves a present index alone when its score differs from the saved deadline",
       "evidence": "src/server/jobs/automaticGoalRetry.ts:38",
       "by": "S9",
       "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04). 07B (#422): a missing worker index member is rebuilt from the saved nextRunAt without changing the retry hash or spending a source attempt. Overlapping ticks preserve that deadline. Earlier evidence: src/server/data/autoCreateNextGoalSchedule.ts:39. PR #423 review follow-up: restoring an interrupted claim leaves its records and lock ownership intact; a failed index repair also preserves the saved backoff and attempts."
@@ -751,7 +756,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/automaticGoalRetry.test.ts: keeps uncapped attempts and the original first deferral, with capped delays and a 48-hour deadline",
-      "evidence": "src/server/core/autoCreateNextGoalRetry.ts:121"
+      "evidence": "src/server/core/autoCreateNextGoalRetry.ts:157"
     },
     "10.08": {
       "tests": "covered",
@@ -778,7 +783,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-S9-15"],
       "by": "W5",
-      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter as the last retry",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:71",
       "note": "07A (#420): a corrupt failure counter logs stored_state_conflict once and counts as the last retry; it no longer restarts at 0 or throws (R-S9-15)."
     },
@@ -903,7 +908,7 @@
       "records": ["R-W5-08"],
       "by": "W5",
       "note": "The lease-busy skip (:171) happens before any per-source log. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198"
     },
     "13.02": {
@@ -912,7 +917,7 @@
       "output": "logged",
       "records": ["R-W5-08"],
       "by": "W5",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped",
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198",
       "note": "07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08)."
     },
@@ -924,7 +929,7 @@
       "by": "W5",
       "evidence": "src/server/core/autoCreateNextGoal.ts:198",
       "note": "Skipped branches are counted in the scheduler summary, without reasons. 07A (#420): lease-busy, not-due and old-lock skips log auto_create_goal_skipped with a reason (R-W5-08).",
-      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped"
+      "test": "src/server/core/autoCreateNextGoal.test.ts: logs why a due source is skipped: %s (R-W5-08)"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -939,7 +944,9 @@
       "output": "partial",
       "records": ["R-W5-08", "R-W5-07"],
       "by": "W5",
-      "note": "Source-gone cancels are console.info only; the run summary is console.info and printed only when something was due."
+      "note": "Source-gone cancels are console.info only; the run summary is console.info and printed only when something was due.",
+      "evidence": "src/server/core/autoCreateNextGoal.ts:278",
+      "compensation": "autoCreateNextGoal.ts:278 logs auto_create_goal_cancelled at warn, while skipped sources (:202) and empty/idle runs remain info-level."
     },
     "13.06": {
       "tests": "partial",
@@ -947,7 +954,8 @@
       "output": "partial",
       "records": ["R-W5-08", "R-W5-07", "R-S7-06", "R-W5-17"],
       "by": "W5",
-      "evidence": "src/server/jobs/automaticGoalRetry.ts:120"
+      "evidence": "src/server/jobs/automaticGoalRetry.ts:65",
+      "compensation": "automaticGoalRetry.ts reports due-worker counts through cron summaries and logs auto_goal_worker_index_restored (:65), while idle runs without due sources print no per-source line."
     },
     "13.07": {
       "tests": "covered",

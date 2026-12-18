@@ -65,7 +65,7 @@
       "records": ["R-S9-15", "R-W5-17"],
       "by": "W5",
       "note": "A corrupt goal field parses to NaN or 0, and the comparison then decides completion. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
-      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/data/goalCompletionStatus.ts:153"
     },
     "2.01": {
@@ -255,7 +255,7 @@
       "records": ["R-S9-15", "R-W5-17"],
       "by": "W5",
       "note": "Missing goal fields default through parsing; see R-S9-15. 07A (#420): an unusable goal under the completion lease no longer completes; goal_completion_skipped (warn, goal_unusable) (R-S9-12).",
-      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/data/goalCompletionStatus.ts:153"
     },
     "4.08": {
@@ -297,7 +297,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S5"
@@ -432,7 +432,7 @@
       "output": "logged",
       "records": ["R-S7-04", "R-S7-03"],
       "by": "W5",
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
     },
@@ -509,7 +509,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04).",
       "by": "S7"
@@ -536,7 +536,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: prints one line per cron step, with its duration",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
@@ -630,7 +630,7 @@
       "records": ["R-S9-15", "R-W5-17"],
       "note": "A corrupt completedTime parses to NaN and reads as not completed. 07A (#420): goal_parse joins the existing completed_time_parse detection (R-W5-17).",
       "by": "S9",
-      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal that can't be parsed",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)",
       "evidence": "src/server/data/subGoalStorage.ts:140"
     },
     "9.04": {
@@ -664,7 +664,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-04", "R-S7-02"],
-      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when one write fails while %s (R-S7-04)",
       "evidence": "src/server/data/autoCreateNextGoalSchedule.ts:39",
       "by": "S9",
       "note": "07A (#420): each source's due entry and state hashes now change in one MULTI/EXEC (R-S7-04)."
