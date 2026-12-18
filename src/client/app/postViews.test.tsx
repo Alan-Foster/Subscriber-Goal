@@ -1025,3 +1025,37 @@ it.each(["tiny", "cta"])(
     ).toContain(height === "cta" ? "42" : "4");
   },
 );
+
+it("prevents overlapping refresh polls from regressing validated state", async () => {
+  let resolveSlowRefresh!: (response: Response) => void;
+  const slowRefresh = new Promise<Response>((resolve) => {
+    resolveSlowRefresh = resolve;
+  });
+  request
+    .mockResolvedValueOnce(reply("regular", 123))
+    .mockImplementationOnce(() => slowRefresh)
+    .mockResolvedValueOnce(reply("regular", 130, "refresh"));
+  await mount("regular");
+  expectCount("regular", 123);
+
+  // First refresh starts and stays in flight; advancing another interval must not start a concurrent overlapping poll.
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
+  expect(request).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
+  expect(request).toHaveBeenCalledTimes(2);
+
+  await act(async () => {
+    resolveSlowRefresh(reply("regular", 125, "refresh"));
+    await Promise.resolve();
+  });
+  expectCount("regular", 125);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
+  expectCount("regular", 130);
+});

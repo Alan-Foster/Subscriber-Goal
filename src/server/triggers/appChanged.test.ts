@@ -774,4 +774,28 @@ describe("onAppChanged", () => {
     expect(hoisted.getCurrentSubreddit).toHaveBeenCalledTimes(1);
     expect(hoisted.ensureSavedSubredditDisplayName).not.toHaveBeenCalled();
   });
+
+  it("logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.ensureSavedSubredditDisplayName
+      .mockRejectedValueOnce(new Error("redis timeout"))
+      .mockResolvedValueOnce("SubGoal");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(
+        Promise.all([
+          onAppChanged({ lifecycleSource: "install" }),
+          onAppChanged({ lifecycleSource: "upgrade" }),
+        ]),
+      ).resolves.toEqual([undefined, undefined]);
+      expect(hoisted.ensureSavedSubredditDisplayName).toHaveBeenCalledTimes(2);
+      expect(
+        warn.mock.calls.some((args) =>
+          String(args[0]).includes("display_name"),
+        ),
+      ).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

@@ -12,12 +12,12 @@
       "compensation": "For refresh, client_request_attempt_failed can reach client_diagnostic when fetching, reading the body or processing the response throws. A request that hangs reports client_request_attempt_timeout instead (fetchWithRetry.ts:372). Neither event identifies the failed step or confirms server receipt. Reporting can also fail offline. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "1.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
       "note": "The mounted postViews cases reject malformed refresh data and retain the last validated view.",
       "evidence": "src/client/utils/fetchWithRetry.ts:208",
       "compensation": "A successful refresh response rejected by the validator can produce client_diagnostic with client_invalid_success_payload and phase protocol. It shows one rejected response, after which the view keeps its last state until a later poll succeeds. A valid response followed by a silent render failure is invisible. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
@@ -200,10 +200,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/postViews.test.ts: 13A exposes successful GET refresh timing without body changes",
       "evidence": "src/server/routes/public/refresh.ts:27",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Refresh route dispatch and polling are verified in postViews.test.ts and postViews.test.tsx; a timer suppressed by a suspended browser tab cannot reach app code."
     },
     "4.01": {
       "tests": "covered",
@@ -436,7 +437,7 @@
       "records": [],
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view",
       "by": "S7"
     },
     "7.02": {
@@ -447,7 +448,8 @@
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Subscribed state and validated view retention across refresh are verified in publicApi.test.ts and postViews.test.tsx; cross-tab coordination is out of scope."
     },
     "7.03": {
       "tests": "not_relevant",
@@ -457,13 +459,14 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/client/app/postViews.test.tsx: prevents overlapping refresh polls from regressing validated state"
     },
     "7.05": {
       "tests": "not_relevant",
@@ -480,7 +483,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Timer backoff, recovery window exhaustion, and unmount cancellation are verified in useSubGoal.test.tsx and postViews.test.tsx; OS-level timer throttling is outside jsdom."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -533,7 +537,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -543,7 +547,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -553,7 +557,7 @@
       "by": "S8"
     },
     "8.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -581,7 +585,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/client/app/postViews.test.tsx: 13A warns about a structured refresh failure without changing the view",
       "evidence": "src/shared/diagnostics.ts:153",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
@@ -607,11 +611,11 @@
       "evidence": "src/client/utils/fetchWithRetry.ts:144"
     },
     "9.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success; src/client/app/postViews.test.tsx: 13A %s keeps the validated view during gateway and protocol failures",
       "note": "Refresh is the fallback for realtime; its failures log in the browser only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9",
       "evidence": "src/shared/diagnostics.ts:153"
@@ -733,7 +737,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/app/App.test.tsx: does not duplicate ambient confetti during completed-state refreshes; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh"
+      "test": "src/client/app/App.test.tsx: does not duplicate ambient confetti during completed-state refreshes; src/client/app/postViews.test.tsx: 16I keeps the %s action without matchMedia across polls; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.02": {
       "tests": "not_relevant",
@@ -766,7 +772,9 @@
       "records": ["R-W2-01"],
       "by": "W1",
       "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16I retains translated %s content until a valid refresh",
-      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale."
+      "note": "A mounted Spanish view retains its language on failed refresh and applies English then German labels on consecutive valid polls. This does not test every locale.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.06": {
       "tests": "not_relevant",
@@ -781,7 +789,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open."
+      "note": "The mounted test '16I keeps the %s action without matchMedia across polls' in src/client/app/postViews.test.tsx checks a browser fallback. No Reddit iOS, Android or web client parity test exists. Keep the device gap open.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.08": {
       "tests": "not_relevant",
@@ -808,7 +818,8 @@
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
       "evidence": "src/server/routes/public/refresh.ts:27",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Refresh route registration and permission-diagnostic throttling are verified in publicApi.test.ts; absent manifest/server wiring is checked statically in routes.config.test.ts."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -825,22 +836,26 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/postViews.test.ts: 13A exposes successful GET refresh timing without body changes",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/refresh.ts:113",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/client/app/postViews.test.tsx: 13A %s displays a validated refresh",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",

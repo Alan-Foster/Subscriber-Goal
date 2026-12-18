@@ -555,3 +555,23 @@ it.each(["regular", "tiny", "cta"])(
     expect(await store.hGetAll("subscriber_goals")).toEqual(before);
   },
 );
+
+it.each(["regular", "tiny", "cta"])(
+  "handles simultaneous %s init requests without double-counting loads or corrupting state",
+  async (height) => {
+    const before = await savedGoal(height);
+    const loadId = "123e4567-e89b-42d3-a456-426614174099";
+    const [first, second] = await Promise.all([
+      read("init", loadId),
+      read("init", loadId),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(await store.hGetAll("subscriber_goals")).toEqual(before);
+    expect(
+      [...store.hashes.values()]
+        .filter((h) => h.has("loads_total"))
+        .map((h) => h.get("loads_total")),
+    ).toEqual(["1"]);
+  },
+);
