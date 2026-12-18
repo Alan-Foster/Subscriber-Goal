@@ -22,7 +22,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Trigger route failure logging is verified in internalSystem.notifications.test.ts; live Reddit mod-action webhook errors remain outside unit mocks."
     },
     "1.04": {
       "tests": "partial",
@@ -49,7 +50,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Route timeout/error handling returns 503 and logs in internalSystem.notifications.test.ts; live Devvit trigger preemption is not simulated."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -200,7 +202,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Static catch-handler audit checks unreported catches only; live Devvit onModAction registration is outside unit mocks."
     },
     "4.01": {
       "tests": "partial",
@@ -210,7 +213,8 @@
       "test": "src/server/crosspost/ingestion-guards.test.ts: onModAction wikirevise only runs from r/SubGoal",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Unhandled actions and the app's own actions return without a line by design (high volume).",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Unhandled mod actions and app-authored actions intentionally return without logging to avoid high-volume noise; only handled branches are tested."
     },
     "4.02": {
       "tests": "partial",
@@ -245,7 +249,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Moderator changes to the app account route into recovery.",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Moderator changes targeting the app account route into recovery in ingestion-guards.test.ts; other unexpected mod-action types are ignored."
     },
     "4.06": {
       "tests": "not_relevant",
@@ -262,7 +267,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "storedAppUsername || subscriberGoalAppUsername.",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "storedAppUsername falls back to subscriberGoalAppUsername when absent; not every malformed mod-action payload combination is enumerated."
     },
     "4.08": {
       "tests": "not_relevant",
@@ -278,7 +284,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Boolean filter checks for unsticky/approvelink/removemoderator are verified in ingestion-guards.test.ts; live payload edge cases remain partially mocked."
     },
     "4.10": {
       "tests": "covered",
@@ -410,7 +417,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:191",
+      "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
       "by": "W6"
     },
@@ -458,14 +465,15 @@
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Duplicate unsticky actions are deduplicated in ingestion-guards.test.ts; live concurrent Devvit mod-action deliveries are not simulated."
     },
     "7.03": {
       "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/data/scheduledPostDisplacementQueue.test.ts: retries thrown, null and empty WATCH conflicts without leaving hash/index state split",
+      "test": "src/server/data/scheduledPostDisplacementQueue.test.ts: retries after a thrown, null, or empty transaction conflict",
       "evidence": "src/server/utils/watchedTransaction.ts:30",
       "note": "Issue #308 regression coverage for the confirmed Redis transaction conflict shape.",
       "by": "S7"
@@ -492,7 +500,8 @@
       "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Validation and skip branches are verified in ingestion-guards.test.ts; live 30-second trigger timeout preemption is not simulated."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -591,7 +600,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Any failure returns 503 and logs; there's no case where one error kind should be handled differently.",
-      "by": "S9"
+      "by": "S9",
+      "rationale": "Any uncaught mod-action error returns 503 and logs in internalSystem.notifications.test.ts; no error-specific branching is required."
     },
     "9.03": {
       "tests": "partial",
@@ -601,7 +611,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "storedAppUsername falls back to the app's own name.",
-      "by": "S9"
+      "by": "S9",
+      "rationale": "Missing storedAppUsername falls back to the app's own name; live identity lookup failures are outside unit mocks."
     },
     "9.04": {
       "tests": "not_relevant",
@@ -622,7 +633,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:191",
+      "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
       "by": "S9"
     },
@@ -686,7 +697,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "removemoderator targeting the app triggers app-account health check in ingestion-guards.test.ts; live permission revocation timing is not simulated."
     },
     "10.07": {
       "tests": "partial",
@@ -695,7 +707,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "App account restriction routing via mod actions is verified in ingestion-guards.test.ts; live Reddit restriction events are outside mocks."
     },
     "10.08": {
       "tests": "partial",
@@ -704,7 +717,8 @@
       "records": [],
       "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Moderator identity validation skips unsticky actions with no moderator name and logs in ingestion-guards.test.ts; live Reddit moderator payloads are mocked."
     },
     "10.09": {
       "tests": "not_relevant",
@@ -793,7 +807,8 @@
       "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "onModAction route handling is verified in internalSystem.notifications.test.ts; live Devvit manifest trigger wiring is outside unit mocks."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -843,7 +858,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Mod-action entry and validation failures log via modAction.ts:118 and internalSystem.ts:118; throws before handler entry rely on requestErrorBoundary."
     },
     "13.02": {
       "tests": "partial",
@@ -851,7 +867,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Pre-handler throws reach requestErrorBoundary; no mod-action-specific pre-handler throw test is cited."
     },
     "13.03": {
       "tests": "partial",
@@ -860,7 +877,8 @@
       "records": [],
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Filter returns (other actions, the app's own actions, other authors) are deliberately quiet.",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Filter returns (other actions, app's own actions, other authors) are deliberately quiet; handled skips log at modAction.ts:163."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -875,7 +893,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/modAction.ts:118",
-      "by": "W6"
+      "by": "W6",
+      "rationale": "Validation failures log at warn (modAction.ts:118) and handled skips at info (modAction.ts:163); high-volume ignored actions stay quiet."
     },
     "13.06": {
       "tests": "not_relevant",

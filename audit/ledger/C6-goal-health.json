@@ -61,9 +61,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
-      "evidence": "src/server/core/goalHealth.ts:150",
+      "evidence": "src/server/core/goalHealth.ts:197",
       "note": "A bad state shape warns once per process; a JSON error throws to :111.",
-      "by": "W6"
+      "by": "W6",
+      "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -289,7 +290,9 @@
       "records": ["R-S9-16"],
       "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/core/goalHealth.ts:197",
+      "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126."
     },
     "5.02": {
       "tests": "not_relevant",
@@ -353,7 +356,9 @@
       "records": ["R-S9-16"],
       "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/core/goalHealth.ts:197",
+      "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126."
     },
     "5.10": {
       "tests": "partial",

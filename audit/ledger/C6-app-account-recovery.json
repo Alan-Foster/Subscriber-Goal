@@ -199,7 +199,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
@@ -209,7 +209,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: records an already healthy moderator without accepting an invitation; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/server/core/appAccountRecovery.test.ts: records an already healthy moderator without accepting an invitation; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
     },
@@ -228,7 +228,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: does not accept reinvitations during the initial setup window; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/server/core/appAccountRecovery.test.ts: does not accept reinvitations during the initial setup window; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
     },
@@ -437,7 +437,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
-      "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
     },
@@ -529,7 +529,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
-      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
@@ -820,7 +820,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
-      "test": "src/server/core/appAccountRecovery.test.ts: restores terminal recovery through a permission edit with %j; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one",
+      "test": "src/server/core/appAccountRecovery.test.ts: restores terminal recovery through a permission edit with %j; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
       "evidence": "src/server/core/appAccountRecovery.ts:724"
@@ -876,7 +876,7 @@
       "records": ["R-W6-06", "R-S7-02"],
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724",
-      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one"
+      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.02": {
       "tests": "partial",
@@ -885,7 +885,7 @@
       "records": ["R-W6-06"],
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724",
-      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one"
+      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.03": {
       "tests": "partial",
@@ -894,7 +894,7 @@
       "records": ["R-W6-06", "R-S7-02"],
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724",
-      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one"
+      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -910,7 +910,7 @@
       "records": ["R-W6-06"],
       "by": "W6",
       "evidence": "src/server/core/appAccountRecovery.ts:724",
-      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; keeps the pending incident and its retry line when scheduler delivery fails; logs a superseded retry and schedules nothing when a new incident replaces this one"
+      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.06": {
       "tests": "covered",
@@ -919,7 +919,7 @@
       "records": ["R-W6-06", "R-S7-02", "R-S7-06"],
       "note": "The route returns the result as JSON to the scheduler; nothing prints it. 06C (#418): the route logs one app_account_recovery_job_result per run with the returned status.",
       "by": "W6",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: logs one recovery job result for $0 at $1 (R-W6-06)",
+      "test": "src/server/routes/internalSystem.notifications.test.ts: logs one recovery job result for %s at %s (R-W6-06)",
       "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "13.07": {

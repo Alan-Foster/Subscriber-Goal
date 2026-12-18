@@ -217,7 +217,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07", "R-S7-02", "R-S9-07", "R-S9-10"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: leaves a newer unpin queued when it arrives during a log read; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "repinGoal's skip returns (:79, :95, :102) and an expired check (:241) print nothing.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -239,7 +239,7 @@
       "note": "Retired, completed or already-reached goals are skipped at :95 with no line.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -418,7 +418,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "A check dropped after its retry window (:241) prints nothing.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -531,7 +531,9 @@
       "records": ["R-S7-02"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: consumes a due check once across overlapping runner ticks; src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): the check runs through the shared runner once per due entry.",
-      "by": "S8"
+      "by": "S8",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:384",
+      "compensation": "scheduledPostDisplacement.ts:384 logs scheduled_post_displacement_checked at info when the due worker runs; hosted cron non-delivery is only inferred from subsequent run marks."
     },
     "8.02": {
       "tests": "covered",
@@ -636,7 +638,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-07"],
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal",
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps a check on log read failure and drops it an hour after it was due; src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it",
       "note": "A check dropped after its retry window (:241) prints nothing.",
       "by": "S9",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163"
@@ -665,7 +667,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
-      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:155",
       "note": "Re-reads highlights after the pin and logs the listed position.",
       "by": "S9"
     },
@@ -708,7 +710,7 @@
       "output": "logged",
       "records": ["R-S9-10"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
-      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:155",
       "by": "W6"
     },
     "10.06": {
@@ -745,7 +747,7 @@
       "note": "A goal already reached (subscribers >= goal) is skipped silently at :95.",
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "10.10": {
       "tests": "covered",
@@ -880,7 +882,9 @@
       "records": ["R-S7-02"],
       "note": "A busy lease is swallowed at :301 and retried next tick. 05C (#350): the busy skip is logged with its label before the check is requeued.",
       "by": "W6",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14",
+      "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info before the displacement check defers; info-level filtering hides busy skips."
     },
     "13.02": {
       "tests": "partial",
@@ -889,7 +893,7 @@
       "records": ["R-W6-07"],
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "13.03": {
       "tests": "partial",
@@ -898,7 +902,7 @@
       "records": ["R-W6-07", "R-S7-02", "R-S9-07"],
       "by": "W6",
       "evidence": "src/server/core/scheduledPostDisplacement.ts:163",
-      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; warns once when an unrun check expires, and not while it is still retryable; warns instead of reporting a re-pin when the read-back does not list the goal"
+      "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a skipped re-pin with a reason when the goal is %s; src/server/core/scheduledPostDisplacement.test.ts: warns once when an unrun check expires, and not while it is still retryable; src/server/core/scheduledPostDisplacement.test.ts: hands an unverified re-pin to durable repair instead of reporting it"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -921,7 +925,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
-      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:155",
       "by": "W6"
     },
     "13.07": {
@@ -930,7 +934,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: does not repeat a highlight attempt after a write error",
-      "evidence": "src/server/core/scheduledPostDisplacement.ts:107",
+      "evidence": "src/server/core/scheduledPostDisplacement.ts:155",
       "note": "Re-reads highlights after the pin and logs the listed position.",
       "by": "W6"
     },
