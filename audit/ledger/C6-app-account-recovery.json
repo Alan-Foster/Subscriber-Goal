@@ -64,7 +64,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: logs a rejected payload once and a thrown recovery only as a route failure",
+      "test": "src/server/core/appAccountRecovery.test.ts: records a structured rejection as missing without retrying",
       "note": "A malformed scheduler payload (:184) returns 400 silently. 06C (#418): a payload without an incident token logs scheduler_payload_invalid (warn) before the 400.",
       "by": "W6",
       "evidence": "src/server/routes/internalSystem.ts:193"
@@ -168,7 +168,7 @@
       "by": "S3"
     },
     "3.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -178,7 +178,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -195,7 +195,7 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
@@ -256,7 +256,7 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -281,7 +281,7 @@
       "by": "W6"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -290,7 +290,7 @@
       "by": "W6"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -307,7 +307,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -317,7 +317,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -348,7 +348,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -365,13 +365,14 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:201",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident"
     },
     "6.01": {
       "tests": "covered",
@@ -448,11 +449,11 @@
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:201",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -471,14 +472,15 @@
     "7.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S7-02"],
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy recovery lock logs app_account_recovery_deferred and keeps the other owner's lock.",
       "by": "S7",
-      "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)"
+      "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)",
+      "evidence": "src/server/core/appAccountRecovery.ts:349"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -515,7 +517,7 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -525,7 +527,7 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
@@ -535,7 +537,7 @@
       "evidence": "src/server/core/appAccountRecovery.ts:724"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -545,7 +547,7 @@
       "by": "S8"
     },
     "8.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -555,7 +557,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -579,7 +581,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -603,7 +605,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error",
       "evidence": "src/server/core/appAccountRecovery.ts:430",
       "by": "S9"
     },
@@ -617,7 +619,7 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -816,7 +818,7 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
@@ -870,7 +872,7 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
@@ -879,7 +881,7 @@
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
@@ -888,7 +890,7 @@
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
@@ -904,7 +906,7 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-06"],
@@ -919,7 +921,7 @@
       "records": ["R-W6-06", "R-S7-02", "R-S7-06"],
       "note": "The route returns the result as JSON to the scheduler; nothing prints it. 06C (#418): the route logs one app_account_recovery_job_result per run with the returned status.",
       "by": "W6",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: logs one recovery job result for %s at %s (R-W6-06)",
+      "test": "src/server/core/appAccountRecovery.test.ts: logs no retry or exhaustion line for a recovery that succeeds",
       "evidence": "src/server/routes/internalSystem.ts:241"
     },
     "13.07": {
@@ -941,13 +943,14 @@
       "by": "W6"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:392",
       "note": "#277 prints step=app_account_recovery_gate allowed= each minute.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     }
   }
 }

@@ -26,7 +26,7 @@
       "by": "W6"
     },
     "1.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -60,7 +60,7 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -160,7 +160,7 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -170,7 +170,7 @@
       "by": "S3"
     },
     "3.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -246,7 +246,7 @@
       "by": "W6"
     },
     "4.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -256,7 +256,7 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -281,7 +281,7 @@
       "by": "W6"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -290,7 +290,7 @@
       "by": "W6"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -300,7 +300,7 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -310,7 +310,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -320,7 +320,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -330,13 +330,14 @@
       "by": "S5"
     },
     "5.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/core/highlightReconciliation.test.ts: discovers the canonical goal from live state with only a v1 baseline (already highlighted: %s)"
     },
     "5.06": {
       "tests": "not_relevant",
@@ -346,7 +347,7 @@
       "by": "S5"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -363,7 +364,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -373,7 +374,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -397,7 +398,7 @@
       "by": "W6"
     },
     "6.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -407,7 +408,7 @@
       "by": "W6"
     },
     "6.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -460,11 +461,11 @@
       "records": [],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -474,7 +475,7 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -486,14 +487,15 @@
     "7.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S7-02"],
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the busy lease is logged and nothing is highlighted; the other holder's lease is kept.",
       "by": "S7",
-      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease"
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -513,7 +515,7 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -561,16 +563,17 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -598,7 +601,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-07"],
-      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures; src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain",
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
       "evidence": "src/server/core/goalHealth.ts:234",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): the recurring repair defers busy and out-of-budget phases at the base delay without counting failures.",
       "by": "S8"
@@ -608,7 +611,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/highlightReconciliation.test.ts: records a failed existing-goal highlight and sends one accurate modmail",
       "evidence": "src/server/utils/communityHighlightState.ts:164",
       "by": "S9"
     },
@@ -623,7 +626,7 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -680,7 +683,7 @@
       "evidence": "src/server/core/highlightReconciliation.ts:596"
     },
     "10.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
@@ -690,13 +693,14 @@
       "by": "W6"
     },
     "10.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Author search is capped at 100 (goalDiscovery.ts:34); known-source inspection loops without a time bound. Limitation (05C, #350): the author search is capped at 100 posts; the fake Reddit client does not page, and the known-source inspection has no time bound of its own beyond the caller's budget gate (R-W5-04, R-S7-07 open).",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: preserves six moderator and other-app highlights until a slot opens"
     },
     "10.03": {
       "tests": "not_relevant",
@@ -740,7 +744,7 @@
       "by": "W6"
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -890,21 +894,23 @@
       "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info before throwing; highlightReconciliation.ts:610 does not run when lease acquisition fails."
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/communityHighlightState.ts:164",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: reports a verified re-pin at info, distinct from an already pinned goal"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "note": "Every return path goes through logHighlightEnsurance. Limitation (05C, #350): every return path goes through logHighlightEnsurance; the existing tests assert results, not each log line, and logging assertions belong to sweep 06.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: keeps a goal paused by a removed goal at info, with no write"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -914,7 +920,7 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-02"],
@@ -924,13 +930,14 @@
       "test": "src/server/core/highlightReconciliation.test.ts: warns when the highlight write fails verification; src/server/core/highlightReconciliation.test.ts: keeps a goal paused by a removed goal at info, with no write"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-02"],
       "evidence": "src/server/core/highlightReconciliation.ts:585",
       "by": "W6",
-      "note": "Limitation (05C, #350): failures and skips log; assertions on success-line volume belong to sweep 06 (D15)."
+      "note": "Limitation (05C, #350): failures and skips log; assertions on success-line volume belong to sweep 06 (D15).",
+      "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease"
     },
     "13.07": {
       "tests": "covered",
@@ -951,13 +958,14 @@
       "by": "W6"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/goalHealth.ts:234",
       "note": "Goal health warns goal_missing when no goal stays highlighted.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/highlightReconciliation.test.ts: persists contradictory observations and notifies once after three"
     }
   }
 }

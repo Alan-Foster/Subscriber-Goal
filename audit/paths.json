@@ -967,7 +967,9 @@
     "outcome": "Highlight repaired / post state updated, or filtered with a log",
     "tests": [
       "src/server/core/raceConditions.test.ts",
-      "src/server/crosspost/ingestion-guards.test.ts"
+      "src/server/crosspost/ingestion-guards.test.ts",
+      "src/server/triggers/modAction.test.ts",
+      "src/server/data/scheduledPostDisplacementQueue.test.ts"
     ]
   },
   {
@@ -1018,7 +1020,8 @@
     "outcome": "Highlights, flair and queues repaired",
     "tests": [
       "src/server/core/appRepair.test.ts",
-      "src/server/jobs/runner.test.ts"
+      "src/server/jobs/runner.test.ts",
+      "src/server/jobs/dueJobsOutcome.test.ts"
     ]
   },
   {
@@ -1055,7 +1058,10 @@
       }
     ],
     "outcome": "Permission work allowed or paused with a notice",
-    "tests": ["src/server/core/appAccountHealth.test.ts"]
+    "tests": [
+      "src/server/core/appAccountHealth.test.ts",
+      "src/server/data/subscriberRecordGuards.test.ts"
+    ]
   },
   {
     "id": "C6-app-account-recovery",
@@ -1111,7 +1117,8 @@
     "tests": [
       "src/server/routes/internalUi.deleteGoal.test.ts",
       "src/server/core/sourcePostDeletion.test.ts",
-      "src/server/manifestDispatch.test.ts"
+      "src/server/manifestDispatch.test.ts",
+      "src/server/routes.config.test.ts"
     ]
   },
   {
@@ -1132,7 +1139,8 @@
     "outcome": "Deletion confirmed by more than one source, or a capped, logged retry",
     "tests": [
       "src/server/core/sourcePostDeletion.test.ts",
-      "src/server/core/postRetirement.test.ts"
+      "src/server/core/postRetirement.test.ts",
+      "src/server/jobs/dueJobsOutcome.test.ts"
     ]
   },
   {

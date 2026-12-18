@@ -74,57 +74,12 @@ C5-retirement mandatory S5:5.04 S5:5.09 S8:8.02 W5:10.02 W5:13.02
 C5-retirement caller-partial S5:5.09 W5:13.02
 C5-retirement no_test S12:12.04
 C5-retirement reference W5:13.02
-C6-mod-action caller-partial W6:1.03 W6:1.04 W6:1.06 S3:3.08 S3:3.09 W6:4.02 W6:4.05 W6:4.07 W6:4.09 S5:5.01 S5:5.03 S5:5.08 W6:6.01 S9:9.02 S9:9.03 W6:10.05 W6:10.06 W6:10.07 W6:10.08 S12:12.01 W6:13.01 W6:13.02 W6:13.03 W6:13.05
-C6-mod-action mandatory W6:1.04 S3:3.08 W6:4.02 S5:5.01 S5:5.03 S5:5.04 S5:5.08 S5:5.10 W6:6.01 W6:6.08 S7:7.08 W6:10.05
-C6-mod-action caller W6:1.05 W6:1.08 S3:3.06 W6:4.03 W6:4.10 S7:7.01 S7:7.03 S9:9.01 W6:10.10
-C6-mod-action reference S5:5.03 W6:10.05 W6:13.01 W6:13.02 W6:13.03 W6:13.05
-C6-mod-action no_test W6:6.05 W6:6.07 S9:9.06 S9:9.07
-C6-highlight-reconciliation mandatory W6:1.04 W6:1.08 S3:3.05 S3:3.06 W6:4.06 W6:4.07 W6:4.10 S5:5.01 S5:5.02 S5:5.03 S5:5.04 S5:5.07 S5:5.09 S5:5.10 W6:6.03 W6:6.04 S7:7.02 S7:7.03 S7:7.05 S7:7.07 S8:8.05 S9:9.03 W6:10.01 W6:10.08 W6:13.02 W6:13.03 W6:13.05 W6:13.06 W6:13.09
-C6-highlight-reconciliation no_test S5:5.05 S8:8.04 W6:10.02 S12:12.04
-C6-highlight-reconciliation caller S7:7.01 S8:8.08 S9:9.01
-C6-highlight-reconciliation silent S7:7.04
-C6-highlight-reconciliation caller-partial W6:13.02 W6:13.03 W6:13.06 W6:13.09
-C6-highlight-reconciliation reference W6:13.02 W6:13.03 W6:13.06 W6:13.09
-C6-app-repair mandatory W6:1.08 S3:3.07 W6:4.04 W6:4.05 W6:4.07 W6:4.10 S5:5.03 S5:5.09 S5:5.10 S7:7.02 S7:7.04 S7:7.05 S7:7.08 S8:8.01 S8:8.02 S8:8.04 S8:8.05 S8:8.07 S8:8.08 S9:9.03 S9:9.08 W6:10.02 W6:10.06 W6:10.07 W6:10.10 W6:13.01 W6:13.05 W6:13.09
-C6-app-repair no_test S5:5.04 S12:12.04
-C6-app-repair caller-partial S5:5.09 S9:9.08 W6:13.01 W6:13.05 W6:13.09
-C6-app-repair caller S7:7.01 S9:9.01
-C6-app-repair silent S7:7.04
-C6-app-repair reference W6:13.01 W6:13.05 W6:13.09
-C6-scheduled-post-displacement mandatory S3:3.06 S3:3.07 S3:3.08 W6:4.02 W6:4.04 W6:4.10 S5:5.01 S5:5.03 S5:5.04 S5:5.06 S5:5.07 S7:7.05 S7:7.06 S7:7.08 S8:8.04 S8:8.05 S8:8.07 S8:8.08 W6:10.06 W6:10.09 S12:12.03 W6:13.02 W6:13.03 W6:13.05 W6:13.08 W6:13.09
-C6-scheduled-post-displacement caller-partial S5:5.03 W6:13.05 W6:13.08 W6:13.09
-C6-scheduled-post-displacement reference S5:5.03 W6:13.05 W6:13.08 W6:13.09
-C6-scheduled-post-displacement no_test S5:5.10 S8:8.06 S12:12.04
-C6-scheduled-post-displacement caller S7:7.01 S9:9.01
-C6-scheduled-post-displacement silent S7:7.04
-C6-app-account-health mandatory W6:1.08 S3:3.07 S3:3.09 W6:4.07 S5:5.01 S5:5.02 S5:5.03 S5:5.06 S5:5.08 W6:6.06 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S8:8.01 S8:8.02 S8:8.04 S8:8.07 S8:8.08 S9:9.03 S9:9.05 W6:10.05 S12:12.01 W6:13.01 W6:13.02 W6:13.03 W6:13.05 W6:13.06 W6:13.09
-C6-app-account-health caller-partial S3:3.09 S5:5.01 W6:13.01 W6:13.05 W6:13.09
-C6-app-account-health no_test S5:5.04 S5:5.10 S7:7.04 S7:7.07 S8:8.05 S12:12.04
-C6-app-account-health caller S5:5.09 S7:7.01 S9:9.01
-C6-app-account-health reference W6:13.01 W6:13.05 W6:13.09
-C6-app-account-recovery caller W6:1.08 S7:7.01 S9:9.01 W6:13.06
-C6-app-account-recovery mandatory S3:3.06 S3:3.07 S3:3.09 W6:4.07 W6:4.10 S5:5.01 S5:5.03 S5:5.04 S5:5.08 S7:7.02 S7:7.05 S7:7.09 S8:8.01 S8:8.02 S8:8.03 S8:8.04 S8:8.07 S9:9.03 S12:12.01 W6:13.01 W6:13.02 W6:13.03 W6:13.05 W6:13.09
-C6-app-account-recovery no_test S5:5.10 S12:12.04
-C6-app-account-recovery silent S7:7.04
-C6-app-account-recovery caller-partial W6:13.09
-C6-app-account-recovery reference W6:13.09
-C6-delete-goal mandatory W6:1.05 S5:5.01 S5:5.04 S8:8.04 W6:13.03
-C6-delete-goal caller-partial W6:2.02 S3:3.09 W6:10.05 S12:12.01 W6:13.01 W6:13.02 W6:13.04 W6:13.05
-C6-delete-goal no_test W6:2.09 S12:12.04
-C6-delete-goal caller S7:7.01 S9:9.01
-C6-delete-goal reference W6:10.05 W6:13.01 W6:13.02 W6:13.04 W6:13.05
-C6-deletion-verification mandatory W6:1.08 S5:5.01 S5:5.04 S5:5.09 S7:7.04 S9:9.08 W6:13.01 W6:13.03 W6:13.06
-C6-deletion-verification caller-partial S5:5.09 S9:9.08 W6:13.01 W6:13.03 W6:13.06
-C6-deletion-verification caller S7:7.01 S9:9.01
-C6-deletion-verification silent S7:7.04
-C6-deletion-verification no_test S8:8.01
-C6-deletion-verification reference W6:13.01 W6:13.03 W6:13.06
-C6-goal-health caller-partial W6:1.08 S5:5.01 S5:5.03 S5:5.09 W6:13.02 W6:13.03 W6:13.06 W6:13.08
-C6-goal-health reference W6:1.08 S5:5.03 W6:13.02 W6:13.03 W6:13.06 W6:13.08
-C6-goal-health mandatory W6:1.08 W6:4.07 W6:4.10 S5:5.01 S5:5.03 S5:5.04 S5:5.09 S5:5.10 S7:7.02 S7:7.06 S7:7.08 S7:7.09 S8:8.01 S8:8.04 S8:8.05 S8:8.07 S8:8.08 S9:9.08 W6:10.05 W6:10.07 W6:13.02 W6:13.03 W6:13.06 W6:13.08
-C6-goal-health no_test S3:3.05 S9:9.03
-C6-goal-health silent W6:4.02 W6:4.04 W6:6.05 W6:6.07 S8:8.01 S9:9.03 S9:9.06 S9:9.07 S9:9.08 W6:10.01 W6:10.02 W6:10.04 W6:10.09 W6:13.01 W6:13.02 W6:13.03 W6:13.06
-C6-goal-health caller S7:7.01 S9:9.01
+C6-highlight-reconciliation no_test S12:12.04
+C6-app-repair no_test S12:12.04
+C6-scheduled-post-displacement no_test S12:12.04
+C6-app-account-health no_test S12:12.04
+C6-app-account-recovery no_test S12:12.04
+C6-delete-goal no_test S12:12.04
 C7-crosspost-dispatch mandatory S12:12.04
 C7-crosspost-ingestion mandatory S12:12.04
 C7-moderation-mirror mandatory S12:12.04

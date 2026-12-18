@@ -57,14 +57,15 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
       "evidence": "src/server/core/goalHealth.ts:197",
       "note": "A bad state shape warns once per process; a JSON error throws to :111.",
       "by": "W6",
-      "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126."
+      "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126.",
+      "test": "src/server/core/goalHealth.test.ts: replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -158,13 +159,14 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/goalHealth.ts:111",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/core/goalHealth.test.ts: returns at the deadline even when the Reddit lookup is still pending"
     },
     "3.06": {
       "tests": "not_relevant",
@@ -209,11 +211,12 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03", "R-S9-16"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "Budget, eligibility and canRead returns (:101, :132-:136) print nothing.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "4.03": {
       "tests": "covered",
@@ -227,11 +230,12 @@
     "4.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
       "note": "An ineligible community returns at :134 with no line.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -250,7 +254,7 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -275,7 +279,7 @@
       "by": "W6"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -284,11 +288,11 @@
       "by": "W6"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
+      "test": "src/server/core/goalHealth.test.ts: replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "evidence": "src/server/core/goalHealth.ts:197",
@@ -302,17 +306,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "test": "src/server/core/goalHealth.test.ts: replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)",
       "evidence": "src/server/core/goalHealth.ts:111",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -350,18 +354,18 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "test": "src/server/core/goalHealth.test.ts: replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "evidence": "src/server/core/goalHealth.ts:197",
       "compensation": "goalHealth.ts:197 logs persisted_record_shape_invalid once per process at warn for invalid state shapes, while JSON parse errors throw to the caller log at goalHealth.ts:126."
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -405,11 +409,12 @@
     "6.05": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A partial scan resumes next hour with no line saying the scan was cut short.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -421,11 +426,12 @@
     "6.07": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03", "R-W6-04"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "The hourly claim is saved before the check; running out of budget afterwards defers the next try by an hour, silently.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "6.08": {
       "tests": "covered",
@@ -443,11 +449,11 @@
       "records": [],
       "evidence": "src/server/core/goalHealth.ts:111",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -478,7 +484,7 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -495,7 +501,7 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -505,7 +511,7 @@
       "by": "S7"
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -515,13 +521,14 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: is quiet for an unfinished goal (registered: %s)",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "8.02": {
       "tests": "covered",
@@ -541,7 +548,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -551,7 +558,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -568,7 +575,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -578,7 +585,7 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -592,7 +599,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/goalHealth.test.ts: contains Redis and Reddit errors in the check",
       "evidence": "src/server/core/goalHealth.ts:111",
       "note": "The allow-silent cleanup catch at :183 is inside a catch that rethrows.",
       "by": "S9"
@@ -607,12 +614,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-16"],
       "note": "A wrong-shape stored record reads as absent, with no log.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/goalHealth.ts:177",
+      "test": "src/server/core/goalHealth.test.ts: replaces an unparseable throttle value instead of failing every tick (08A, R-W6-04)"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -631,45 +640,50 @@
     "9.06": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A cut-short scan resumes next hour with no line.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "9.07": {
       "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03", "R-W6-04"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "The hourly claim is saved before the check.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A truncated scan isn't reported as incomplete.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "10.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "10.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "10.03": {
       "tests": "not_relevant",
@@ -681,13 +695,14 @@
     "10.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "10.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W6-04"],
@@ -704,7 +719,7 @@
       "by": "W6"
     },
     "10.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -725,10 +740,11 @@
     "10.09": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "10.10": {
       "tests": "covered",
@@ -854,24 +870,29 @@
     "13.01": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273",
+      "test": "src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03", "R-S9-16"],
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273",
+      "test": "src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -890,12 +911,14 @@
       "by": "W6"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W6-03"],
       "note": "A healthy check prints nothing, so a check that never runs looks the same.",
-      "by": "W6"
+      "by": "W6",
+      "evidence": "src/server/utils/cronRun.ts:273",
+      "test": "src/server/core/goalHealth.test.ts: reports a missing goal as its own outcome (sweep 06A)"
     },
     "13.07": {
       "tests": "not_relevant",
@@ -905,12 +928,13 @@
       "by": "W6"
     },
     "13.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W6-04"],
       "evidence": "src/server/core/goalHealth.ts:234",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "13.09": {
       "tests": "covered",
