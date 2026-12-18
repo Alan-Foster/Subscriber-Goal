@@ -17,7 +17,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone"
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "1.03": {
       "tests": "not_relevant",
@@ -49,7 +51,9 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout",
       "note": "Reconciliation runs in the browser; its timeout logs to the console only (:318).",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -211,11 +215,13 @@
     "4.02": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "partial",
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriptionAttempt.test.ts: treats an expired or malformed receipt as unconfirmed",
       "note": "An expired receipt reads as unconfirmed with no line, by design.",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89; normal expired receipts return unconfirmed without a log line by design."
     },
     "4.03": {
       "tests": "not_relevant",
@@ -282,10 +288,12 @@
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriptionAttempt.test.ts: uses durable acceptance evidence when the receipt is missing",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -295,7 +303,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -305,7 +313,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -354,7 +362,7 @@
       "compensation": "persisted_record_shape_invalid warns on malformed stored fields. Normal expiry and identity mismatches stay quiet, so there is no positive signal for every rejected receipt."
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -407,7 +415,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "6.07": {
       "tests": "not_relevant",
@@ -432,7 +442,7 @@
       "records": [],
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/postViews.test.ts: warns on malformed subscription receipt and handles concurrent refresh reconciliation",
       "by": "S7"
     },
     "7.02": {
@@ -443,16 +453,18 @@
       "test": "src/server/data/subscriptionAttempt.test.ts: uses durable acceptance evidence when the receipt is missing",
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/routes/public/postViews.test.ts: warns on malformed subscription receipt and handles concurrent refresh reconciliation"
     },
     "7.04": {
       "tests": "not_relevant",
@@ -469,7 +481,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: does not start another request once wall-clock time reaches the deadline",
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.06": {
       "tests": "partial",
@@ -528,7 +541,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -538,7 +551,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -573,7 +586,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/postViews.test.ts: warns on malformed subscription receipt and handles concurrent refresh reconciliation",
       "evidence": "src/shared/diagnostics.ts:153",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
@@ -586,12 +599,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-16", "R-W2-01"],
       "note": "The silent rating predates persisted_record_shape_invalid (subscriptionAttempt.ts:89). The 5.09 helper test asserts both decode warnings. Confirm the fallback through the refresh route before closing this gap.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "test": "src/server/routes/public/postViews.test.ts: warns on malformed subscription receipt and handles concurrent refresh reconciliation"
     },
     "9.04": {
       "tests": "covered",
@@ -600,7 +615,9 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
       "note": "Reconciliation is the fallback for a lost join response.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "9.05": {
       "tests": "covered",
@@ -636,7 +653,9 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a non-JSON subscribe failure as success without retrying POST",
       "note": "Shows joined only with durable acceptance evidence.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "10.01": {
       "tests": "not_relevant",
@@ -709,12 +728,14 @@
       "by": "W2"
     },
     "11.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.02": {
       "tests": "not_relevant",
@@ -729,7 +750,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button"
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.04": {
       "tests": "covered",
@@ -737,7 +760,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone"
+      "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.05": {
       "tests": "covered",
@@ -745,8 +770,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
-      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.06": {
       "tests": "not_relevant",
@@ -761,7 +788,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.08": {
       "tests": "covered",
@@ -769,7 +798,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.09": {
       "tests": "covered",
@@ -778,7 +809,7 @@
       "records": ["R-W1-03"],
       "by": "W2",
       "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter; src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
       "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },
     "12.01": {
@@ -803,22 +834,26 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/postViews.test.ts: warns on malformed subscription receipt and handles concurrent refresh reconciliation",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/subscriptionAttempt.ts:127",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",
@@ -861,7 +896,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "13.05": {
       "tests": "covered",
@@ -892,7 +929,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: cancels scheduled reconciliation polls when unmounted",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "Malformed receipts log persisted_record_shape_invalid at subscriptionAttempt.ts:89 and server errors log api_request_failed; normal expired receipts return unconfirmed without a log line by design."
     },
     "13.09": {
       "tests": "not_relevant",

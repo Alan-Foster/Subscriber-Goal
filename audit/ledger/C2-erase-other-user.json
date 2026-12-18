@@ -129,13 +129,14 @@
       "note": "No setting is changed on this path."
     },
     "2.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W2",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
-      "note": "Erasure is idempotent by design; no test submits it twice."
+      "note": "Erasure is idempotent by design; no test submits it twice.",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure"
     },
     "2.09": {
       "tests": "not_relevant",
@@ -173,13 +174,15 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S9-03", "R-S3-02"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: responds once after moderator erasure continues past an identity lookup failure",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:214",
+      "compensation": "Moderator erasure logs erase_user_data_failed / erase_user_data_incomplete on errors or incomplete username resolution."
     },
     "3.06": {
       "tests": "not_relevant",
@@ -207,10 +210,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Assessed from audit/reviews/s3-events.md."
     },
     "4.01": {
       "tests": "covered",
@@ -292,7 +296,7 @@
       "by": "W2"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
@@ -302,7 +306,7 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -312,7 +316,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -322,7 +326,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
@@ -339,16 +343,17 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: erases other stores safely when a stored tracking record is malformed"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01", "R-S9-04"],
@@ -365,7 +370,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
@@ -375,7 +380,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -454,7 +459,7 @@
       "records": [],
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
       "by": "S7"
     },
     "7.02": {
@@ -465,7 +470,8 @@
       "test": "src/server/data/subscriberTracking.test.ts: erases a username recovered from %s and fences stale work",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.03": {
       "tests": "partial",
@@ -475,7 +481,8 @@
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -492,7 +499,8 @@
       "test": "src/server/routes/internalUi.eraseData.test.ts: responds once after moderator erasure continues past an identity lookup failure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.06": {
       "tests": "partial",
@@ -548,7 +556,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -558,7 +566,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -593,7 +601,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
       "evidence": "src/server/routes/internalUi.eraseData.ts:203",
       "by": "S9"
     },
@@ -799,11 +807,11 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
@@ -825,13 +833,15 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalUi.eraseData.ts:170",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",

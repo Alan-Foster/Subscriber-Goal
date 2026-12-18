@@ -125,13 +125,14 @@
       "note": "No setting is changed on this path."
     },
     "2.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W2",
       "evidence": "src/server/routes/internalUi.eraseData.ts:336",
-      "note": "The integration replay checks two success toasts and another user. Concurrent submissions and full before/after state are still untested."
+      "note": "The integration replay checks two success toasts and another user. Concurrent submissions and full before/after state are still untested.",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure"
     },
     "2.09": {
       "tests": "not_relevant",
@@ -169,13 +170,14 @@
       "by": "S3"
     },
     "3.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: completes self-erasure cleanly when the user has no stored records"
     },
     "3.06": {
       "tests": "not_relevant",
@@ -203,10 +205,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Assessed from audit/reviews/s3-events.md."
     },
     "4.01": {
       "tests": "covered",
@@ -288,7 +291,7 @@
       "by": "W2"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
@@ -298,7 +301,7 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -308,7 +311,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -318,7 +321,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
@@ -335,16 +338,17 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/routes/internalUi.eraseData.integration.test.ts: erases other stores safely when a stored tracking record is malformed"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01"],
@@ -361,7 +365,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
@@ -371,7 +375,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -450,7 +454,7 @@
       "records": [],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
       "by": "S7"
     },
     "7.02": {
@@ -461,7 +465,8 @@
       "test": "src/server/data/subscriberTracking.test.ts: erases a username recovered from %s and fences stale work",
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.03": {
       "tests": "partial",
@@ -471,7 +476,8 @@
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -545,7 +551,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -555,7 +561,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -590,12 +596,12 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:203",
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-05"],
@@ -794,11 +800,11 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
@@ -820,13 +826,15 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",

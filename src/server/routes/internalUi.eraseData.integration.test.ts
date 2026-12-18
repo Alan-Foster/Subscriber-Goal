@@ -304,5 +304,47 @@ describe("erase routes against the real erasure (sweep 09A)", () => {
       expect(toast).not.toBe(toasts.selfSuccess);
       expect(await displayed("t3_ordered")).toBe("Alice");
     });
+
+    it("completes self-erasure cleanly when the user has no stored records", async () => {
+      hoisted.context.userId = "t2_newuser";
+      hoisted.reddit.getCurrentUsername.mockResolvedValue("NewUser");
+      const toast = await eraseSelf();
+      expect(toast).toBe(toasts.selfSuccess);
+    });
+
+    it("retries cleanly after a transient Redis failure and finishes erasure", async () => {
+      await seedAliceAndBob();
+      await seedStats("t2_alice", "Alice");
+      const fake = hoisted.store.redis as FakeRedisImpl;
+      vi.spyOn(fake, "hDel").mockRejectedValueOnce(
+        new Error("transient redis failure"),
+      );
+      const first = await eraseSelf();
+      expect(first).not.toBe(toasts.selfSuccess);
+
+      const second = await eraseSelf();
+      expect(second).toBe(toasts.selfSuccess);
+      expect(await displayed("t3_ordered")).toBe("");
+      expect(await displayed("t3_bob")).toBe("Bob");
+    });
+
+    it("erases other stores safely when a stored tracking record is malformed", async () => {
+      await seedAliceAndBob();
+      const fake = hoisted.store.redis as FakeRedisImpl;
+      await fake.hSet("subscriber_tracking_pending_by_user_v1", {
+        t2_alice: "op-corrupt",
+      });
+      await fake.hSet("subscriber_tracking_pending_v1", {
+        "op-corrupt": "{bad-json",
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const toast = await eraseSelf();
+        expect(toast).toBe(toasts.selfSuccess);
+        expect(await displayed("t3_ordered")).toBe("");
+      } finally {
+        warn.mockRestore();
+      }
+    });
   });
 });

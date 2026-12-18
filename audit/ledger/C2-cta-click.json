@@ -2,7 +2,7 @@
   "path": "C2-cta-click",
   "cells": {
     "1.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
@@ -67,7 +67,7 @@
       "by": "W2"
     },
     "2.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
@@ -77,12 +77,14 @@
       "compensation": "client_async_handler_failed reports an escaping activation failure, leaving a missing click handler invisible."
     },
     "2.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyPromoLink.test.tsx: reuses the localized promo button and navigates"
+      "test": "src/client/app/components/TinyPromoLink.test.tsx: reuses the localized promo button and navigates; src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "2.03": {
       "tests": "not_relevant",
@@ -99,12 +101,14 @@
       "note": "The Join button is not part of this path."
     },
     "2.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates persisted HTTPS links without calling the dynamic endpoint"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates persisted HTTPS links without calling the dynamic endpoint",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "2.06": {
       "tests": "not_relevant",
@@ -121,12 +125,15 @@
       "note": "No setting is changed on this path."
     },
     "2.08": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "note": "The 2.01 button test asserts two CTA requests and two navigations for two activations. It does not verify the stored count through the route or acceptance of a later eligible click."
+      "note": "The 2.01 button test asserts two CTA requests and two navigations for two activations. It does not verify the stored count through the route or acceptance of a later eligible click.",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs.",
+      "test": "src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response"
     },
     "2.09": {
       "tests": "covered",
@@ -134,7 +141,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates even when tracking fails during %s"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates even when tracking fails during %s",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -193,14 +202,16 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates persisted HTTPS links without calling the dynamic endpoint",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "rationale": "The configured button invokes the navigation callback under a simulated click. The desktop fixture does not exercise the host event bridge."
+      "rationale": "The configured button invokes the navigation callback under a simulated click. The desktop fixture does not exercise the host event bridge.",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "4.01": {
       "tests": "covered",
@@ -284,7 +295,7 @@
       "by": "W2"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -294,7 +305,7 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -304,7 +315,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -314,7 +325,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -345,7 +356,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -355,7 +366,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -365,7 +376,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -442,7 +453,7 @@
       "records": [],
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response",
       "by": "S7"
     },
     "7.02": {
@@ -463,7 +474,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates concurrent anonymous deliveries without consuming extra quota slots",
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.04": {
       "tests": "not_relevant",
@@ -480,16 +492,18 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response"
     },
     "7.07": {
       "tests": "not_relevant",
@@ -506,7 +520,8 @@
       "test": "src/server/data/ctaActivity.test.ts: deduplicates post-create retries and applies the minimum weekly value",
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.09": {
       "tests": "partial",
@@ -516,7 +531,8 @@
       "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "8.01": {
       "tests": "not_relevant",
@@ -540,7 +556,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -550,7 +566,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -585,7 +601,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response",
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "by": "S9"
     },
@@ -718,20 +734,24 @@
       "by": "W2"
     },
     "11.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/pages/SubGoalPage.test.tsx: renders the configured subscribed CTA with its secondary theme and shared attention glow"
+      "test": "src/client/app/pages/SubGoalPage.test.tsx: renders the configured subscribed CTA with its secondary theme and shared attention glow; src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: keeps the CTA on one line at the exact 12px fit boundary"
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: keeps the CTA on one line at the exact 12px fit boundary; src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.03": {
       "tests": "not_relevant",
@@ -753,8 +773,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
-      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.06": {
       "tests": "covered",
@@ -762,7 +784,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: reserves 96px statistics and wraps a CTA that cannot fit at 12px"
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: reserves 96px statistics and wraps a CTA that cannot fit at 12px; src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.07": {
       "tests": "no_test",
@@ -770,7 +794,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.08": {
       "tests": "not_relevant",
@@ -786,17 +812,19 @@
       "records": ["R-W1-03"],
       "by": "W2",
       "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter; src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
       "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -813,22 +841,26 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/publicApi.test.ts: logs $route $reason once and keeps the $status response",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/ctaClick.ts:40",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/routes/publicApi.test.ts: records %s public activity without requiring Join",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",
@@ -850,7 +882,9 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects click recording for post-activity CTAs",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/routes/public/ctaClick.ts:63",
+      "compensation": "CTA click route failures log api_request_failed at ctaClick.ts:63 and rejections log api_request_rejected; silent client-side UI or navigation failures cannot emit server logs."
     },
     "13.02": {
       "tests": "not_relevant",

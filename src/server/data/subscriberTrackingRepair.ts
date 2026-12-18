@@ -207,13 +207,22 @@ async function repairSubscriberTrackingEntry(
   const operation = decode(raw);
   if (!operation) {
     try {
-      await removeUnusableQueueEntry(redis, operationId, raw);
-      counts.completed += 1;
-      logDiagnostic("warn", "subscriber_tracking_unusable_removed", {
-        workflow: "subscriber_tracking_repair",
-        phase: raw === undefined ? "orphan" : "invalid_payload",
-        operationId,
-      });
+      const removed = await removeUnusableQueueEntry(redis, operationId, raw);
+      if (removed) {
+        counts.completed += 1;
+        logDiagnostic("warn", "subscriber_tracking_unusable_removed", {
+          workflow: "subscriber_tracking_repair",
+          phase: raw === undefined ? "orphan" : "invalid_payload",
+          operationId,
+        });
+      } else {
+        logDiagnostic("info", "subscriber_tracking_unusable_skipped", {
+          workflow: "subscriber_tracking_repair",
+          phase: raw === undefined ? "orphan" : "invalid_payload",
+          operationId,
+          reason: "replaced_concurrently",
+        });
+      }
     } catch (error) {
       counts.failed += 1;
       counts.failedReschedule = true;
