@@ -1279,5 +1279,134 @@ describe("app account recovery", () => {
         [],
       );
     });
+
+    it("counts a stale processing claim as an attempt and exhausts after maxAttempts (#206 F-12-3)", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const token = await schedule();
+        // Simulate a previous run killed mid-flight after setting status=processing
+        // and sending the removal notification once.
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "0",
+          dueAt: "0",
+          removalNotificationSentAt: "500",
+        });
+        moderatorResponses = [[]];
+        // First re-entry sees stale processing -> increments attempts to 1,
+        // does not resend removal modmail, and if acceptInvite fails, retryOrExhaust
+        // increments attempts to 2 and exhausts.
+        await expect(
+          run(
+            token,
+            1_000,
+            vi.fn().mockRejectedValue(new Error("gateway down")),
+          ),
+        ).resolves.toMatchObject({ status: "acceptance_failed" });
+        expect(
+          diagnosticLines(warn, "app_account_recovery_claim_interrupted"),
+        ).toEqual([
+          expect.objectContaining({ incidentToken: token, attempts: 1 }),
+        ]);
+        expect(reddit.sendPrivateMessage).not.toHaveBeenCalled();
+
+        // Simulate a second incident killed twice in a row leaving status=processing with attempts=1.
+        const token2 = await schedule();
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "1",
+          dueAt: "0",
+        });
+        const acceptInvite = vi.fn();
+        await expect(run(token2, 2_000, acceptInvite)).resolves.toEqual({
+          status: "exhausted",
+          incidentToken: token2,
+        });
+        expect(acceptInvite).not.toHaveBeenCalled();
+        expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+          status: "exhausted",
+          outcome: "exhausted",
+          attempts: "2",
+        });
+        expect(
+          diagnosticLines(errorSpy, "app_account_recovery_exhausted"),
+        ).toEqual([
+          expect.objectContaining({
+            incidentToken: token2,
+            attempts: 2,
+            reason: "claim_interrupted",
+          }),
+        ]);
+
+        // Re-running after exhaustion is a no-op.
+        reddit.getModerators.mockClear();
+        await expect(run(token2, 3_000, acceptInvite)).resolves.toEqual({
+          status: "exhausted",
+          incidentToken: token2,
+        });
+        expect(reddit.getModerators).not.toHaveBeenCalled();
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it("does not count a budget-deferred pending run as an interrupted claim (#206 F-12-3)", async () => {
+      const token = await schedule();
+      await expect(
+        processAppAccountRecovery({
+          reddit: reddit as never,
+          redis: redis as never,
+          scheduler,
+          incidentToken: token,
+          nowMs: 1_000,
+          canStart: () => false,
+        }),
+      ).resolves.toEqual({ status: "not_due", incidentToken: token });
+      expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+        status: "pending",
+        attempts: "0",
+      });
+      expect(
+        diagnosticLines(warn, "app_account_recovery_claim_interrupted"),
+      ).toEqual([]);
+    });
+
+    it("returns stale if a newer incident replaces an interrupted claim before exhaustion commits", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const token = await schedule();
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "1",
+          dueAt: "0",
+        });
+        hoisted.checkAppAccountHealth.mockImplementationOnce(async () => {
+          await redis.hSet(appAccountRecoveryStateKey, {
+            incidentToken: "newer-incident",
+            status: "pending",
+          });
+          return { status: "unhealthy", healthy: false };
+        });
+        await expect(run(token, 2_000, vi.fn())).resolves.toEqual({
+          status: "stale",
+          incidentToken: token,
+        });
+        expect(reddit.getModerators).not.toHaveBeenCalled();
+        expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+          incidentToken: "newer-incident",
+          status: "pending",
+        });
+        expect(
+          diagnosticLines(errorSpy, "app_account_recovery_exhausted"),
+        ).toEqual([]);
+        expect(
+          diagnosticLines(info, "app_account_recovery_superseded"),
+        ).toEqual([
+          expect.objectContaining({ phase: "exhaust", incidentToken: token }),
+        ]);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
   });
 });

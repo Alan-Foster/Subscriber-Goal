@@ -354,19 +354,90 @@ function logAppAccountRecoveryDeferred(
   });
 }
 
-async function recoverAppAccount(
+async function claimRecoveryAttempt(
   recovery: ActiveRecovery,
-): Promise<AppAccountRecoveryResult> {
-  const { reddit, redis, scheduler, activeState, nowMs } = recovery;
+): Promise<AppAccountRecoveryResult | undefined> {
+  const { reddit, redis, activeState, nowMs } = recovery;
   const { incidentToken } = activeState;
+  if (activeState.status === "processing") {
+    // #206 (F-12-3): a prior run was killed after setting status=processing.
+    // Count the interrupted claim toward the retry cap so recovery cannot loop.
+    const attempts = (parseInt(activeState.attempts || "0", 10) || 0) + 1;
+    const retry = getJobRetry(activeRecoveryBackoff, attempts);
+    if (retry.exhausted) {
+      await checkAppAccountHealth({
+        reddit,
+        redis,
+        subredditName: activeState.subredditName,
+        ...(activeState.subredditId
+          ? { subredditId: activeState.subredditId }
+          : {}),
+        ...(activeState.language ? { language: activeState.language } : {}),
+        notify: true,
+        scheduleUnknownRetry: false,
+        nowMs,
+      });
+      const ended = await updateRecoveryState(redis, activeState, {
+        status: "exhausted",
+        outcome: "exhausted",
+        attempts: String(attempts),
+        completedAt: String(nowMs),
+        lastError: "Previous recovery run interrupted before completion",
+      });
+      if (!ended) {
+        logRecoveryTransition(
+          "info",
+          "app_account_recovery_superseded",
+          activeState,
+          { phase: "exhaust", reason: "state_changed" },
+        );
+        return { status: "stale", incidentToken };
+      }
+      logRecoveryTransition(
+        "error",
+        "app_account_recovery_exhausted",
+        activeState,
+        { outcome: "exhausted", attempts, reason: "claim_interrupted" },
+      );
+      return { status: "exhausted", incidentToken };
+    }
+    if (
+      !(await updateRecoveryState(redis, activeState, {
+        status: "processing",
+        startedAt: String(nowMs),
+        attempts: String(attempts),
+      }))
+    ) {
+      return { status: "stale", incidentToken };
+    }
+    logRecoveryTransition(
+      "warn",
+      "app_account_recovery_claim_interrupted",
+      activeState,
+      { attempts },
+    );
+    activeState.status = "processing";
+    activeState.attempts = String(attempts);
+    return undefined;
+  }
   if (
     !(await updateRecoveryState(redis, activeState, {
       status: "processing",
       startedAt: String(nowMs),
     }))
-  )
+  ) {
     return { status: "stale", incidentToken };
+  }
   activeState.status = "processing";
+  return undefined;
+}
+
+async function recoverAppAccount(
+  recovery: ActiveRecovery,
+): Promise<AppAccountRecoveryResult> {
+  const { reddit, redis, scheduler, activeState, nowMs } = recovery;
+  const earlyResult = await claimRecoveryAttempt(recovery);
+  if (earlyResult) return earlyResult;
   const removalNotificationDelivered = await sendRemovalNotificationOnce(
     reddit,
     redis,
@@ -737,7 +808,7 @@ async function retryOrExhaust({
 }
 
 function logRecoveryTransition(
-  level: "info" | "warn",
+  level: "info" | "warn" | "error",
   event: string,
   state: { incidentToken: string; subredditName: string },
   fields: Record<string, string | number>,
