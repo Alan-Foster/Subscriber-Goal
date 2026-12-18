@@ -205,6 +205,8 @@ export function listEntryPoints(rootDir) {
       found.add(match[1]);
     }
   }
+  // src/shared/routes.ts is the primary route registry; this scan also catches
+  // ad-hoc string-literal routes registered directly in src/server/routes/.
   const routesDir = join(rootDir, "src", "server", "routes");
   if (existsSync(routesDir)) {
     const walk = (dir) => {

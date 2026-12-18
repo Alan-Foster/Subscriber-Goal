@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -63,6 +64,85 @@ function parseAllowlist(markdown: string): AllowlistEntry[] {
     });
   }
   return entries;
+}
+
+type LegacyJobEntry = {
+  name: string;
+  manifestCron: boolean;
+};
+
+function parseLegacyNames(markdown: string): LegacyJobEntry[] {
+  const sectionMatch = /## Known legacy names[\s\S]*?(?=\n## |$)/u.exec(
+    markdown,
+  );
+  if (!sectionMatch) return [];
+  const entries: LegacyJobEntry[] = [];
+  for (const line of sectionMatch[0].split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|")) continue;
+    const cols = trimmed
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    if (cols.length < 3) continue;
+    const nameCol = cols[0] ?? "";
+    const originCol = cols[1] ?? "";
+    if (nameCol === "Name" || /^-+$/u.test(nameCol)) continue;
+    const isManifestOrigin = originCol.includes("`devvit.json`");
+    for (const match of nameCol.matchAll(/`([^`]+)`(\s*\(`[^`]+`\))?/gu)) {
+      const token = match[1]!;
+      // Skip bare cron expressions that appear inside parentheses.
+      if (/[\s*]/u.test(token)) continue;
+      entries.push({
+        name: token,
+        manifestCron: isManifestOrigin && Boolean(match[2]),
+      });
+    }
+  }
+  return entries;
+}
+
+function auditAllowlistWindDown({
+  baseAllowlist,
+  currentAllowlist,
+  legacyNames,
+  cleanupSource,
+}: {
+  baseAllowlist: AllowlistEntry[];
+  currentAllowlist: AllowlistEntry[];
+  legacyNames: LegacyJobEntry[];
+  cleanupSource: string;
+}): string[] {
+  const errors: string[] = [];
+  const currentNames = new Set(currentAllowlist.map((entry) => entry.name));
+  const legacySet = new Set(legacyNames.map((entry) => entry.name));
+  for (const baseEntry of baseAllowlist) {
+    if (currentNames.has(baseEntry.name)) continue;
+    if (!legacySet.has(baseEntry.name)) {
+      errors.push(
+        `removed or renamed scheduled job "${baseEntry.name}" must be added to "## Known legacy names" in audit/scheduled-jobs.md`,
+      );
+    }
+    if (!cleanupSource.includes(`"${baseEntry.name}"`)) {
+      errors.push(
+        `removed or renamed scheduled job "${baseEntry.name}" requires a wind-down step in src/server/core/schedulerJobCleanup.ts`,
+      );
+    }
+  }
+  return errors;
+}
+
+function readBaseScheduledJobsDoc(root: string): string | undefined {
+  const ref =
+    globalThis.process.env.AUDIT_BASE ||
+    (globalThis.process.env.GITHUB_EVENT_NAME === "pull_request"
+      ? "HEAD^1"
+      : "");
+  if (!ref) return undefined;
+  return execFileSync("git", ["show", `${ref}:audit/scheduled-jobs.md`], {
+    cwd: root,
+    encoding: "utf8",
+  });
 }
 
 function collectStringConstants(files: SourceEntry[]): {
@@ -222,6 +302,13 @@ const allowedCronLifecycleCalls = new Set([
   "recordCronRunFinish",
 ]);
 
+const allowedCronSyncCalls = new Set(["getAppSettings"]);
+const allowedCronSyncMethods = new Set([
+  "Date.now",
+  "console.log",
+  "toISOString",
+]);
+
 function auditCronJobHandler(
   file: string,
   sourceText: string,
@@ -276,29 +363,63 @@ function auditCronJobHandler(
   const visitedHelpers = new Set<string>();
 
   const checkBlock = (block: ts.Block, currentRunVar: string): void => {
+    const isRunMethod = (
+      call: ts.CallExpression,
+      methods: ReadonlySet<string>,
+    ): string | undefined => {
+      if (!ts.isPropertyAccessExpression(call.expression)) return undefined;
+      const target = call.expression.expression;
+      const method = call.expression.name.text;
+      return ts.isIdentifier(target) &&
+        target.text === currentRunVar &&
+        methods.has(method)
+        ? method
+        : undefined;
+    };
+
+    const isAllowedSyncCall = (call: ts.CallExpression): boolean => {
+      if (isRunMethod(call, new Set(["annotate", "skip"]))) return true;
+      if (
+        ts.isIdentifier(call.expression) &&
+        allowedCronSyncCalls.has(call.expression.text)
+      ) {
+        return true;
+      }
+      if (ts.isPropertyAccessExpression(call.expression)) {
+        const full = call.expression.getText(sf);
+        const method = call.expression.name.text;
+        if (
+          allowedCronSyncMethods.has(full) ||
+          allowedCronSyncMethods.has(method)
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const report = (node: ts.Node, detail: string): void => {
+      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+      errors.push(`${file}:${line}: ${detail}`);
+    };
+
     const visit = (node: ts.Node): void => {
       if (node !== block && ts.isFunctionLike(node)) return;
+      if (ts.isVoidExpression(node)) {
+        report(
+          node,
+          `fire-and-forget cron action "${node.getText(sf)}" bypasses ${currentRunVar}.action(...)`,
+        );
+        return;
+      }
       if (ts.isAwaitExpression(node)) {
         const expr = node.expression;
         if (ts.isCallExpression(expr)) {
-          if (ts.isPropertyAccessExpression(expr.expression)) {
-            const target = expr.expression.expression;
-            const method = expr.expression.name.text;
-            if (
-              ts.isIdentifier(target) &&
-              target.text === currentRunVar &&
-              method === "action"
-            ) {
-              return;
-            }
-            if (
-              ts.isIdentifier(target) &&
-              target.text === currentRunVar &&
-              method === "finish"
-            ) {
-              sawFinish = true;
-              return;
-            }
+          const runMethod = isRunMethod(expr, new Set(["action", "finish"]));
+          if (runMethod === "action") return;
+          if (runMethod === "finish") {
+            sawFinish = true;
+            return;
           }
           if (ts.isIdentifier(expr.expression)) {
             const callee = expr.expression.text;
@@ -321,10 +442,30 @@ function auditCronJobHandler(
             }
           }
         }
-        const line =
-          sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-        errors.push(
-          `${file}:${line}: repeating cron action "${node.getText(sf)}" bypasses ${currentRunVar}.action(...)`,
+        report(
+          node,
+          `repeating cron action "${node.getText(sf)}" bypasses ${currentRunVar}.action(...)`,
+        );
+        return;
+      }
+      if (ts.isCallExpression(node)) {
+        if (
+          ts.isPropertyAccessExpression(node.expression) &&
+          ["then", "catch", "finally"].includes(node.expression.name.text)
+        ) {
+          report(
+            node,
+            `unawaited promise chain "${node.getText(sf)}" bypasses ${currentRunVar}.action(...)`,
+          );
+          return;
+        }
+        if (isAllowedSyncCall(node)) {
+          ts.forEachChild(node, visit);
+          return;
+        }
+        report(
+          node,
+          `unawaited cron call "${node.getText(sf)}" bypasses ${currentRunVar}.action(...)`,
         );
         return;
       }
@@ -360,13 +501,88 @@ describe("scheduled-job allowlist and cron-rule guards (#252)", () => {
     expect(errors, "Scheduled-job allowlist mismatches").toEqual([]);
   });
 
-  it("keeps documented runtime legacy jobs covered in schedulerJobCleanup.ts", () => {
-    const cleanupSource = readFileSync(
-      join(globalThis.process.cwd(), "src/server/core/schedulerJobCleanup.ts"),
+  it("keeps documented runtime legacy jobs covered and requires wind-down on allowlist removals", () => {
+    const root = globalThis.process.cwd();
+    const markdown = readFileSync(
+      join(root, "audit/scheduled-jobs.md"),
       "utf8",
     );
-    expect(cleanupSource).toContain('"postsUpdaterJob"');
-    expect(cleanupSource).toContain('"invite-new-subs-delivery-job"');
+    const cleanupSource = readFileSync(
+      join(root, "src/server/core/schedulerJobCleanup.ts"),
+      "utf8",
+    );
+    const legacyNames = parseLegacyNames(markdown);
+    expect(legacyNames.map((entry) => entry.name)).toEqual([
+      "postsUpdaterJob",
+      "invite-new-subs-poll-job",
+      "invite-new-subs-report-job",
+      "invite-new-subs-delivery-job",
+    ]);
+    for (const entry of legacyNames.filter((item) => !item.manifestCron)) {
+      expect(cleanupSource).toContain(`"${entry.name}"`);
+    }
+    const baseDoc = readBaseScheduledJobsDoc(root);
+    if (baseDoc !== undefined) {
+      const windDownErrors = auditAllowlistWindDown({
+        baseAllowlist: parseAllowlist(baseDoc),
+        currentAllowlist: parseAllowlist(markdown),
+        legacyNames,
+        cleanupSource,
+      });
+      expect(
+        windDownErrors,
+        "Missing wind-down for removed/renamed jobs",
+      ).toEqual([]);
+    }
+    expect(
+      auditAllowlistWindDown({
+        baseAllowlist: [
+          {
+            name: "app-account-recovery-job",
+            manager: "USER",
+            kind: "one-off",
+            endpoint: "/internal/scheduler/app-account-recovery-job",
+          },
+        ],
+        currentAllowlist: [
+          {
+            name: "app-account-recovery-job-v2",
+            manager: "USER",
+            kind: "one-off",
+            endpoint: "/internal/scheduler/app-account-recovery-job-v2",
+          },
+        ],
+        legacyNames: [],
+        cleanupSource: 'job.name === "postsUpdaterJob"',
+      }),
+    ).toEqual([
+      'removed or renamed scheduled job "app-account-recovery-job" must be added to "## Known legacy names" in audit/scheduled-jobs.md',
+      'removed or renamed scheduled job "app-account-recovery-job" requires a wind-down step in src/server/core/schedulerJobCleanup.ts',
+    ]);
+    expect(
+      auditAllowlistWindDown({
+        baseAllowlist: [
+          {
+            name: "app-account-recovery-job",
+            manager: "USER",
+            kind: "one-off",
+            endpoint: "/internal/scheduler/app-account-recovery-job",
+          },
+        ],
+        currentAllowlist: [
+          {
+            name: "app-account-recovery-job-v2",
+            manager: "USER",
+            kind: "one-off",
+            endpoint: "/internal/scheduler/app-account-recovery-job-v2",
+          },
+        ],
+        legacyNames: [
+          { name: "app-account-recovery-job", manifestCron: false },
+        ],
+        cleanupSource: 'job.name === "app-account-recovery-job"',
+      }),
+    ).toEqual([]);
   });
 
   it("rejects unlisted, removed, or recurring runJob tasks in synthetic fixtures", () => {
@@ -528,6 +744,39 @@ describe("scheduled-job allowlist and cron-rule guards (#252)", () => {
     `;
     expect(auditCronJobHandler("fixture.ts", missingFinish, "onTick")).toEqual([
       'fixture.ts: cron handler "onTick" must await run.finish()',
+    ]);
+
+    const voidAction = `
+      export async function onTick() {
+        const run = await startCronRun(redis, "tick");
+        void doFireAndForget();
+        await run.finish();
+      }
+    `;
+    expect(auditCronJobHandler("fixture.ts", voidAction, "onTick")).toEqual([
+      'fixture.ts:4: fire-and-forget cron action "void doFireAndForget()" bypasses run.action(...)',
+    ]);
+
+    const catchChain = `
+      export async function onTick() {
+        const run = await startCronRun(redis, "tick");
+        doFireAndForget().catch((error) => logDiagnostic("error", "x", {}, error));
+        await run.finish();
+      }
+    `;
+    expect(auditCronJobHandler("fixture.ts", catchChain, "onTick")).toEqual([
+      'fixture.ts:4: unawaited promise chain "doFireAndForget().catch((error) => logDiagnostic("error", "x", {}, error))" bypasses run.action(...)',
+    ]);
+
+    const bareUnawaited = `
+      export async function onTick() {
+        const run = await startCronRun(redis, "tick");
+        doFireAndForget();
+        await run.finish();
+      }
+    `;
+    expect(auditCronJobHandler("fixture.ts", bareUnawaited, "onTick")).toEqual([
+      'fixture.ts:4: unawaited cron call "doFireAndForget()" bypasses run.action(...)',
     ]);
   });
 });

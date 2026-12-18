@@ -145,6 +145,74 @@ const auditSource = (file: string, sourceText: string): string[] => {
   return offenders;
 };
 
+const lockKeyTokenPattern = /(?:^|[^a-zA-Z])lock(?:Key)?\b|Lock(?:Key)?\b/u;
+
+const auditDirectLockDeletes = (file: string, sourceText: string): string[] => {
+  if (!/\.\s*del\s*\(/u.test(sourceText)) return [];
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const offenders: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "del" &&
+      node.arguments.some((arg) =>
+        lockKeyTokenPattern.test(arg.getText(source)),
+      )
+    ) {
+      const line =
+        source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+      offenders.push(`${file}:${line}`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return offenders;
+};
+
+const hasUnmountedExpressApp = (file: string, sourceText: string): boolean => {
+  if (!/\bexpress\s*\(/u.test(sourceText)) return false;
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  let createsExpressApp = false;
+  let mountsErrorHandler = false;
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      if (
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "express" &&
+        node.arguments.length === 0
+      ) {
+        createsExpressApp = true;
+      }
+      if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "use" &&
+        node.arguments.some(
+          (arg) =>
+            ts.isIdentifier(arg) && arg.text === "unhandledRequestErrorHandler",
+        )
+      ) {
+        mountsErrorHandler = true;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return createsExpressApp && !mountsErrorHandler;
+};
+
 describe("production error diagnostics", () => {
   it("does not contain unreported catch handlers", () => {
     const offenders = getProductionFiles().flatMap((file) =>
@@ -270,7 +338,6 @@ describe("production error diagnostics", () => {
   });
 
   it("releases Redis locks only through releaseOwnedRedisLock", () => {
-    const directLockDelete = /\bredis\.del\s*\([^;\n]*lock/iu;
     const allowedFile = "src/server/utils/redisOwnedLock.ts";
     const offenders = getProductionFiles()
       .map((file) => ({
@@ -281,19 +348,34 @@ describe("production error diagnostics", () => {
         ),
       }))
       .filter(({ relativeFile }) => relativeFile !== allowedFile)
-      .filter(({ file }) => directLockDelete.test(readFileSync(file, "utf8")))
-      .map(({ relativeFile }) => relativeFile);
-    expect(offenders, "Direct redis.del on lock keys").toEqual([]);
-    expect(directLockDelete.test("await redis.del(lockKey)")).toBe(true);
+      .flatMap(({ file, relativeFile }) =>
+        auditDirectLockDeletes(relativeFile, readFileSync(file, "utf8")),
+      );
+    expect(offenders, "Direct *.del calls on lock keys").toEqual([]);
     expect(
-      directLockDelete.test("await releaseOwnedRedisLock(redis, key, token)"),
-    ).toBe(false);
+      auditDirectLockDeletes(
+        "fixture.ts",
+        'await redis.del(\n  "community_goal_mutation_lock",\n);',
+      ),
+    ).toEqual(["fixture.ts:1"]);
+    expect(
+      auditDirectLockDeletes("fixture.ts", "await tx.del(mutationLockKey);"),
+    ).toEqual(["fixture.ts:1"]);
+    expect(
+      auditDirectLockDeletes(
+        "fixture.ts",
+        'await redis.del("block_key"); await redis.del(clockKey);',
+      ),
+    ).toEqual([]);
+    expect(
+      auditDirectLockDeletes(
+        "fixture.ts",
+        "await releaseOwnedRedisLock(redis, lockKey, token);",
+      ),
+    ).toEqual([]);
   });
 
   it("mounts unhandledRequestErrorHandler on every Express app instance", () => {
-    const hasUnwrappedExpressApp = (text: string): boolean =>
-      /\bexpress\s*\(\s*\)/u.test(text) &&
-      !/\bunhandledRequestErrorHandler\b/u.test(text);
     const offenders = getProductionFiles()
       .map((file) => ({
         relativeFile: relative(globalThis.process.cwd(), file).replaceAll(
@@ -302,15 +384,23 @@ describe("production error diagnostics", () => {
         ),
         text: readFileSync(file, "utf8"),
       }))
-      .filter(({ text }) => hasUnwrappedExpressApp(text))
+      .filter(({ relativeFile, text }) =>
+        hasUnmountedExpressApp(relativeFile, text),
+      )
       .map(({ relativeFile }) => relativeFile);
     expect(
       offenders,
-      "Express apps missing unhandledRequestErrorHandler",
+      "Express apps missing app.use(unhandledRequestErrorHandler)",
     ).toEqual([]);
-    expect(hasUnwrappedExpressApp("const app = express();")).toBe(true);
     expect(
-      hasUnwrappedExpressApp(
+      hasUnmountedExpressApp(
+        "fixture.ts",
+        'import { unhandledRequestErrorHandler } from "./x";\nconst app = express();',
+      ),
+    ).toBe(true);
+    expect(
+      hasUnmountedExpressApp(
+        "fixture.ts",
         "const app = express(); app.use(unhandledRequestErrorHandler);",
       ),
     ).toBe(false);
