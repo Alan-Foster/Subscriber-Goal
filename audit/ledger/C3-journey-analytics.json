@@ -339,7 +339,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: reports App.Ready without starting a journey",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "A rejected queued appReady call warns with the app_ready phase. The SDK double only proves invocation. A resolved negative receipt takes a separate console.info path."
     },
     "6.02": {
       "tests": "not_relevant",
@@ -375,7 +377,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: ends a successful subscription when there is no follow-up CTA",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "The queue catches a rejected endJourney operation as journey_event_failed. Calling endJourney does not establish acceptance of the receipt."
     },
     "6.07": {
       "tests": "not_relevant",
@@ -790,7 +794,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: records dedicated moderator install promotion events",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "compensation": "Rejected operations can reach the client diagnostic reporter. Resolved nonduplicate denials use console.info at logReceipt and do not enter that catch. Removing the final receipt check survived the client suite."
     },
     "13.05": {
       "tests": "not_relevant",

@@ -7,8 +7,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W3",
-      "test": "src/client/analytics/statisticsAnalytics.test.ts: fails closed instead of generating a predictable identifier",
-      "note": "A failed statistics POST is dropped; no test makes it fail."
+      "test": "src/client/analytics/statisticsAnalytics.test.ts: fails closed instead of generating a predictable identifier; src/client/analytics/statisticsAnalytics.test.ts: keeps the click and logs once when %s",
+      "note": "The caller retains the event ID on HTTP refusal, network rejection and a synchronous throw. It does not automatically resend.",
+      "evidence": "src/client/analytics/statisticsAnalytics.ts:68",
+      "compensation": "statistics_event_failed includes the response status for a refused POST. A lost request may never return a response."
     },
     "1.02": {
       "tests": "not_relevant",
@@ -46,9 +48,11 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/analytics/statisticsAnalytics.test.ts: fails closed instead of generating a predictable identifier",
-      "note": "The browser sends events fire-and-forget; failures log to the console only (statisticsAnalytics.ts:67, :75).",
-      "by": "W3"
+      "test": "src/client/analytics/statisticsAnalytics.test.ts: fails closed instead of generating a predictable identifier; src/client/analytics/statisticsAnalytics.test.ts: keeps the click and logs once when %s",
+      "note": "The caller gets the event ID before the request settles. The test asserts one local warning on failure.",
+      "by": "W3",
+      "evidence": "src/client/analytics/statisticsAnalytics.ts:76",
+      "compensation": "The asynchronous wrapper catches fetch throws and rejected requests. Returning an ID does not establish a committed counter."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -846,8 +850,10 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/analytics/statisticsAnalytics.test.ts: uses the platform UUID generator when available",
-      "by": "W3"
+      "test": "src/client/analytics/statisticsAnalytics.test.ts: uses the platform UUID generator when available; src/client/analytics/statisticsAnalytics.test.ts: keeps the click and logs once when %s",
+      "by": "W3",
+      "evidence": "src/client/analytics/statisticsAnalytics.ts:76",
+      "compensation": "A rejected POST emits a client warning with the event phase. Page limits and best-effort forwarding can hide the failure on the server."
     },
     "13.05": {
       "tests": "not_relevant",

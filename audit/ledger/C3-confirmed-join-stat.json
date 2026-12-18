@@ -457,10 +457,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:235",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "The route test replays one attempt twice after a counter fault. It asserts one Reddit subscription and one confirmed count. It does not overlap deliveries or compare distinct accepted attempts."
     },
     "7.06": {
       "tests": "partial",
@@ -479,7 +480,7 @@
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "evidence": "src/server/routes/public/subscribe.ts:237",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "The 14A route replay verifies a failed counter alongside an accepted Join. Its requests are sequential and do not prove parallel execution.",
       "by": "S7"
     },
     "7.08": {
@@ -487,10 +488,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
+      "evidence": "src/server/routes/public/subscribe.ts:235",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "A failed statistics write warns without undoing Join. Another request with the same attempt repairs the count. The fixture explicitly resubmits and cannot show recovery if no request follows."
     },
     "7.09": {
       "tests": "not_relevant",
@@ -609,7 +611,7 @@
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "evidence": "src/server/routes/public/subscribe.ts:237",
-      "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
+      "note": "14A checks final counts and Reddit calls after replay. It does not inspect every pending mark or claim immediately after failure.",
       "by": "S9"
     },
     "9.08": {
