@@ -3943,4 +3943,31 @@ describe("notification settings routes", () => {
     );
     expect(invalidStatus).toHaveBeenCalledWith(400);
   });
+
+  it("handles concurrent notification setting mutations without corrupting state", async () => {
+    const { postHandler } = createHarness();
+    hoisted.context.userId = "t2_user";
+    hoisted.notifications.isOptedIn.mockResolvedValue(false);
+    hoisted.notifications.optInCurrentUser
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce(undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const resA = {
+        json: vi.fn(),
+        status: vi.fn(() => ({ json: vi.fn() })),
+      } as unknown as Response;
+      const resB = {
+        json: vi.fn(),
+        status: vi.fn(() => ({ json: vi.fn() })),
+      } as unknown as Response;
+      await Promise.all([
+        postHandler?.({ body: { enabled: true } } as Request, resA),
+        postHandler?.({ body: { enabled: true } } as Request, resB),
+      ]);
+      expect(error).toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
 });

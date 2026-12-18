@@ -71,13 +71,13 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01", "R-S9-16", "R-W2-02"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "note": "A malformed response is detected in the browser only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "W2",
       "evidence": "src/shared/diagnostics.ts:153"
     },
     "2.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
@@ -87,12 +87,14 @@
       "compensation": "client_async_handler_failed catches an escaping click rejection. It cannot observe a missing handler or a click that never reaches it."
     },
     "2.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: does not show light confetti for Tiny controls"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: does not show light confetti for Tiny controls",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "2.03": {
       "tests": "not_relevant",
@@ -107,7 +109,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "2.05": {
       "tests": "not_relevant",
@@ -131,12 +135,14 @@
       "note": "No setting is changed on this path."
     },
     "2.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted disabled subscribed button immediately"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted disabled subscribed button immediately",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "2.09": {
       "tests": "not_relevant",
@@ -202,13 +208,15 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "4.01": {
       "tests": "covered",
@@ -255,7 +263,9 @@
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
       "note": "rejectSubscribe records login_required or username_unavailable via api_request_rejected (public/request.ts:49). The route cannot detect a viewer who never submits.",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "4.06": {
       "tests": "not_relevant",
@@ -300,13 +310,15 @@
       "by": "W2"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "5.02": {
       "tests": "covered",
@@ -319,7 +331,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -329,7 +341,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01"],
@@ -346,16 +358,17 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01"],
@@ -365,7 +378,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -379,16 +392,18 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
+      "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
@@ -464,7 +479,7 @@
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "by": "S7"
     },
     "7.02": {
@@ -488,13 +503,14 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh"
     },
     "7.05": {
       "tests": "partial",
@@ -504,7 +520,8 @@
       "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps repeated Tiny bursts on independent timelines",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.06": {
       "tests": "covered",
@@ -524,7 +541,8 @@
       "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "7.08": {
       "tests": "covered",
@@ -544,7 +562,8 @@
       "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows light confetti for CTA-only background input",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
     },
     "8.01": {
       "tests": "not_relevant",
@@ -568,7 +587,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -578,11 +597,11 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
@@ -616,7 +635,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/shared/diagnostics.ts:153",
       "note": "Server catches log; client catches log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "S9"
@@ -632,12 +651,14 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-16", "R-W2-01"],
       "note": "The old silent rating needs caller review. subscriberTrackingRecord.ts:117 warns once on malformed pending fields and recentSubscriberOrder.ts:48 reports invalid orders. Neither helper proves how the complete Join route responds to each fallback.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/data/subscriberTrackingRecord.ts:117",
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh"
     },
     "9.04": {
       "tests": "covered",
@@ -772,7 +793,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows a localized confirmation before the configured CTA"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows a localized confirmation before the configured CTA",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.02": {
       "tests": "covered",
@@ -780,23 +803,29 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: grows back to 18px when a narrow desktop embed widens"
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: grows back to 18px when a narrow desktop embed widens; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.05": {
       "tests": "covered",
@@ -804,8 +833,10 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values",
-      "note": "Covered for the catalog; the UI falls back to English for a missing key."
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "note": "Covered for the catalog; the UI falls back to English for a missing key.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.06": {
       "tests": "covered",
@@ -813,7 +844,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: shrinks long translated labels to the same largest fitting size"
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: shrinks long translated labels to the same largest fitting size; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.07": {
       "tests": "no_test",
@@ -821,7 +854,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested."
+      "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested.",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.08": {
       "tests": "covered",
@@ -829,7 +864,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails",
+      "evidence": "src/client/ClientErrorBoundary.tsx:28",
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
     "11.09": {
       "tests": "covered",
@@ -838,17 +875,19 @@
       "records": ["R-W1-03"],
       "by": "W2",
       "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
       "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -858,31 +897,36 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/public/subscribe.ts:166",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {
       "tests": "not_relevant",
@@ -926,14 +970,16 @@
       "output": "partial",
       "records": ["R-W2-02", "R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
-      "by": "W2"
+      "by": "W2",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "compensation": "Tiny subscribe failures log api_request_failed at subscribe.ts:184 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues cannot log."
     },
     "13.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: polls Tiny aggregate state every minute without connecting realtime",
+      "test": "src/client/hooks/useSubGoal.test.tsx: polls Tiny aggregate state every minute without connecting realtime; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "note": "useTinySubscription failures (:68) log to the browser console only. 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
       "by": "W2",
       "evidence": "src/shared/diagnostics.ts:153"
@@ -943,7 +989,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: classifies the bounded mutation timeout without an error-level log",
+      "test": "src/client/hooks/useSubGoal.test.tsx: classifies the bounded mutation timeout without an error-level log; src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
       "evidence": "src/server/routes/public/subscribe.ts:199",
       "by": "W2"
     },

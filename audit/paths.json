@@ -237,7 +237,9 @@
     "outcome": "Reddit subscription + tracking + Tiny confirmation",
     "tests": [
       "src/client/subscribe-only/SubscribeOnlyApp.test.tsx",
-      "src/server/routes/publicApi.test.ts"
+      "src/server/routes/publicApi.test.ts",
+      "src/server/data/subscriberTracking.test.ts",
+      "src/client/app/postViews.test.tsx"
     ]
   },
   {
@@ -259,7 +261,8 @@
     "tests": [
       "src/server/data/subscriptionAttempt.test.ts",
       "src/client/hooks/useSubGoal.test.tsx",
-      "src/server/routes/publicApi.test.ts"
+      "src/server/routes/publicApi.test.ts",
+      "src/server/routes/public/postViews.test.ts"
     ]
   },
   {
@@ -278,7 +281,10 @@
       }
     ],
     "outcome": "UI state: other viewers see the new count",
-    "tests": ["src/client/hooks/useSubGoal.test.tsx"]
+    "tests": [
+      "src/client/hooks/useSubGoal.test.tsx",
+      "src/server/routes/publicApi.test.ts"
+    ]
   },
   {
     "id": "C2-after-subscribe-target",
@@ -400,7 +406,8 @@
       "src/server/routes/internalUi.eraseData.test.ts",
       "src/server/routes/internalUi.eraseData.integration.test.ts",
       "src/server/routes.config.test.ts",
-      "src/server/manifestDispatch.test.ts"
+      "src/server/manifestDispatch.test.ts",
+      "src/server/data/subscriberTracking.test.ts"
     ]
   },
   {
@@ -423,7 +430,8 @@
       "src/server/routes/internalUi.eraseData.test.ts",
       "src/server/routes/internalUi.eraseData.integration.test.ts",
       "src/server/routes.config.test.ts",
-      "src/server/manifestDispatch.test.ts"
+      "src/server/manifestDispatch.test.ts",
+      "src/server/data/subscriberTracking.test.ts"
     ]
   },
   {

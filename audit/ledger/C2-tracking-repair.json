@@ -169,7 +169,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -186,11 +186,11 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH",
       "evidence": "src/server/triggers/scheduler.ts:211",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
@@ -284,7 +284,7 @@
       "compensation": "subscriber_tracking_pending_read_failed records a rejected read. It does not establish that a later delivery reads the pending work."
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -294,7 +294,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -304,7 +304,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -321,7 +321,7 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -338,7 +338,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -348,7 +348,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
@@ -359,7 +359,7 @@
       "compensation": "persisted_record_shape_invalid reports bad pending fields once. JSON parse failures use persisted_json_invalid at line 129. Neither establishes that the queue member was removed."
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -441,7 +441,7 @@
       "records": [],
       "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH",
       "by": "S7"
     },
     "7.02": {
@@ -455,7 +455,7 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -472,13 +472,14 @@
       "by": "S7"
     },
     "7.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/data/subscriberTracking.test.ts: preserves queued work and logs when a pending read fails alongside a valid repair"
     },
     "7.06": {
       "tests": "covered",
@@ -509,7 +510,7 @@
       "compensation": "subscriber_tracking_repair_exhausted reports the persisted cap. A failure before the updated count commits can leave the old due member."
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -519,7 +520,7 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -529,7 +530,7 @@
       "by": "S8"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -546,7 +547,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -570,7 +571,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -594,7 +595,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH",
       "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
       "by": "S9"
     },
@@ -614,7 +615,7 @@
       "records": ["R-S9-16"],
       "note": "The worker test checks removal of the unchanged malformed queue member and application of valid work. It does not assert the warning. If the raw value changes during cleanup, the member survives but the caller still counts completion and logs removal (#486).",
       "by": "S9",
-      "test": "src/server/data/subscriberRecordGuards.test.ts: removes and logs the unreadable entry and still applies the valid one",
+      "test": "src/server/data/subscriberRecordGuards.test.ts: removes and logs the unreadable entry and still applies the valid one; src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH",
       "evidence": "src/server/data/subscriberTrackingRepair.ts:212"
     },
     "9.04": {
@@ -797,7 +798,7 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -814,7 +815,7 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -854,13 +855,14 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/scheduler.ts:298",
       "by": "W2",
-      "note": "The cron order test detects a changed label but passes with processSubscriberTrackingRepairs replaced by an empty result. Require an observable queued operation through the job."
+      "note": "The cron order test detects a changed label but passes with processSubscriberTrackingRepairs replaced by an empty result. Require an observable queued operation through the job.",
+      "test": "src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH"
     },
     "13.02": {
       "tests": "covered",

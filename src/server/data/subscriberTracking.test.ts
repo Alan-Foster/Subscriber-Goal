@@ -1274,4 +1274,103 @@ describe("durable subscriber tracking", () => {
       }
     },
   );
+
+  it("does not count or log removal when an unusable queue entry is replaced concurrently before WATCH", async () => {
+    const redis = new MemoryRedis();
+    await redis.zAdd(subscriberTrackingQueueKey, {
+      member: "op-race",
+      score: 100,
+    });
+    const generation = await getSubscriberTrackingGeneration(
+      client(redis),
+      "t2_alice",
+    );
+    const originalWatch = redis.watch.bind(redis);
+    let injected = false;
+    vi.spyOn(redis, "watch").mockImplementation(async (...keys) => {
+      if (!injected) {
+        injected = true;
+        await persistAcceptedSubscriberTracking(client(redis), {
+          operationId: "op-race",
+          userId: "t2_alice",
+          postId: "t3_post",
+          username: "Alice",
+          subscribers: 101,
+          timestamp: 200,
+          shareUsername: true,
+          erasureGeneration: generation,
+        });
+      }
+      return originalWatch(...keys);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const result = await processSubscriberTrackingRepairs(client(redis), {
+        nowMs: 1_000,
+      });
+      expect(result).toEqual({ read: 1, completed: 0, failed: 0 });
+      expect(
+        warn.mock.calls.some((args) =>
+          String(args[0]).includes("subscriber_tracking_unusable_removed"),
+        ),
+      ).toBe(false);
+      expect(
+        info.mock.calls.some((args) =>
+          String(args[0]).includes("subscriber_tracking_unusable_skipped"),
+        ),
+      ).toBe(true);
+      expect(
+        await redis.hGet(subscriberTrackingPendingByOperationKey, "op-race"),
+      ).toBeDefined();
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  it("preserves queued work and logs when a pending read fails alongside a valid repair", async () => {
+    const redis = new MemoryRedis();
+    await redis.zAdd(subscriberTrackingQueueKey, {
+      member: "op-bad-read",
+      score: 10,
+    });
+    redis.pendingReadFailures.add("op-bad-read");
+    const generation = await getSubscriberTrackingGeneration(
+      client(redis),
+      "t2_good",
+    );
+    await persistAcceptedSubscriberTracking(client(redis), {
+      operationId: "op-good",
+      userId: "t2_good",
+      postId: "t3_post",
+      username: "GoodUser",
+      subscribers: 110,
+      timestamp: 20,
+      shareUsername: true,
+      erasureGeneration: generation,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const result = await processSubscriberTrackingRepairs(client(redis), {
+        nowMs: 1_000,
+      });
+      expect(result).toEqual({ read: 2, completed: 1, failed: 1 });
+      expect(
+        warn.mock.calls.some((args) =>
+          String(args[0]).includes("subscriber_tracking_pending_read_failed"),
+        ),
+      ).toBe(true);
+      expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_good")).toBe(
+        "t2_good:GoodUser:110:20",
+      );
+      expect(
+        (await redis.zRange(subscriberTrackingQueueKey, 0, -1)).map(
+          ({ member }) => member,
+        ),
+      ).toEqual(["op-bad-read"]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

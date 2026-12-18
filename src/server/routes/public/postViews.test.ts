@@ -575,3 +575,24 @@ it.each(["regular", "tiny", "cta"])(
     ).toEqual(["1"]);
   },
 );
+
+it("warns on malformed subscription receipt and handles concurrent refresh reconciliation", async () => {
+  const badAttempt = "123e4567-e89b-42d3-a456-426614174088";
+  await store.set(`subscription_attempt:${badAttempt}`, "{}");
+  const warn = vi.spyOn(console, "warn");
+  const [first, second] = await Promise.all([
+    read(`refresh?attemptId=${badAttempt}`),
+    read(`refresh?attemptId=${badAttempt}`),
+  ]);
+  expect(first).toMatchObject({
+    status: 200,
+    body: { subscriptionAttemptConfirmed: false },
+  });
+  expect(second).toMatchObject({
+    status: 200,
+    body: { subscriptionAttemptConfirmed: false },
+  });
+  expect(warn.mock.calls.flat().join(" ")).toContain(
+    "persisted_record_shape_invalid",
+  );
+});
