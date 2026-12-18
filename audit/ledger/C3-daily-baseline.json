@@ -510,7 +510,9 @@
       "note": "The storage fixture retries explicitly after a failed summary write. At 104 subscribers the original baseline remains 100 and growth is four.",
       "by": "S7",
       "evidence": "src/server/triggers/scheduler.ts:133",
-      "compensation": "scheduler_task_failed identifies subscriber_daily_stats after a rejected write. It cannot establish that a later updater tick ran."
+      "compensation": "scheduler_task_failed identifies subscriber_daily_stats after a rejected write. It cannot establish that a later updater tick ran.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "7.09": {
       "tests": "covered",
@@ -594,7 +596,9 @@
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts; src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
       "evidence": "src/server/triggers/scheduler.ts:133",
       "note": "The updater calls the observation even with no queued posts. A Reddit lookup error logs current_subreddit at scheduler.ts:114 and skips the observation. A rejected observation logs subscriber_daily_stats. The mocked worker cannot prove storage or recurring delivery.",
-      "by": "S8"
+      "by": "S8",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "9.01": {
       "tests": "covered",
@@ -827,13 +831,16 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/scheduler.ts:48",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/data/subscriberDailyStats.test.ts: reads the newest valid last-known count from summary and retained fields",
+      "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.05": {
       "tests": "not_relevant",

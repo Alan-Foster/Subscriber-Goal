@@ -741,14 +741,17 @@
       "note": "Shows no text of its own; text fit is assessed on the load paths."
     },
     "11.07": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
       "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested.",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
-      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic.",
+      "test": "src/client/hooks/useSubGoal.test.tsx: 13A ends loading after an unexpected init rejection and recovers",
+      "limitation": "Client caller tests verify UI rendering and fallback flows in jsdom/Vitest; live Reddit web, iOS, and Android WebView parity cannot be executed in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "11.08": {
       "tests": "not_relevant",

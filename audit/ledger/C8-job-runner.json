@@ -822,13 +822,16 @@
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline; src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: deduplicates enqueue and defers a later job without changing its deadline"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x. Limitation (05C, #350): tests mock the Devvit clients, so a behaviour change in @devvit/* would not fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/jobs/runner.test.ts: round-trips existing hash field names and values",
+      "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -914,14 +917,17 @@
       "note": "The job runner is internal plumbing; this area applies to the jobs it runs, assessed on their own paths."
     },
     "13.09": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08", "R-S9-07"],
       "by": "W8",
       "note": "A job that is due but never runs isn't detected.",
       "evidence": "src/server/jobs/runner.ts:423",
-      "compensation": "runner.ts logs job_runner_budget_deferred, job_runner_job_skipped, and job_runner_job_failed when the cron ticks; a due job that never runs because the cron itself never fired cannot log."
+      "compensation": "runner.ts logs job_runner_budget_deferred, job_runner_job_skipped, and job_runner_job_failed when the cron ticks; a due job that never runs because the cron itself never fired cannot log.",
+      "test": "src/server/jobs/runner.test.ts: round-trips existing hash field names and values",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     }
   }
 }
