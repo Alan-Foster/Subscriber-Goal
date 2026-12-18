@@ -19,7 +19,7 @@ Most changes touch one or two features and a few areas.
 3. Read the **Recommended** pages for features whose behavior changes. For small fixes, defer optional pages that are unrelated and explain the decision in the PR.
 4. If the total is more than 8 pages, start with the pages closest to the change. Finish all applicable **Required** reading. Record any deferred optional pages and why in the PR.
 5. Write down the specific questions the change raises (for example "can `installer` be missing from an upgrade event?") and search for each one with the `devvit_search` MCP tool. Use **one question per search**: a query mixing several topics returns weaker results for each of them. The map gives background. The searches answer the exact questions.
-6. Check what you read against the installed 0.15.4 types in `node_modules/@devvit/*`. The links below go to the **latest** docs. If a versioned 0.15 page exists (under `/docs/versioned_docs/version-0.15/`), prefer it.
+6. Check what you read against the installed 0.15.x types in `node_modules/@devvit/*`. The links below go to the **latest** docs. If a versioned 0.15 page exists (under `/docs/versioned_docs/version-0.15/`), prefer it.
 7. In the PR's **Docs consulted** section, list each page with one line on what it said that mattered, and the exact search queries you ran with what each one answered.
 
 **Working on several tasks in one session:** read each page once and reuse it. Group tasks that share features or areas.
