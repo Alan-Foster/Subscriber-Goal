@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout"
+      "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:274",
+      "compensation": "subscription_reconciliation_attempt records polls processed before the deadline. An aborted or late response can exit before this event."
     },
     "1.02": {
       "tests": "covered",
@@ -92,7 +94,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: polls every second through five seconds and stops when confirmed"
+      "test": "src/client/hooks/useSubGoal.test.tsx: polls every second through five seconds and stops when confirmed; src/server/routes/publicApi.test.ts: returns exact-attempt confirmation bound to the current user and post; src/server/data/subscriptionAttempt.test.ts: requires the receipt to match both user and post; src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:284",
+      "compensation": "subscription_reconciliation_completed records explicit confirmation. It cannot independently verify the server receipt or prove that the screen changed."
     },
     "2.05": {
       "tests": "not_relevant",
@@ -121,7 +125,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out"
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:317",
+      "compensation": "Timeout and cancellation have separate terminal events. The timeout error can be forwarded, while the cancellation info stays local. Neither proves the button was re-enabled."
     },
     "2.09": {
       "tests": "not_relevant",
@@ -343,7 +349,9 @@
       "records": ["R-S9-16"],
       "test": "src/server/data/subscriptionAttempt.test.ts: logs valid JSON with malformed fields, and keeps mismatch and expiry quiet",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "evidence": "src/server/data/subscriptionAttempt.ts:89",
+      "compensation": "persisted_record_shape_invalid warns on malformed stored fields. Normal expiry and identity mismatches stay quiet, so there is no positive signal for every rejected receipt."
     },
     "5.10": {
       "tests": "partial",
@@ -468,10 +476,11 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/subscriptionAttempt.test.ts: treats an expired or malformed receipt as unconfirmed",
-      "evidence": "src/server/data/subscriptionAttempt.ts:127",
+      "test": "src/client/hooks/useSubGoal.test.tsx: times out one hanging POST, reconciles for 30 seconds, and re-enables the button; src/server/data/subscriptionAttempt.test.ts: treats an expired or malformed receipt as unconfirmed",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:317",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "A hanging POST reaches a bounded reconciliation timeout and permits another attempt. The timer fixture cannot establish whether the remote mutation completed."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -581,7 +590,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-16", "R-W2-01"],
-      "note": "A wrong-shape attempt record reads as no evidence, with no log.",
+      "note": "The silent rating predates persisted_record_shape_invalid (subscriptionAttempt.ts:89). The 5.09 helper test asserts both decode warnings. Confirm the fallback through the refresh route before closing this gap.",
       "by": "S9"
     },
     "9.04": {
@@ -599,7 +608,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a non-JSON subscribe failure as success without retrying POST",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:73",
+      "compensation": "subscribe_non_json_response distinguishes a non-JSON reply before polling. It cannot distinguish a gateway interruption before commit from a lost response after commit."
     },
     "9.06": {
       "tests": "covered",
@@ -607,7 +618,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:317",
+      "compensation": "An expired recovery window emits subscription_reconciliation_timeout. A destroyed page may never emit it and the timer tests do not assert the event name."
     },
     "9.07": {
       "tests": "not_relevant",

@@ -8,7 +8,9 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps the subscribe button visible when subscription fails; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: celebrates %s only when the join is confirmed, and allows one retry otherwise (#436)",
-      "note": "Sweep 09B (#436): a join with no confirmed state or a thrown request shows no confetti or joined state, keeps the button and allows another attempt."
+      "note": "Sweep 09B (#436): a join with no confirmed state or a thrown request shows no confetti or joined state, keeps the button and allows another attempt.",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:134",
+      "compensation": "A timed-out subscribe POST emits subscribe_request_timeout. Browser forwarding is bounded and cannot tell whether Reddit applied the request."
     },
     "1.02": {
       "tests": "covered",
@@ -17,7 +19,9 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: celebrates %s only when the join is confirmed, and allows one retry otherwise (#436)",
-      "note": "The shared hook turns a malformed payload into an unconfirmed result; sweep 09B (#436) tests that Tiny shows no join for that result."
+      "note": "The shared hook turns a malformed payload into an unconfirmed result; sweep 09B (#436) tests that Tiny shows no join for that result.",
+      "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:112",
+      "compensation": "subscribe_invalid_success_payload flags a malformed success before reconciliation. It cannot detect a well-shaped but stale reply or guarantee forwarding."
     },
     "1.03": {
       "tests": "covered",
@@ -78,7 +82,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button"
+      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: shows confirmation for two seconds before the disabled subscribed button",
+      "evidence": "src/client/subscribe-only/useTinySubscription.ts:71",
+      "compensation": "client_async_handler_failed catches an escaping click rejection. It cannot observe a missing handler or a click that never reaches it."
     },
     "2.02": {
       "tests": "partial",
@@ -248,7 +254,7 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
-      "note": "Logged-out and missing-username returns (:77, :86) log only status.",
+      "note": "rejectSubscribe records login_required or username_unavailable via api_request_rejected (public/request.ts:49). The route cannot detect a viewer who never submits.",
       "by": "W2"
     },
     "4.06": {
@@ -264,8 +270,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: does not share a Tiny subscriber username when safety metadata is missing",
-      "evidence": "src/server/routes/public/subscribe.ts:199",
-      "note": "Tiny never shares the username (:91).",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "note": "subscribe.ts:107-111 disables username sharing for Tiny. The cited test checks the missing safety metadata case. api_request_failed covers exceptions only. A silently wrong sharing decision would escape this log.",
       "by": "W2"
     },
     "4.08": {
@@ -630,7 +636,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-16", "R-W2-01"],
-      "note": "A stored record with the wrong shape reads as absent, with no log.",
+      "note": "The old silent rating needs caller review. subscriberTrackingRecord.ts:117 warns once on malformed pending fields and recentSubscriberOrder.ts:48 reports invalid orders. Neither helper proves how the complete Join route responds to each fallback.",
       "by": "S9"
     },
     "9.04": {
@@ -900,8 +906,10 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects subscription attempts for CTA-only posts before authentication",
-      "note": "A missing postId (:54) returns 400 before the first phase line.",
-      "by": "W2"
+      "note": "Missing post IDs and unsupported post kinds exit through rejectSubscribe. These are explicit rejections, not detection of a missing request.",
+      "by": "W2",
+      "evidence": "src/server/routes/public/request.ts:49",
+      "compensation": "api_request_rejected records explicit subscribe validation exits before the join call. A request that never reaches the route leaves no such signal."
     },
     "13.02": {
       "tests": "covered",

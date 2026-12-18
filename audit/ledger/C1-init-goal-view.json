@@ -500,20 +500,22 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: does not start another request once wall-clock time reaches the deadline",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Two init calls reuse one load ID and retain one expiring claim, one load and unchanged goal fields. This checks serial replay, leaving concurrent claims and expiry timing outside this control. Separate valid load IDs are not compared here."
     },
     "7.06": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "test": "src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Mounted 503 recovery stops automatically and offers a manual retry. Fake timers isolate the client deadline from host cancellation or a slow network."
     },
     "7.07": {
       "tests": "partial",

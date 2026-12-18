@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: shows a localized error and restores the button after a request failure"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: shows a localized error and restores the button after a request failure",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:160",
+      "compensation": "A returned request error emits dynamic_target_request_failed. A hung or unsent request may produce no result."
     },
     "1.02": {
       "tests": "covered",
@@ -15,7 +17,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:160",
+      "compensation": "dynamic_target_request_failed includes invalid_payload. A structurally valid wrong destination can pass validation."
     },
     "1.03": {
       "tests": "covered",
@@ -74,7 +78,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: resolves a dynamic target once, disables while loading, and navigates to it"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: resolves a dynamic target once, disables while loading, and navigates to it",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:227",
+      "compensation": "client_async_handler_failed catches an escaped activation error. A click with no handler is invisible."
     },
     "2.02": {
       "tests": "partial",
@@ -134,7 +140,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target"
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: does not navigate when a successful response has a malformed target",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:198",
+      "compensation": "dynamic_target_failed catches a synchronous throw while opening a resolved target. It cannot confirm that the host completed navigation."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -326,8 +334,8 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02"],
-      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when the wiki request rejects",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:93",
+      "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s",
+      "evidence": "src/server/utils/subredditBlacklist.ts:120",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes. #344: a failed read uses the last known list, or allows.",
       "by": "S5"
     },

@@ -18,7 +18,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W1",
-      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants; src/client/app/postViews.test.tsx: 13A %s exits loading on invalid startup and recovers",
       "evidence": "src/client/utils/fetchWithRetry.ts:208",
       "compensation": "A successful Tiny startup response rejected by the validator can produce client_diagnostic with client_invalid_success_payload and phase protocol. It shows one rejected response, not that the view stayed out of date: a retry may still succeed. A valid response followed by a silent render failure is invisible. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
@@ -71,7 +71,7 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01", "R-W2-02"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants",
+      "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants; src/client/app/postViews.test.tsx: 13A %s exits loading on invalid startup and recovers",
       "note": "The browser rejects a malformed init response. Forwarding is best effort.",
       "by": "W1",
       "evidence": "src/client/utils/fetchWithRetry.ts:198",
@@ -490,20 +490,22 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: keeps repeated Tiny bursts on independent timelines",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
+      "evidence": "src/server/routes/public/init.ts:201",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Two init calls reuse one load ID and retain one expiring claim, one load and unchanged goal fields. This checks serial replay, leaving concurrent claims and expiry timing outside this control. Separate valid load IDs are not compared here."
     },
     "7.06": {
       "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "test": "src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Mounted 503 recovery stops automatically and offers a manual retry. Fake timers isolate the client deadline from host cancellation or a slow network."
     },
     "7.07": {
       "tests": "partial",
@@ -520,8 +522,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -626,10 +628,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
       "note": "Bounded startup recovery reports exhaustion through client_init_recovery_exhausted. Browser forwarding is best effort (#415, #481).",
       "by": "S9",
-      "evidence": "src/shared/diagnostics.ts:153"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118"
     },
     "9.05": {
       "tests": "covered",
@@ -646,9 +648,9 @@
       "problem": "none",
       "output": "partial",
       "records": ["R-W2-01"],
-      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
+      "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:167",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:165",
       "compensation": "For Tiny startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
