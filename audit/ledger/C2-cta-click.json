@@ -8,7 +8,7 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates even when tracking fails during %s",
-      "note": "Tracking failure is tolerated by design; nothing records that the click was lost.",
+      "note": "Navigation proceeds independently of tracking. A warning reports a rejected request or non-OK response without proving whether the server recorded the click.",
       "evidence": "src/client/app/components/AfterSubscribeButton.tsx:88",
       "compensation": "cta_click_tracking_failed reports a non-OK HTTP response. A keepalive request lost on page exit may never settle in the client."
     },
@@ -47,10 +47,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W2-01"],
-      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: records every tracked direct-link activation without delaying navigation",
-      "note": "The click request is fire-and-forget; its failure logs in the browser only (AfterSubscribeButton.tsx:88). 06B (#415): client warn/error diagnostics are forwarded through POST /api/client-diagnostic and re-emitted as client_diagnostic.",
+      "test": "src/client/app/components/AfterSubscribeButton.test.tsx: records every tracked direct-link activation without delaying navigation; src/client/app/components/AfterSubscribeButton.test.tsx: reports a failed click record to the server once, without the destination (R-W2-01)",
+      "note": "The click request runs asynchronously. Client warnings can reach /api/client-diagnostic subject to the page budget and duplicate suppression (#415).",
       "by": "W2",
-      "evidence": "src/shared/diagnostics.ts:153"
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:96"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -126,7 +126,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "note": "Each click is recorded; no test checks that a double click records once or twice as intended."
+      "note": "The 2.01 button test asserts two CTA requests and two navigations for two activations. It does not verify the stored count through the route or acceptance of a later eligible click."
     },
     "2.09": {
       "tests": "covered",

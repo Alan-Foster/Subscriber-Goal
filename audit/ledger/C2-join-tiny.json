@@ -254,7 +254,7 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
-      "note": "Logged-out and missing-username returns (:77, :86) log only status.",
+      "note": "rejectSubscribe records login_required or username_unavailable via api_request_rejected (public/request.ts:49). The route cannot detect a viewer who never submits.",
       "by": "W2"
     },
     "4.06": {
@@ -270,8 +270,8 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: does not share a Tiny subscriber username when safety metadata is missing",
-      "evidence": "src/server/routes/public/subscribe.ts:199",
-      "note": "Tiny never shares the username (:91).",
+      "evidence": "src/server/routes/public/subscribe.ts:184",
+      "note": "subscribe.ts:107-111 disables username sharing for Tiny. The cited test checks the missing safety metadata case. api_request_failed covers exceptions only. A silently wrong sharing decision would escape this log.",
       "by": "W2"
     },
     "4.08": {
@@ -636,7 +636,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-16", "R-W2-01"],
-      "note": "A stored record with the wrong shape reads as absent, with no log.",
+      "note": "The old silent rating needs caller review. subscriberTrackingRecord.ts:117 warns once on malformed pending fields and recentSubscriberOrder.ts:48 reports invalid orders. Neither helper proves how the complete Join route responds to each fallback.",
       "by": "S9"
     },
     "9.04": {

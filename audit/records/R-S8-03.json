@@ -20,5 +20,5 @@
     "why": "The real production loop (R-W6-01) would still look like fresh errors after #255."
   },
   "related": ["R-W6-01", "R-S7-06", "#255", "#240"],
-  "outcome": "16J (#486, 8d394fd), tracking only. subscriberTrackingRepair.ts:263 and :285 report repeatCount and firstSeenAt. Removing the cap left the operation queued and removing the exhaustion event failed the log assertion. A failed reschedule at :301 still lacks those fields. The scheduler order test passes if the worker is replaced by an empty result. Other workflows remain separate."
+  "outcome": "16J (#486, 8d394fd), tracking only. subscriberTrackingRepair.ts:263 and :285 report repeatCount and firstSeenAt. Removing the cap left the operation queued and removing the exhaustion event failed the log assertion. A failed reschedule at :301 still lacks those fields. The scheduler order test passes if the worker is replaced by an empty result. Other workflows remain separate. 16J review (#486): pending read failures at subscriberTrackingRepair.ts:177 also lack repeat metadata. The unusable-entry branch at lines 210-216 ignores a false return from removeUnusableQueueEntry. In an isolated worker probe the changed value and queue score survived, yet completed increased by one and subscriber_tracking_unusable_removed fired. See #463 for follow-up."
 }

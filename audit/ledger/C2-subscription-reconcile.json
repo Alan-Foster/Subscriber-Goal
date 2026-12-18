@@ -9,7 +9,7 @@
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: continues through transient and unconfirmed results until timeout",
       "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:274",
-      "compensation": "Each returned poll records subscription_reconciliation_attempt with its category. A request stalled before the return has no per-attempt result."
+      "compensation": "subscription_reconciliation_attempt records polls processed before the deadline. An aborted or late response can exit before this event."
     },
     "1.02": {
       "tests": "covered",
@@ -127,7 +127,7 @@
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out",
       "evidence": "src/client/hooks/subGoal/subscriptionRequests.ts:317",
-      "compensation": "Timeout and cancellation have separate terminal events. They cannot show whether the button was re-enabled, and client forwarding can be lost."
+      "compensation": "Timeout and cancellation have separate terminal events. The timeout error can be forwarded, while the cancellation info stays local. Neither proves the button was re-enabled."
     },
     "2.09": {
       "tests": "not_relevant",
@@ -590,7 +590,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-16", "R-W2-01"],
-      "note": "A wrong-shape attempt record reads as no evidence, with no log.",
+      "note": "The silent rating predates persisted_record_shape_invalid (subscriptionAttempt.ts:89). The 5.09 helper test asserts both decode warnings. Confirm the fallback through the refresh route before closing this gap.",
       "by": "S9"
     },
     "9.04": {

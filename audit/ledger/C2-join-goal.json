@@ -257,7 +257,7 @@
       "output": "partial",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
-      "note": "Logged-out and missing-username returns (:77, :86) log only status.",
+      "note": "rejectSubscribe records login_required or username_unavailable via api_request_rejected (public/request.ts:49). The route cannot detect a viewer who never submits.",
       "by": "W2"
     },
     "4.06": {
@@ -458,7 +458,7 @@
       "output": "partial",
       "records": ["R-S9-02", "R-W2-01", "R-S7-08"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests",
-      "note": "A corrupt recent-subscriber order record reads as missing with no log.",
+      "note": "A corrupt recent-subscriber order decodes as missing. recentSubscriberOrder.ts:48 reports the invalid record once per reason. The overlapping Join control does not inject corruption.",
       "by": "W2"
     },
     "7.01": {
@@ -641,7 +641,7 @@
       "problem": "none",
       "output": "silent",
       "records": ["R-S9-02", "R-S9-16", "R-W2-01"],
-      "note": "A stored record with the wrong shape reads as absent, with no log.",
+      "note": "The old silent rating needs caller review. subscriberTrackingRecord.ts:117 warns once on malformed pending fields and recentSubscriberOrder.ts:48 reports invalid orders. Neither helper proves how the complete Join route responds to each fallback.",
       "by": "S9"
     },
     "9.04": {

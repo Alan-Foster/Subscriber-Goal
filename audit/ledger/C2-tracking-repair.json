@@ -28,7 +28,7 @@
       "output": "logged",
       "records": ["R-S8-03", "R-S9-16"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:177",
       "by": "W2"
     },
     "1.05": {
@@ -353,10 +353,10 @@
       "output": "partial",
       "records": ["R-S9-16"],
       "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "The inherited scheduler test concerns invalid post IDs, not malformed pending operations. subscriberRecordGuards.test.ts:173 runs the worker directly and checks queue state without asserting the warning. Job-level coverage remains unproven.",
       "by": "S5",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:212",
-      "compensation": "subscriber_tracking_unusable_removed reports an unusable entry after cleanup. A valid-looking but incorrect operation may pass the guard."
+      "evidence": "src/server/data/subscriberTrackingRecord.ts:117",
+      "compensation": "persisted_record_shape_invalid reports bad pending fields once. JSON parse failures use persisted_json_invalid at line 129. Neither establishes that the queue member was removed."
     },
     "5.10": {
       "tests": "partial",
@@ -486,7 +486,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:167",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:285",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): 05B added the 27-attempt repair cap with a repeat count and one exhausted log.",
       "by": "S7"
     },
@@ -585,8 +585,8 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/triggers/scheduler.ts:211",
-      "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05B (#349): each failed repair logs repeatCount and firstSeenAt; exhaustion is logged once and never retried (R-S7-06, R-S8-03).",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
+      "note": "05B (#349) counts apply or cleanup failures. A committed retry at the cap removes the queue member and emits subscriber_tracking_repair_exhausted. Rejected reads and failed reschedules follow different branches.",
       "by": "S8"
     },
     "9.01": {
@@ -612,7 +612,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-16"],
-      "note": "Sweep 09A guard: an unreadable pending record is removed with subscriber_tracking_unusable_removed; valid entries still apply.",
+      "note": "The worker test checks removal of the unchanged malformed queue member and application of valid work. It does not assert the warning. If the raw value changes during cleanup, the member survives but the caller still counts completion and logs removal (#486).",
       "by": "S9",
       "test": "src/server/data/subscriberRecordGuards.test.ts: removes and logs the unreadable entry and still applies the valid one",
       "evidence": "src/server/data/subscriberTrackingRepair.ts:212"
@@ -639,10 +639,10 @@
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
-      "note": "Retries never stop and repeated failures carry no count.",
+      "note": "The cap applies to persisted attempts. The reschedule-failure fixture checks discoverability and later progress, not a bound on repeated failures to save the count.",
       "by": "S9",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
-      "compensation": "subscriber_tracking_repair_failed includes repeatCount and firstSeenAt. The separate reschedule step may itself fail before saving the attempt."
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:301",
+      "compensation": "subscriber_tracking_reschedule_failed reports the operation when saving the next attempt fails. The preceding apply failure has repeatCount and firstSeenAt, but the same attempt number can recur."
     },
     "9.07": {
       "tests": "covered",
@@ -898,10 +898,10 @@
       "output": "partial",
       "records": ["R-S8-03", "R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",
-      "note": "The run summary counts failures; a failing item repeats with no count.",
+      "note": "The transient read test checks queue progress. The separate apply failure test at 7.08 asserts repeatCount and firstSeenAt.",
       "by": "W2",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
-      "compensation": "Apply and cleanup errors report the operation and attempt. This cannot reveal a worker never called by the scheduler."
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:177",
+      "compensation": "subscriber_tracking_pending_read_failed identifies the operation. A pending read failure does not carry the persisted attempt count and does not establish successful deferral."
     },
     "13.07": {
       "tests": "not_relevant",

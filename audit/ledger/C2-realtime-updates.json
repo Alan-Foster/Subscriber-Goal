@@ -15,7 +15,7 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run; src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436); src/client/hooks/useSubGoal.test.tsx: reports a realtime connection failure to the server once (R-W2-01)",
-      "note": "Sweep 09B (#436): malformed payloads leave the view unchanged. A dropped message is still untested; polling is the fallback for Tiny only.",
+      "note": "Sweep 09B (#436): malformed payloads leave the view unchanged. Regular views poll alongside realtime. Tiny and CTA poll without connecting (useSubGoalRefresh.ts:60-66). A missed delivery is still unproven.",
       "evidence": "src/client/hooks/subGoal/useSubGoalRealtime.ts:116",
       "compensation": "realtime_connection_failed reports synchronous connection errors. It cannot detect a dropped event or a silently invalid payload."
     },
