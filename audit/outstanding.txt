@@ -153,7 +153,7 @@ C4-create-follow-up no_test S7:7.04
 C4-create-follow-up caller-partial W4:13.01 W4:13.02
 C4-create-follow-up reference W4:13.01 W4:13.02
 C4-create-follow-up mandatory W4:13.09
-C4-submission-recovery caller S7:7.01 S9:9.01
+C4-submission-recovery caller S3:3.07 S7:7.01 S8:8.01 S8:8.02 S9:9.01
 C4-submission-recovery mandatory S7:7.02 S7:7.03 S12:12.01 W4:13.09
 C4-submission-recovery no_test S12:12.04
 C4-submission-recovery caller-partial W4:13.09
@@ -311,7 +311,7 @@ C8-posts-updater-run reference S9:9.06
 C8-job-runner mandatory S3:3.07 S5:5.10 S8:8.02 S12:12.01
 C8-job-runner silent S3:3.07 W8:4.02 W8:6.05 S7:7.04 S8:8.02 S8:8.08 S9:9.06 S9:9.07 W8:13.03 W8:13.09
 C8-job-runner no_test S5:5.04 S7:7.04 S8:8.03 S12:12.04 W8:13.09
-C8-job-runner caller S7:7.01 S9:9.01 S12:12.03
+C8-job-runner caller S7:7.01 S9:9.01 S9:9.08 S12:12.03 W8:13.06
 C8-request-error-boundary caller S7:7.01
 C8-request-error-boundary no_test S7:7.06
 C8-post-kind-migration mandatory S3:3.02 S3:3.09 S5:5.03 S5:5.06 S5:5.10 S7:7.06 S7:7.09 S8:8.04 S8:8.05 S8:8.07 S12:12.01 S12:12.03
@@ -327,7 +327,7 @@ C8-after-subscribe-migration reference S5:5.03
 C8-after-subscribe-migration caller S7:7.01 S9:9.01
 C8-after-subscribe-migration silent S7:7.04
 C8-community-mutation-lease silent W8:4.03 W8:6.07 S7:7.04 S9:9.07 W8:13.06 W8:13.09
-C8-community-mutation-lease caller S5:5.03 S7:7.01 S9:9.01
+C8-community-mutation-lease caller S5:5.03 S7:7.01 S9:9.01 W8:13.06
 C8-community-mutation-lease mandatory S5:5.04 S5:5.10 S7:7.03 S7:7.08
 C8-community-mutation-lease no_test W8:6.07 S12:12.04
 C8-route-registration mandatory S12:12.03 S12:12.04

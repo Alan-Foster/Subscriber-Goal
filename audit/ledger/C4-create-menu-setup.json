@@ -83,7 +83,7 @@
       "by": "W4",
       "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
-      "rationale": "Static route-config test checks menu endpoint paths; runtime menu dispatch and handler error paths are covered separately."
+      "rationale": "Static route-config test checks menu endpoint paths only; runtime menu dispatch and locale fallback are exercised in internalUi.color-theme.test.ts and manifestDispatch.test.ts."
     },
     "2.03": {
       "tests": "covered",
