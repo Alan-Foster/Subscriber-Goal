@@ -12,6 +12,6 @@
     "score": 6,
     "why": "If the cron stops, every automatic workflow stops with nothing reported."
   },
-  "related": ["R-S8-01", "R-S7-07", "#255", "#244"],
+  "related": ["R-S8-01", "R-S7-07", "#237", "#255", "#244"],
   "outcome": "Partly fixed in 06A (#413): a killed or missed run shows in the next run summary. A cron that stops entirely is still only visible by absence (D15)."
 }

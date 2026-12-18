@@ -719,7 +719,9 @@
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals",
       "evidence": "src/server/utils/requestErrorBoundary.ts:27",
-      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified."
+      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified.",
+      "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.04": {
       "tests": "partial",
@@ -730,7 +732,9 @@
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals",
       "evidence": "src/server/utils/requestErrorBoundary.ts:27",
-      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified."
+      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified.",
+      "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.05": {
       "tests": "not_relevant",

@@ -3,12 +3,12 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "Legacy postsUpdaterJob cron from the Devvit Blocks version may still fire unseen",
-  "current": "The app never lists or cancels scheduled jobs. Installations that ran the pre-Devvit Web version may still have a runtime cron named postsUpdaterJob firing every minute with no matching task, so nothing appears in the app's logs.",
+  "current": "Installations that ran the pre-Devvit Web version may still have a runtime cron named postsUpdaterJob firing every minute with no matching task, so nothing appears in the app's logs. src/server/core/schedulerJobCleanup.ts now lists scheduled jobs via scheduler.listJobs(), cancels known legacy runtime jobs (postsUpdaterJob, invite-new-subs-delivery-job), and logs scheduler_job_cleanup_summary; post-deploy production log verification is tracked in #237.",
   "location": "devvit.json (scheduler.tasks has no postsUpdaterJob task); created by _original/src/triggers/appChanged.ts:19 at commit 4783d61^ via startSingletonJob(context.scheduler, 'postsUpdaterJob', '* * * * *', {}); no listJobs or cancelJob anywhere in src/",
   "areas": ["8.01", "8.08", "12.03", "13.01", "13.09"],
   "paths": ["C8-posts-updater-run"],
   "evidence": "The Devvit 0.15 scheduler docs say a job created with scheduler.runJob({ name, cron }) keeps its stored schedule until the app cancels it. The Devvit Web migration (4783d61, 2026-01-26) replaced the job with the devvit.json task posts-updater-job but never cancelled the old runtime job. Characteristics: B, C, E.",
-  "outcome": "Not observed. Needs a scheduler.listJobs() inventory on a real installation; the Devvit CLI has no command for it.",
+  "outcome": "Cleanup and inventory logging implemented in src/server/core/schedulerJobCleanup.ts. Post-deploy production verification of scheduler_job_cleanup_summary on r/SubGoal and a pre-2026-01-26 installation is owned by #237.",
   "assumptions": [
     "That the old job still exists on some installations (only an inventory can confirm).",
     "That it would show as MANAGER_UNSPECIFIED."
@@ -26,5 +26,5 @@
     "score": 5,
     "why": "Wasted runs and possibly a slot of the 10-recurring-action limit, completely invisible in the app's logs."
   },
-  "related": ["#240", "#243"]
+  "related": ["#237", "#240", "#243"]
 }

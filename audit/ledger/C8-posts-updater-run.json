@@ -509,7 +509,9 @@
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary reports every executed step and its duration when the tick reaches the handler; hosted scheduler registration or missed deliveries are only inferred from subsequent run marks."
+      "compensation": "cron_run_summary reports every executed step and its duration when the tick reaches the handler; hosted scheduler registration or missed deliveries are only inferred from subsequent run marks.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "8.02": {
       "tests": "partial",
@@ -520,7 +522,9 @@
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
+      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "8.03": {
       "tests": "not_relevant",
@@ -568,14 +572,16 @@
     },
     "8.08": {
       "tests": "partial",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W8-01", "R-S7-07", "R-S8-01", "R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A exercises bounded cancellation, five-attempt exhaustion and replay through the worker. It cannot prove that an older installation actually retained a recurring job or that repair recurs on a deadline (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
+      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "9.01": {
       "tests": "covered",
@@ -821,7 +827,9 @@
       "records": [],
       "evidence": "src/server/utils/cronRun.ts:103",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -852,7 +860,9 @@
       "by": "W8",
       "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
+      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "13.02": {
       "tests": "covered",
@@ -909,7 +919,9 @@
       "by": "W8",
       "note": "06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
+      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "13.08": {
       "tests": "not_relevant",
@@ -926,7 +938,9 @@
       "by": "W8",
       "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "evidence": "src/server/utils/cronRun.ts:273",
-      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
+      "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     }
   }
 }

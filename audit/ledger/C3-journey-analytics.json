@@ -765,7 +765,9 @@
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
       "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed.",
+      "limitation": "Client analytics tests verify event emission and build/bundle checks verify packaging; live Reddit journey telemetry ingestion is outside unit tests.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.06": {
       "tests": "not_relevant",

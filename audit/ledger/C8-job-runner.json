@@ -828,7 +828,9 @@
       "records": [],
       "evidence": "src/server/jobs/runner.ts:118",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x. Limitation (05C, #350): tests mock the Devvit clients, so a behaviour change in @devvit/* would not fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.05": {
       "tests": "not_relevant",
@@ -921,7 +923,9 @@
       "by": "W8",
       "note": "A job that is due but never runs isn't detected.",
       "evidence": "src/server/jobs/runner.ts:423",
-      "compensation": "runner.ts logs job_runner_budget_deferred, job_runner_job_skipped, and job_runner_job_failed when the cron ticks; a due job that never runs because the cron itself never fired cannot log."
+      "compensation": "runner.ts logs job_runner_budget_deferred, job_runner_job_skipped, and job_runner_job_failed when the cron ticks; a due job that never runs because the cron itself never fired cannot log.",
+      "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     }
   }
 }

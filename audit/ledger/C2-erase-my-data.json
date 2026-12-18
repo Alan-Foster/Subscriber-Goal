@@ -823,7 +823,9 @@
       "records": ["R-S3-02"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "12.04": {
       "tests": "partial",
@@ -857,7 +859,9 @@
       "records": ["R-S5-01"],
       "evidence": "src/server/routes/internalUi.eraseData.ts:266",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "13.01": {
       "tests": "not_relevant",

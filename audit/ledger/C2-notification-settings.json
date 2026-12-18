@@ -758,7 +758,9 @@
       "by": "W2",
       "note": "No test runs the client in Reddit's iOS, Android or web views; behavior differences are untested.",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
-      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
+      "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic.",
+      "limitation": "Client caller tests verify UI rendering and fallback flows in jsdom/Vitest; live Reddit web, iOS, and Android WebView parity cannot be executed in CI.",
+      "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
     "11.08": {
       "tests": "covered",
