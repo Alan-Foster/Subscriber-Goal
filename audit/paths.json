@@ -774,7 +774,8 @@
     "outcome": "Redis community activity",
     "tests": [
       "src/server/data/ctaActivity.test.ts",
-      "src/server/manifestDispatch.test.ts"
+      "src/server/manifestDispatch.test.ts",
+      "src/server/data/ctaActivity.integration.test.ts"
     ]
   },
   {
@@ -830,7 +831,9 @@
       "src/server/core/onboardingSubscriberGoal.test.ts",
       "src/server/core/onboardingLifecycle.test.ts",
       "src/server/core/upgradeReplay.test.ts",
-      "src/server/core/onboardingSubscriberGoal.integration.test.ts"
+      "src/server/core/onboardingSubscriberGoal.integration.test.ts",
+      "src/server/jobs/dueJobsOutcome.test.ts",
+      "src/server/utils/subredditBlacklist.test.ts"
     ]
   },
   {
@@ -891,7 +894,8 @@
     "tests": [
       "src/server/triggers/scheduler.test.ts",
       "src/server/utils/emergencyGoalRecovery.test.ts",
-      "src/server/utils/textFallback.test.ts"
+      "src/server/utils/textFallback.test.ts",
+      "src/server/triggers/postUpdateFailures.test.ts"
     ]
   },
   {
@@ -920,7 +924,10 @@
     "outcome": "Successor created and mapped, or a logged deferral",
     "tests": [
       "src/server/core/autoCreateNextGoal.test.ts",
-      "src/server/core/automaticGoalRetry.test.ts"
+      "src/server/core/automaticGoalRetry.test.ts",
+      "src/server/data/autoGoalState.integration.test.ts",
+      "src/server/utils/subredditBlacklist.test.ts",
+      "src/server/jobs/runner.test.ts"
     ]
   },
   {
@@ -946,7 +953,8 @@
     "tests": [
       "src/server/core/completedGoalReconciliation.test.ts",
       "src/server/core/postRetirement.test.ts",
-      "src/server/core/goalDiscovery.integration.test.ts"
+      "src/server/core/goalDiscovery.integration.test.ts",
+      "src/server/triggers/postUpdateFailures.test.ts"
     ]
   },
   {

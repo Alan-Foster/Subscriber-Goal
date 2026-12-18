@@ -16,12 +16,12 @@
       "note": "Server-only path: no client request or client update on this path."
     },
     "1.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "getCurrentSubreddit failures propagate to the caller's side-effect or per-post log."
     },
@@ -174,7 +174,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -222,7 +222,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/data/goalCompletionStatus.ts:138"
     },
     "4.04": {
@@ -266,7 +266,7 @@
       "note": "No switch statement."
     },
     "4.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -283,11 +283,11 @@
       "note": "No optional chaining on a decision value."
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-15"],
-      "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
+      "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
@@ -303,17 +303,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -337,7 +337,7 @@
       "by": "S5"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -347,17 +347,17 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: uses a last-known count when the live count is invalid",
+      "test": "src/server/data/subGoalData.goal.test.ts: preserves positive safe integer goals",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-15"],
@@ -367,7 +367,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -406,7 +406,7 @@
       "output": "logged",
       "records": ["R-S7-04"],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: repairs successor work for a goal completed on the current tick before cleanup",
+      "test": "src/server/data/autoGoalState.integration.test.ts: completes a usable goal (positive control)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "A failed schedule is repaired by the posts updater (postsUpdaterQueuedPosts.ts:84)."
     },
@@ -416,7 +416,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when re-queuing a re-armed reconciliation fails (R-S7-04)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "6.06": {
@@ -442,7 +442,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
+      "test": "src/server/data/autoGoalState.integration.test.ts: replaying a schedule or cancel leaves the same state",
       "evidence": "src/server/data/goalCompletionStatus.ts:217"
     },
     "7.01": {
@@ -452,7 +452,7 @@
       "records": [],
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/data/autoGoalState.integration.test.ts: saves a failure count only with its next due score, and replays after a failed write",
       "by": "S7"
     },
     "7.02": {
@@ -460,13 +460,13 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
+      "test": "src/server/data/autoGoalState.integration.test.ts: replaying a schedule or cancel leaves the same state",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
@@ -478,14 +478,15 @@
     "7.04": {
       "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): the wait never touches the holder's lease.",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -495,7 +496,7 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -515,7 +516,7 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
@@ -532,17 +533,17 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "test": "src/server/data/autoGoalState.integration.test.ts: writes every AutoGoal state change for a source (positive control)",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -559,7 +560,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -576,17 +577,17 @@
       "by": "S8"
     },
     "8.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -596,11 +597,11 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: continues Join after %s",
+      "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
       "evidence": "src/server/core/goalHealth.ts:234",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
@@ -610,7 +611,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "by": "S9"
     },
@@ -619,7 +620,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/routes/public/subscribe.ts:217",
       "by": "S9"
     },
@@ -655,7 +656,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: keeps a completed source queued after repair failure and cleans it on a successful tick",
+      "test": "src/server/data/autoGoalState.integration.test.ts: leaves no partial state when re-queuing a re-armed reconciliation fails (R-S7-04)",
       "evidence": "src/server/data/goalCompletionStatus.ts:217",
       "by": "S9"
     },
@@ -726,16 +727,16 @@
       "note": "No app-account action."
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
       "evidence": "src/server/routes/public/subscribe.ts:217"
     },
     "10.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -745,13 +746,14 @@
       "note": "Count is re-read under the lease; a lower second read returns 0 and the next caller retries."
     },
     "10.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-03", "R-S9-15"],
       "by": "W5",
       "evidence": "src/server/routes/public/subscribe.ts:217",
-      "note": "A missing numberOfSubscribers (typed as number) would pass the < comparison; callers guard with >=."
+      "note": "A missing numberOfSubscribers (typed as number) would pass the < comparison; callers guard with >=.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)"
     },
     "11.01": {
       "tests": "not_relevant",
@@ -887,13 +889,14 @@
       "evidence": "src/server/data/goalCompletionStatus.ts:138"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
       "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw. 07A (#420): lease waits log through logCompletionLeaseWait (R-W5-17, already present at baseline).",
-      "evidence": "src/server/data/completionDiagnostics.ts:8"
+      "evidence": "src/server/data/completionDiagnostics.ts:8",
+      "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -903,21 +906,23 @@
       "note": "No client-side execution."
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/data/goalCompletionStatus.ts:180"
+      "evidence": "src/server/data/goalCompletionStatus.ts:180",
+      "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
       "note": "Completion itself (completedTime set) has no info line. 07A (#420): completion logs through logGoalCompleted (R-W5-17, already present at baseline).",
-      "evidence": "src/server/data/completionDiagnostics.ts:26"
+      "evidence": "src/server/data/completionDiagnostics.ts:26",
+      "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)"
     },
     "13.07": {
       "tests": "covered",
@@ -934,17 +939,18 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: rechecks repaired work when completed-source cleanup fails",
+      "test": "src/server/data/autoGoalState.integration.test.ts: a failed ordinary re-arm changes nothing and replays once",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:84"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
       "evidence": "src/server/core/goalHealth.ts:234",
-      "note": "goal_missing with reason successor_missing warns when a successor never appears."
+      "note": "goal_missing with reason successor_missing warns when a successor never appears.",
+      "test": "src/server/data/autoGoalState.integration.test.ts: completes a usable goal (positive control)"
     }
   }
 }

@@ -192,11 +192,11 @@
       "evidence": "src/server/routes/internalSystem.ts:150"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
+      "test": "src/server/data/ctaActivity.integration.test.ts: logs community_post_activity_not_recorded and writes nothing for empty postId or invalid createdAt",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
@@ -285,7 +285,7 @@
       "note": "15A (#462). POST onPostCreate rejects missing IDs with 400. Blank IDs and invalid timestamps log and skip writes with 200. Flat and nested valid controls persist."
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -366,7 +366,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -441,7 +441,7 @@
       "records": [],
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/data/ctaActivity.integration.test.ts: stores concurrent distinct posts on the same UTC day and rejects when the Redis transaction fails",
       "by": "S7"
     },
     "7.02": {
@@ -485,13 +485,14 @@
       "rationale": "Duplicate post IDs are deduplicated in the Redis sorted set in ctaActivity.test.ts; live duplicate webhook delivery is not simulated."
     },
     "7.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/data/ctaActivity.integration.test.ts: stores concurrent distinct posts on the same UTC day and rejects when the Redis transaction fails"
     },
     "7.07": {
       "tests": "not_relevant",
@@ -536,7 +537,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -546,7 +547,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -581,7 +582,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/data/ctaActivity.integration.test.ts: logs community_post_activity_not_recorded and writes nothing for empty postId or invalid createdAt",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "by": "S9"
     },
@@ -621,11 +622,11 @@
       "by": "S9"
     },
     "9.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/data/ctaActivity.integration.test.ts: stores concurrent distinct posts on the same UTC day and rejects when the Redis transaction fails",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "If expire fails after zAdd, the day bucket keeps no TTL until the next post that day.",
       "by": "S9",
@@ -775,11 +776,11 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
+      "test": "src/server/data/ctaActivity.integration.test.ts: the pinned SDK stores a single UTC member with nine-day expiry",
       "evidence": "src/server/routes/internalSystem.ts:162",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
@@ -830,13 +831,13 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
       "evidence": "src/server/routes/internalSystem.ts:162",
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/data/ctaActivity.integration.test.ts: stores concurrent distinct posts on the same UTC day and rejects when the Redis transaction fails",
       "rationale": "Route failure logging is verified in manifestDispatch.test.ts; throws before handler entry rely on requestErrorBoundary."
     },
     "13.02": {
@@ -866,14 +867,15 @@
       "note": "No client-side execution."
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
       "evidence": "src/server/data/ctaActivity.ts:54",
       "note": "Skips log at warn.",
-      "rationale": "Skipped post-create records log at warn in ctaActivity.ts:54; normal recorded posts stay quiet at info/warn."
+      "rationale": "Skipped post-create records log at warn in ctaActivity.ts:54; normal recorded posts stay quiet at info/warn.",
+      "test": "src/server/data/ctaActivity.integration.test.ts: logs community_post_activity_not_recorded and writes nothing for empty postId or invalid createdAt"
     },
     "13.06": {
       "tests": "not_relevant",

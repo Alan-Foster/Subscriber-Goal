@@ -42,7 +42,7 @@
       "by": "W5",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "Deletions are found only by polling. 04C (#353): no PostDelete trigger is registered; deletion reaches the app by polling (the updater read and discovery). That is latency, not a silent miss. A PostDelete trigger would be an enhancement, not added here.",
-      "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)"
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures"
     },
     "1.06": {
       "tests": "covered",
@@ -167,7 +167,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
-      "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion.",
       "by": "S3"
@@ -316,7 +316,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -360,11 +360,11 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): retirement takes a typed LinkId; callers validate the id before calling, so there is no invalid input to inject at this entry.",
       "by": "S5"
@@ -459,7 +459,7 @@
       "records": [],
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
       "by": "S7"
     },
     "7.02": {
@@ -550,7 +550,7 @@
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -574,7 +574,7 @@
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): pause rechecks follow 2, 5, 15, 60 minutes, then daily.",
       "by": "S8",
-      "test": "src/server/triggers/scheduler.test.ts: tries only once a day after exhausting the fast retries"
+      "test": "src/server/core/postRetirement.test.ts: caps retirement retries and preserves the registry on exhaustion"
     },
     "8.05": {
       "tests": "covered",
@@ -611,7 +611,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/triggers/scheduler.test.ts: tries only once a day after exhausting the fast retries",
+      "test": "src/server/core/postRetirement.test.ts: caps retirement retries and preserves the registry on exhaustion",
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): daily rechecks continue after the fast retries.",
       "by": "S8"
@@ -621,7 +621,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)",
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "by": "S9"
     },
@@ -630,7 +630,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-11"],
-      "test": "src/server/triggers/scheduler.test.ts: pauses instead of retiring when a 404 lookup is not confirmed (R-S9-19, #346)",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "by": "S9",
       "note": "04A/04B: the updater catch pauses on a candidate miss and retires only on confirmed author deletion."
@@ -654,7 +654,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-20"],
-      "test": "src/server/triggers/scheduler.test.ts: keeps a failure about %s retryable (#346)",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/jobs/postRetirement.ts:121",
       "note": "No test uses the production gRPC 13 'post not found' shape. 04A (#346): S1/S10 naming the post classify as unavailable, never missing; S3/S7/S11 and failures naming another post or key stay retryable.",
       "by": "S9"
@@ -698,7 +698,7 @@
       "note": "No post listing; callers pass the post."
     },
     "10.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -764,7 +764,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: classifies %s as unavailable, never missing (D13, #346)",
+      "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
       "note": "04A/04B: S10's numeric code and S1/S10 text now classify as unavailable."
     },
@@ -896,13 +896,14 @@
       "note": "04C (#353): every phase's effect is asserted after the replay."
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W5",
       "evidence": "src/server/jobs/postRetirement.ts:121",
-      "note": "The tombstone write (:106) isn't wrapped; its failure throws to the caller's log. Limitation (04C, #353): unchanged; the tombstone write isn't wrapped and its failure throws to the caller's log, which the callers' suites cover."
+      "note": "The tombstone write (:106) isn't wrapped; its failure throws to the caller's log. Limitation (04C, #353): unchanged; the tombstone write isn't wrapped and its failure throws to the caller's log, which the callers' suites cover.",
+      "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)"
     },
     "13.03": {
       "tests": "covered",

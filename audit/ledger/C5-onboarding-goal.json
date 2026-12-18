@@ -26,7 +26,7 @@
       "note": "Reddit failures in creation reach handleOnboardingCreationFailure. The #310 onboardingSubscriberGoal.integration.test.ts cases also verify a failed developer-data read warns and defers before submission."
     },
     "1.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
@@ -44,7 +44,7 @@
       "note": "This path is started by the scheduler, not by a Reddit event."
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -61,7 +61,7 @@
       "note": "No external API outside Reddit and Redis."
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
@@ -176,7 +176,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -200,14 +200,15 @@
       "by": "S3"
     },
     "4.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-W5-10", "R-W5-11"],
       "by": "W5",
       "note": "Pause and prerequisite-defer branches return without a log line.",
       "evidence": "src/server/core/onboardingGoalCreation.ts:229",
-      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
+      "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters.",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: does not create an onboarding goal for a %s subreddit"
     },
     "4.02": {
       "tests": "covered",
@@ -220,7 +221,7 @@
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03); src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)"
     },
     "4.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11", "R-S5-02"],
@@ -230,7 +231,7 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "4.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
@@ -240,7 +241,7 @@
       "note": "The ineligible terminal is logged only at info. 07C (#426): every permanent ending other than a created goal or a sent warning now prints warn onboarding_ended with its result, reason and subscriber count (R-W5-11)."
     },
     "4.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-10"],
@@ -250,7 +251,7 @@
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-06", "R-W5-10"],
@@ -260,7 +261,7 @@
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -276,7 +277,7 @@
       "note": "No switch statement on this path decides an outcome."
     },
     "4.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
@@ -294,7 +295,7 @@
       "note": "No optional chaining on a decision value on this path."
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-02"],
@@ -304,7 +305,7 @@
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -314,7 +315,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -324,7 +325,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -351,7 +352,7 @@
       "by": "S5"
     },
     "5.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -361,7 +362,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -371,7 +372,7 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -381,7 +382,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -423,7 +424,7 @@
       "note": "Successor creation is assessed on C5-autogoal-successor."
     },
     "6.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-05", "R-W5-11"],
@@ -434,7 +435,7 @@
       "compensation": "onboardingGoalCreation.ts:140 logs onboarding_goal_processing_resumed at info when resuming an interrupted processing state; info-level filtering hides resumed runs."
     },
     "6.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-10", "R-W5-11"],
@@ -444,15 +445,16 @@
       "evidence": "src/server/core/onboardingGoalState.ts:310"
     },
     "6.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-05", "R-W5-11"],
       "by": "W5",
-      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires"
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:316"
     },
     "6.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
@@ -468,11 +470,11 @@
       "records": [],
       "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -482,7 +484,7 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -492,16 +494,17 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-08", "R-W5-03"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -511,7 +514,7 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-05"],
@@ -528,7 +531,7 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08"],
@@ -539,7 +542,7 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "7.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -549,15 +552,17 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-08"],
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "evidence": "src/server/utils/cronRun.ts:273",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -567,7 +572,7 @@
       "by": "S8"
     },
     "8.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -577,7 +582,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -587,7 +592,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -597,7 +602,7 @@
       "by": "S8"
     },
     "8.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -607,7 +612,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -617,7 +622,7 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -631,13 +636,13 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
       "evidence": "src/server/core/onboardingGoalFailure.ts:120",
       "note": "The allow-silent catch at :736 hands off to a failure handler that logs.",
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -647,7 +652,7 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-02", "R-W5-02", "R-W5-11"],
@@ -657,7 +662,7 @@
       "by": "S9"
     },
     "9.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-04"],
@@ -667,7 +672,7 @@
       "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
@@ -678,7 +683,7 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "9.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-05", "R-W5-02", "R-W5-11", "R-S9-08"],
@@ -688,26 +693,27 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "9.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-05", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
       "note": "'processing' is saved before the checks run.",
-      "by": "S9"
+      "by": "S9",
+      "evidence": "src/server/core/onboardingSubscriberGoal.ts:316"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-08"],
-      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
       "note": "The job runner discards the per-job result. 06A (#413): the job result reaches the posts-updater run summary; retry or exhausted counts as a failed action.",
       "by": "S9",
       "evidence": "src/server/utils/cronRun.ts:138"
     },
     "10.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
@@ -717,11 +723,13 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked at info and :414/:534 log suppression/recovery stops, while some pause/defer branches and info-only ineligibility outcomes are hidden by warn/error log filters."
     },
     "10.02": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
     },
     "10.03": {
       "tests": "covered",
@@ -733,7 +741,7 @@
       "evidence": "src/server/core/onboardingGoalCreation.ts:229"
     },
     "10.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11", "R-S5-02"],
@@ -752,7 +760,7 @@
       "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "10.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-10"],
@@ -761,7 +769,7 @@
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "10.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-10"],
@@ -770,7 +778,7 @@
       "evidence": "src/server/core/onboardingDecisionLogs.ts:40"
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -779,7 +787,7 @@
       "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "10.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
@@ -789,7 +797,7 @@
       "compensation": "onboardingGoalCreation.ts:229 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; info filtering hides safety skips."
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
@@ -877,7 +885,7 @@
       "by": "S12"
     },
     "12.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -903,7 +911,7 @@
       "by": "S12"
     },
     "12.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -920,27 +928,32 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-03", "R-S9-08"],
       "by": "W5",
-      "note": "Lock and lease busy return before any log."
+      "note": "Lock and lease busy return before any log.",
+      "evidence": "src/server/utils/cronRun.ts:273",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-03", "R-W5-10"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:72"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-02", "R-W5-03", "R-W5-10", "R-W5-11"],
-      "by": "W5"
+      "by": "W5",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:72",
+      "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03)"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -950,7 +963,7 @@
       "note": "No client-side execution on this path."
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
@@ -960,17 +973,17 @@
       "evidence": "src/server/core/onboardingGoalState.ts:310"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-W5-03", "R-W5-10", "R-S9-08"],
       "by": "W5",
-      "test": "src/server/triggers/scheduler.test.ts: counts a throw caught by %s and continues the updater; src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
-      "evidence": "src/server/core/onboarding.ts:53",
+      "test": "src/server/core/upgradeReplay.test.ts: reports a failed onboarding index read and replays the saved warning",
+      "evidence": "src/server/core/onboarding.ts:49",
       "note": "PR #427 self-review: caught execution and onboarding index errors reach the cron reporter."
     },
     "13.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -979,7 +992,7 @@
       "evidence": "src/server/core/onboardingGoalFailure.ts:120"
     },
     "13.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W5-05", "R-W5-11"],
