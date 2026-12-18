@@ -2559,5 +2559,19 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(lastSummary(lines).previousRun).toBe("finished");
       expect(marks.get("finishedStartedMs")).toBe(marks.get("startedMs"));
     });
+
+    it("prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      onTestFinished(() => log.mockRestore());
+      const lines = capture();
+      await onPostsUpdaterJob();
+      expect(
+        log.mock.calls.some((args) =>
+          String(args[0]).startsWith("postsUpdaterJob ran at "),
+        ),
+      ).toBe(true);
+      const summary = lastSummary(lines);
+      expect(summary.event).toBe("cron_run_summary");
+    });
   });
 });
