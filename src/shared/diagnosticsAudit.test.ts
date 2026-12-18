@@ -246,7 +246,7 @@ const auditRoute5xxDiagnostics = (
   file: string,
   sourceText: string,
 ): string[] => {
-  if (!/\.\s*(?:status|sendStatus)\s*\(\s*5\d\d/u.test(sourceText)) return [];
+  if (!/\.\s*(?:status|sendStatus)\s*\(/u.test(sourceText)) return [];
   const source = ts.createSourceFile(
     file,
     sourceText,
@@ -290,8 +290,12 @@ const auditRoute5xxDiagnostics = (
         node.expression.name.text === "sendStatus") &&
       node.arguments[0]
     ) {
-      const code = Number(node.arguments[0].getText(source));
-      if (code >= 500 && code < 600) {
+      const argText = node.arguments[0].getText(source).trim();
+      const numeric = Number(argText);
+      const isPossible5xx =
+        (Number.isInteger(numeric) && numeric >= 500 && numeric < 600) ||
+        /\b5\d\d\b/u.test(argText);
+      if (isPossible5xx) {
         const logged =
           nextScope !== null &&
           (ts.isBlock(nextScope)
@@ -305,7 +309,7 @@ const auditRoute5xxDiagnostics = (
             source.getLineAndCharacterOfPosition(node.getStart(source)).line +
             1;
           offenders.push(
-            `${file}:${line} ${node.expression.name.text}(${code})`,
+            `${file}:${line} ${node.expression.name.text}(${argText})`,
           );
         }
       }
@@ -316,11 +320,11 @@ const auditRoute5xxDiagnostics = (
   return offenders;
 };
 
-const auditUnboundedSortedSetReads = (
+const auditWholeCollectionRedisReads = (
   file: string,
   sourceText: string,
 ): string[] => {
-  if (!/\b(?:zScan|zRange)\s*\(/u.test(sourceText)) return [];
+  if (!/\b(?:zScan|hScan|hGetAll|zRange)\s*\(/u.test(sourceText)) return [];
   const source = ts.createSourceFile(
     file,
     sourceText,
@@ -334,10 +338,16 @@ const auditUnboundedSortedSetReads = (
       ts.isPropertyAccessExpression(node.expression)
     ) {
       const method = node.expression.name.text;
-      if (
-        method === "zScan" ||
-        (method === "zRange" &&
-          node.arguments.some((arg) => arg.getText(source).trim() === "-1"))
+      if (method === "zScan" || method === "hScan" || method === "hGetAll") {
+        const line =
+          source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        offenders.push(`${file}:${line} ${method}`);
+      } else if (
+        method === "zRange" &&
+        node.arguments.some((arg) => {
+          const text = arg.getText(source).trim();
+          return text === "-1" || /^["'][+-]?inf["']$/iu.test(text);
+        })
       ) {
         const line =
           source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
@@ -348,6 +358,26 @@ const auditUnboundedSortedSetReads = (
   };
   visit(source);
   return offenders;
+};
+
+const diffRatchetBaseline = (
+  counts: Record<string, number>,
+  baseline: Record<string, number>,
+): string[] => {
+  const files = new Set([...Object.keys(baseline), ...Object.keys(counts)]);
+  const mismatches: string[] = [];
+  for (const file of [...files].sort()) {
+    const count = counts[file] ?? 0;
+    const expected = baseline[file] ?? 0;
+    if (count > expected) {
+      mismatches.push(`${file}: ${count} > baseline ${expected}`);
+    } else if (count < expected) {
+      mismatches.push(
+        `${file}: ${count} < baseline ${expected} (lower the baseline in diagnosticsAudit.test.ts)`,
+      );
+    }
+  }
+  return mismatches;
 };
 
 const auditSilentCatchEarlyReturns = (
@@ -643,6 +673,12 @@ describe("production error diagnostics", () => {
     expect(
       auditRoute5xxDiagnostics(
         "fixture.ts",
+        "function handle(res, recorded) { res.status(recorded ? 200 : 503).json({}); }",
+      ),
+    ).toEqual(["fixture.ts:1 status(recorded ? 200 : 503)"]);
+    expect(
+      auditRoute5xxDiagnostics(
+        "fixture.ts",
         "function handle(res) { logDiagnostic('error', 'route_failed', {}); res.status(503).json({}); }",
       ),
     ).toEqual([]);
@@ -654,16 +690,54 @@ describe("production error diagnostics", () => {
     ).toEqual([]);
   });
 
-  it("does not add new unbounded sorted-set scans (zScan / zRange .. -1)", () => {
+  it("does not add new whole-collection Redis reads (hGetAll / hScan / zScan / unbounded zRange)", () => {
     // Lookups, not scans (AGENTS.md, #357): existing bounded/maintenance sites
-    // are baselined below; new code must use keyed lookups or bounded cursors.
+    // are baselined below with an exact ratchet (drops must lower the baseline).
     const baseline: Record<string, number> = {
-      "src/server/crosspost/bookkeeping.ts": 2,
-      "src/server/crosspost/mappingCleanup.ts": 1,
-      "src/server/data/autoCreateNextGoalSchedule.ts": 1,
-      "src/server/data/legacyAfterSubscribeActionMigration.ts": 1,
+      "src/server/core/appAccountHealth.ts": 5,
+      "src/server/core/appAccountModeratorEvents.ts": 3,
+      "src/server/core/appAccountRecovery.ts": 4,
+      "src/server/core/appAccountRecoveryState.ts": 1,
+      "src/server/core/automaticGoalRetry.ts": 1,
+      "src/server/core/createSubscriberGoal.ts": 2,
+      "src/server/core/createSubscriberGoalRecovery.ts": 2,
+      "src/server/core/goalHealth.ts": 1,
+      "src/server/core/goalHealthInventory.ts": 1,
+      "src/server/core/highlightReconciliation.ts": 1,
+      "src/server/core/onboardingGoalState.ts": 1,
+      "src/server/core/onboardingLegacyState.ts": 3,
+      "src/server/core/onboardingLifecycle.ts": 2,
+      "src/server/core/onboardingState.ts": 2,
+      "src/server/core/onboardingSubscriberGoal.ts": 1,
+      "src/server/core/scheduledPostDisplacement.ts": 1,
+      "src/server/core/schedulerJobCleanup.ts": 1,
+      "src/server/crosspost/bookkeeping.ts": 3,
+      "src/server/crosspost/mappingCleanup.ts": 2,
+      "src/server/crosspost/mappingRebuild.ts": 2,
+      "src/server/data/appAccountHealthRetry.ts": 1,
+      "src/server/data/autoCreateNextGoalSchedule.ts": 2,
+      "src/server/data/crosspostActions.ts": 2,
+      "src/server/data/crosspostData.ts": 1,
+      "src/server/data/highlightContradiction.ts": 1,
+      "src/server/data/legacyAfterSubscribeActionMigration.ts": 2,
+      "src/server/data/postKindMigration.ts": 1,
+      "src/server/data/postOperationalState.ts": 1,
+      "src/server/data/recentSubscriberErasure.ts": 1,
+      "src/server/data/recentSubscriberOrderBackfill.ts": 1,
+      "src/server/data/scheduledPostDisplacementQueue.ts": 1,
+      "src/server/data/statisticsMarks.ts": 1,
+      "src/server/data/statisticsReport.ts": 1,
+      "src/server/data/subscriberDailyStats.ts": 2,
+      "src/server/data/subscriberGoalCandidates.ts": 1,
       "src/server/data/subscriberGoalPostRegistry.ts": 1,
+      "src/server/data/subscriberGoalRegistryBackfill.ts": 1,
+      "src/server/data/subscriberStatsRemoval.ts": 1,
       "src/server/data/updaterData.ts": 2,
+      "src/server/jobs/appAccountRecovery.ts": 4,
+      "src/server/jobs/onboarding.ts": 1,
+      "src/server/jobs/postRetirement.ts": 1,
+      "src/server/jobs/queue.ts": 1,
+      "src/server/utils/highlightFailureNotifications.ts": 2,
     };
     const serverFiles = ts.sys
       .readDirectory(join(globalThis.process.cwd(), "src/server"), [".ts"])
@@ -673,38 +747,52 @@ describe("production error diagnostics", () => {
           !file.endsWith(".d.ts") &&
           !file.replaceAll("\\", "/").includes("/testing/"),
       );
-    const offenders: string[] = [];
+    const counts: Record<string, number> = {};
     for (const file of serverFiles) {
       const rel = relative(globalThis.process.cwd(), file).replaceAll(
         "\\",
         "/",
       );
-      const found = auditUnboundedSortedSetReads(
+      const found = auditWholeCollectionRedisReads(
         rel,
         readFileSync(file, "utf8"),
       );
-      if (found.length > (baseline[rel] ?? 0)) {
-        offenders.push(
-          `${rel}: ${found.length} (baseline ${baseline[rel] ?? 0})`,
-        );
-      }
+      if (found.length > 0) counts[rel] = found.length;
     }
-    expect(offenders, "New unbounded sorted-set scans").toEqual([]);
     expect(
-      auditUnboundedSortedSetReads(
+      diffRatchetBaseline(counts, baseline),
+      "Whole-collection Redis read baseline drift",
+    ).toEqual([]);
+    expect(
+      auditWholeCollectionRedisReads(
         "fixture.ts",
         "await redis.zRange(key, 0, -1);",
       ),
     ).toEqual(["fixture.ts:1 zRange"]);
     expect(
-      auditUnboundedSortedSetReads("fixture.ts", "await redis.zScan(key, 0);"),
-    ).toEqual(["fixture.ts:1 zScan"]);
-    expect(
-      auditUnboundedSortedSetReads(
+      auditWholeCollectionRedisReads(
         "fixture.ts",
-        "await redis.zRange(key, 0, 10); await redis.zScore(key, member);",
+        'await redis.zRange(key, "-inf", "+inf", { by: "score" });',
+      ),
+    ).toEqual(["fixture.ts:1 zRange"]);
+    expect(
+      auditWholeCollectionRedisReads("fixture.ts", "await redis.hGetAll(key);"),
+    ).toEqual(["fixture.ts:1 hGetAll"]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        "await redis.hScan(key, 0); await redis.zScan(key, 0);",
+      ),
+    ).toEqual(["fixture.ts:1 hScan", "fixture.ts:1 zScan"]);
+    expect(
+      auditWholeCollectionRedisReads(
+        "fixture.ts",
+        "await redis.zRange(key, 0, 10); await redis.zScore(key, member); await redis.hGet(key, field);",
       ),
     ).toEqual([]);
+    expect(diffRatchetBaseline({ "a.ts": 0 }, { "a.ts": 1 })).toEqual([
+      "a.ts: 0 < baseline 1 (lower the baseline in diagnosticsAudit.test.ts)",
+    ]);
   });
 
   it("does not add silent early returns inside catch blocks before logDiagnostic", () => {
@@ -725,7 +813,7 @@ describe("production error diagnostics", () => {
       "src/server/routes/internalUi.createGoal.ts": 2,
       "src/server/routes/public/clientDiagnostic.ts": 1,
     };
-    const offenders: string[] = [];
+    const counts: Record<string, number> = {};
     for (const file of getProductionFiles()) {
       const rel = relative(globalThis.process.cwd(), file).replaceAll(
         "\\",
@@ -735,13 +823,12 @@ describe("production error diagnostics", () => {
         rel,
         readFileSync(file, "utf8"),
       );
-      if (count > (baseline[rel] ?? 0)) {
-        offenders.push(`${rel}: ${count} (baseline ${baseline[rel] ?? 0})`);
-      }
+      if (count > 0) counts[rel] = count;
     }
-    expect(offenders, "New silent early returns inside catch blocks").toEqual(
-      [],
-    );
+    expect(
+      diffRatchetBaseline(counts, baseline),
+      "Silent early returns inside catch blocks baseline drift",
+    ).toEqual([]);
     expect(
       auditSilentCatchEarlyReturns(
         "fixture.ts",
