@@ -948,7 +948,10 @@
       }
     ],
     "outcome": "Highlight repaired / post state updated, or filtered with a log",
-    "tests": ["src/server/core/raceConditions.test.ts"]
+    "tests": [
+      "src/server/core/raceConditions.test.ts",
+      "src/server/crosspost/ingestion-guards.test.ts"
+    ]
   },
   {
     "id": "C6-highlight-reconciliation",
@@ -972,7 +975,8 @@
     "outcome": "Reddit highlights match the selection policy",
     "tests": [
       "src/server/core/highlightReconciliation.test.ts",
-      "src/server/utils/communityHighlights.test.ts"
+      "src/server/utils/communityHighlights.test.ts",
+      "src/server/core/goalDiscovery.integration.test.ts"
     ]
   },
   {
@@ -1089,7 +1093,8 @@
     "outcome": "Post deleted on Reddit; registration and crosspost cleaned up",
     "tests": [
       "src/server/routes/internalUi.deleteGoal.test.ts",
-      "src/server/core/sourcePostDeletion.test.ts"
+      "src/server/core/sourcePostDeletion.test.ts",
+      "src/server/manifestDispatch.test.ts"
     ]
   },
   {
