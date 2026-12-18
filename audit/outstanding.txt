@@ -128,53 +128,36 @@ C3-daily-baseline silent S7:7.04
 C3-daily-baseline no_test S7:7.05 S12:12.04
 C3-daily-baseline reference S8:8.01
 C4-create-menu-setup caller-partial W4:2.02 W4:13.02 W4:13.05 W4:13.09
-C4-create-menu-setup rationale W4:2.02 W4:2.06 S7:7.02 S7:7.03 S7:7.05 S7:7.06 S12:12.03 W4:13.02 W4:13.09
 C4-create-menu-setup mandatory S3:3.09 S8:8.04 S8:8.05 S12:12.01 W4:13.05
 C4-create-menu-setup silent S3:3.09 S12:12.01
-C4-create-menu-setup compensation W4:4.03 W4:13.05
-C4-create-menu-setup evidence W4:4.03 W4:13.05
-C4-create-menu-setup caller W4:4.07 S7:7.01 S9:9.01 S9:9.03
-C4-create-menu-setup reference S5:5.10 W4:13.02 W4:13.05 W4:13.09
+C4-create-menu-setup caller S7:7.01 S9:9.01
 C4-create-menu-setup no_test S7:7.04 S12:12.04
+C4-create-menu-setup reference W4:13.02 W4:13.05 W4:13.09
 C4-create-classic caller W4:1.06 W4:1.08 S5:5.05 S5:5.09 S7:7.01 S9:9.01 S9:9.03
-C4-create-classic compensation W4:1.06 W4:4.03 W4:13.03 W4:13.05
-C4-create-classic evidence W4:1.06 W4:4.03 W4:13.03 W4:13.05
 C4-create-classic caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-classic rationale W4:2.02 W4:2.05 W4:2.09 S3:3.09 S7:7.03 S7:7.05 S7:7.07 S7:7.08 S12:12.01 W4:13.01 W4:13.02 W4:13.06
-C4-create-classic reference S5:5.03 S5:5.05 S5:5.08 W4:13.01 W4:13.02 W4:13.06
 C4-create-classic mandatory S8:8.04 S8:8.05 W4:13.09
 C4-create-classic no_test W4:10.08 S12:12.04
+C4-create-classic reference W4:13.01 W4:13.02 W4:13.06
 C4-create-tiny caller W4:1.06 W4:1.08 S7:7.01 S9:9.01
-C4-create-tiny compensation W4:1.06 W4:4.03 W4:13.03 W4:13.05
-C4-create-tiny evidence W4:1.06 W4:4.03 W4:13.03 W4:13.05
 C4-create-tiny caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-tiny rationale W4:2.02 W4:2.05 W4:2.06 W4:2.08 S3:3.09 S7:7.05 S7:7.06 S12:12.01 W4:13.01 W4:13.02 W4:13.06
 C4-create-tiny no_test W4:2.09 W4:10.08 S12:12.04
-C4-create-tiny reference S5:5.03 W4:13.01 W4:13.02 W4:13.06
 C4-create-tiny mandatory S8:8.04 W4:13.09
+C4-create-tiny reference W4:13.01 W4:13.02 W4:13.06
 C4-create-cta caller W4:1.06 S7:7.01 S9:9.01
-C4-create-cta compensation W4:1.06 W4:4.03 W4:13.03 W4:13.05
-C4-create-cta evidence W4:1.06 W4:4.03 W4:13.03 W4:13.05
 C4-create-cta caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-cta rationale W4:2.02 W4:2.06 W4:2.08 S3:3.09 S7:7.05 S7:7.06 S12:12.01 W4:13.01 W4:13.02 W4:13.06
 C4-create-cta no_test W4:2.09 W4:10.08 S12:12.04
-C4-create-cta reference S5:5.03 W4:13.01 W4:13.02 W4:13.06
 C4-create-cta mandatory S8:8.04 W4:13.09
+C4-create-cta reference W4:13.01 W4:13.02 W4:13.06
 C4-create-follow-up caller W4:1.04 S5:5.03 S7:7.01 S9:9.01
-C4-create-follow-up rationale W4:2.03 W4:2.05 S7:7.06 S7:7.08 W4:13.01 W4:13.02
-C4-create-follow-up compensation W4:4.03 W4:13.03 W4:13.05
-C4-create-follow-up evidence W4:4.03 W4:13.03 W4:13.05
-C4-create-follow-up reference S5:5.10 W4:13.01 W4:13.02
 C4-create-follow-up no_test S7:7.04
 C4-create-follow-up caller-partial W4:13.01 W4:13.02
+C4-create-follow-up reference W4:13.01 W4:13.02
 C4-create-follow-up mandatory W4:13.09
-C4-submission-recovery caller S3:3.07 S7:7.01 S8:8.01 S8:8.02 S9:9.01 S9:9.08 W4:13.05
-C4-submission-recovery reference S5:5.03 S7:7.08 S8:8.04 W4:13.01 W4:13.09
+C4-submission-recovery caller S7:7.01 S9:9.01
 C4-submission-recovery mandatory S7:7.02 S7:7.03 S12:12.01 W4:13.09
-C4-submission-recovery compensation S12:12.01
-C4-submission-recovery evidence S12:12.01
 C4-submission-recovery no_test S12:12.04
 C4-submission-recovery caller-partial W4:13.09
+C4-submission-recovery reference W4:13.09
 C4-submission-recovery silent W4:13.09
 C5-install reference W5:1.04 W5:4.09 S5:5.06 W5:10.04 W5:13.03 W5:13.05 W5:13.06 W5:13.07
 C5-install caller W5:1.05 S7:7.01 S9:9.01
@@ -316,45 +299,35 @@ C7-moderation-mirror caller W7:6.01 W7:13.01 W7:13.09
 C7-moderation-mirror mandatory S12:12.04
 C7-milestone-schedule silent S12:12.01
 C7-milestone-schedule mandatory S12:12.04
-C7-milestone-batch caller W7:4.04 S5:5.10 S8:8.03
+C7-milestone-batch caller S5:5.10
 C7-milestone-batch mandatory S9:9.06 S12:12.04
 C7-milestone-recovery caller S5:5.04
 C7-milestone-recovery mandatory S12:12.04
-C8-posts-updater-run reference W8:1.05 W8:4.07 W8:4.10 W8:6.07 S7:7.05 S8:8.01 S9:9.03 S9:9.06 S9:9.07 W8:10.06 W8:10.07
-C8-posts-updater-run compensation W8:1.05 S3:3.07 S3:3.09 W8:6.07 S8:8.01 S8:8.02 S8:8.08 S9:9.07 S12:12.01 W8:13.01 W8:13.07 W8:13.09
-C8-posts-updater-run evidence W8:1.05 S3:3.07 S3:3.09 W8:6.07 S8:8.01 S8:8.02 S8:8.08 S9:9.07 S12:12.01 W8:13.01 W8:13.07 W8:13.09
 C8-posts-updater-run mandatory S3:3.07 S3:3.09 S5:5.08 S7:7.05 S8:8.01 S8:8.02 S8:8.04 S8:8.05 S8:8.07 S8:8.08 W8:10.06 W8:10.07 S12:12.01
-C8-posts-updater-run caller-partial S3:3.09 S7:7.05 S8:8.01 W8:10.06 W8:10.07
+C8-posts-updater-run caller-partial S3:3.09 S7:7.05 W8:10.06 W8:10.07
 C8-posts-updater-run no_test W8:4.06 S12:12.04 W8:13.01 W8:13.02 W8:13.07 W8:13.09
-C8-posts-updater-run caller W8:4.07 W8:4.10 S7:7.01 S9:9.01 S9:9.03 S9:9.06 S12:12.03
+C8-posts-updater-run caller S7:7.01 S9:9.01 S9:9.06 S12:12.03
+C8-posts-updater-run reference S9:9.06
 C8-job-runner mandatory S3:3.07 S5:5.10 S8:8.02 S12:12.01
 C8-job-runner silent S3:3.07 W8:4.02 W8:6.05 S7:7.04 S8:8.02 S8:8.08 S9:9.06 S9:9.07 W8:13.03 W8:13.09
 C8-job-runner no_test S5:5.04 S7:7.04 S8:8.03 S12:12.04 W8:13.09
-C8-job-runner caller S7:7.01 S7:7.03 S9:9.01 S9:9.08 S12:12.03 W8:13.06
-C8-job-runner reference S7:7.03
-C8-job-runner compensation S7:7.08
-C8-job-runner evidence S7:7.08
+C8-job-runner caller S7:7.01 S9:9.01 S12:12.03
 C8-request-error-boundary caller S7:7.01
 C8-request-error-boundary no_test S7:7.06
-C8-request-error-boundary rationale S9:9.03
-C8-post-kind-migration caller W8:1.03 W8:6.06 S7:7.01 S9:9.01 S9:9.02
-C8-post-kind-migration reference W8:1.03 S5:5.03 W8:6.06 S8:8.07 S9:9.02
 C8-post-kind-migration mandatory S3:3.02 S3:3.09 S5:5.03 S5:5.06 S5:5.10 S7:7.06 S7:7.09 S8:8.04 S8:8.05 S8:8.07 S12:12.01 S12:12.03
 C8-post-kind-migration no_test S3:3.07 S5:5.04 S7:7.02 S8:8.01 S8:8.02 S8:8.08 S12:12.04
-C8-post-kind-migration caller-partial S3:3.09 S5:5.03 S8:8.07 S12:12.01
+C8-post-kind-migration caller-partial S3:3.09 S5:5.03 S12:12.01
+C8-post-kind-migration reference S5:5.03
+C8-post-kind-migration caller S7:7.01 S9:9.01
 C8-post-kind-migration silent S7:7.04 W8:13.06
 C8-after-subscribe-migration no_test S3:3.02 S3:3.07 S5:5.06 S5:5.10 S7:7.02 S7:7.07 S7:7.09 S8:8.01 S8:8.02 S8:8.04 S8:8.05 S12:12.03 S12:12.04
 C8-after-subscribe-migration caller-partial S3:3.09 S5:5.03 S12:12.01
 C8-after-subscribe-migration mandatory S3:3.09 S5:5.03 S5:5.04 S5:5.07 S5:5.09 W8:6.05 S7:7.03 S7:7.05 S7:7.08 S8:8.07 S9:9.06 S12:12.01 W8:13.06
 C8-after-subscribe-migration reference S5:5.03
-C8-after-subscribe-migration compensation W8:6.05 S7:7.08 S9:9.06 W8:13.06
 C8-after-subscribe-migration caller S7:7.01 S9:9.01
 C8-after-subscribe-migration silent S7:7.04
-C8-after-subscribe-migration evidence S7:7.08 S9:9.06 W8:13.06
-C8-community-mutation-lease caller W8:4.03 S5:5.03 S7:7.01 S7:7.04 S8:8.07 S8:8.08 S9:9.01 W8:13.06 W8:13.09
 C8-community-mutation-lease silent W8:4.03 W8:6.07 S7:7.04 S9:9.07 W8:13.06 W8:13.09
+C8-community-mutation-lease caller S5:5.03 S7:7.01 S9:9.01
 C8-community-mutation-lease mandatory S5:5.04 S5:5.10 S7:7.03 S7:7.08
 C8-community-mutation-lease no_test W8:6.07 S12:12.04
 C8-route-registration mandatory S12:12.03 S12:12.04
-C8-route-registration compensation S12:12.03 S12:12.04
-C8-route-registration evidence S12:12.03 S12:12.04

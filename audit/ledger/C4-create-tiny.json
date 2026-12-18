@@ -50,7 +50,9 @@
       "records": ["R-S7-01", "R-W4-01"],
       "test": "src/server/core/raceConditions.test.ts: Create succeeds within 60 s of a community lock left by a failed release",
       "note": "A busy community lease becomes SubscriberGoalCreationInProgressError, logged as create_goal_failed with no lock name or holder.",
-      "by": "W4"
+      "by": "W4",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "A busy community or creation lock logs create_goal_busy at info with reason lock_busy; the competing holder identity is not logged."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -82,7 +84,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "rationale": "Static route-config test checks Tiny form endpoint mapping; runtime submission is exercised in separate route tests."
     },
     "2.03": {
       "tests": "covered",
@@ -107,7 +110,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: stores Tiny Step 2 and opens a follow-up form without goal-only fields",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "rationale": "Tiny Step 2 follow-up form omits goal-only fields in tests; not every localized validation failure is exercised."
     },
     "2.06": {
       "tests": "partial",
@@ -116,7 +120,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: creates tiny posts without requiring or registering a subscriber goal",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "rationale": "Tiny creation without registering a subscriber goal is verified in route tests; live Reddit rendering is not exercised."
     },
     "2.07": {
       "tests": "not_relevant",
@@ -132,7 +137,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "rationale": "Same-attempt callback serialization is verified on the route handler; live Reddit duplicate callback delivery is not simulated."
     },
     "2.09": {
       "tests": "no_test",
@@ -207,7 +213,8 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: serializes concurrent reconciliation and registers the recovered post once",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "Assessed from audit/reviews/s3-events.md.",
-      "by": "S3"
+      "by": "S3",
+      "rationale": "Concurrent reconciliation registration is tested in core unit tests, not through live Devvit form trigger delivery."
     },
     "4.01": {
       "tests": "covered",
@@ -234,7 +241,9 @@
       "records": ["R-W4-01"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
       "note": "A busy draft lease shows a toast; only the [timing] info line records it.",
-      "by": "W4"
+      "by": "W4",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "A busy draft lease logs create_goal_busy at info with reason draft_lease_busy alongside the moderator toast; lock holder details are omitted."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -315,7 +324,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy creation lock on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
       "note": "#445 break check: renaming subscriber_goal_creation_v1:<op> or its :lock suffix fails these tests, which use the literal key strings.",
       "by": "S5"
@@ -490,7 +499,8 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: resumes the same %s-removed submitted post without a duplicate",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Resuming a removed submitted post without duplicating is tested; other partial write states are covered separately."
     },
     "7.06": {
       "tests": "partial",
@@ -500,7 +510,8 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps automatic pre-submit Redis failures outside the creation attempt budget",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Pre-submit Redis failure handling is verified on the shared creation core; Tiny-specific timeout behavior is not tested separately."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -814,7 +825,8 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: fails before creation side effects when the app lacks Manage Posts permission",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Missing Manage Posts permission preflight is verified in unit tests with mocked Reddit permissions, not live subreddit settings."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -867,7 +879,8 @@
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "A missing user id restarts the form; only the [timing] line records it.",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Missing-user restarts only appear in the info timing line; no dedicated caller test asserts the timing line on Tiny submit."
     },
     "13.02": {
       "tests": "partial",
@@ -876,7 +889,8 @@
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:20",
       "note": "A throw before the handler's try reaches the unhandled-error boundary.",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Pre-handler throws reach requestErrorBoundary; no Tiny-specific pre-handler throw test is cited."
     },
     "13.03": {
       "tests": "covered",
@@ -885,7 +899,9 @@
       "records": ["R-W4-01"],
       "by": "W4",
       "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
-      "note": "05A (#348): a busy operation lock logs goal_creation_operation_busy."
+      "note": "05A (#348): a busy operation lock logs goal_creation_operation_busy.",
+      "evidence": "src/server/core/createSubscriberGoal.ts:215",
+      "compensation": "A busy operation lock logs goal_creation_operation_busy at info with operationId and reason lock_busy; competing owner metadata is not logged."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -901,7 +917,9 @@
       "records": ["R-W4-01"],
       "note": "Busy-lock and expired-form outcomes are visible only in the info [timing] line. 05A (#348): the busy operation lock is named in an info line, not only in the [timing] line (R-W4-01).",
       "by": "W4",
-      "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails"
+      "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
+      "evidence": "src/server/core/createSubscriberGoal.ts:215",
+      "compensation": "Operation lock contention logs goal_creation_operation_busy at info; expired-form outcomes remain info-level and excluded from error filters."
     },
     "13.06": {
       "tests": "partial",
@@ -910,7 +928,8 @@
       "records": [],
       "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
       "note": "Success prints one console.info line.",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Successful creation prints a console.info line at internalUi.createGoalFollowUp.ts:579; no dedicated caller test asserts that info line."
     },
     "13.07": {
       "tests": "covered",

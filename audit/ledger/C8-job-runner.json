@@ -440,7 +440,7 @@
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/jobs/queue.test.ts: retries a thrown WATCH conflict while preserving a concurrent job field update",
+      "test": "src/server/jobs/queue.test.ts: retries a thrown conflict and preserves a concurrent field update",
       "evidence": "src/server/utils/watchedTransaction.ts:30",
       "note": "Issue #308 regression coverage for the confirmed Redis transaction conflict shape.",
       "by": "S7"
@@ -487,7 +487,9 @@
       "records": ["R-S7-03", "R-S7-06", "R-S9-08"],
       "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): interrupted claims count against the worker's existing backoff cap and log job_runner_claim_interrupted / job_runner_attempts_exhausted (R-S7-06).",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/jobs/runner.ts:292",
+      "compensation": "Interrupted claims log job_runner_claim_interrupted or job_runner_attempts_exhausted at warn when the next tick reclaims the job; the killed run itself exits without logging."
     },
     "7.09": {
       "tests": "covered",

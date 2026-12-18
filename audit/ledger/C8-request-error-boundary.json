@@ -532,7 +532,8 @@
       "test": "src/server/utils/requestErrorBoundary.test.ts: logs and returns a valid internal UI toast",
       "evidence": "src/server/utils/requestErrorBoundary.ts:48",
       "note": "The language-lookup fallback logs. 06C (#418): a failure while writing the error response logs request_error_response_failed once and closes the connection.",
-      "by": "S9"
+      "by": "S9",
+      "rationale": "Boundary test verifies the logged fallback and valid internal UI toast on uncaught route errors; live Express/Devvit transport edge cases remain outside unit mocks."
     },
     "9.04": {
       "tests": "covered",
