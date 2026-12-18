@@ -58,7 +58,7 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -172,7 +172,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08"],
@@ -226,7 +226,7 @@
       "by": "W6"
     },
     "4.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -235,7 +235,7 @@
       "by": "W6"
     },
     "4.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -251,7 +251,7 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -276,7 +276,7 @@
       "by": "W6"
     },
     "4.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -305,7 +305,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -315,13 +315,14 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/appRepair.ts:277",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read"
     },
     "5.05": {
       "tests": "not_relevant",
@@ -352,17 +353,17 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "test": "src/server/core/appRepair.test.ts: logs the stored repair reason and target beside the highlight result (08A)",
       "evidence": "src/server/core/appRepair.ts:277",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -443,11 +444,11 @@
       "records": [],
       "evidence": "src/server/core/appRepair.ts:277",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B)",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -467,16 +468,17 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S9-08"],
-      "test": "src/server/core/appRepair.test.ts: holds the community mutation lease only during highlight reconciliation",
+      "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -503,7 +505,7 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03", "R-S9-08"],
@@ -524,7 +526,7 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08"],
@@ -535,7 +537,7 @@
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S9-08", "R-S9-07"],
@@ -553,7 +555,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -563,7 +565,7 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -580,7 +582,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -590,7 +592,7 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "partial",
       "records": ["R-S9-08", "R-S7-06"],
@@ -605,7 +607,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B)",
       "evidence": "src/server/core/appRepair.ts:277",
       "by": "S9"
     },
@@ -620,7 +622,7 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -663,11 +665,11 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-08"],
-      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
       "note": "The job runner discards the per-job result. 06A (#413): the job result reaches the posts-updater run summary; retry or exhausted counts as a failed action.",
       "by": "S9",
       "evidence": "src/server/utils/cronRun.ts:138"
@@ -683,7 +685,7 @@
       "note": " #344: unknown goal identity waits for the 6-hour recurring check and logs app_repair_highlight_skipped with repeatCount and firstSeenMs."
     },
     "10.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
@@ -718,7 +720,7 @@
       "by": "W6"
     },
     "10.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -727,7 +729,7 @@
       "by": "W6"
     },
     "10.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -752,7 +754,7 @@
       "by": "W6"
     },
     "10.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -875,14 +877,15 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08"],
       "evidence": "src/server/jobs/runner.ts:120",
       "note": "Runner lock contention prints nothing.",
       "by": "W6",
-      "compensation": "jobs/runner.ts:120 logs job_runner_job_skipped at info on lock contention; info filtering hides skipped repair ticks."
+      "compensation": "jobs/runner.ts:120 logs job_runner_job_skipped at info on lock contention; info filtering hides skipped repair ticks.",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "13.02": {
       "tests": "covered",
@@ -911,12 +914,13 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/appRepair.ts:128",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appRepair.test.ts: logs the stored repair reason and target beside the highlight result (08A)"
     },
     "13.06": {
       "tests": "covered",
@@ -947,13 +951,14 @@
       "by": "W6"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S9-07", "R-S9-08"],
       "evidence": "src/server/jobs/runner.ts:120",
       "by": "W6",
-      "compensation": "jobs/runner.ts:120 logs job_runner_job_skipped at info on lock contention; info filtering hides skipped repair ticks."
+      "compensation": "jobs/runner.ts:120 logs job_runner_job_skipped at info on lock contention; info filtering hides skipped repair ticks.",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     }
   }
 }

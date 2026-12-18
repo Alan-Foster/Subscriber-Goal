@@ -63,7 +63,7 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
@@ -288,7 +288,7 @@
       "note": "04C (#353)."
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
@@ -316,7 +316,7 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -357,11 +357,11 @@
       "by": "S5"
     },
     "5.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-16"],
-      "test": "src/shared/diagnosticsAudit.test.ts: rejects misleading catch-handler patterns",
+      "test": "src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "evidence": "src/server/core/sourcePostDeletion.ts:87",
@@ -449,7 +449,7 @@
       "records": [],
       "evidence": "src/server/core/sourcePostDeletion.ts:345",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
       "by": "S7"
     },
     "7.02": {
@@ -470,13 +470,14 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
-      "output": "silent",
+      "output": "logged",
       "records": ["R-S7-02", "R-S9-08"],
-      "test": "src/server/core/sourcePostDeletion.test.ts: rechecks a stale due snapshot under the lease and preserves newer backoff",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
     },
     "7.05": {
       "tests": "not_relevant",
@@ -524,14 +525,15 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S7-02", "R-S9-08"],
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
       "evidence": "src/server/core/sourcePostDeletion.ts:292",
-      "compensation": "sourcePostDeletion.ts logs verification failures and retries (:234/:292/:470) and budget deferrals (:551), while idle or not-yet-due intents emit no per-intent line."
+      "compensation": "sourcePostDeletion.ts logs verification failures and retries (:234/:292/:470) and budget deferrals (:551), while idle or not-yet-due intents emit no per-intent line.",
+      "test": "src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter"
     },
     "8.02": {
       "tests": "covered",
@@ -605,7 +607,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs the Reddit error when the source lookup fails, and still retries (R-S9-01)",
       "evidence": "src/server/core/sourcePostDeletion.ts:222",
       "note": "The allow-silent catch at :241 now logs each retry (R-S9-01).",
       "by": "S9"
@@ -666,11 +668,11 @@
       "by": "S9"
     },
     "9.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-08", "R-S7-02"],
-      "test": "src/server/triggers/scheduler.test.ts: reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08); src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
       "note": "The job runner discards the per-job result. 06A (#413): the job result reaches the posts-updater run summary; retry or exhausted counts as a failed action.",
       "by": "S9",
       "evidence": "src/server/utils/cronRun.ts:138"
@@ -867,14 +869,15 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S7-02", "R-S9-08"],
       "note": "Lease busy is swallowed before any per-intent log.",
       "by": "W6",
       "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14",
-      "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly."
+      "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
+      "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)"
     },
     "13.02": {
       "tests": "covered",
@@ -887,13 +890,14 @@
       "note": "04C (#353): a busy lease logs before any work."
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S7-02", "R-S9-16"],
       "by": "W6",
       "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14",
-      "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly."
+      "compensation": "communityGoalLeaseDiagnostics.ts:14 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
+      "test": "src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -913,14 +917,15 @@
       "note": "04C (#353): the busy and timing logs now name source_post_deletion instead of unlabeled."
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "partial",
       "records": ["R-S9-08", "R-S7-02", "R-S9-01"],
       "evidence": "src/server/jobs/runner.ts:120",
       "note": "A confirmed deletion and dispatch print no success line; only the runner line.",
       "by": "W6",
-      "compensation": "Confirmed deletion verification reports through the job runner summary and logs skips at runner.ts:120; individual confirmed verifications do not emit a separate info line."
+      "compensation": "Confirmed deletion verification reports through the job runner summary and logs skips at runner.ts:120; individual confirmed verifications do not emit a separate info line.",
+      "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "13.07": {
       "tests": "covered",

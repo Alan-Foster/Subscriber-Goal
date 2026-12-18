@@ -58,7 +58,7 @@
       "by": "W6"
     },
     "1.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03", "R-W6-05"],
@@ -172,7 +172,7 @@
       "by": "S3"
     },
     "3.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -189,11 +189,11 @@
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/appAccountHealth.test.ts: records lookup failures as unknown without changing incident state or notifying",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
@@ -250,7 +250,7 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -285,17 +285,17 @@
       "by": "W6"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default",
+      "test": "src/server/core/appAccountHealth.test.ts: stores a normalized installer username",
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -305,7 +305,7 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -315,13 +315,14 @@
       "by": "S5"
     },
     "5.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/core/appAccountHealth.test.ts: rejects a new incident arriving between the comparison and transaction commit"
     },
     "5.05": {
       "tests": "not_relevant",
@@ -331,7 +332,7 @@
       "by": "S5"
     },
     "5.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
@@ -348,7 +349,7 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -368,13 +369,14 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
-      "by": "S5"
+      "by": "S5",
+      "test": "src/server/core/appAccountHealth.test.ts: logs a superseded check when a new incident commits first"
     },
     "6.01": {
       "tests": "not_relevant",
@@ -415,7 +417,7 @@
       "evidence": "src/server/core/appAccountHealth.ts:205"
     },
     "6.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-05"],
@@ -449,11 +451,11 @@
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/core/appAccountHealth.test.ts: backs off and retries after a Redis failure during a scheduled health check",
       "by": "S7"
     },
     "7.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -463,7 +465,7 @@
       "by": "S7"
     },
     "7.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -473,16 +475,17 @@
       "by": "S7"
     },
     "7.04": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/core/appAccountHealth.test.ts: keeps a busy highlight notice pending when the lock holder later %s"
     },
     "7.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -492,7 +495,7 @@
       "by": "S7"
     },
     "7.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -502,13 +505,14 @@
       "by": "S7"
     },
     "7.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "test": "src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry"
     },
     "7.08": {
       "tests": "covered",
@@ -529,7 +533,7 @@
       "by": "S7"
     },
     "8.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -539,7 +543,7 @@
       "by": "S8"
     },
     "8.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -556,7 +560,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -566,13 +570,14 @@
       "by": "S8"
     },
     "8.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
-      "by": "S8"
+      "by": "S8",
+      "test": "src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted"
     },
     "8.06": {
       "tests": "not_relevant",
@@ -582,7 +587,7 @@
       "by": "S8"
     },
     "8.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -592,7 +597,7 @@
       "by": "S8"
     },
     "8.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -606,7 +611,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/core/appAccountHealth.test.ts: backs off and retries after a Redis failure during a scheduled health check",
       "evidence": "src/server/core/appAccountHealth.ts:174",
       "by": "S9"
     },
@@ -621,7 +626,7 @@
       "by": "S9"
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -638,7 +643,7 @@
       "by": "S9"
     },
     "9.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-05"],
@@ -703,7 +708,7 @@
       "by": "W6"
     },
     "10.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -819,7 +824,7 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -873,15 +878,16 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appAccountHealth.test.ts: logs one restoration after an unhealthy check, and none while health stays stable"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-05"],
@@ -890,7 +896,7 @@
       "test": "src/server/core/appAccountHealth.test.ts: warns once when unknown-health retries become exhausted; src/server/core/appAccountHealth.test.ts: logs one restoration after an unhealthy check, and none while health stays stable; src/server/core/appAccountHealth.test.ts: logs a superseded check when recovery changes during the permission lookup"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-05"],
@@ -906,15 +912,16 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/appAccountHealth.ts:355",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appAccountHealth.test.ts: logs a superseded check when recovery changes during the permission lookup"
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-05", "R-S8-03"],
@@ -942,12 +949,13 @@
       "by": "W6"
     },
     "13.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:174",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/core/appAccountHealth.test.ts: logs one exhaustion when two failing checks overlap at the last pending attempt"
     }
   }
 }

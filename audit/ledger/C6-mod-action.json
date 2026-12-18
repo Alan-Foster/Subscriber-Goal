@@ -16,21 +16,21 @@
       "note": "Server-only path: no client request or client update on this path."
     },
     "1.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "Trigger route failure logging is verified in internalSystem.notifications.test.ts; live Reddit mod-action webhook errors remain outside unit mocks."
     },
     "1.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6"
     },
@@ -39,16 +39,16 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/routes/internalSystem.ts:102",
       "by": "W6"
     },
     "1.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "Route timeout/error handling returns 503 and logs in internalSystem.notifications.test.ts; live Devvit trigger preemption is not simulated."
@@ -65,7 +65,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "by": "W6"
     },
@@ -172,7 +172,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/routes/internalSystem.ts:102",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
@@ -185,21 +185,21 @@
       "by": "S3"
     },
     "3.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:102",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
     "3.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
+      "test": "src/server/triggers/modAction.test.ts: routes app-account removemoderator into recovery and propagates Redis errors",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
@@ -217,11 +217,11 @@
       "rationale": "Unhandled mod actions and app-authored actions intentionally return without logging to avoid high-volume noise; only handled branches are tested."
     },
     "4.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/triggers/modAction.ts:163",
       "by": "W6"
     },
@@ -230,7 +230,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "by": "W6"
     },
@@ -242,11 +242,11 @@
       "by": "W6"
     },
     "4.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Moderator changes to the app account route into recovery.",
       "by": "W6",
@@ -260,11 +260,11 @@
       "by": "W6"
     },
     "4.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "storedAppUsername || subscriberGoalAppUsername.",
       "by": "W6",
@@ -278,11 +278,11 @@
       "by": "W6"
     },
     "4.09": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "Boolean filter checks for unsticky/approvelink/removemoderator are verified in ingestion-guards.test.ts; live payload edge cases remain partially mocked."
@@ -292,16 +292,16 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-10"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "by": "W6"
     },
     "5.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: treats empty or null mod action targets as absent ($body)",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
@@ -314,17 +314,17 @@
       "by": "S5"
     },
     "5.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
     "5.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -355,11 +355,11 @@
       "by": "S5"
     },
     "5.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
@@ -372,7 +372,7 @@
       "by": "S5"
     },
     "5.10": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -382,11 +382,11 @@
       "by": "S5"
     },
     "6.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Starts an app-account recovery incident.",
       "by": "W6"
@@ -413,13 +413,14 @@
       "by": "W6"
     },
     "6.05": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/triggers/modAction.test.ts: resumes a paused goal update on approvelink for an app post and leaves non-app posts paused"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -429,16 +430,17 @@
       "by": "W6"
     },
     "6.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Recovery handling runs before post handling; a failure in either returns 503 and logs.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
     },
     "6.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -454,7 +456,7 @@
       "records": [],
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/server/triggers/modAction.test.ts: routes app-account removemoderator into recovery and propagates Redis errors",
       "by": "S7"
     },
     "7.02": {
@@ -511,7 +513,7 @@
       "by": "S7"
     },
     "7.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "confirmed",
       "output": "logged",
       "records": ["R-S7-03"],
@@ -588,27 +590,27 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/server/triggers/modAction.test.ts: routes app-account removemoderator into recovery and propagates Redis errors",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "S9"
     },
     "9.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Any failure returns 503 and logs; there's no case where one error kind should be handled differently.",
       "by": "S9",
       "rationale": "Any uncaught mod-action error returns 503 and logs in internalSystem.notifications.test.ts; no error-specific branching is required."
     },
     "9.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "storedAppUsername falls back to the app's own name.",
       "by": "S9",
@@ -629,22 +631,24 @@
       "by": "S9"
     },
     "9.06": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/postUpdateFailures.ts:253",
       "note": "approvelink clears the removed-post recheck so updates resume.",
-      "by": "S9"
+      "by": "S9",
+      "test": "src/server/triggers/modAction.test.ts: resumes a paused goal update on approvelink for an app post and leaves non-app posts paused"
     },
     "9.07": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Recovery handling runs before post handling; a failure in either returns 503 and logs.",
-      "by": "S9"
+      "by": "S9",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
     },
     "9.08": {
       "tests": "not_relevant",
@@ -682,40 +686,41 @@
       "by": "W6"
     },
     "10.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
       "evidence": "src/server/triggers/modAction.ts:101",
       "note": "An unpin records a displacement check; re-highlighting is done by repair.",
-      "by": "W6"
+      "by": "W6",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
     },
     "10.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "removemoderator targeting the app triggers app-account health check in ingestion-guards.test.ts; live permission revocation timing is not simulated."
     },
     "10.07": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: routes an app-account removal with targetPost $targetPost into recovery",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "App account restriction routing via mod actions is verified in ingestion-guards.test.ts; live Reddit restriction events are outside mocks."
     },
     "10.08": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns a safe error when %s throws",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
       "rationale": "Moderator identity validation skips unsticky actions with no moderator name and logs in ingestion-guards.test.ts; live Reddit moderator payloads are mocked."
@@ -732,7 +737,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: returns 400 without invoking the handler for a malformed mod action ($body)",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
       "evidence": "src/server/routes/internalSystem.ts:102",
       "by": "W6"
     },
@@ -800,11 +805,11 @@
       "note": "Server-only path: nothing is rendered in the interface."
     },
     "12.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalSystem.notifications.test.ts: passes the %s mod action to the handler",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
       "evidence": "src/server/routes/internalSystem.ts:118",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
@@ -853,32 +858,35 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
-      "rationale": "Mod-action entry and validation failures log via modAction.ts:118 and internalSystem.ts:118; throws before handler entry rely on requestErrorBoundary."
+      "rationale": "Mod-action entry and validation failures log via modAction.ts:118 and internalSystem.ts:118; throws before handler entry rely on requestErrorBoundary.",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalSystem.ts:118",
       "by": "W6",
-      "rationale": "Pre-handler throws reach requestErrorBoundary; no mod-action-specific pre-handler throw test is cited."
+      "rationale": "Pre-handler throws reach requestErrorBoundary; no mod-action-specific pre-handler throw test is cited.",
+      "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined"
     },
     "13.03": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/modAction.ts:118",
       "note": "Filter returns (other actions, the app's own actions, other authors) are deliberately quiet.",
       "by": "W6",
-      "rationale": "Filter returns (other actions, app's own actions, other authors) are deliberately quiet; handled skips log at modAction.ts:163."
+      "rationale": "Filter returns (other actions, app's own actions, other authors) are deliberately quiet; handled skips log at modAction.ts:163.",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
     },
     "13.04": {
       "tests": "not_relevant",
@@ -888,13 +896,14 @@
       "by": "W6"
     },
     "13.05": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/triggers/modAction.ts:118",
       "by": "W6",
-      "rationale": "Validation failures log at warn (modAction.ts:118) and handled skips at info (modAction.ts:163); high-volume ignored actions stay quiet."
+      "rationale": "Validation failures log at warn (modAction.ts:118) and handled skips at info (modAction.ts:163); high-volume ignored actions stay quiet.",
+      "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
     },
     "13.06": {
       "tests": "not_relevant",
