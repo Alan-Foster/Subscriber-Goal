@@ -261,6 +261,30 @@ describe("StatisticsPage", () => {
     ).toBe(JSON.stringify(report));
   });
 
+  it("renders long CTA labels in the breakdown without dropping metrics", async () => {
+    const longLabel =
+      "Visit our extraordinarily long community guide and rules resource page";
+    const report: StatisticsResponse = {
+      ...emptyReport,
+      metrics: {
+        ...emptyReport.metrics,
+        ctas: {
+          ...emptyReport.metrics.ctas,
+          byLabel: [
+            { label: longLabel, clicks: increase, uniqueSessions: increase },
+          ],
+        },
+      },
+    };
+    fetchReport.mockResolvedValue(Response.json(report));
+    await renderPage();
+    expect(metricValues(`${longLabel} — unique sessions`)).toEqual([
+      "12",
+      "8",
+      "+50%",
+    ]);
+  });
+
   describe("14A copy and report failures", () => {
     const copied = "success";
     const failed = "neutral";

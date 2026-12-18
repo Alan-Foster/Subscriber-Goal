@@ -93,4 +93,20 @@ describe("14A statistics event transport", () => {
       expect(lines).toEqual([expect.objectContaining({ phase: "cta_click" })]);
     },
   );
+
+  it("falls back to an in-memory visitor ID when browser storage throws", async () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => {
+        throw new Error("storage blocked");
+      },
+      setItem: () => {
+        throw new Error("storage blocked");
+      },
+    });
+    const fetchEvent = vi.fn<typeof fetch>(async () => Response.json({}));
+    const { returned, lines } = await send(fetchEvent);
+    expect(returned).toBe(eventId);
+    expect(fetchEvent).toHaveBeenCalledOnce();
+    expect(lines).toEqual([]);
+  });
 });

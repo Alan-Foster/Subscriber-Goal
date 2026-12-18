@@ -449,7 +449,8 @@
     "outcome": "Redis statistics counters",
     "tests": [
       "src/client/analytics/statisticsAnalytics.test.ts",
-      "src/server/data/statisticsAnalytics.test.ts"
+      "src/server/data/statisticsAnalytics.test.ts",
+      "src/server/routes/public/statisticsRecovery.test.ts"
     ]
   },
   {
@@ -468,7 +469,10 @@
       }
     ],
     "outcome": "Redis confirmed-join counter",
-    "tests": ["src/server/data/statisticsAnalytics.test.ts"]
+    "tests": [
+      "src/server/data/statisticsAnalytics.test.ts",
+      "src/server/routes/public/statisticsRecovery.test.ts"
+    ]
   },
   {
     "id": "C3-statistics-report",
@@ -498,7 +502,8 @@
     "tests": [
       "src/client/app/pages/StatisticsPage.test.tsx",
       "src/server/utils/statisticsAuthorization.test.ts",
-      "src/server/data/statisticsAnalytics.test.ts"
+      "src/server/data/statisticsAnalytics.test.ts",
+      "src/server/routes/public/statisticsRecovery.test.ts"
     ]
   },
   {
@@ -514,7 +519,10 @@
       }
     ],
     "outcome": "Devvit Journeys events",
-    "tests": ["src/client/analytics/goalJourneyAnalytics.test.ts"]
+    "tests": [
+      "src/client/analytics/goalJourneyAnalytics.test.ts",
+      "src/server/routes/public/statisticsRecovery.test.ts"
+    ]
   },
   {
     "id": "C3-daily-baseline",
