@@ -89,7 +89,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:392"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
+      "rationale": "Step 2 storage and follow-up form opening are verified for goal creation; not every error toast path across all presets is exercised."
     },
     "2.04": {
       "tests": "not_relevant",
@@ -105,7 +106,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: builds the %s preset follow-up fields and localized defaults",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:392"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:392",
+      "rationale": "Preset follow-up fields and localized defaults are tested across presets; malformed custom-URL edge cases are covered separately."
     },
     "2.06": {
       "tests": "not_relevant",
@@ -225,7 +227,9 @@
       "records": ["R-W4-01"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
       "note": "A busy draft lease (:418) shows a toast with no diagnostic.",
-      "by": "W4"
+      "by": "W4",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "A busy draft lease on the follow-up step logs create_goal_busy at info with reason draft_lease_busy; competing holder details are omitted."
     },
     "4.04": {
       "tests": "covered",
@@ -362,7 +366,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy draft lease on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "#445: drafts are keyed by moderator and attempt; breaking the draft key fails the cited tests.",
       "by": "S5"
@@ -485,7 +489,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
       "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Expired follow-up callbacks without a recoverable operation are rejected in tests; Reddit's 10-minute form expiry remains unverified (#444)."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -502,7 +507,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: reuses one attempt ID when the initial setup form is double-submitted",
       "evidence": "src/server/routes/internalUi.createGoal.ts:392",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Double-submit attempt ID reuse is verified on the setup step; live concurrent follow-up retries are covered separately."
     },
     "7.09": {
       "tests": "not_relevant",
@@ -838,7 +844,8 @@
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "A missing user restarts the form (:325); only [timing] records it.",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Missing-user restarts on the follow-up step only appear in the info timing line; no dedicated caller test asserts that line."
     },
     "13.02": {
       "tests": "partial",
@@ -846,7 +853,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:20",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Pre-handler throws reach requestErrorBoundary; no follow-up-specific pre-handler throw test is cited."
     },
     "13.03": {
       "tests": "covered",
@@ -855,7 +863,9 @@
       "records": ["R-W4-01"],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
-      "note": "05B (#349): a busy draft lease or creation lock logs create_goal_busy (info, with reason) instead of an unlogged toast or an error."
+      "note": "05B (#349): a busy draft lease or creation lock logs create_goal_busy (info, with reason) instead of an unlogged toast or an error.",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "Busy draft leases and creation locks log create_goal_busy at info with phase and reason instead of an unlogged toast or error."
     },
     "13.04": {
       "tests": "not_relevant",
@@ -871,7 +881,9 @@
       "records": ["R-W4-01"],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
-      "note": "05B (#349): contention is logged at info, so create_goal_failed errors are real failures."
+      "note": "05B (#349): contention is logged at info, so create_goal_failed errors are real failures.",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "Contention logs create_goal_busy at info so error filters capture real create_goal_failed failures; info filtering hides contention counts."
     },
     "13.06": {
       "tests": "not_relevant",

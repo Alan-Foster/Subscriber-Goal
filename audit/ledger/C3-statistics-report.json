@@ -7,7 +7,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W3",
-      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period"
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "compensation": "statistics_load_failed reports a rejected request or HTTP failure for the requested period. Unmount aborts deliberately stay quiet."
     },
     "1.02": {
       "tests": "partial",
@@ -15,7 +17,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W3",
-      "test": "src/client/app/pages/StatisticsPage.test.tsx: renders unavailable values for a report with no data"
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: renders unavailable values for a report with no data; src/client/app/pages/StatisticsPage.test.tsx: shows the load error, not values, for %s",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "compensation": "A parse failure uses the same warning as a transport error. A wrong value passing validation can still render."
     },
     "1.03": {
       "tests": "covered",
@@ -126,7 +130,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W3",
-      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period"
+      "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "compensation": "A failed load logs the requested hours. The test sees a retry for the same period, but the warning cannot detect a disabled or missing retry action."
     },
     "2.09": {
       "tests": "partial",
@@ -307,7 +313,7 @@
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: Number(await redis.get(key))",
       "evidence": "src/server/routes/public/statistics.ts:124",
-      "note": "Assessed from audit/reviews/s5-data-storage.md.",
+      "note": "The inherited reference is an expression, not a test title. A 503 after an injected statistics read failure does not prove selection of the correct Redis keys.",
       "by": "S5"
     },
     "5.04": {
@@ -881,7 +887,9 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "by": "W3"
+      "by": "W3",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "compensation": "The dashboard warning may be forwarded subject to the client reporting budget. Renaming the warning survived the load-error tests, which assert visible recovery only."
     },
     "13.05": {
       "tests": "not_relevant",

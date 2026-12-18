@@ -563,7 +563,8 @@
     "outcome": "Details form shown with a saved draft",
     "tests": [
       "src/server/routes/internalUi.color-theme.test.ts",
-      "src/server/data/createGoalDraft.test.ts"
+      "src/server/data/createGoalDraft.test.ts",
+      "src/server/manifestDispatch.test.ts"
     ]
   },
   {
@@ -682,7 +683,8 @@
     "outcome": "Exactly one post registered, or a logged exhausted state",
     "tests": [
       "src/server/core/createSubscriberGoal.test.ts",
-      "src/server/core/faultInjection.test.ts"
+      "src/server/core/faultInjection.test.ts",
+      "src/server/routes/internalUi.color-theme.test.ts"
     ]
   },
   {
@@ -1216,7 +1218,8 @@
     "tests": [
       "src/server/core/milestoneNotifications.test.ts",
       "src/server/core/milestoneBatchReporting.test.ts",
-      "src/server/routes/internalSystem.notifications.test.ts"
+      "src/server/routes/internalSystem.notifications.test.ts",
+      "src/server/routes/internalSystem.milestone.test.ts"
     ]
   },
   {
@@ -1346,7 +1349,9 @@
     "outcome": "Mutations serialized; contention skipped and logged",
     "tests": [
       "src/server/utils/redisOwnedLock.test.ts",
-      "src/server/core/raceConditions.test.ts"
+      "src/server/core/raceConditions.test.ts",
+      "src/server/core/createSubscriberGoal.test.ts",
+      "src/server/core/communityGoalLeaseDiagnostics.test.ts"
     ]
   },
   {

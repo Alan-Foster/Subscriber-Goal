@@ -308,7 +308,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy creation lock on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
       "note": "#445 break check: renaming subscriber_goal_creation_v1:<op> or its :lock suffix fails these tests, which use the literal key strings.",
       "by": "S5"
@@ -514,7 +514,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: stops after six inconclusive scans without resubmitting; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03); src/server/core/createSubscriberGoal.test.ts: makes a failed scan reservation lookup-free and does not reuse a reserved slot",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03); src/server/core/createSubscriberGoal.test.ts: makes a failed scan reservation lookup-free and does not reuse a reserved slot",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
       "note": "#445 mutation checks: an off-by-one in the retry schedule and dropping the persisted attempt count fail these tests.",
       "by": "S7"
@@ -558,7 +558,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/core/createSubscriberGoal.test.ts: does not scan before the persisted reconciliation due time; src/server/core/createSubscriberGoal.test.ts: stops after six inconclusive scans without resubmitting; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
+      "test": "src/server/core/createSubscriberGoal.test.ts: does not scan before the persisted reconciliation due time; src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
       "evidence": "src/server/jobs/submissionReconciliation.ts:185",
       "note": "#445 mutation checks: ignoring the persisted due time, or shifting the delay schedule by one, fails these tests.",
       "by": "S8"
@@ -820,7 +820,9 @@
       "records": ["R-W4-03"],
       "test": "src/server/core/createSubscriberGoal.test.ts: fails before creation side effects when the app lacks Manage Posts permission",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:229",
+      "compensation": "Missing Manage Posts permission logs subscriber_goal_permission_preflight_failed at warn before creation side effects; the unit test checks zero side effects rather than the log line."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -873,7 +875,7 @@
       "records": ["R-W4-03"],
       "by": "W4",
       "evidence": "src/server/jobs/submissionReconciliation.ts:123",
-      "test": "src/server/core/createSubscriberGoal.test.ts: stops after six inconclusive scans without resubmitting; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03); src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445); src/server/routes/internalUi.color-theme.test.ts: logs an exhausted unresolved submit without scanning or resubmitting (#445); src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget; src/server/core/onboardingSubscriberGoal.test.ts: uses a separate due time for ambiguous submission reconciliation",
+      "test": "src/server/core/createSubscriberGoal.test.ts: stops scanning after the sixth inconclusive reconciliation; src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03); src/server/routes/internalUi.color-theme.test.ts: logs a lost submit and an early resubmit as unresolved with the schedule, not as failures (#445); src/server/routes/internalUi.color-theme.test.ts: logs an exhausted unresolved submit without scanning or resubmitting (#445); src/server/core/autoCreateNextGoal.test.ts: reports an unresolved submission without spending the ordinary retry budget; src/server/core/onboardingSubscriberGoal.test.ts: uses a separate due time for ambiguous submission reconciliation",
       "note": "10A and #445: every entry into reconciliation ends in a named line: adopted, ambiguous, deferred, scan_limited, pending, exhausted, or the caller's unresolved line for a run that was not due."
     },
     "13.02": {

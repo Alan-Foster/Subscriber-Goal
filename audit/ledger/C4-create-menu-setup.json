@@ -82,7 +82,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes.config.test.ts: includes expected menu endpoints",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
+      "rationale": "Static route-config test checks menu endpoint paths only; runtime menu dispatch and locale fallback are exercised in internalUi.color-theme.test.ts and manifestDispatch.test.ts."
     },
     "2.03": {
       "tests": "covered",
@@ -114,7 +115,8 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: opens the numbered setup form with language, capitalization, and height",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:147"
+      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
+      "rationale": "Route test verifies the setup form fields and defaults, but does not exercise Reddit UI menu rendering or stale client state."
     },
     "2.07": {
       "tests": "covered",
@@ -231,7 +233,9 @@
       "records": ["R-W4-01"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: reuses one attempt ID when the initial setup form is double-submitted",
       "note": "A busy draft lease (:284) shows a toast with no diagnostic.",
-      "by": "W4"
+      "by": "W4",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
+      "compensation": "Busy draft leases log create_goal_busy at info with phase details_form and reason draft_lease_busy instead of a warning or lock holder."
     },
     "4.04": {
       "tests": "not_relevant",
@@ -376,7 +380,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy draft lease on the follow-up form as contention and keeps the other owner's lock (#349)",
+      "test": "src/server/data/createGoalDraft.test.ts: isolates drafts by moderator and deletes only the selected draft; src/server/data/createGoalDraft.test.ts: isolates multiple attempts for the same moderator; src/server/data/createGoalDraft.test.ts: stores a versioned draft with a 30-minute expiration; src/server/routes/internalUi.color-theme.test.ts: stores goal Step 2 and opens the numbered goal follow-up form; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "#445: drafts are keyed by moderator and attempt; breaking the draft key fails the cited tests.",
       "by": "S5"
@@ -463,7 +467,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a stale setup callback without replacing the newer draft",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Stale callback rejection is tested in isolation with mocked Redis; overlapping multi-worker delivery timing is not simulated end-to-end."
     },
     "7.03": {
       "tests": "partial",
@@ -473,7 +478,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Concurrent resume of an older setup callback is tested with fake Redis, not live concurrent Devvit server invocations."
     },
     "7.04": {
       "tests": "no_test",
@@ -492,7 +498,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Same-attempt callback serialization and late-stage replay are tested on the route handler; live Reddit form redelivery is not mocked."
     },
     "7.06": {
       "tests": "partial",
@@ -502,7 +509,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects an expired callback when no operation can be recovered",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
-      "by": "S7"
+      "by": "S7",
+      "rationale": "Expired callback rejection is verified when no operation exists; Reddit's 10-minute moderator-form expiry window remains unverified (#444)."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -812,7 +820,8 @@
       "test": "src/server/routes/internalUi.color-theme.test.ts: keeps a newer attempt unchanged when an older setup callback resumes",
       "evidence": "src/server/routes/internalUi.createGoal.ts:147",
       "note": "Assessed from audit/reviews/s12-config.md.",
-      "by": "S12"
+      "by": "S12",
+      "rationale": "Draft version handling is verified for newer-attempt preservation; older unversioned live drafts are not replayed across upgrades."
     },
     "12.04": {
       "tests": "no_test",
@@ -860,7 +869,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:20",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Unhandled throws before the route try block reach requestErrorBoundary; no menu-specific pre-handler throw test is cited."
     },
     "13.03": {
       "tests": "covered",
@@ -885,7 +895,9 @@
       "output": "partial",
       "records": ["R-W4-01"],
       "note": "Setup outcomes are visible only in the info [timing] line. Limitation (05C, #350): setup outcomes appear in the info [timing] line; log levels and volume are sweep 06's (D15).",
-      "by": "W4"
+      "by": "W4",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:137",
+      "compensation": "Missing-user setup skips log create_goal_setup_skipped at info; successful setup opens only appear in the info timing line."
     },
     "13.06": {
       "tests": "not_relevant",
@@ -914,7 +926,8 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
-      "by": "W4"
+      "by": "W4",
+      "rationale": "Missing-user skips log create_goal_setup_skipped, while a menu action Reddit never delivers (#412) cannot reach app logging."
     }
   }
 }

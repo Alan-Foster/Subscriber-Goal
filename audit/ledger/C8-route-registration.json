@@ -717,7 +717,9 @@
       "records": ["R-W2-01", "R-S12-01"],
       "note": "15A (#462). The npm policy blocks platform bumps. The exact pin check catches a modified copy, and ctaActivity.integration.test.ts checks real SDK semantics. Hosted upgrade compatibility remains unverified.",
       "by": "S12",
-      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals"
+      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified."
     },
     "12.04": {
       "tests": "partial",
@@ -726,7 +728,9 @@
       "records": ["R-W2-01", "R-S12-01"],
       "note": "15A (#462). The npm policy blocks platform bumps. The exact pin check catches a modified copy, and ctaActivity.integration.test.ts checks real SDK semantics. Hosted upgrade compatibility remains unverified.",
       "by": "S12",
-      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals"
+      "test": "src/server/dependencyPolicy.test.ts: prevents Devvit %s version proposals",
+      "evidence": "src/server/utils/requestErrorBoundary.ts:27",
+      "compensation": "Exact @devvit/* pins are checked statically by dependencyPolicy.test.ts and type-check, while uncaught runtime route failures log unhandled_request_error at requestErrorBoundary.ts:27; hosted SDK upgrade behavior remains unverified."
     },
     "12.05": {
       "tests": "not_relevant",
