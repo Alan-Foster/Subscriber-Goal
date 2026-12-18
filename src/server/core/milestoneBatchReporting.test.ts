@@ -883,6 +883,29 @@ describe("milestone recovery outcomes (R-W7-09, #453)", () => {
     expect(campaignJobs()).toHaveLength(11);
   });
 
+  it("recovers a pre-delivery failure through posts-updater when deferral runJob fails (R-W7-12)", async () => {
+    platform.listOptedInUsers
+      .mockRejectedValueOnce(unavailable)
+      .mockResolvedValueOnce({ userIds: ["t2_alice"] });
+    platform.runJob.mockRejectedValueOnce(unavailable);
+    await deliver(firstPage);
+    expect(line("milestone_notification_page_defer_failed")).toHaveLength(1);
+    expect(await world.redisImpl.zCard(dueKey)).toBe(1);
+
+    // Next posts-updater tick recovers the saved deferred page and schedules retry.
+    at(start + 5_000);
+    await onPostsUpdaterJob();
+    const scheduled = campaignJobs();
+    expect(scheduled.length).toBeGreaterThanOrEqual(2);
+    const recoveredJob = scheduled.at(-1)!;
+    at(recoveredJob.runAt.getTime());
+    const retry = await deliver(recoveredJob.data);
+    expect(retry.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "processed", done: true }),
+    );
+    expect(platform.enqueue).toHaveBeenCalledOnce();
+  });
+
   it("keeps two goals' milestone delivery pages isolated", async () => {
     await setSubGoalData(world.redisImpl as never, "t3_other", {
       goal: 20,

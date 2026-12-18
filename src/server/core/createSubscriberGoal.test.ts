@@ -3131,6 +3131,20 @@ describe("createSubscriberGoal highlight handling", () => {
     },
   );
 
+  it("still highlights when time remains before the request deadline (R-W4-02 guard)", async () => {
+    const post = createPost({ isHighlighted: vi.fn(() => true) });
+    hoisted.createGoalPost.mockResolvedValue(post);
+    const result = await createGoal({
+      requestDeadlineMs: Date.now() + 20_000,
+    });
+    expect(post.approve).toHaveBeenCalledOnce();
+    expect(post.highlight).toHaveBeenCalledOnce();
+    expect(result.highlightResult).toMatchObject({
+      status: "highlighted",
+      verifiedHighlighted: true,
+    });
+  });
+
   it("logs subscriber_goal_permission_preflight_failed when Manage Posts permission is missing", async () => {
     hoisted.getModPermissionsForSubreddit.mockResolvedValue(["flair"]);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

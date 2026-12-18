@@ -3933,4 +3933,28 @@ describe("internalUi color theme create goal routes", () => {
       }
     },
   );
+
+  it("logs internal_ui_failed and returns a failure toast when setup draft save rejects", async () => {
+    hoisted.redis.set.mockRejectedValueOnce(new Error("redis unavailable"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      const res = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        res,
+      );
+      expect(diagnosticLines(error, "internal_ui_failed")).toEqual([
+        expect.objectContaining({
+          workflow: "create_goal",
+          phase: "setup_form",
+        }),
+      ]);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ showToast: expect.any(String) }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
 });

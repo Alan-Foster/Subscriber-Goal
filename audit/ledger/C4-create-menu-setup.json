@@ -453,9 +453,9 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoal.ts:147",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:161",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.color-theme.test.ts: refuses to open the create menu without a user and saves no draft (R-W4-05)",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.color-theme.test.ts: logs internal_ui_failed and returns a failure toast when setup draft save rejects",
       "by": "S7"
     },
     "7.02": {
@@ -603,8 +603,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.color-theme.test.ts: refuses to open the create menu without a user and saves no draft (R-W4-05)",
-      "evidence": "src/server/routes/internalUi.createGoal.ts:267",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.color-theme.test.ts: logs internal_ui_failed and returns a failure toast when setup draft save rejects",
+      "evidence": "src/server/routes/internalUi.createGoal.ts:161",
       "by": "S9"
     },
     "9.02": {

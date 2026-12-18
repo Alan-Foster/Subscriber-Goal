@@ -774,7 +774,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W4-02"],
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:563",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:564",
       "note": "R-W4-02 resolved: backfill (5 s), marker scan (10 s), and now highlight verification (capped by requestDeadlineMs, deferring to repair with goal_highlight_deferred_for_budget when the deadline is reached) all share the request deadline.",
       "by": "W4",
       "test": "src/server/core/createSubscriberGoal.test.ts: defers highlight verification when the request deadline is reached for %s (R-W4-02)"
