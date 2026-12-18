@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { getLanguageMetadata } from "../../shared/i18n/catalog";
 import { formNames, internalRoutes } from "../../shared/routes";
+import { unhandledRequestErrorHandler } from "../utils/requestErrorBoundary";
 import { subGoalLanguages } from "../../shared/subGoalPostI18n";
 
 const hoisted = vi.hoisted(() => ({
@@ -3763,4 +3764,173 @@ describe("internalUi color theme create goal routes", () => {
       navigateTo: "https://reddit.com/r/ExampleSub/comments/t3_newpost",
     });
   });
+
+  it.each([
+    [
+      "regular",
+      internalRoutes.forms.createSubscriberGoalFollowUp,
+      { afterSubscribeButtonText: "View the Top Post Today" },
+    ],
+    [
+      "tiny",
+      internalRoutes.forms.createSubscribeOnlyFollowUp,
+      { afterSubscribeButtonText: "View the Top Post Today" },
+    ],
+    [
+      "cta",
+      internalRoutes.forms.createCtaOnlyFollowUp,
+      {
+        afterSubscribeButtonText: "Start a New Post",
+        afterSubscribeColorTheme: ["pink"],
+      },
+    ],
+  ] as const)(
+    "navigates to the created %s post URL and logs success info",
+    async (postHeight, route, body) => {
+      seedCreateGoalDraft(postHeight, "en", {
+        afterSubscribePreset:
+          postHeight === "cta" ? "create-post" : "top-post-day",
+      });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        const routes = createRouteHarness();
+        const res = { json: vi.fn() } as unknown as Response;
+        await routes.get(route)?.({ body } as Request, res);
+        expect(res.json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            navigateTo: "https://reddit.com/r/ExampleSub/comments/t3_newpost",
+          }),
+        );
+        expect(
+          info.mock.calls.some((args) =>
+            args.map(String).join(" ").includes("t3_newpost"),
+          ),
+        ).toBe(true);
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
+  it.each([
+    ["follow-up", internalRoutes.forms.createSubscriberGoal],
+    ["regular", internalRoutes.forms.createSubscriberGoalFollowUp],
+    ["tiny", internalRoutes.forms.createSubscribeOnlyFollowUp],
+    ["cta", internalRoutes.forms.createCtaOnlyFollowUp],
+  ] as const)(
+    "restarts the %s step when userId is missing",
+    async (_label, route) => {
+      (hoisted.context as { userId?: string | undefined }).userId = undefined;
+      const routes = createRouteHarness();
+      const res = { json: vi.fn() } as unknown as Response;
+      await routes.get(route)?.({ body: {} } as Request, res);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ showToast: expect.any(String) }),
+      );
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["setup", internalRoutes.menu.createGoal],
+    ["follow-up", internalRoutes.forms.createSubscriberGoal],
+    ["regular", internalRoutes.forms.createSubscriberGoalFollowUp],
+    ["tiny", internalRoutes.forms.createSubscribeOnlyFollowUp],
+    ["cta", internalRoutes.forms.createCtaOnlyFollowUp],
+  ] as const)(
+    "reports pre-handler errors through unhandledRequestErrorHandler on %s",
+    async (_label, route) => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const json = vi.fn();
+        const status = vi.fn(() => ({ json }));
+        const res = {
+          headersSent: false,
+          writableEnded: false,
+          status,
+          json,
+        } as unknown as Response;
+        await unhandledRequestErrorHandler(
+          new Error("pre-handler boom"),
+          { path: route, method: "POST" } as Request,
+          res,
+          vi.fn(),
+        );
+        expect(status).toHaveBeenCalledWith(200);
+        expect(diagnosticLines(errorSpy, "unhandled_request_error")).toEqual([
+          expect.objectContaining({ route, status: 500 }),
+        ]);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    },
+  );
+
+  it("logs create_goal_setup_skipped on missing user and opens setup cleanly when signed in", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const routes = createRouteHarness();
+      (hoisted.context as { userId?: string | undefined }).userId = undefined;
+      const skippedRes = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        skippedRes,
+      );
+      expect(diagnosticLines(info, "create_goal_setup_skipped")).toEqual([
+        expect.objectContaining({ reason: "missing_user" }),
+      ]);
+
+      hoisted.context.userId = "t2_mod";
+      const okRes = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        okRes,
+      );
+      expect(okRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({ showForm: expect.any(Object) }),
+      );
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it.each([
+    ["setup", internalRoutes.menu.createGoal],
+    ["follow-up", internalRoutes.forms.createSubscriberGoal],
+  ] as const)(
+    "serializes concurrent %s callbacks without corrupting the stored draft",
+    async (kind, route) => {
+      if (kind === "follow-up") {
+        seedCreateGoalDraft("regular", "en");
+      }
+      const routes = createRouteHarness();
+      const resA = { json: vi.fn() } as unknown as Response;
+      const resB = { json: vi.fn() } as unknown as Response;
+      const body =
+        kind === "follow-up"
+          ? {
+              subscriberGoal: 200,
+              postTitle: "Welcome!",
+              subredditDisplayName: "ExampleSub",
+              crosspost: false,
+              colorTheme: ["red"],
+              autoCreateNextGoal: true,
+              language: ["en"],
+            }
+          : {};
+      await Promise.all([
+        routes.get(route)?.({ body } as Request, resA),
+        routes.get(route)?.({ body } as Request, resB),
+      ]);
+      expect(resA.json).toHaveBeenCalledOnce();
+      expect(resB.json).toHaveBeenCalledOnce();
+      const storedDrafts = [...hoisted.redisValues.entries()].filter(([k]) =>
+        k.includes("create_goal_draft"),
+      );
+      expect(storedDrafts.length).toBeGreaterThan(0);
+      for (const [, raw] of storedDrafts) {
+        expect(() => JSON.parse(raw)).not.toThrow();
+      }
+    },
+  );
 });

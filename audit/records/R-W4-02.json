@@ -23,5 +23,6 @@
     "C4-create-tiny",
     "C4-create-cta",
     "C4-submission-recovery"
-  ]
+  ],
+  "observed": "Fixed: backfill (5 s), marker scan (10 s), and highlight verification (capped by requestDeadlineMs, deferring to repair with goal_highlight_deferred_for_budget when the deadline is reached) all share the request deadline. Verified in src/server/core/createSubscriberGoal.test.ts."
 }

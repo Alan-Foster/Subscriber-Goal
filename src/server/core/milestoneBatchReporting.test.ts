@@ -840,4 +840,93 @@ describe("milestone recovery outcomes (R-W7-09, #453)", () => {
     expect(campaignJobs()).toEqual([]);
     expect(await world.redisImpl.zCard(dueKey)).toBe(1);
   });
+
+  it("defers a page that fails before debit or send and delivers on retry (R-W7-12)", async () => {
+    platform.listOptedInUsers
+      .mockRejectedValueOnce(unavailable)
+      .mockResolvedValueOnce({ userIds: ["t2_alice"] });
+    const first = await deliver(firstPage);
+    expect(first.status).toHaveBeenCalledWith(503);
+    expect(await globalBudget.get(budgetKey)).toBeUndefined();
+    expect(line("milestone_notification_page_deferred")).toHaveLength(1);
+    const scheduled = campaignJobs();
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0].data).toEqual(firstPage);
+
+    at(scheduled[0].runAt.getTime());
+    const retry = await deliver(scheduled[0].data);
+    expect(retry.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "processed", done: true }),
+    );
+    expect(platform.enqueue).toHaveBeenCalledOnce();
+    expect(await page()).toMatchObject({
+      phase: "confirmed",
+      continuation: "terminal",
+    });
+  });
+
+  it("does not defer a page whose enqueue outcome is uncertain (R-W7-12 guard)", async () => {
+    platform.enqueue.mockRejectedValueOnce(unavailable);
+    await deliver(firstPage);
+    expect(line("milestone_notification_page_deferred")).toEqual([]);
+    expect(campaignJobs()).toEqual([]);
+    expect(await page()).toMatchObject({ phase: "enqueue_started" });
+  });
+
+  it("stops deferring a pre-delivery failure after the deferral attempt cap (R-W7-12)", async () => {
+    platform.listOptedInUsers.mockRejectedValue(unavailable);
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      at(start + attempt * 5_000);
+      await deliver(firstPage);
+    }
+    expect(line("milestone_notification_page_defer_exhausted")).toHaveLength(1);
+    expect(campaignJobs()).toHaveLength(11);
+  });
+
+  it("keeps two goals' milestone delivery pages isolated", async () => {
+    await setSubGoalData(world.redisImpl as never, "t3_other", {
+      goal: 20,
+      recentSubscriber: "",
+      completedTime: start,
+      subredditDisplayName: "ExampleSub",
+      colorTheme: "red",
+      postHeight: "regular",
+      autoCreateNextGoal: true,
+      language: "en",
+    });
+    const secondGoalPage = { ...firstPage, postId: "t3_other" as const };
+    await deliver(firstPage);
+    await deliver(secondGoalPage);
+    expect(await page(pageKey("", "t3_goal"))).toMatchObject({
+      phase: "confirmed",
+      continuation: "terminal",
+      job: firstPage,
+    });
+    expect(await page(pageKey("", "t3_other"))).toMatchObject({
+      phase: "confirmed",
+      continuation: "terminal",
+      job: secondGoalPage,
+    });
+    expect(platform.enqueue).toHaveBeenCalledTimes(2);
+  });
+
+  it("retains a rescheduled recovery page until 14 days after completion and logs stale once expired", async () => {
+    await savePending();
+    platform.runJob.mockRejectedValueOnce(unavailable);
+    await onPostsUpdaterJob();
+    const stored = world.redisImpl.strings.get(pageKey());
+    expect(stored?.expiresAt).toBe(start + 14 * day);
+
+    at(start + 14 * day - 1_000);
+    expect(await world.redisImpl.get(pageKey())).toBeDefined();
+
+    at(start + 14 * day + 1_000);
+    expect(await world.redisImpl.get(pageKey())).toBeUndefined();
+    lines = [];
+    await onPostsUpdaterJob();
+    expect(await world.redisImpl.zCard(dueKey)).toBe(0);
+    expect(ended()).toEqual([
+      expect.objectContaining({ postId: "t3_goal", reason: "state_missing" }),
+    ]);
+  });
 });

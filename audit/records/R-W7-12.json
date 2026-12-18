@@ -15,5 +15,6 @@
   },
   "related": ["R-W7-08", "R-W7-11", "#248"],
   "areas": ["9.06"],
-  "paths": ["C7-milestone-batch"]
+  "paths": ["C7-milestone-batch"],
+  "observed": "Fixed: pre-delivery failures (claimPage or listOptedInUsers before debit/send) release the claim and defer via deferMilestoneNotificationPage with the 12-attempt cap. Uncertain post-debit/enqueue outcomes stay untouched (D21). Verified in src/server/core/milestoneBatchReporting.test.ts."
 }

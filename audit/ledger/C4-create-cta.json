@@ -48,7 +48,7 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S7-01", "R-W4-01"],
-      "test": "src/server/core/raceConditions.test.ts: Create succeeds within 60 s of a community lock left by a failed release",
+      "test": "src/server/core/raceConditions.test.ts: Create succeeds within 60 s of a community lock left by a failed release; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
       "note": "A busy community lease becomes SubscriberGoalCreationInProgressError, logged as create_goal_failed with no lock name or holder.",
       "by": "W4",
       "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:197",
@@ -66,7 +66,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.color-theme.test.ts: rejects invalid CTA data and preserves the submitted values",
+      "test": "src/server/data/createGoalDraft.test.ts: returns null for missing, malformed, or unsupported drafts; src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01)",
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "by": "W4"
     },
@@ -78,14 +78,13 @@
       "note": "No user click on this path; the interface only loads or updates."
     },
     "2.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W4",
-      "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "rationale": "Static route-config test checks CTA form endpoint mapping; runtime submission is exercised in separate route tests."
+      "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints; src/server/routes/internalUi.color-theme.test.ts: creates CTA-only posts with the CTA color as the frame theme",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
     },
     "2.03": {
       "tests": "covered",
@@ -140,13 +139,14 @@
       "rationale": "Same-attempt callback serialization is verified on the route handler; live Reddit duplicate callback delivery is not simulated."
     },
     "2.09": {
-      "tests": "no_test",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "by": "W4",
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
-      "note": "After creation the form navigates to the new post (internalUi.createGoalFollowUp.ts:635); no CTA test asserts the destination."
+      "note": "Caller test in internalUi.color-theme.test.ts asserts navigateTo points to the created post URL.",
+      "test": "src/server/routes/internalUi.color-theme.test.ts: navigates to the created %s post URL and logs success info"
     },
     "3.01": {
       "tests": "not_relevant",
@@ -462,7 +462,7 @@
       "records": [],
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
-      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01)",
       "by": "S7"
     },
     "7.02": {
@@ -557,7 +557,7 @@
       "by": "S8"
     },
     "8.04": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
@@ -602,7 +602,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers",
+      "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01)",
       "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
       "by": "S9"
     },
@@ -731,13 +731,14 @@
       "by": "W4"
     },
     "10.08": {
-      "tests": "no_test",
-      "problem": "suspected",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-02"],
-      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:134",
-      "note": "No time budget; slow Reddit calls can push the request past 30 s while the community lease is held. 05A (#348): unchanged; the creation steps' deadline (approveAndHighlightGoal, older-post scan) is 05B's. 05B (#349): the display-name backfill is bounded to 5 s and the marker scan to 10 s; approval and highlight verification still have no shared request deadline (R-W4-02, open). Limitation (05C, #350): a rate-limited or slow Reddit call is a thrown error to the fakes, which the creation failure tests cover; latency cannot be modelled, and approval plus highlight verification still share no request deadline (R-W4-02, open).",
-      "by": "W4"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:563",
+      "note": "R-W4-02 resolved: backfill (5 s), marker scan (10 s), and now highlight verification (capped by requestDeadlineMs, deferring to repair with goal_highlight_deferred_for_budget when the deadline is reached) all share the request deadline.",
+      "by": "W4",
+      "test": "src/server/core/createSubscriberGoal.test.ts: defers highlight verification when the request deadline is reached for %s (R-W4-02)"
     },
     "10.09": {
       "tests": "not_relevant",
@@ -844,13 +845,16 @@
       "by": "S12"
     },
     "12.04": {
-      "tests": "no_test",
+      "tests": "partial",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
-      "by": "S12"
+      "by": "S12",
+      "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/internalUi.color-theme.test.ts: creates CTA-only posts with the CTA color as the frame theme",
+      "limitation": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly and type-check catches signature changes.",
+      "rationale": "Unit tests mock the Devvit clients, so a behavior change inside @devvit/* cannot fail them; versions are pinned exactly (dependencyPolicy.test.ts) and type-check catches signature changes."
     },
     "12.05": {
       "tests": "not_relevant",
@@ -874,24 +878,24 @@
       "by": "S12"
     },
     "13.01": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:97",
       "note": "A missing user id restarts the form; only the [timing] line records it.",
       "by": "W4",
-      "rationale": "Missing-user restarts only appear in the info timing line; no dedicated caller test asserts the timing line on CTA submit."
+      "test": "src/server/routes/internalUi.color-theme.test.ts: restarts the %s step when userId is missing"
     },
     "13.02": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/utils/requestErrorBoundary.ts:20",
       "note": "A throw before the handler's try reaches the unhandled-error boundary.",
       "by": "W4",
-      "rationale": "Pre-handler throws reach requestErrorBoundary; no CTA-specific pre-handler throw test is cited."
+      "test": "src/server/routes/internalUi.color-theme.test.ts: reports pre-handler errors through unhandledRequestErrorHandler on %s"
     },
     "13.03": {
       "tests": "covered",
@@ -923,14 +927,14 @@
       "compensation": "Operation lock contention logs goal_creation_operation_busy at info; expired-form outcomes remain info-level and excluded from error filters."
     },
     "13.06": {
-      "tests": "partial",
+      "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
       "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:687",
       "note": "Success prints one console.info line.",
       "by": "W4",
-      "rationale": "Successful creation prints a console.info line at internalUi.createGoalFollowUp.ts:687; no dedicated caller test asserts that info line."
+      "test": "src/server/routes/internalUi.color-theme.test.ts: navigates to the created %s post URL and logs success info"
     },
     "13.07": {
       "tests": "covered",

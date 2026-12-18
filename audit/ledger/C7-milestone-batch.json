@@ -382,7 +382,7 @@
       "evidence": "src/server/core/milestoneNotifications.ts:251",
       "note": "The page key holds the post ID and completion time. Redis is per installation, except the daily budget, which is shared on purpose.",
       "by": "S5",
-      "test": "src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart"
+      "test": "src/server/core/milestoneCampaignStart.test.ts: keeps two goals' campaigns apart; src/server/core/milestoneBatchReporting.test.ts: keeps two goals' milestone delivery pages isolated"
     },
     "6.01": {
       "tests": "covered",
@@ -664,14 +664,14 @@
       "evidence": "src/server/core/milestoneNotifications.ts:251"
     },
     "9.06": {
-      "tests": "partial",
-      "problem": "confirmed",
+      "tests": "covered",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-12"],
-      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited",
+      "test": "src/server/core/milestoneNotifications.test.ts: keeps the original backoff after a lost scheduling response and deduplicates child delivery; src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited; src/server/core/milestoneBatchReporting.test.ts: defers a page that fails before debit or send and delivers on retry (R-W7-12); src/server/core/milestoneBatchReporting.test.ts: does not defer a page whose enqueue outcome is uncertain (R-W7-12 guard); src/server/core/milestoneBatchReporting.test.ts: stops deferring a pre-delivery failure after the deferral attempt cap (R-W7-12)",
       "evidence": "src/server/routes/internalSystem.ts:352",
       "by": "S9",
-      "note": "Open (R-W7-12): a page that fails before anything is debited or sent is logged but never retried. Found in 12B (#453), which only adds logging. A failed continuation is recovered."
+      "note": "R-W7-12 fixed: pre-delivery failures (claimPage or listOptedInUsers before debit/send) release the page claim and defer via deferMilestoneNotificationPage with the existing 12-attempt cap; post-debit/enqueue uncertain outcomes remain untouched (D21)."
     },
     "9.07": {
       "tests": "covered",

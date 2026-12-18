@@ -3086,4 +3086,92 @@ describe("createSubscriberGoal highlight handling", () => {
       verifiedHighlighted: true,
     });
   });
+
+  it.each(["regular", "tiny", "cta"] as const)(
+    "defers highlight verification when the request deadline is reached for %s (R-W4-02)",
+    async (postHeight) => {
+      let nowMs = 1_700_000_000_000;
+      const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => nowMs);
+      const post = createPost({ isHighlighted: vi.fn(() => true) });
+      hoisted.createGoalPost.mockImplementation(async () => {
+        nowMs += 21_000;
+        return post;
+      });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        const result = await createGoal({
+          postHeight,
+          ...(postHeight === "cta"
+            ? {
+                afterSubscribeAction: {
+                  type: "link" as const,
+                  buttonText: "Visit",
+                  url: "https://example.com",
+                  colorTheme: "blue" as const,
+                },
+              }
+            : {}),
+          requestDeadlineMs: nowMs + 20_000,
+        });
+        expect(post.approve).toHaveBeenCalledOnce();
+        expect(post.highlight).not.toHaveBeenCalled();
+        expect(result.highlightResult).toMatchObject({
+          status: "not_highlighted",
+          failureCategory: "write",
+        });
+        expect(
+          info.mock.calls.some((args) =>
+            String(args[0]).includes("goal_highlight_deferred_for_budget"),
+          ),
+        ).toBe(true);
+      } finally {
+        info.mockRestore();
+        nowSpy.mockRestore();
+      }
+    },
+  );
+
+  it("logs subscriber_goal_permission_preflight_failed when Manage Posts permission is missing", async () => {
+    hoisted.getModPermissionsForSubreddit.mockResolvedValue(["flair"]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(createGoal()).rejects.toMatchObject({
+        name: "SubscriberGoalModeratorPermissionError",
+      });
+      expect(hoisted.createGoalPost).not.toHaveBeenCalled();
+      expect(
+        warn.mock.calls.some((args) =>
+          String(args[0]).includes(
+            "subscriber_goal_permission_preflight_failed",
+          ),
+        ),
+      ).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("defers concurrent reconciliation when the operation lock is already held", async () => {
+    const operationKey = "subscriber_goal_creation_v1:manual:op-lock-busy";
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "submission_unknown"],
+        ["submissionMarker", "marker-op-lock"],
+        ["subredditId", "t5_example"],
+        ["subredditName", "ExampleSub"],
+      ]),
+    );
+    hoisted.redisValues.set(`${operationKey}:lock`, "other-owner-token");
+    await expect(
+      createGoal({
+        operationId: "manual:op-lock-busy",
+        reconciliationNowMs: 1_000,
+      }),
+    ).rejects.toThrow(/already in progress/i);
+    expect(hoisted.reddit.getNewPosts).not.toHaveBeenCalled();
+    expect(hoisted.redisValues.get(`${operationKey}:lock`)).toBe(
+      "other-owner-token",
+    );
+  });
 });

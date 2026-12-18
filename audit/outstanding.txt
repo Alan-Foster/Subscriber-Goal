@@ -127,37 +127,14 @@ C3-daily-baseline caller S7:7.01 S9:9.01
 C3-daily-baseline silent S7:7.04
 C3-daily-baseline no_test S7:7.05 S12:12.04
 C3-daily-baseline reference S8:8.01
-C4-create-menu-setup caller-partial W4:2.02 W4:13.02 W4:13.05 W4:13.09
-C4-create-menu-setup mandatory S3:3.09 S8:8.04 S8:8.05 S12:12.01 W4:13.05
+C4-create-menu-setup mandatory S3:3.09 S12:12.01
 C4-create-menu-setup silent S3:3.09 S12:12.01
-C4-create-menu-setup caller S7:7.01 S9:9.01
-C4-create-menu-setup no_test S7:7.04 S12:12.04
-C4-create-menu-setup reference W4:13.02 W4:13.05 W4:13.09
-C4-create-classic caller W4:1.06 W4:1.08 S5:5.05 S5:5.09 S7:7.01 S9:9.01 S9:9.03
-C4-create-classic caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-classic mandatory S8:8.04 S8:8.05 W4:13.09
-C4-create-classic no_test W4:10.08 S12:12.04
-C4-create-classic reference W4:13.01 W4:13.02 W4:13.06
-C4-create-tiny caller W4:1.06 W4:1.08 S7:7.01 S9:9.01
-C4-create-tiny caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-tiny no_test W4:2.09 W4:10.08 S12:12.04
-C4-create-tiny mandatory S8:8.04 W4:13.09
-C4-create-tiny reference W4:13.01 W4:13.02 W4:13.06
-C4-create-cta caller W4:1.06 S7:7.01 S9:9.01
-C4-create-cta caller-partial W4:2.02 W4:13.01 W4:13.02 W4:13.06
-C4-create-cta no_test W4:2.09 W4:10.08 S12:12.04
-C4-create-cta mandatory S8:8.04 W4:13.09
-C4-create-cta reference W4:13.01 W4:13.02 W4:13.06
-C4-create-follow-up caller W4:1.04 S5:5.03 S7:7.01 S9:9.01
-C4-create-follow-up no_test S7:7.04
-C4-create-follow-up caller-partial W4:13.01 W4:13.02
-C4-create-follow-up reference W4:13.01 W4:13.02
+C4-create-classic mandatory W4:13.09
+C4-create-tiny mandatory W4:13.09
+C4-create-cta mandatory W4:13.09
 C4-create-follow-up mandatory W4:13.09
-C4-submission-recovery caller S3:3.07 S7:7.01 S8:8.01 S8:8.02 S9:9.01
-C4-submission-recovery mandatory S7:7.02 S7:7.03 S12:12.01 W4:13.09
 C4-submission-recovery no_test S12:12.04
-C4-submission-recovery caller-partial W4:13.09
-C4-submission-recovery reference W4:13.09
+C4-submission-recovery mandatory W4:13.09
 C4-submission-recovery silent W4:13.09
 C5-install mandatory W5:1.08 W5:4.01 W5:4.04 W5:4.09 S5:5.01 S5:5.02 S5:5.03 S5:5.06 S5:5.07 S5:5.08 S5:5.09 S5:5.10 W5:6.06 W5:6.08 S8:8.04 S9:9.03 S9:9.05 W5:10.04 W5:10.09 W5:13.03 W5:13.05
 C5-install caller-partial S3:3.09 W5:4.09 W5:10.04 W5:13.03 W5:13.05 W5:13.06 W5:13.07
@@ -260,15 +237,10 @@ C6-goal-health no_test S3:3.05 S9:9.03
 C6-goal-health silent W6:4.02 W6:4.04 W6:6.05 W6:6.07 S8:8.01 S9:9.03 S9:9.06 S9:9.07 S9:9.08 W6:10.01 W6:10.02 W6:10.04 W6:10.09 W6:13.01 W6:13.02 W6:13.03 W6:13.06
 C6-goal-health caller S7:7.01 S9:9.01
 C7-crosspost-dispatch mandatory S12:12.04
-C7-crosspost-ingestion caller S7:7.08 W7:13.01 W7:13.09
 C7-crosspost-ingestion mandatory S12:12.04
-C7-moderation-mirror caller W7:6.01 W7:13.01 W7:13.09
 C7-moderation-mirror mandatory S12:12.04
-C7-milestone-schedule silent S12:12.01
 C7-milestone-schedule mandatory S12:12.04
-C7-milestone-batch caller S5:5.10
-C7-milestone-batch mandatory S9:9.06 S12:12.04
-C7-milestone-recovery caller S5:5.04
+C7-milestone-batch mandatory S12:12.04
 C7-milestone-recovery mandatory S12:12.04
 C8-posts-updater-run mandatory S3:3.07 S3:3.09 S5:5.08 S7:7.05 S8:8.01 S8:8.02 S8:8.04 S8:8.05 S8:8.07 S8:8.08 W8:10.06 W8:10.07 S12:12.01
 C8-posts-updater-run caller-partial S3:3.09 S7:7.05 W8:10.06 W8:10.07

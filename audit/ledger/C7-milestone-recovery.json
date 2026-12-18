@@ -319,9 +319,9 @@
       "output": "logged",
       "records": [],
       "evidence": "src/server/core/milestoneNotificationRecovery.ts:325",
-      "note": "Open caller gap (#473). The deferral test checks the counter expiry only. milestoneBatchReporting.test.ts checks normal page expiry and milestoneNotifications.test.ts checks retry timing. Neither checks that rescheduleRecovery retains the saved page until 14 days after completion and expires it then. A missing page is logged as stale.",
+      "note": "Caller test in milestoneBatchReporting.test.ts verifies rescheduleRecovery retains the saved page until 14 days after completion, expires it then, and logs milestone_notification_campaign_ended (reason: state_missing) when stale.",
       "by": "S5",
-      "test": "src/server/core/milestoneNotificationDefer.test.ts: counts each run and backs off when it runs twice"
+      "test": "src/server/core/milestoneNotificationDefer.test.ts: counts each run and backs off when it runs twice; src/server/core/milestoneBatchReporting.test.ts: retains a rescheduled recovery page until 14 days after completion and logs stale once expired"
     },
     "5.05": {
       "tests": "not_relevant",

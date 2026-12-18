@@ -557,6 +557,22 @@ async function approveAndHighlightGoal(
   isCompactActionPost: boolean,
 ): Promise<HighlightResult> {
   await post.approve();
+  if (
+    options.requestDeadlineMs !== undefined &&
+    Date.now() >= options.requestDeadlineMs
+  ) {
+    logDiagnostic("info", "goal_highlight_deferred_for_budget", {
+      workflow: "create_subscriber_goal",
+      phase: "highlight_budget",
+      postId: post.id,
+      reason: "request_deadline",
+    });
+    return createFailedHighlightResult(
+      post.id,
+      "write",
+      "Deferred Community Highlight verification because the request deadline was reached.",
+    );
+  }
   let highlightResult: HighlightResult;
   try {
     const highlightHealth = await checkAppAccountHealth({
@@ -567,12 +583,20 @@ async function approveAndHighlightGoal(
       language: options.language,
       notify: false,
     });
+    const baseMaxWaitMs =
+      options.highlightVerification?.maxWaitMs ??
+      highlightVerificationMaxWaitMs;
+    const maxWaitMs =
+      options.requestDeadlineMs === undefined
+        ? baseMaxWaitMs
+        : Math.min(
+            baseMaxWaitMs,
+            Math.max(0, options.requestDeadlineMs - Date.now()),
+          );
     highlightResult =
       highlightHealth.healthy && highlightHealth.status === "healthy"
         ? await highlightAndVerifyPost(reddit, subreddit, post, {
-            maxWaitMs:
-              options.highlightVerification?.maxWaitMs ??
-              highlightVerificationMaxWaitMs,
+            maxWaitMs,
             intervalMs:
               options.highlightVerification?.intervalMs ??
               highlightVerificationIntervalMs,

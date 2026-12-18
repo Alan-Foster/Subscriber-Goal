@@ -18,6 +18,7 @@ import {
   markContinuationScheduled,
 } from "./milestoneNotificationState";
 import { milestoneFirstPageJob } from "./milestoneCampaignStart";
+import { deferMilestoneNotificationPage } from "./milestoneNotificationDefer";
 import {
   type SchedulerClient,
   MILESTONE_NOTIFICATION_DELIVERY_ENABLED,
@@ -278,7 +279,13 @@ async function deliverMilestonePage(
     };
   }
   const stateClient = options.stateClient ?? redis;
-  const claimed = await claimPage(stateClient, job, now);
+  let claimed: Awaited<ReturnType<typeof claimPage>>;
+  try {
+    claimed = await claimPage(stateClient, job, now);
+  } catch (error) {
+    await deferPreDeliveryFailure(stateClient, job, options, clock);
+    throw error;
+  }
   if (claimed === "invalid") {
     report.reason = "state_invalid";
     return stoppedPage("duplicate", job.cursor);
@@ -306,15 +313,24 @@ async function deliverMilestonePage(
   const notificationClient = options.notificationClient ?? notifications;
   const copy = renderMilestoneNotificationCopy(campaign);
   const page = { stateClient, key: claimed.key, owner, clock, report };
-  const prepared = await prepareMilestonePage(
-    page,
-    notificationClient,
-    claimed.state,
-    job,
-    campaign,
-    copy,
-    remaining,
-  );
+  let prepared: PreparedMilestonePage | undefined;
+  try {
+    prepared = await prepareMilestonePage(
+      page,
+      notificationClient,
+      claimed.state,
+      job,
+      campaign,
+      copy,
+      remaining,
+    );
+  } catch (error) {
+    await deferPreDeliveryFailure(stateClient, job, options, clock, {
+      key: claimed.key,
+      owner,
+    });
+    throw error;
+  }
   if (!prepared) return stoppedPage("duplicate", job.cursor);
 
   const budget = options.dailyBudgetClient ?? redis.global;
@@ -371,6 +387,47 @@ function stoppedPage(
   cursor: string,
 ): MilestoneNotificationBatchResult {
   return { status, done: true, cursor };
+}
+
+/**
+ * R-W7-12: when a page fails before any debit or send, release our claim (so
+ * the deferred retry can re-claim immediately) and defer via the capped path.
+ */
+async function deferPreDeliveryFailure(
+  stateClient: StateRedis,
+  job: MilestoneNotificationJob,
+  options: MilestoneBatchOptions,
+  clock: () => number,
+  claim?: { key: string; owner: string },
+): Promise<void> {
+  const now = clock();
+  if (claim) {
+    try {
+      await ownedTransition(
+        stateClient,
+        claim.key,
+        claim.owner,
+        now,
+        (old) => ({ ...old, claimUntil: 0, updatedAt: now }),
+      );
+    } catch (error) {
+      logDiagnostic(
+        "warn",
+        "milestone_notification_claim_release_failed",
+        {
+          workflow: "milestone_notification",
+          phase: "page_deferral",
+          postId: job.postId,
+        },
+        error,
+      );
+    }
+  }
+  await deferMilestoneNotificationPage(job, "pre_delivery_failed", {
+    redis: stateClient,
+    schedulerClient: options.schedulerClient ?? scheduler,
+    now,
+  });
 }
 
 async function prepareMilestonePage(
