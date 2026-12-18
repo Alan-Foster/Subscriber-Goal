@@ -970,10 +970,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:579",
+      "evidence": "src/server/routes/internalUi.createGoalFollowUp.ts:687",
       "note": "Success prints one console.info line.",
       "by": "W4",
-      "rationale": "Successful creation prints a console.info line at internalUi.createGoalFollowUp.ts:579; no dedicated caller test asserts that info line."
+      "rationale": "Successful creation prints a console.info line at internalUi.createGoalFollowUp.ts:687; no dedicated caller test asserts that info line."
     },
     "13.07": {
       "tests": "covered",

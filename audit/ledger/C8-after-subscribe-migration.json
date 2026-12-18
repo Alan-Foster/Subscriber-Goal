@@ -391,9 +391,9 @@
       "records": ["R-S7-06", "R-S8-03"],
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
       "note": "An always-failing record retries every minute with no cap (#206); each failure is logged without a repeat count.",
-      "compensation": "Per-record migration failures log through logDiagnostic at legacyAfterSubscribeActionMigration.ts:316, but recurring failures have no retry cap or repeat count (#206)."
+      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt at legacyAfterSubscribeActionMigrationRetry.ts:54 and exhaust via migration_record_terminal; contended per-post locks still skip without a diagnostic."
     },
     "6.06": {
       "tests": "not_relevant",
@@ -493,8 +493,8 @@
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:316",
-      "compensation": "Per-record failures log through logDiagnostic, while busy per-post locks skip without a diagnostic and recurring failures carry no repeat count or cap (#206)."
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
+      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
     },
     "7.09": {
       "tests": "no_test",
@@ -620,8 +620,8 @@
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "An always-failing record retries every minute with no cap or repeat count.",
       "by": "S9",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:316",
-      "compensation": "Per-record failures log through logDiagnostic, while busy per-post locks skip without a diagnostic and recurring failures carry no repeat count or cap (#206)."
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
+      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
     },
     "9.07": {
       "tests": "covered",
@@ -871,8 +871,8 @@
       "by": "W8",
       "test": "src/server/data/legacyAfterSubscribeActionMigration.test.ts: leaves a contended record queued without overwriting it",
       "note": "Per-record failures log; busy per-post locks skip silently; recurring failures have no count.",
-      "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:316",
-      "compensation": "Per-record failures log through logDiagnostic, while busy per-post locks skip without a diagnostic and recurring failures carry no repeat count or cap (#206)."
+      "evidence": "src/server/data/legacyAfterSubscribeActionMigrationRetry.ts:54",
+      "compensation": "Per-record failures log migration_record_failed with repeatCount and firstFailedAt and exhaust via migration_record_terminal (legacyAfterSubscribeActionMigration.ts:145); busy per-post locks still skip without a diagnostic."
     },
     "13.07": {
       "tests": "not_relevant",
