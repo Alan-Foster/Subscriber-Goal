@@ -250,15 +250,15 @@ async function reconcileOnboardingForLifecycleUnderLease(
       failed: highlighted.failed,
     });
 
-    // A highlighted or listed post whose goal identity couldn't be read may be
-    // the live goal. Keep prior state rather than rearming creation (03A, #225).
-    if (
-      highlighted.status === "missing" &&
-      highlighted.unknownPostIds?.length
-    ) {
+    // A highlighted or listed post whose goal identity couldn't be read, or a
+    // truncated author search that ended without finding a goal, may hide the
+    // live goal. Keep prior state rather than rearming creation (03A, #225, #512).
+    const uncertainDiscoveryReason =
+      uncertainLifecycleDiscoveryReason(highlighted);
+    if (uncertainDiscoveryReason) {
       return unchangedLifecycleDecision(
         lifecycleSource,
-        "goal_identity_unknown",
+        uncertainDiscoveryReason,
         { goal: previousGoal, reminder: previousReminder },
       );
     }
@@ -295,6 +295,15 @@ async function reconcileOnboardingForLifecycleUnderLease(
       goalLockToken,
     );
   }
+}
+
+function uncertainLifecycleDiscoveryReason(
+  highlighted: LifecycleHighlights,
+): "goal_identity_unknown" | "goal_discovery_incomplete" | undefined {
+  if (highlighted.status !== "missing") return undefined;
+  if (highlighted.unknownPostIds?.length) return "goal_identity_unknown";
+  if (highlighted.discoveryIncomplete) return "goal_discovery_incomplete";
+  return undefined;
 }
 
 async function reconcileLifecycleSubmission({

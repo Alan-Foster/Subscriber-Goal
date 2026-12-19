@@ -181,19 +181,27 @@ export async function checkSuccessorInventory(
   }
   if (await hasRecordedSuccessorOrTerminalCreation(attempt)) return false;
   if (
-    activeInventory.status === "missing" &&
-    activeInventory.unknownPostIds?.length
+    (activeInventory.status === "missing" ||
+      activeInventory.status === "completed") &&
+    (activeInventory.unknownPostIds?.length ||
+      activeInventory.discoveryIncomplete)
   ) {
-    // A post whose goal identity couldn't be read may be the live successor:
-    // never submit on that, keep the source pending (03A, #225).
+    // A post whose goal identity couldn't be read, or a truncated discovery
+    // scan (including when only the finished source goal was found), may hide
+    // the live successor: never submit on that, keep the source pending
+    // (03A, #225, #512).
     await deferPrerequisite(attempt);
     summary.failed += 1;
     logDiagnostic("warn", "auto_create_inventory_retry_scheduled", {
       workflow: "auto_create_next_goal",
       phase: "active_inventory",
       postId: sourcePostId,
-      reason: "goal_identity_unknown",
-      unknownPostIds: activeInventory.unknownPostIds.join(","),
+      reason: activeInventory.unknownPostIds?.length
+        ? "goal_identity_unknown"
+        : "goal_discovery_incomplete",
+      ...(activeInventory.unknownPostIds?.length
+        ? { unknownPostIds: activeInventory.unknownPostIds.join(",") }
+        : {}),
     });
     return false;
   }

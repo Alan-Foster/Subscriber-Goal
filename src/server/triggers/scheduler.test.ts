@@ -2143,6 +2143,153 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(read.mock.calls.length).toBeLessThanOrEqual(4);
   });
 
+  it("processes all 150 equal-score queued posts without skipping when processed posts leave the range (#512)", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const sharedScore = 1_000;
+    const queue = Array.from({ length: 150 }, (_, i) => `t3_eq${i}`);
+    const updaterData = await import("../data/updaterData");
+    const pageSpy = vi
+      .spyOn(updaterData, "getQueuedUpdatesPage")
+      .mockImplementation(async (_redis, range) =>
+        queue
+          .filter(
+            () =>
+              sharedScore >= range.minScore && sharedScore <= range.maxScore,
+          )
+          .slice(range.offset, range.offset + range.count)
+          .map((member) => ({ member, score: sharedScore })),
+      );
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        const index = queue.indexOf(postId);
+        if (index >= 0) queue.splice(index, 1);
+      },
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      pageSpy.mockRestore();
+    }
+
+    const updated = hoisted.applyTextFallback.mock.calls.map(
+      ([post]) => (post as { id: string }).id,
+    );
+    expect(updated).toHaveLength(150);
+    expect(new Set(updated).size).toBe(150);
+    expect(queue).toEqual([]);
+  });
+
+  it("processes mixed paused and active equal-score posts without skipping or looping (#512)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    hoisted.context.subredditName = "CorporateGifts";
+    const sharedScore = 1_000;
+    const paused = Array.from({ length: 60 }, (_, i) => `t3_eqp${i}`);
+    const active = Array.from({ length: 90 }, (_, i) => `t3_eqa${i}`);
+    const queue = [...paused, ...active];
+    const updaterData = await import("../data/updaterData");
+    const pageSpy = vi
+      .spyOn(updaterData, "getQueuedUpdatesPage")
+      .mockImplementation(async (_redis, range) =>
+        queue
+          .filter(
+            () =>
+              sharedScore >= range.minScore && sharedScore <= range.maxScore,
+          )
+          .slice(range.offset, range.offset + range.count)
+          .map((member) => ({ member, score: sharedScore })),
+      );
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        const index = queue.indexOf(postId);
+        if (index >= 0) queue.splice(index, 1);
+      },
+    );
+    hoisted.redis.get.mockImplementation(async (key: string) =>
+      key === goalHealthThrottleKey
+        ? JSON.stringify({ checkedAt: Date.now() })
+        : /^subscriber_goal_update_recheck_v1:t3_eqp/.test(key)
+          ? String(Date.now() + 60_000)
+          : undefined,
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      pageSpy.mockRestore();
+    }
+
+    const updated = hoisted.applyTextFallback.mock.calls.map(
+      ([post]) => (post as { id: string }).id,
+    );
+    expect(updated).toHaveLength(90);
+    expect(new Set(updated).size).toBe(90);
+    expect(queue).toEqual(paused);
+  });
+
+  it("defers remaining equal-score posts when the run budget runs out (#512)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const startedAt = Date.now();
+    let now = startedAt;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    const sharedScore = 1_000;
+    const queue = Array.from({ length: 150 }, (_, i) => `t3_eqb${i}`);
+    const updaterData = await import("../data/updaterData");
+    const pageSpy = vi
+      .spyOn(updaterData, "getQueuedUpdatesPage")
+      .mockImplementation(async (_redis, range) =>
+        queue
+          .filter(
+            () =>
+              sharedScore >= range.minScore && sharedScore <= range.maxScore,
+          )
+          .slice(range.offset, range.offset + range.count)
+          .map((member) => ({ member, score: sharedScore })),
+      );
+    let processed = 0;
+    hoisted.queueUpdate.mockImplementation(
+      async (_redis: unknown, postId: string) => {
+        const index = queue.indexOf(postId);
+        if (index >= 0) queue.splice(index, 1);
+        processed += 1;
+        if (processed === 60) now = startedAt + 25_000;
+      },
+    );
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      removedByCategory: undefined,
+    }));
+
+    try {
+      await onPostsUpdaterJob();
+    } finally {
+      pageSpy.mockRestore();
+      clock.mockRestore();
+    }
+
+    expect(hoisted.applyTextFallback).toHaveBeenCalledTimes(60);
+    expect(queue).toHaveLength(90);
+    expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+      expect.stringMatching(
+        /scheduler_post_updates_deferred.*"reason":"budget_exhausted".*"attempted":60/,
+      ),
+    );
+  });
+
   it("starts no maintenance step without the batch reserve left (#398)", async () => {
     const infoSpy = vi
       .spyOn(console, "info")
