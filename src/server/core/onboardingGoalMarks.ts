@@ -115,7 +115,8 @@ export async function markOnboardingSubscriberGoalIneligible(
 
 export async function markOnboardingSubscriberGoalCancelled(
   redis: RedisClient,
-  resultStatus: "cancelled_permission" | "delivery_unknown",
+  resultStatus:
+    "cancelled_permission" | "delivery_unknown" | "inconsistent_state",
   nowMs = Date.now(),
   errorMessage?: string,
   workflowLockHeld = false,

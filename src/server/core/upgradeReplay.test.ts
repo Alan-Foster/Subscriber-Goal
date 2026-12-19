@@ -1119,7 +1119,9 @@ describe("#134 unified onboarding", () => {
         await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
       ).toEqual(invalid);
     }
-    expect(await world.redisImpl.zScore(dueJobsKey, "onboarding")).toBe(0);
+    expect(
+      await world.redisImpl.zScore(dueJobsKey, "onboarding"),
+    ).toBeUndefined();
     expect(goalPosts()).toHaveLength(0);
     expect(world.redditImpl.modmailNotifications).toHaveLength(0);
     expect(fail.mock.calls).toEqual([

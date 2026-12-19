@@ -426,6 +426,36 @@ async function keepGoalAfterUnknownWarning(
     logGoalScheduledAfterUnknownWarning("warning_settled", scheduled);
 }
 
+async function settleUntranslatableReminder(
+  redis: RedisClient,
+  state: OnboardingReminderState,
+  nowMs: number,
+  warning?: Record<string, string>,
+): Promise<void> {
+  // #224: never leave an awaiting_warning goal stuck when the reminder
+  // finished with an untranslatable result or missing required metadata.
+  logDiagnostic("error", "onboarding_reminder_untranslatable_result", {
+    workflow: "onboarding_reminder",
+    phase: "reconcile",
+    lifecycleSource: state.lifecycleSource,
+    reminderStatus: state.status,
+    reminderResult: state.result ?? "missing",
+    hasSentAt: state.sentAt !== undefined,
+    hasPostId: Boolean(state.postId),
+    hasExistingSource: Boolean(state.existingSource),
+    hasEligibilityCount: state.eligibilitySubscriberCount !== undefined,
+  });
+  await markOnboardingSubscriberGoalCancelled(
+    redis,
+    "inconsistent_state",
+    state.completedAt ?? nowMs,
+    state.errorMessage ??
+      `Onboarding reminder finished with untranslatable result: ${state.result ?? "missing"}`,
+    true,
+    warning,
+  );
+}
+
 export async function reconcileCompletedReminder(
   redis: RedisClient,
   state: OnboardingReminderState,
@@ -512,8 +542,8 @@ export async function reconcileCompletedReminder(
       state,
       state.completedAt ?? nowMs,
     );
-  } else if (persistWarning) {
-    await saveOnboardingReminderState(redis, state);
+  } else {
+    await settleUntranslatableReminder(redis, state, nowMs, warning);
   }
 }
 

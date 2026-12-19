@@ -104,7 +104,13 @@ import {
   scheduleOnboardingSubscriberGoalAfterWarning,
   selectOnboardingGoalStaggerMinutes,
 } from "./onboardingSubscriberGoal";
-import { onboardingSubscriberGoalLockKey } from "./onboardingState";
+import {
+  onboardingSubscriberGoalLockKey,
+  onboardingWarningFields,
+  readOnboardingWarningFields,
+} from "./onboardingState";
+import { dispatchOnboardingJob } from "../jobs/onboarding";
+import { dueJobsKey } from "../jobs/queue";
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import {
   onboardingReminderStateKey,
@@ -2650,5 +2656,95 @@ describe("onboarding subscriber goal", () => {
       status: "awaiting_warning",
       migratedFromVersion: "",
     });
+  });
+
+  it.each([
+    ["result: failed", { result: "failed" }],
+    ["missing result", { result: "" }],
+    ["sent without sentAt", { result: "sent", sentAt: "" }],
+  ])(
+    "settles an awaiting_warning goal as inconsistent_state when reminder finishes with %s (#224)",
+    async (_label, warningPatch) => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => errorSpy.mockRestore());
+
+      await initializeRawOnboardingSubscriberGoal(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      await scheduleOnboardingReminder(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      const existingWarning = await readOnboardingWarningFields(redis as never);
+      await redis.hSet(
+        onboardingSubscriberGoalStateKey,
+        onboardingWarningFields({
+          ...existingWarning,
+          status: "complete",
+          completedAt: String(nowMs + 1_000),
+          ...warningPatch,
+        }),
+      );
+
+      await dispatchOnboardingJob({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        permissionWorkAllowed: true,
+      });
+
+      await expect(
+        redis.hGetAll(onboardingSubscriberGoalStateKey),
+      ).resolves.toMatchObject({
+        status: "complete",
+        resultStatus: "inconsistent_state",
+      });
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+      expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
+      expect(
+        errorSpy.mock.calls.filter(([line]) =>
+          String(line).includes("onboarding_reminder_untranslatable_result"),
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
+  it("keeps malformed non-empty goal state untouched and unscheduled while still arming absent state (#224)", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => errorSpy.mockRestore());
+
+    const malformed = {
+      version: "onboarding_subscriber_goal_v4",
+      status: "bogus_status",
+      operationId: "op-malformed",
+    };
+    await redis.hSet(onboardingSubscriberGoalStateKey, malformed);
+
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toEqual(malformed);
+    expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+
+    // Must-not regression: an absent goal hash still arms onboarding.
+    redis.hashes.delete(onboardingSubscriberGoalStateKey);
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+    const armed = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(armed.status).toBe("awaiting_warning");
+    expect(await redis.zScore(dueJobsKey, "onboarding")).toBeTypeOf("number");
   });
 });
