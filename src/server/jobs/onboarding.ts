@@ -45,13 +45,18 @@ async function nextOnboardingDeadline(
   if (!goal) {
     // #224: preserve malformed non-empty goal state without busy-polling.
     if (hasOnboardingGoalFields(workflow)) {
-      logDiagnosticOnce("onboarding_state", "error", "stored_state_conflict", {
-        workflow: "onboarding_subscriber_goal",
-        phase: "deadline_index",
-        stateStatus: workflow.status ?? "missing",
-        stateVersion: workflow.version ?? "missing",
-        record: "R-W5-02",
-      });
+      logDiagnosticOnce(
+        "onboarding_state:deadline_index",
+        "error",
+        "stored_state_conflict",
+        {
+          workflow: "onboarding_subscriber_goal",
+          phase: "deadline_index",
+          stateStatus: workflow.status ?? "missing",
+          stateVersion: workflow.version ?? "missing",
+          record: "R-W5-02",
+        },
+      );
       fail("onboarding_subscriber_goal:state_unparseable");
       return undefined;
     }
@@ -66,7 +71,7 @@ async function nextOnboardingDeadline(
   if (!warning) {
     if (Object.keys(warningFields).length > 0) {
       logDiagnosticOnce(
-        "onboarding_reminder_state",
+        "onboarding_reminder_state:deadline_index",
         "error",
         "stored_state_conflict",
         {

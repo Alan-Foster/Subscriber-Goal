@@ -118,7 +118,9 @@ import {
   scheduleOnboardingReminder,
 } from "./onboardingWarning";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
+import { readOnboardingGoalState } from "./onboardingGoalState";
 import { SubscriberGoalCreationOutcomeUnknownError } from "./createSubscriberGoal";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 
 class InMemoryRedis {
   async watch(key: string) {
@@ -2659,14 +2661,28 @@ describe("onboarding subscriber goal", () => {
   });
 
   it.each([
-    ["result: failed", { result: "failed" }],
-    ["missing result", { result: "" }],
-    ["sent without sentAt", { result: "sent", sentAt: "" }],
+    ["result: failed", { result: "failed" }, "failed"],
+    ["missing result", { result: "" }, "missing"],
+    ["sent without sentAt", { result: "sent", sentAt: "" }, "sent"],
+    [
+      "unknown future result",
+      { result: "brand_new_result" },
+      "brand_new_result",
+    ],
   ])(
-    "settles an awaiting_warning goal as inconsistent_state when reminder finishes with %s (#224)",
-    async (_label, warningPatch) => {
+    "schedules goal creation instead of stalling when reminder finishes with %s (#224)",
+    async (_label, warningPatch, expectedRawResult) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(nowMs);
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      onTestFinished(() => errorSpy.mockRestore());
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      onTestFinished(() => {
+        errorSpy.mockRestore();
+        infoSpy.mockRestore();
+      });
 
       await initializeRawOnboardingSubscriberGoal(redis as never, {
         lifecycleSource: "upgrade",
@@ -2687,6 +2703,7 @@ describe("onboarding subscriber goal", () => {
         }),
       );
 
+      vi.setSystemTime(nowMs + 1_000);
       await dispatchOnboardingJob({
         reddit: reddit as never,
         redis: redis as never,
@@ -2694,34 +2711,216 @@ describe("onboarding subscriber goal", () => {
         permissionWorkAllowed: true,
       });
 
-      await expect(
-        redis.hGetAll(onboardingSubscriberGoalStateKey),
-      ).resolves.toMatchObject({
-        status: "complete",
-        resultStatus: "inconsistent_state",
-      });
+      const goal = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+      expect(goal.status).toBe("pending");
+      expect(Number(goal.nextRunAt)).toBeGreaterThan(nowMs + 1_000);
+      expect(await redis.zScore(dueJobsKey, "onboarding")).toBe(
+        Number(goal.nextRunAt),
+      );
       expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
       expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
-      expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
+      const untranslatableLogs = errorSpy.mock.calls.filter(([line]) =>
+        String(line).includes("onboarding_reminder_untranslatable_result"),
+      );
+      expect(untranslatableLogs).toHaveLength(1);
+      expect(String(untranslatableLogs[0]?.[0])).toContain(
+        `"reminderResult":"${expectedRawResult}"`,
+      );
       expect(
-        errorSpy.mock.calls.filter(([line]) =>
-          String(line).includes("onboarding_reminder_untranslatable_result"),
+        infoSpy.mock.calls.some(
+          ([line]) =>
+            String(line).includes(
+              "onboarding_goal_scheduled_after_unknown_warning",
+            ) && String(line).includes('"reason":"untranslatable_result"'),
         ),
-      ).toHaveLength(1);
+      ).toBe(true);
     },
   );
 
-  it("keeps malformed non-empty goal state untouched and unscheduled while still arming absent state (#224)", async () => {
+  it("creates one goal at due time and sends no modmail on upgrade after an untranslatable reminder result (#224)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowMs);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => errorSpy.mockRestore());
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
 
-    const malformed = {
-      version: "onboarding_subscriber_goal_v4",
-      status: "bogus_status",
-      operationId: "op-malformed",
-    };
-    await redis.hSet(onboardingSubscriberGoalStateKey, malformed);
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const existingWarning = await readOnboardingWarningFields(redis as never);
+    await redis.hSet(
+      onboardingSubscriberGoalStateKey,
+      onboardingWarningFields({
+        ...existingWarning,
+        status: "complete",
+        completedAt: String(nowMs + 1_000),
+        result: "failed",
+      }),
+    );
 
+    vi.setSystemTime(nowMs + 1_000);
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+    const scheduled = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(scheduled.status).toBe("pending");
+    const dueAt = Number(scheduled.nextRunAt);
+    expect(dueAt).toBeGreaterThan(nowMs + 1_000);
+
+    await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs: nowMs + 60_000,
+      appSettings: settings,
+    });
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toMatchObject({ status: "pending", nextRunAt: String(dueAt) });
+
+    vi.setSystemTime(dueAt);
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+    expect(hoisted.createSubscriberGoal).toHaveBeenCalledTimes(1);
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toMatchObject({
+      status: "complete",
+      resultStatus: "created",
+    });
+  });
+
+  it("schedules and creates one goal after pre-dispatch reminder retry exhaustion without resending modmail on upgrade (#224)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowMs);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => {
+      errorSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+
+    const originalGetCurrentSubreddit = reddit.getCurrentSubreddit;
+    reddit.getCurrentSubreddit = vi.fn(async () => {
+      throw new Error("temporary reddit failure");
+    });
+
+    let runAt = Number(
+      (await readOnboardingWarningFields(redis as never)).nextRunAt,
+    );
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      vi.setSystemTime(runAt);
+      await dispatchOnboardingJob({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        permissionWorkAllowed: true,
+      });
+      const warning = await readOnboardingWarningFields(redis as never);
+      expect(warning.attempts).toBe(String(attempt));
+      if (attempt < 3) runAt = Number(warning.nextRunAt);
+    }
+
+    reddit.getCurrentSubreddit = originalGetCurrentSubreddit;
+    const scheduled = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(scheduled.status).toBe("pending");
+    const dueAt = Number(scheduled.nextRunAt);
+    expect(dueAt).toBeGreaterThan(runAt);
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    expect(
+      infoSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes(
+            "onboarding_goal_scheduled_after_unknown_warning",
+          ) && String(line).includes('"reason":"retry_exhausted"'),
+      ),
+    ).toBe(true);
+
+    await reconcileOnboardingForLifecycle(reddit as never, redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs: runAt + 60_000,
+      appSettings: settings,
+    });
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+
+    vi.setSystemTime(dueAt);
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+    expect(hoisted.createSubscriberGoal).toHaveBeenCalledTimes(1);
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toMatchObject({
+      status: "complete",
+      resultStatus: "created",
+    });
+  });
+
+  it("does not reschedule an already-complete goal when the reminder has an untranslatable or exhausted result (#224)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowMs);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const existingWarning = await readOnboardingWarningFields(redis as never);
+    await redis.hSet(onboardingSubscriberGoalStateKey, {
+      status: "complete",
+      completedAt: String(nowMs + 500),
+      resultStatus: "existing",
+      postId: "t3_existing",
+      existingSource: "highlighted",
+      ...onboardingWarningFields({
+        ...existingWarning,
+        status: "complete",
+        completedAt: String(nowMs + 500),
+        result: "failed",
+      }),
+    });
+
+    vi.setSystemTime(nowMs + 1_000);
     await dispatchOnboardingJob({
       reddit: reddit as never,
       redis: redis as never,
@@ -2731,9 +2930,68 @@ describe("onboarding subscriber goal", () => {
 
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toMatchObject({
+      status: "complete",
+      resultStatus: "existing",
+      postId: "t3_existing",
+    });
+    expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+  });
+
+  it("keeps malformed non-empty goal state untouched and unscheduled even after an earlier read warn, while still arming absent state (#224)", async () => {
+    resetDiagnosticOnceKeys();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => {
+      warnSpy.mockRestore();
+      errorSpy.mockRestore();
+    });
+
+    const malformed = {
+      version: "onboarding_subscriber_goal_v4",
+      status: "bogus_status",
+      operationId: "op-malformed",
+    };
+    await redis.hSet(onboardingSubscriberGoalStateKey, malformed);
+
+    // An earlier read logs a warn under "onboarding_state"; the deadline index
+    // must still emit its own error under a distinct once-key.
+    await expect(readOnboardingGoalState(redis as never)).resolves.toEqual({
+      state: undefined,
+      malformed: true,
+    });
+    expect(
+      warnSpy.mock.calls.some(([line]) =>
+        String(line).includes("stored_state_conflict"),
+      ),
+    ).toBe(true);
+
+    const fail = vi.fn();
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+      fail,
+    });
+
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toEqual(malformed);
     expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(fail).toHaveBeenCalledWith(
+      "onboarding_subscriber_goal:state_unparseable",
+    );
+    expect(
+      errorSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("stored_state_conflict") &&
+          String(line).includes('"phase":"deadline_index"'),
+      ),
+    ).toBe(true);
 
     // Must-not regression: an absent goal hash still arms onboarding.
     redis.hashes.delete(onboardingSubscriberGoalStateKey);
@@ -2746,5 +3004,47 @@ describe("onboarding subscriber goal", () => {
     const armed = await redis.hGetAll(onboardingSubscriberGoalStateKey);
     expect(armed.status).toBe("awaiting_warning");
     expect(await redis.zScore(dueJobsKey, "onboarding")).toBeTypeOf("number");
+  });
+
+  it("keeps malformed non-empty reminder state untouched, logs error, and unschedules onboarding (#224)", async () => {
+    resetDiagnosticOnceKeys();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => errorSpy.mockRestore());
+
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const malformedWarning = onboardingWarningFields({
+      version: "onboarding_reminder_v3",
+      status: "bogus_status",
+    });
+    await redis.hSet(onboardingSubscriberGoalStateKey, malformedWarning);
+
+    const fail = vi.fn();
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+      fail,
+    });
+
+    await expect(readOnboardingWarningFields(redis as never)).resolves.toEqual({
+      version: "onboarding_reminder_v3",
+      status: "bogus_status",
+    });
+    expect(await redis.zScore(dueJobsKey, "onboarding")).toBeUndefined();
+    expect(fail).toHaveBeenCalledWith("onboarding_reminder:state_unparseable");
+    expect(
+      errorSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("stored_state_conflict") &&
+          String(line).includes('"workflow":"onboarding_reminder"') &&
+          String(line).includes('"phase":"deadline_index"'),
+      ),
+    ).toBe(true);
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 });

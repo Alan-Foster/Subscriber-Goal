@@ -44,8 +44,7 @@ type ExtendedOnboardingResultStatus =
   | "completed_auto_disabled"
   | "completed_no_recovery"
   | "submission_reconciliation_pending"
-  | "submission_reconciliation_exhausted"
-  | "inconsistent_state";
+  | "submission_reconciliation_exhausted";
 
 export type OnboardingSubscriberGoalState = {
   version: typeof onboardingSubscriberGoalVersion;
@@ -217,8 +216,7 @@ function parseOnboardingGoalResult(
     raw.resultStatus === "completed_auto_disabled" ||
     raw.resultStatus === "completed_no_recovery" ||
     raw.resultStatus === "submission_reconciliation_pending" ||
-    raw.resultStatus === "submission_reconciliation_exhausted" ||
-    raw.resultStatus === "inconsistent_state"
+    raw.resultStatus === "submission_reconciliation_exhausted"
   ) {
     state.resultStatus = raw.resultStatus;
   } else if (raw.resultStatus === "created_not_pinned") {

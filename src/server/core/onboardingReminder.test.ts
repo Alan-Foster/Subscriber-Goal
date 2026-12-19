@@ -1448,6 +1448,21 @@ describe("onboarding reminder", () => {
       result: "retry_exhausted",
       attempts: "3",
     });
+    expect(
+      hoisted.scheduleOnboardingSubscriberGoalAfterWarning,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      runAt,
+      true,
+      expect.objectContaining({
+        status: "complete",
+        result: "retry_exhausted",
+        attempts: "3",
+      }),
+    );
+    expect(
+      hoisted.markOnboardingSubscriberGoalCancelled,
+    ).not.toHaveBeenCalled();
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 

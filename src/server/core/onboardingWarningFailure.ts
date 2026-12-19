@@ -364,15 +364,14 @@ async function recordWarningRetryExhaustion(
     await saveOnboardingReminderState(redis, warning);
     return;
   }
-  await saveOnboardingState(
+  // #224: a failed modmail must not end onboarding. Keep the reminder's
+  // retry_exhausted result so modmail is not retried, and schedule the goal.
+  await keepGoalAfterUnknownWarning(
     redis,
-    {
-      ...goal,
-      status: "complete",
-      completedAt: nowMs,
-      resultStatus: "retry_exhausted",
-    },
+    warning.completedAt,
+    nowMs,
     serializeOnboardingReminderState(warning),
+    "retry_exhausted",
   );
 }
 
@@ -409,12 +408,13 @@ export function formatReminderDiagnostics(
   return `registeredInspected=${diagnostics.registeredInspected} trackedInspected=${diagnostics.trackedInspected} queuedInspected=${diagnostics.queuedInspected} persistedInspected=${diagnostics.persistedInspected} highlightedInspected=${diagnostics.highlightedInspected} searchInspected=${diagnostics.searchInspected} recentInspected=${diagnostics.recentInspected} validated=${diagnostics.validated} stalePruned=${diagnostics.stalePruned} failed=${diagnostics.failed}`;
 }
 
-/** Schedules the goal as if the warning were sent at `anchorMs` (R-W5-21). */
+/** Schedules the goal as if the warning were sent at `anchorMs` (R-W5-21, #224). */
 async function keepGoalAfterUnknownWarning(
   redis: RedisClient,
   anchorMs: number | undefined,
   nowMs: number,
   warning: Record<string, string> | undefined,
+  reason?: "delivery_unknown" | "retry_exhausted" | "untranslatable_result",
 ): Promise<void> {
   const scheduled = await scheduleOnboardingSubscriberGoalAfterWarning(
     redis,
@@ -423,7 +423,7 @@ async function keepGoalAfterUnknownWarning(
     warning,
   );
   if (scheduled)
-    logGoalScheduledAfterUnknownWarning("warning_settled", scheduled);
+    logGoalScheduledAfterUnknownWarning("warning_settled", scheduled, reason);
 }
 
 async function settleUntranslatableReminder(
@@ -432,27 +432,27 @@ async function settleUntranslatableReminder(
   nowMs: number,
   warning?: Record<string, string>,
 ): Promise<void> {
-  // #224: never leave an awaiting_warning goal stuck when the reminder
-  // finished with an untranslatable result or missing required metadata.
+  // #224: log the raw reminder result and proceed with goal scheduling rather
+  // than stalling in awaiting_warning or ending onboarding on a modmail failure.
+  const rawWarning = await readOnboardingWarningFields(redis);
+  const rawResult = rawWarning.result || state.result || "missing";
   logDiagnostic("error", "onboarding_reminder_untranslatable_result", {
     workflow: "onboarding_reminder",
     phase: "reconcile",
     lifecycleSource: state.lifecycleSource,
     reminderStatus: state.status,
-    reminderResult: state.result ?? "missing",
+    reminderResult: rawResult,
     hasSentAt: state.sentAt !== undefined,
     hasPostId: Boolean(state.postId),
     hasExistingSource: Boolean(state.existingSource),
     hasEligibilityCount: state.eligibilitySubscriberCount !== undefined,
   });
-  await markOnboardingSubscriberGoalCancelled(
+  await keepGoalAfterUnknownWarning(
     redis,
-    "inconsistent_state",
-    state.completedAt ?? nowMs,
-    state.errorMessage ??
-      `Onboarding reminder finished with untranslatable result: ${state.result ?? "missing"}`,
-    true,
+    state.sentAt ?? state.completedAt,
+    nowMs,
     warning,
+    "untranslatable_result",
   );
 }
 
