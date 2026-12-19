@@ -2743,6 +2743,36 @@ describe("createSubscriberGoal highlight handling", () => {
     ).toEqual([]);
   });
 
+  it("sets a 30-day expiry when an AutoGoal operation terminates as retired (#515)", async () => {
+    const operationId = "auto-next:t3_retired_op";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "post_submitted"],
+        ["postId", "t3_deleted_goal"],
+        ["startedAt", "1000"],
+        ["updatedAt", "1000"],
+      ]),
+    );
+    hoisted.redisValues.set(
+      "retired_subscriber_goal_v1:t3_deleted_goal",
+      "deleted",
+    );
+
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "retired",
+      post: { id: "t3_deleted_goal" },
+    });
+
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "retired",
+    );
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([[operationKey, terminalAutomaticCreationRetentionSeconds]]);
+  });
+
   it("submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01)", async () => {
     const operationKey = "subscriber_goal_creation_v1:manual-v2:read-fail";
     hoisted.createGoalPost.mockResolvedValue(createPost());

@@ -31,7 +31,7 @@ export const sourcePostDeletionPruneLockTtlMs = boundedLockTtlMs(
 export const sourcePostDeletionRetentionMs = 30 * 24 * 60 * 60 * 1000;
 export const sourcePostDeletionPruneIntervalMs = 24 * 60 * 60 * 1000;
 export const sourcePostDeletionPruneCursorTtlSeconds = 7 * 24 * 60 * 60;
-export const sourcePostDeletionPrunePageSize = 50;
+export const sourcePostDeletionPrunePageSize = 25;
 export const sourcePostDeletionPruneMaxPagesPerRun = 5;
 
 export type SourcePostDeletionPruneSummary = {
@@ -45,7 +45,7 @@ export type SourcePostDeletionPruneSummary = {
 function parsePositiveInt(raw: string | undefined): number | undefined {
   if (!raw || !/^\d+$/.test(raw)) return undefined;
   const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : undefined;
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export function isExpiredFinishedSourceDeletionIntent(
@@ -55,11 +55,16 @@ export function isExpiredFinishedSourceDeletionIntent(
 ): boolean {
   if (intent.status === "dispatched") {
     const finishedAtMs = intent.dispatchedAtMs ?? intent.updatedAtMs;
-    return Number.isFinite(finishedAtMs) && nowMs - finishedAtMs >= retentionMs;
+    return (
+      Number.isFinite(finishedAtMs) &&
+      finishedAtMs > 0 &&
+      nowMs - finishedAtMs >= retentionMs
+    );
   }
   if (intent.status === "terminal_failed") {
     return (
       Number.isFinite(intent.updatedAtMs) &&
+      intent.updatedAtMs > 0 &&
       nowMs - intent.updatedAtMs >= retentionMs
     );
   }
@@ -197,7 +202,6 @@ async function runPrunePages(
     await saveCursor(redis, cursor, nowMs);
   }
   if (!summary.completedScan && cursor > 0) {
-    await saveCursor(redis, cursor, nowMs);
     summary.deferred = true;
   }
   return summary;
