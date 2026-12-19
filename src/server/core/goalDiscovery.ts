@@ -44,6 +44,7 @@ export const onboardingRecentPostsLimit = 25;
 export const goalDiscoverySearchCursorKey =
   "subscriber_goal_discovery_search_cursor_v1";
 export const goalDiscoverySearchCursorTtlMs = 24 * 60 * 60 * 1000;
+export const maxDeferredSearchPostIds = 50;
 
 type GoalDiscoverySearchCursor =
   | {
@@ -545,13 +546,15 @@ function parseDeferredPostIds(raw: unknown): LinkId[] {
     ...new Set(
       raw.filter((id): id is LinkId => typeof id === "string" && isLinkId(id)),
     ),
-  ];
+  ].slice(0, maxDeferredSearchPostIds);
 }
 
 function parseGoalDiscoverySearchCursor(
   parsed: Record<string, unknown>,
   nowMs: number,
-): GoalDiscoverySearchCursor | undefined {
+):
+  | { status: "valid"; cursor: GoalDiscoverySearchCursor }
+  | { status: "expired" | "invalid" } {
   const newestSeenId =
     typeof parsed.newestSeenId === "string" && isLinkId(parsed.newestSeenId)
       ? parsed.newestSeenId
@@ -565,13 +568,16 @@ function parseGoalDiscoverySearchCursor(
     Number.isFinite(parsed.completedAt)
   ) {
     if (parsed.completedAt + goalDiscoverySearchCursorTtlMs <= nowMs) {
-      return undefined;
+      return { status: "expired" };
     }
     return {
-      status: "complete",
-      newestSeenId,
-      completedAt: parsed.completedAt,
-      ...deferredField,
+      status: "valid",
+      cursor: {
+        status: "complete",
+        newestSeenId,
+        completedAt: parsed.completedAt,
+        ...deferredField,
+      },
     };
   }
   if (
@@ -584,15 +590,18 @@ function parseGoalDiscoverySearchCursor(
     parsed.truncationCount >= 1
   ) {
     return {
-      status: "in_progress",
-      ...(newestSeenId ? { newestSeenId } : {}),
-      after: parsed.after,
-      firstTruncatedAt: parsed.firstTruncatedAt,
-      truncationCount: parsed.truncationCount,
-      ...deferredField,
+      status: "valid",
+      cursor: {
+        status: "in_progress",
+        ...(newestSeenId ? { newestSeenId } : {}),
+        after: parsed.after,
+        firstTruncatedAt: parsed.firstTruncatedAt,
+        truncationCount: parsed.truncationCount,
+        ...deferredField,
+      },
     };
   }
-  return undefined;
+  return { status: "invalid" };
 }
 
 async function readGoalDiscoverySearchCursor(
@@ -603,10 +612,9 @@ async function readGoalDiscoverySearchCursor(
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const cursor = parseGoalDiscoverySearchCursor(parsed, nowMs);
-    if (cursor) return cursor;
-    // Expired complete markers return undefined quietly; malformed ones warn.
-    if (parsed.status !== "complete") {
+    const result = parseGoalDiscoverySearchCursor(parsed, nowMs);
+    if (result.status === "valid") return result.cursor;
+    if (result.status === "invalid") {
       logDiagnostic("warn", "goal_discovery_search_cursor_invalid", {
         workflow: "goal_discovery",
         reason: "invalid_shape",
@@ -883,7 +891,11 @@ async function finalizeSearchCursor(
     });
     return true;
   }
-  if (reachedEnd && (pagesRead > 1 || hadSavedCursor)) {
+  if (
+    reachedEnd &&
+    (pagesRead > 1 || hadSavedCursor) &&
+    deferredPostIds.length <= maxDeferredSearchPostIds
+  ) {
     const completedAt =
       savedCursor?.status === "complete" ? savedCursor.completedAt : nowMs;
     await saveCompletedSearchWatermark(redis, {
@@ -917,10 +929,6 @@ async function searchForGoalPosts(
   const hadSavedCursor = savedCursor !== undefined;
   if (savedCursor?.deferredPostIds?.length) {
     await inspectDeferredSearchPosts(pass, savedCursor.deferredPostIds);
-    if (hasUnfinishedClassicCandidate()) {
-      await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
-      return false;
-    }
   }
   const searchDeadlineMs = Date.now() + onboardingAuthorSearchBudgetMs;
   let after: LinkId | undefined;
