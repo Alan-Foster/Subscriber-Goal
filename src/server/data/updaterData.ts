@@ -56,10 +56,12 @@ export async function getQueuedUpdates(
     limit = queuedUpdatesReadLimit,
   }: QueuedUpdatesReadOptions = {},
 ): Promise<string[]> {
+  const safePageSize = Math.max(1, Math.floor(pageSize));
+  const safeLimit = Math.max(0, Math.floor(limit));
   const result: string[] = [];
   const seen = new Set<string>();
-  for (let offset = 0; result.length < limit; offset += pageSize) {
-    const count = Math.min(pageSize, limit - result.length);
+  for (let offset = 0; offset < safeLimit; offset += safePageSize) {
+    const count = Math.min(safePageSize, safeLimit - offset);
     const page = await redis.zRange(updatesKey, offset, offset + count - 1, {
       by: "rank",
       reverse: true,

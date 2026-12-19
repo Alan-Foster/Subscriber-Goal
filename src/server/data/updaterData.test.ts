@@ -81,6 +81,25 @@ describe("getQueuedUpdates bounded reads (#512)", () => {
       Math.ceil(queuedUpdatesReadLimit / queuedUpdatesReadPageSize),
     );
   });
+
+  it("handles non-positive limit or pageSize safely without issuing zRange(0, -1)", async () => {
+    const fake = new FakeRedisImpl();
+    const redis = fake as unknown as RedisClient;
+    await queueUpdate(redis, "t3_a", new Date(1_000));
+    await queueUpdate(redis, "t3_b", new Date(2_000));
+    const zRange = vi.spyOn(fake, "zRange");
+
+    expect(await getQueuedUpdates(redis, { limit: 0 })).toEqual([]);
+    expect(zRange).not.toHaveBeenCalled();
+
+    expect(await getQueuedUpdates(redis, { pageSize: 0, limit: 2 })).toEqual([
+      "t3_b",
+      "t3_a",
+    ]);
+    for (const [, start, stop] of zRange.mock.calls) {
+      expect(Number(stop)).toBeGreaterThanOrEqual(Number(start));
+    }
+  });
 });
 
 describe("membership checks use one keyed lookup (#357)", () => {

@@ -225,4 +225,41 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       }),
     ]);
   });
+
+  it("fails closed with cursor_stalled if searchPosts repeats the same full page cursor", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const baseTime = Date.now() - 10_000;
+      const repeatedPage = Array.from(
+        { length: onboardingAuthorSearchLimit },
+        (_, index) =>
+          world.redditImpl.addPost({
+            id: `t3_stall_${index}`,
+            createdAt: new Date(baseTime + index),
+            postData: {},
+          }),
+      );
+      vi.spyOn(world.redditImpl, "searchPosts").mockReturnValue({
+        all: async () => repeatedPage.map((post) => ({ ...post })),
+      });
+
+      const discovery = await findValidSubscriberGoals(
+        reddit,
+        redis,
+        Date.now(),
+      );
+      expect(discovery.candidates).toEqual([]);
+      expect(discovery.discoveryIncomplete).toBe(true);
+      expect(warn.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /goal_discovery_search_truncated.*"reason":"cursor_stalled"/,
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
