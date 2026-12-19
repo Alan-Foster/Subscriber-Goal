@@ -144,18 +144,27 @@ describe("crosspost mirrorConflict (#516)", () => {
       const otherSub = makeHubPost("t3_other_sub", {
         subredditName: "OtherSub",
       });
+      const missingSub = makeHubPost("t3_missing_sub", {
+        subredditName: "",
+      });
       const posts = new Map<string, ReturnType<typeof makeHubPost>>([
         [appMirror.id, appMirror],
         [modPost.id, modPost],
         [otherSource.id, otherSource],
         [otherSub.id, otherSub],
+        [missingSub.id, missingSub],
       ]);
       const reddit = {
         getAppUser: vi.fn(async () => ({ id: "t2_app" })),
         getPostById: vi.fn(async (id: string) => posts.get(id)),
       } as unknown as RedditClient;
 
-      for (const badId of [modPost.id, otherSource.id, otherSub.id]) {
+      for (const badId of [
+        modPost.id,
+        otherSource.id,
+        otherSub.id,
+        missingSub.id,
+      ]) {
         await expect(
           reconcileConflictingMirrorIds(
             reddit,
@@ -234,7 +243,8 @@ describe("crosspost mirrorConflict (#516)", () => {
         },
       });
 
-      // Past deadline skips processing conflicts.
+      // Past deadline skips processing conflicts and does not set the 6h throttle.
+      await redis.del(crosspostMirrorConflictLastRunKey);
       failingDup.delete.mockClear();
       await expect(
         reconcileConflictingHubMirrors(reddit, redis, "SubGoal", {
@@ -252,8 +262,50 @@ describe("crosspost mirrorConflict (#516)", () => {
         },
       });
       expect(failingDup.delete).not.toHaveBeenCalled();
+      expect(
+        await redis.get(crosspostMirrorConflictLastRunKey),
+      ).toBeUndefined();
     } finally {
       warn.mockRestore();
+    }
+  });
+
+  it("does not overwrite an existing valid third-mirror mapping when reconciling two other duplicates", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const redis = world.redis as unknown as RedisClient;
+      await redis.hSet(crosspostListKey, { t3_source: "t3_third_mapped" });
+
+      const postA = makeHubPost("t3_dup_a", { createdAt: new Date(1_000) });
+      const postB = makeHubPost("t3_dup_b", { createdAt: new Date(2_000) });
+      const reddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getPostById: vi.fn(async (id: string) =>
+          id === "t3_dup_a" ? postA : postB,
+        ),
+      } as unknown as RedditClient;
+
+      await expect(
+        reconcileConflictingMirrorIds(
+          reddit,
+          redis,
+          "SubGoal",
+          "t3_source",
+          "t3_dup_a",
+          "t3_dup_b",
+        ),
+      ).resolves.toEqual({
+        status: "reconciled",
+        keptMirrorId: "t3_dup_a",
+        deletedMirrorId: "t3_dup_b",
+      });
+      expect(postB.delete).toHaveBeenCalledOnce();
+      expect(await redis.hGet(crosspostListKey, "t3_source")).toBe(
+        "t3_third_mapped",
+      );
+    } finally {
+      info.mockRestore();
     }
   });
 });

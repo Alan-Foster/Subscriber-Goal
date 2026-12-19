@@ -48,7 +48,7 @@ export function isVerifiedAppOwnedMirror(
   if (!appUserId || post.authorId !== appUserId) return false;
   if (post.crosspostParentId !== sourcePostId) return false;
   if (
-    post.subredditName &&
+    typeof post.subredditName !== "string" ||
     post.subredditName.toLowerCase() !== targetSubreddit.toLowerCase()
   ) {
     return false;
@@ -70,9 +70,11 @@ function chooseAuthoritativeMirror<T extends HubPost & { id: LinkId }>(
   const timeA = postA.createdAt?.getTime?.() ?? Number.POSITIVE_INFINITY;
   const timeB = postB.createdAt?.getTime?.() ?? Number.POSITIVE_INFINITY;
   const keepA = timeA !== timeB ? timeA < timeB : postA.id < postB.id;
+  // Never overwrite an existing valid mapping pointing to a third mirror.
+  const needsMappingWrite = !mappedId || !isLinkId(mappedId);
   return keepA
-    ? { keep: postA, duplicate: postB, needsMappingWrite: true }
-    : { keep: postB, duplicate: postA, needsMappingWrite: true };
+    ? { keep: postA, duplicate: postB, needsMappingWrite }
+    : { keep: postB, duplicate: postA, needsMappingWrite };
 }
 
 async function reconcileVerifiedPair(
@@ -373,11 +375,13 @@ export async function reconcileConflictingHubMirrors(
     failed: 0,
   };
 
+  let deferred = false;
   for (const [sourcePostId, mirrors] of bySource) {
     if (
       summary.conflictsFound >= crosspostMirrorConflictMaxPerRun ||
       Date.now() >= deadlineMs
     ) {
+      deferred = true;
       break;
     }
     await reconcileSourceMirrors(
@@ -392,8 +396,10 @@ export async function reconcileConflictingHubMirrors(
     );
   }
 
-  await redis.set(crosspostMirrorConflictLastRunKey, String(nowMs), {
-    expiration: new Date(nowMs + crosspostMirrorConflictIntervalMs),
-  });
+  if (!deferred) {
+    await redis.set(crosspostMirrorConflictLastRunKey, String(nowMs), {
+      expiration: new Date(nowMs + crosspostMirrorConflictIntervalMs),
+    });
+  }
   return { summary };
 }

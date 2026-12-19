@@ -303,12 +303,12 @@ async function readListingPage(
   if (listing.hasMore && lastId && lastId !== after) {
     return { ...page, next: `listing:${lastId}` };
   }
-  if (listing.hasMore && lastId && lastId === after) {
+  if (listing.hasMore) {
     return {
       ...page,
-      next: `listing:${after}`,
+      next: `listing:${after ?? ""}`,
       cursorStalled: true,
-      stalledAfter: after,
+      ...(after ? { stalledAfter: after } : {}),
       listingStopReason: "cursor_stalled",
     };
   }
