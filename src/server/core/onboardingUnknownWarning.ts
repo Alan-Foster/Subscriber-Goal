@@ -55,10 +55,12 @@ export function logGoalScheduledAfterUnknownWarning(
     OnboardingSubscriberGoalState,
     "operationId" | "lifecycleSource" | "nextRunAt"
   >,
+  reason?: "delivery_unknown" | "retry_exhausted" | "untranslatable_result",
 ): void {
   logDiagnostic("info", "onboarding_goal_scheduled_after_unknown_warning", {
     workflow: "onboarding_subscriber_goal",
     phase,
+    ...(reason ? { reason } : {}),
     lifecycleSource: state.lifecycleSource,
     operationId: state.operationId,
     nextRunAt: state.nextRunAt ?? "none",

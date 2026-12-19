@@ -4,12 +4,13 @@ import {
   type CronFailureReporter,
 } from "../utils/cronRun";
 import { dueJobsOutcome } from "./dueJobsOutcome";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import { processDueOnboarding } from "../core/onboarding";
 import { parseOnboardingState } from "../core/onboardingGoalState";
 import { AUTOMATIC_ONBOARDING_ENABLED } from "../core/onboardingSubscriberGoal";
 import {
   hasEmbeddedOnboardingWarning,
+  hasOnboardingGoalFields,
   onboardingSubscriberGoalStateKey,
   readOnboardingWarningFields,
 } from "../core/onboardingState";
@@ -28,6 +29,7 @@ const onboardingJob = {
 
 async function nextOnboardingDeadline(
   redis: RedisClient,
+  fail: CronFailureReporter = ignoreCronFailure,
 ): Promise<number | undefined> {
   const workflow = await redis.hGetAll(onboardingSubscriberGoalStateKey);
   const warningFields = await readOnboardingWarningFields(redis, workflow);
@@ -40,22 +42,62 @@ async function nextOnboardingDeadline(
   const warning = parseOnboardingReminderState(warningFields);
   const goal = parseOnboardingState(workflow);
   if (warning?.status === "dispatching") return 0;
-  if (!goal) return AUTOMATIC_ONBOARDING_ENABLED ? 0 : undefined;
+  if (!goal) {
+    // #224: preserve malformed non-empty goal state without busy-polling.
+    if (hasOnboardingGoalFields(workflow)) {
+      logDiagnosticOnce(
+        "onboarding_state:deadline_index",
+        "error",
+        "stored_state_conflict",
+        {
+          workflow: "onboarding_subscriber_goal",
+          phase: "deadline_index",
+          stateStatus: workflow.status ?? "missing",
+          stateVersion: workflow.version ?? "missing",
+          record: "R-W5-02",
+        },
+      );
+      fail("onboarding_subscriber_goal:state_unparseable");
+      return undefined;
+    }
+    return AUTOMATIC_ONBOARDING_ENABLED ? 0 : undefined;
+  }
   if (goal.status === "complete") return;
   if ((goal.pausedAt !== undefined) === AUTOMATIC_ONBOARDING_ENABLED) return 0;
   if (goal.status !== "awaiting_warning") {
     return AUTOMATIC_ONBOARDING_ENABLED ? goal.nextRunAt : undefined;
   }
   if (warning?.status === "complete") return 0;
-  if (!warning) return AUTOMATIC_ONBOARDING_ENABLED ? 0 : undefined;
+  if (!warning) {
+    if (Object.keys(warningFields).length > 0) {
+      logDiagnosticOnce(
+        "onboarding_reminder_state:deadline_index",
+        "error",
+        "stored_state_conflict",
+        {
+          workflow: "onboarding_reminder",
+          phase: "deadline_index",
+          stateStatus: warningFields.status ?? "missing",
+          stateVersion: warningFields.version ?? "missing",
+          record: "R-W5-02",
+        },
+      );
+      fail("onboarding_reminder:state_unparseable");
+      return undefined;
+    }
+    return AUTOMATIC_ONBOARDING_ENABLED ? 0 : undefined;
+  }
   if ((warning.pausedAt !== undefined) === AUTOMATIC_ONBOARDING_ENABLED)
     return 0;
   return AUTOMATIC_ONBOARDING_ENABLED ? warning.nextRunAt : undefined;
 }
 
-async function indexOnboardingJob(redis: RedisClient): Promise<void> {
+async function indexOnboardingJob(
+  redis: RedisClient,
+  fail: CronFailureReporter = ignoreCronFailure,
+): Promise<void> {
   // The workflow hash remains authoritative for lifecycle writers and replay.
-  const sourceDueAt = await nextOnboardingDeadline(redis);
+  const sourceDueAt = await nextOnboardingDeadline(redis, fail);
   const indexedAt = await redis.zScore(dueJobsKey, onboardingJob.id);
   if (indexedAt === sourceDueAt) return;
   await updateJobRecord(redis, onboardingJob, (record) => {
@@ -85,7 +127,7 @@ export async function dispatchOnboardingJob(
     lockKey: "onboarding_job_v1_lock",
     lockTtlMs: jobRunnerLockTtlMs,
     backoff: { baseMs: 60_000, maxMs: 60_000 },
-    index: indexOnboardingJob,
+    index: (targetRedis) => indexOnboardingJob(targetRedis, fail),
     handle: async (_record, nowMs, canStart) => {
       await processDueOnboarding({ ...options, nowMs, canStart, fail });
       const nextRunAt = await nextOnboardingDeadline(redis);

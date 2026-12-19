@@ -1448,6 +1448,22 @@ describe("onboarding reminder", () => {
       result: "retry_exhausted",
       attempts: "3",
     });
+    expect(
+      hoisted.scheduleOnboardingSubscriberGoalAfterWarning,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      runAt,
+      true,
+      expect.objectContaining({
+        status: "complete",
+        result: "retry_exhausted",
+        attempts: "3",
+      }),
+      runAt,
+    );
+    expect(
+      hoisted.markOnboardingSubscriberGoalCancelled,
+    ).not.toHaveBeenCalled();
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 
@@ -1478,6 +1494,7 @@ describe("onboarding reminder", () => {
       nowMs + onboardingReminderDelayMs,
       true,
       expect.objectContaining({ result: "delivery_unknown" }),
+      nowMs + onboardingReminderDelayMs,
     );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,
@@ -1517,6 +1534,7 @@ describe("onboarding reminder", () => {
         result: "delivery_unknown",
         errorMessage: "Error: modmail unavailable",
       }),
+      nowMs + onboardingReminderDelayMs,
     );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,
