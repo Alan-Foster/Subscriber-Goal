@@ -926,12 +926,25 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     await onPostsUpdaterJob();
     expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
 
-    // Real cancelUpdates failure DOES record a failure streak and backs off.
+    // Non-lease error during auto_successor_repair DOES record a failure streak.
+    hoisted.withCommunityGoalMutationLease.mockRejectedValueOnce(
+      new Error("redis lease backend unavailable"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+
+    // After backoff expires, a real cancelUpdates failure increments the streak.
+    fixture.advance(2 * minute);
     hoisted.cancelUpdates.mockRejectedValueOnce(
       new Error("redis cancel failed"),
     );
     await onPostsUpdaterJob();
-    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+    expect(fixture.values.get(queuedEditFailureKey)).toContain('"count":2');
+
+    // After next backoff expires, successful cleanup clears the failure streak.
+    fixture.advance(5 * minute);
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
   });
 
   it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {

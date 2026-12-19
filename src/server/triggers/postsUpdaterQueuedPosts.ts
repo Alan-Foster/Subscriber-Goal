@@ -155,6 +155,7 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
 
   try {
     await cancelUpdates(redis, postId);
+    await clearPostEditFailure(redis, postId);
     return true;
   } catch (error) {
     const streak = await recordPostEditFailure(redis, postId);
@@ -494,9 +495,7 @@ async function updateQueuedPost(
     await applyGoalPostFrameStyle(post, subGoalData.postHeight);
 
     if (subGoalData.completedTime) {
-      if (await cleanupCompletedUpdate(postId)) {
-        await clearPostEditFailure(redis, postId);
-      }
+      await cleanupCompletedUpdate(postId);
       return;
     }
 
