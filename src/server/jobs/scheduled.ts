@@ -4,6 +4,7 @@ import type { RedditClient, RedisClient } from "../types";
 import { createAppRepairJob } from "../core/appRepair";
 import { createSourcePostDeletionJob } from "../core/sourcePostDeletion";
 import { createScheduledPostDisplacementJob } from "../core/scheduledPostDisplacement";
+import { createManualCreationRecoveryJob } from "./manualCreationRecovery";
 import { dispatchDueJobs, type RunResult } from "./runner";
 
 /** Returns each due job's result (R-S9-08), for the cron run summary. */
@@ -22,6 +23,14 @@ export async function dispatchScheduledJobs(
     [
       createAppRepairJob(reddit, redis, { now: Date.now, deadlineMs }),
       createSourcePostDeletionJob(reddit, redis, appSettings, undefined, fail),
+      createManualCreationRecoveryJob(
+        reddit,
+        redis,
+        appSettings,
+        deadlineMs,
+        undefined,
+        fail,
+      ),
       ...(displacementSubreddit
         ? [
             createScheduledPostDisplacementJob(

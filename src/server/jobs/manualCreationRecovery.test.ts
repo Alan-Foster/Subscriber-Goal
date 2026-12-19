@@ -1,0 +1,613 @@
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+  activeFaultWorld,
+  createFaultWorld,
+  devvitServerMock,
+  Gate,
+} from "../testing/faultHarness";
+
+vi.mock("@devvit/web/server", () => devvitServerMock());
+
+import {
+  createSubscriberGoal,
+  SubscriberGoalCreationOutcomeUnknownError,
+} from "../core/createSubscriberGoal";
+import { submissionReconciliationDelayMs } from "../core/subscriberGoalCreationModel";
+import {
+  saveCreateGoalDraft,
+  getCreateGoalDraft,
+} from "../data/createGoalDraft";
+import { subscriberGoalsKey } from "../data/subGoalData";
+import type { ServerAppSettings } from "../settings";
+import {
+  enqueueManualCreationRecovery,
+  manualGoalCreationRecoveryDueKey,
+  manualGoalCreationRecoveryPayloadKey,
+  type ManualCreationRecoveryPayload,
+} from "./manualCreationRecovery";
+import { dispatchScheduledJobs } from "./scheduled";
+
+const appSettings: ServerAppSettings = {
+  promoSubreddit: "SubGoal",
+  crosspostAuthoritySubreddit: "SubGoal",
+  crosspostMaxSourcePostAgeMinutes: 10,
+  crosspostIngestionEnabled: true,
+  crosspostMaxRevisionAgeMinutes: 10,
+  maxCrosspostsPerRun: 2,
+  maxCrosspostsPerHour: 10,
+  crosspostRetryWindowMinutes: 1440,
+  crosspostRetryBaseDelaySeconds: 60,
+  crosspostRetryMaxDelayMinutes: 30,
+  crosspostPendingBatchSize: 25,
+};
+
+function makePayload(
+  operationId: string,
+  creationAttemptId = "attempt-208",
+): ManualCreationRecoveryPayload {
+  return {
+    operationId,
+    userId: "t2_mod",
+    creationAttemptId,
+    options: {
+      title: "Road to 2,000",
+      goal: 2000,
+      subredditDisplayName: "r/TestSub",
+      crosspost: false,
+      colorTheme: "blue",
+      postHeight: "regular",
+      autoCreateNextGoal: true,
+      language: "en",
+      cancelPendingAutoCreateGoals: true,
+      operationId,
+      manualActorUserId: "t2_mod",
+    },
+  };
+}
+
+function setupHarness() {
+  const world = createFaultWorld({
+    id: "t5_test",
+    name: "TestSub",
+    numberOfSubscribers: 1500,
+  });
+  activeFaultWorld.current = world;
+  onTestFinished(() => {
+    delete activeFaultWorld.current;
+  });
+  world.redditImpl.moderators.push(
+    {
+      id: "t2_mod",
+      username: "mod_user",
+      permissions: ["all"],
+    },
+    {
+      id: "t2_app",
+      username: "subscriber-goal",
+      permissions: ["all"],
+    },
+  );
+  world.redditImpl.currentUser = { id: "t2_mod", username: "mod_user" };
+  return {
+    reddit: world.reddit,
+    redis: world.redis,
+    rawReddit: world.redditImpl,
+    rawRedis: world.redisImpl,
+    plan: world.plan,
+  };
+}
+
+describe("manualCreationRecovery (#208 F-01-1)", () => {
+  it("recovers a lost-response goal past 100 newer posts (and newly arriving posts) without another moderator action", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-100-newer";
+    const payload = makePayload(operationId, "attempt-100-newer");
+
+    await saveCreateGoalDraft(redis as never, payload.userId, {
+      stage: "follow-up",
+      creationAttemptId: payload.creationAttemptId,
+      language: "en",
+      postHeight: "regular",
+      subredditDisplayName: "r/TestSub",
+      customDeveloperField: "",
+      details: {
+        kind: "subscriber-goal",
+        postTitle: "Road to 2,000",
+        subscriberGoal: 2000,
+        colorTheme: "blue",
+        crosspost: false,
+        afterSubscribePreset: "top-post-day",
+      },
+    });
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+
+    // Reddit creates the post, then the response is lost.
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("connection reset after submit"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    expect(rawReddit.posts.size).toBe(1);
+    const createdPost = [...rawReddit.posts.values()][0]!;
+    createdPost.createdAt = new Date(t0);
+
+    // 100 newer posts push the created goal off page 1 of /new.
+    for (let i = 1; i <= 100; i += 1) {
+      rawReddit.addPost({
+        id: `t3_newer${i}`,
+        createdAt: new Date(t0 + i * 1_000),
+      });
+    }
+
+    // Simulate cron environment: no interactive user session during background recovery.
+    rawReddit.currentUser = undefined;
+
+    // Pass 1 (no moderator action): scans page 1 (newest 100), saves cursor.
+    const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    vi.setSystemTime(t1);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+
+    const opAfterPass1 = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterPass1.status).toBe("submission_unknown");
+    expect(opAfterPass1.reconciliationScanAfter).toBe("t3_newer1");
+    expect(opAfterPass1.reconciliationScanPages).toBe("1");
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+
+    // 25 more new posts arrive at the top of /new before pass 2 runs.
+    for (let i = 101; i <= 125; i += 1) {
+      rawReddit.addPost({
+        id: `t3_newer${i}`,
+        createdAt: new Date(t0 + i * 1_000),
+      });
+    }
+
+    // Pass 2: resumes from after="t3_newer1", finds the unique verified goal,
+    // registers & finishes managing it once, and cleans up the queue + draft.
+    const t2 = Number(opAfterPass1.reconciliationNextAt) + 1_000;
+    vi.setSystemTime(t2);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t2 + 25_000,
+    );
+
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+    const opAfterPass2 = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterPass2.status).toBe("complete");
+    expect(opAfterPass2.postId).toBe(createdPost.id);
+    expect(
+      await rawRedis.hGet(subscriberGoalsKey, `${createdPost.id}_goal`),
+    ).toBe("2000");
+    expect(
+      await rawRedis.zScore(manualGoalCreationRecoveryDueKey, operationId),
+    ).toBeUndefined();
+    expect(
+      await rawRedis.get(manualGoalCreationRecoveryPayloadKey(operationId)),
+    ).toBeUndefined();
+    expect(
+      await getCreateGoalDraft(
+        redis as never,
+        payload.userId,
+        payload.creationAttemptId,
+      ),
+    ).toBeNull();
+
+    // Running the job a second time is a no-op with still only 1 submission.
+    vi.setSystemTime(t2 + 60_000);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t2 + 85_000,
+    );
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+  });
+
+  it("serializes concurrent recovery runs and submits only once", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-concurrent";
+    const payload = makePayload(operationId, "attempt-concurrent");
+
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("timeout"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    const gate = new Gate();
+    plan.add({
+      target: "reddit",
+      method: "getPostData",
+      mode: "pause",
+      gate,
+    });
+
+    const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    vi.setSystemTime(t1);
+    const first = dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+    await gate.reached;
+
+    const second = dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+    const secondResults = await second;
+    expect(secondResults.get("manual_goal_creation_recovery")).toBe("busy");
+
+    gate.release();
+    await first;
+
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+    const op = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(op.status).toBe("complete");
+    expect(op.postId).toBe([...rawReddit.posts.values()][0]!.id);
+  });
+
+  it("preserves cursor and adopts nothing on incomplete marker reads, then recovers on retry", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-incomplete";
+    const payload = makePayload(operationId, "attempt-incomplete");
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("lost"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    const createdPost = [...rawReddit.posts.values()][0]!;
+    createdPost.createdAt = new Date(t0);
+    rawReddit.addPost({ id: "t3_first", createdAt: new Date(t0 + 2_000) });
+
+    // Reading the created post's marker fails on pass 1.
+    plan.add({
+      target: "reddit",
+      method: "getPostData",
+      match: ([postId]) => postId === createdPost.id,
+      error: new Error("post data read failed"),
+    });
+
+    const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    vi.setSystemTime(t1);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+
+    const opAfterFail = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterFail.status).toBe("submission_unknown");
+    // Cursor stopped at t3_first (did NOT advance past the failed post).
+    expect(opAfterFail.reconciliationScanAfter).toBe("t3_first");
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+    expect(
+      await rawRedis.hGet(subscriberGoalsKey, createdPost.id),
+    ).toBeUndefined();
+
+    // Pass 2 resumes after t3_first and recovers createdPost.
+    const t2 = Number(opAfterFail.reconciliationNextAt) + 1_000;
+    vi.setSystemTime(t2);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t2 + 25_000,
+    );
+
+    const opRecovered = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opRecovered.status).toBe("complete");
+    expect(opRecovered.postId).toBe(createdPost.id);
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+  });
+
+  it("refuses to adopt conflicting marker matches, preserves evidence, and caps retries", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-conflict";
+    const payload = makePayload(operationId, "attempt-conflict");
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("lost"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    const opKey = `subscriber_goal_creation_v1:${operationId}`;
+    const opInitial = await rawRedis.hGetAll(opKey);
+    // Add a second conflicting post with the exact same submissionMarker.
+    rawReddit.addPost({
+      id: "t3_conflict",
+      createdAt: new Date(t0 + 500),
+      postData: { submissionMarker: opInitial.submissionMarker },
+    });
+
+    // Drive through all capped reconciliation attempts.
+    let now = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    for (let i = 0; i < submissionReconciliationDelayMs.length; i += 1) {
+      vi.setSystemTime(now);
+      await dispatchScheduledJobs(
+        reddit as never,
+        redis as never,
+        appSettings,
+        now + 25_000,
+      );
+      const op = await rawRedis.hGetAll(opKey);
+      if (op.reconciliationStatus === "exhausted") break;
+      now = Number(op.reconciliationNextAt) + 1_000;
+    }
+
+    const opFinal = await rawRedis.hGetAll(opKey);
+    expect(opFinal.status).toBe("submission_unknown");
+    expect(opFinal.reconciliationStatus).toBe("exhausted");
+    expect(opFinal.reconciliationReason).toBe("ambiguous_matches");
+    expect(opFinal.reconciliationMatchPostIds).toContain("t3_conflict");
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+    expect(await rawRedis.hGetAll(subscriberGoalsKey)).toEqual({});
+    expect(
+      await rawRedis.zScore(manualGoalCreationRecoveryDueKey, operationId),
+    ).toBeUndefined();
+    expect(
+      warnSpy.mock.calls.some(([line]) =>
+        String(line).includes("manual_creation_recovery_exhausted"),
+      ),
+    ).toBe(true);
+  });
+
+  it("never initiates a new submission when the operation did not reach submitting", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => infoSpy.mockRestore());
+
+    const { reddit, redis, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-never-submitted";
+    const payload = makePayload(operationId, "attempt-never-submitted");
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t0 + 25_000,
+    );
+
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(0);
+    expect(
+      await rawRedis.zScore(manualGoalCreationRecoveryDueKey, operationId),
+    ).toBeUndefined();
+    expect(
+      infoSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("manual_creation_recovery_skipped") &&
+          String(line).includes('"reason":"not_submitted"'),
+      ),
+    ).toBe(true);
+  });
+
+  it("retries transient recovery errors with backoff and caps at exhaustion", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => {
+      warnSpy.mockRestore();
+      errorSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-transient-cap";
+    const payload = makePayload(operationId, "attempt-transient-cap");
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "submission_unknown",
+      submissionMarker: "marker-transient",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+      actorUserId: "t2_mod",
+      reconciliationStatus: "pending",
+      reconciliationNextAt: String(t0),
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    // Every recovery attempt fails with a transient subreddit lookup error.
+    plan.add({
+      target: "reddit",
+      method: "getCurrentSubreddit",
+      times: 10,
+      error: new Error("reddit 503"),
+    });
+
+    const fail = vi.fn();
+    let now = t0;
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
+      vi.setSystemTime(now);
+      await dispatchScheduledJobs(
+        reddit as never,
+        redis as never,
+        appSettings,
+        now + 25_000,
+        undefined,
+        fail,
+      );
+      const nextDue = await rawRedis.zScore(
+        manualGoalCreationRecoveryDueKey,
+        operationId,
+      );
+      if (attempt < 6) {
+        expect(nextDue).toBeGreaterThan(now);
+        now = nextDue! + 1_000;
+      } else {
+        expect(nextDue).toBeUndefined();
+      }
+    }
+
+    expect(fail).toHaveBeenCalledWith("manual_goal_creation_recovery");
+    expect(
+      errorSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("manual_creation_recovery_failed") &&
+          String(line).includes('"exhausted":true'),
+      ),
+    ).toBe(true);
+    // Durable operation hash is preserved even after recovery exhausts.
+    expect(
+      (await rawRedis.hGetAll(`subscriber_goal_creation_v1:${operationId}`))
+        .status,
+    ).toBe("submission_unknown");
+  });
+});

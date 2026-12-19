@@ -104,7 +104,12 @@ export class FaultPlan {
 }
 
 /** Methods the real clients expose synchronously (they return a listing). */
-const synchronousMethods = new Set(["getNewPosts", "searchPosts", "addPost"]);
+const synchronousMethods = new Set([
+  "getNewPosts",
+  "searchPosts",
+  "addPost",
+  "getModerators",
+]);
 
 function withFaults<T extends object>(
   target: "redis" | "reddit",
@@ -588,6 +593,9 @@ export class FakeRedditImpl {
   }
 
   posts = new Map<string, FakePost>();
+  moderators: Array<{ id: string; username: string; permissions: string[] }> =
+    [];
+  currentUser: { id: string; username: string } | undefined = undefined;
   approvals: string[] = [];
   wikiUpdates: Array<{ subredditName: string; page: string; content: string }> =
     [];
@@ -677,7 +685,39 @@ export class FakeRedditImpl {
   }
 
   async getAppUser() {
-    return { id: "t2_app", username: "subscriber-goal" };
+    return {
+      id: "t2_app",
+      username: "subscriber-goal",
+      getModPermissionsForSubreddit: async () =>
+        this.moderators.find((m) => m.id === "t2_app")?.permissions ?? ["all"],
+    };
+  }
+
+  async getCurrentUser() {
+    if (!this.currentUser) return undefined;
+    const user = this.currentUser;
+    return {
+      ...user,
+      getModPermissionsForSubreddit: async () =>
+        this.moderators.find((m) => m.id === user.id)?.permissions ?? [],
+    };
+  }
+
+  getModerators(options?: { username?: string }) {
+    const matches = this.moderators.filter(
+      (m) =>
+        !options?.username ||
+        m.username.toLowerCase() === options.username.toLowerCase(),
+    );
+    return {
+      all: async () =>
+        matches.map((m) => ({
+          id: m.id,
+          username: m.username,
+          moderatorInfo: { modPermissions: m.permissions },
+          getModPermissionsForSubreddit: async () => m.permissions,
+        })),
+    };
   }
 
   searchPosts(options: { query: string }) {
@@ -716,11 +756,28 @@ export class FakeRedditImpl {
     return this.posts.get(id)?.postData;
   }
 
-  getNewPosts(_options: { subredditName: string; limit?: number }) {
+  getNewPosts(options: {
+    subredditName: string;
+    after?: string;
+    limit?: number;
+    pageSize?: number;
+  }) {
     const visible = [...this.posts.values()]
       .filter((post) => !this.hiddenFromListing.has(post.id))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    return { all: async () => visible.map((post) => ({ ...post })) };
+    const startIndex = options.after
+      ? visible.findIndex((post) => post.id === options.after) + 1
+      : 0;
+    const sliced =
+      options.after && startIndex === 0
+        ? []
+        : visible.slice(
+            startIndex,
+            options.limit === undefined
+              ? undefined
+              : startIndex + options.limit,
+          );
+    return { all: async () => sliced.map((post) => ({ ...post })) };
   }
 
   async updateWikiPage(options: {

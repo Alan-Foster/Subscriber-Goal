@@ -255,7 +255,16 @@ async function runCreationUnderOperationLock(
     currentSubreddit,
   );
   if (completed) return completed;
-  await verifyManualCreationActor(reddit, options, currentSubreddit);
+  const inSubmittedRecovery =
+    reloaded.status === "submitting" ||
+    reloaded.status === "submission_unknown" ||
+    reloaded.status === "post_submitted";
+  if (options.backgroundRecovery && !inSubmittedRecovery) {
+    throw new SubscriberGoalActorAuthorizationError("denied", options.language);
+  }
+  if (!(options.backgroundRecovery && inSubmittedRecovery)) {
+    await verifyManualCreationActor(reddit, options, currentSubreddit);
+  }
   let recoveredPost = await recoverUncertainSubmission(
     input,
     operationKey,
