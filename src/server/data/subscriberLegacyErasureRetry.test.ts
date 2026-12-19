@@ -6,6 +6,7 @@ import {
   recentSubscriberPostsByUsernameKey,
   subscriberGoalsKey,
 } from "./subGoalData";
+import { subscriberStatusByUserIdKey } from "./subscriberStatsKeys";
 import {
   legacyErasureRetryBackoffMs,
   maxLegacyErasureRetryAttempts,
@@ -60,6 +61,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
           completed: 0,
           retried: 1,
           exhausted: 0,
+          skipped: 0,
+          failed: 0,
           deferred: 0,
         },
       });
@@ -87,6 +90,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
           completed: 1,
           retried: 0,
           exhausted: 0,
+          skipped: 0,
+          failed: 0,
           deferred: 0,
         },
       });
@@ -150,6 +155,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
           completed: 0,
           retried: 1,
           exhausted: 0,
+          skipped: 0,
+          failed: 0,
           deferred: 0,
         },
       });
@@ -200,6 +207,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
               completed: 0,
               retried: 1,
               exhausted: 0,
+              skipped: 0,
+              failed: 0,
               deferred: 0,
             },
           });
@@ -210,6 +219,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
               completed: 0,
               retried: 0,
               exhausted: 1,
+              skipped: 0,
+              failed: 0,
               deferred: 0,
             },
           });
@@ -236,6 +247,9 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
 
   it("skips cleanly when the retry lock is busy and retries after a mid-erasure failure", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
       const redis = world.redis as unknown as RedisClient;
@@ -262,7 +276,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
       ).resolves.toEqual({ skipped: "lock_busy" });
       await redis.del(pendingLegacyErasureLockKey);
 
-      // Failure partway through: Redis fault during erasure leaves queue intact.
+      // Failure partway through: Redis fault during erasure is caught and
+      // leaves the user queued for the next run.
       world.plan.add({
         target: "redis",
         method: "watch",
@@ -271,7 +286,17 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
       });
       await expect(
         processPendingLegacyErasures(reddit, redis, { nowMs: dueAt }),
-      ).rejects.toThrow();
+      ).resolves.toEqual({
+        summary: {
+          checked: 1,
+          completed: 0,
+          retried: 0,
+          exhausted: 0,
+          skipped: 0,
+          failed: 1,
+          deferred: 0,
+        },
+      });
       expect(
         await redis.zScore(pendingLegacyErasureDueKey, "t2_carol"),
       ).toBeDefined();
@@ -285,6 +310,8 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
           completed: 1,
           retried: 0,
           exhausted: 0,
+          skipped: 0,
+          failed: 0,
           deferred: 0,
         },
       });
@@ -296,6 +323,59 @@ describe("subscriberLegacyErasureRetry (#514)", () => {
       ).toBe("");
       expect(
         await redis.hGet(pendingLegacyErasureStateKey, "t2_carol"),
+      ).toBeUndefined();
+    } finally {
+      info.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("does not wipe a user who re-subscribed after the incomplete erasure", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+
+      await queuePendingLegacyErasure(redis, "t2_resub", "erase_self", nowMs);
+      // User re-subscribes before the retry fires.
+      await redis.hSet(subscriberStatusByUserIdKey, { t2_resub: "1" });
+      await redis.hSet(subscriberGoalsKey, {
+        [`t3_post4${postRecentSubscriberSuffix}`]: "Dave",
+      });
+      await redis.hSet(recentSubscriberPostsByUsernameKey, {
+        dave: JSON.stringify(["t3_post4"]),
+      });
+      const getUserById = vi.fn(async () => ({
+        id: "t2_resub",
+        username: "Dave",
+      }));
+      const reddit = { getUserById } as unknown as RedditClient;
+
+      await expect(
+        processPendingLegacyErasures(reddit, redis, {
+          nowMs: nowMs + legacyErasureRetryBackoffMs[0],
+        }),
+      ).resolves.toEqual({
+        summary: {
+          checked: 1,
+          completed: 0,
+          retried: 0,
+          exhausted: 0,
+          skipped: 1,
+          failed: 0,
+          deferred: 0,
+        },
+      });
+      expect(getUserById).not.toHaveBeenCalled();
+      expect(
+        await redis.hGet(
+          subscriberGoalsKey,
+          `t3_post4${postRecentSubscriberSuffix}`,
+        ),
+      ).toBe("Dave");
+      expect(
+        await redis.hGet(pendingLegacyErasureStateKey, "t2_resub"),
       ).toBeUndefined();
     } finally {
       info.mockRestore();

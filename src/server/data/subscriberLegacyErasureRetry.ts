@@ -2,7 +2,8 @@ import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
 import { withRedisLock } from "../utils/redisOwnedLock";
-import { untrackSubscriberById } from "./subscriberStats";
+import { eraseFromRecentSubscribers } from "./subGoalData";
+import { isTrackedSubscriber } from "./subscriberStats";
 
 export const pendingLegacyErasureDueKey =
   "subscriber_legacy_erasure_retry_due_v1";
@@ -47,6 +48,8 @@ export type LegacyErasureRetrySummary = {
   completed: number;
   retried: number;
   exhausted: number;
+  skipped: number;
+  failed: number;
   deferred: number;
 };
 
@@ -210,12 +213,26 @@ async function processSinglePendingLegacyErasure(
   }
 
   summary.checked += 1;
+  // #514: if the user re-subscribed after the incomplete erasure, do not wipe
+  // their new subscription; clear the stale retry entry instead.
+  if (await isTrackedSubscriber(redis, userId)) {
+    await clearPendingState(redis, userId);
+    summary.skipped += 1;
+    logDiagnostic("info", "legacy_erasure_retry_skipped", {
+      workflow: "legacy_erasure_retry",
+      phase: "process",
+      source: state.source,
+      reason: "resubscribed",
+    });
+    return;
+  }
+
   const lookup = await resolveVerifiedUsername(reddit, userId);
   if (lookup.username) {
-    const result = await untrackSubscriberById(
+    await eraseFromRecentSubscribers(
       redis,
-      userId,
       lookup.username,
+      userId,
       deadlineMs,
     );
     await clearPendingState(redis, userId);
@@ -225,8 +242,6 @@ async function processSinglePendingLegacyErasure(
       phase: "process",
       source: state.source,
       attempts: state.attempts + 1,
-      erasureStatus: result.status,
-      erasureReason: result.reason ?? "none",
     });
     return;
   }
@@ -307,6 +322,8 @@ export async function processPendingLegacyErasures(
         completed: 0,
         retried: 0,
         exhausted: 0,
+        skipped: 0,
+        failed: 0,
         deferred: 0,
       };
       const due = await redis.zRange(pendingLegacyErasureDueKey, 0, nowMs, {
@@ -318,14 +335,24 @@ export async function processPendingLegacyErasures(
           summary.deferred += 1;
           continue;
         }
-        await processSinglePendingLegacyErasure(
-          reddit,
-          redis,
-          member,
-          nowMs,
-          deadlineMs,
-          summary,
-        );
+        try {
+          await processSinglePendingLegacyErasure(
+            reddit,
+            redis,
+            member,
+            nowMs,
+            deadlineMs,
+            summary,
+          );
+        } catch (error) {
+          summary.failed += 1;
+          logDiagnostic(
+            "error",
+            "legacy_erasure_retry_failed",
+            { workflow: "legacy_erasure_retry", phase: "process" },
+            error,
+          );
+        }
       }
       return summary;
     },
