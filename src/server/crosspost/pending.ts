@@ -30,6 +30,7 @@ import {
   recordCrosspostCreation,
 } from "./bookkeeping";
 import { isCrosspostMirrorGone } from "./mirrorLookup";
+import { reconcileConflictingMirrorIds } from "./mirrorConflict";
 import {
   isRetryWindowExpired,
   markTerminalFailure,
@@ -417,13 +418,26 @@ async function finishSavedCrosspost(
     await reconcilePendingCrosspost(run, pending, savedId);
     return;
   }
+  let skipReason: string =
+    mappedId === savedId ? "already_mapped" : "saved_mirror_gone";
   if (mappedId !== savedId && !(await isCrosspostMirrorGone(savedId))) {
     if (await isCrosspostMirrorGone(mappedId)) {
       await reconcilePendingCrosspost(run, pending, savedId);
-    } else {
-      await scheduleRetry(run, pending, "already_mapped_to_other_mirror");
+      return;
     }
-    return;
+    const conflict = await reconcileConflictingMirrorIds(
+      reddit,
+      redis,
+      run.appSettings.promoSubreddit,
+      pending.postId,
+      mappedId,
+      savedId,
+    );
+    if (conflict.status !== "reconciled") {
+      await scheduleRetry(run, pending, "already_mapped_to_other_mirror");
+      return;
+    }
+    skipReason = "duplicate_mirror_reconciled";
   }
   await removePendingCrosspost(
     redis,
@@ -436,7 +450,7 @@ async function finishSavedCrosspost(
     sourcePostId: pending.postId,
     targetSubreddit: run.appSettings.promoSubreddit,
     crosspostId: savedId,
-    reason: mappedId === savedId ? "already_mapped" : "saved_mirror_gone",
+    reason: skipReason,
     revisionId: pending.revisionId,
   });
 }

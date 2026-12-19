@@ -87,7 +87,13 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
     }));
     hoisted.reddit.getSubredditInfoById.mockResolvedValue({ isNsfw: false });
     hoisted.reddit.getAppUser.mockResolvedValue({ id: "t2_app" });
-    hoisted.reddit.getNewPosts.mockReturnValue({ get: async () => [] });
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      hasMore: false,
+      get: async () => [],
+      async *[Symbol.asyncIterator]() {
+        // empty listing
+      },
+    });
     hoisted.reddit.crosspost.mockImplementation(
       async ({ postId }: { postId: string }) => ({ id: `${postId}_mirror` }),
     );
@@ -459,5 +465,66 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
       crosspostsCreated: 1,
     });
     expect(line("wiki_fetch_failed")[0]).toMatchObject({ level: "error" });
+  });
+
+  it("runs the hub mirror conflict sweep from scheduler_posts_updater and passes the run deadline (#516)", async () => {
+    await redis.set("crosspostMappingRebuildV1", "done");
+    const olderDelete = vi.fn(async () => undefined);
+    const newerDelete = vi.fn(async () => undefined);
+    const makePair = () => [
+      {
+        id: "t3_dup_new",
+        authorId: "t2_app",
+        crosspostParentId: "t3_src_dup",
+        subredditName: "SubGoal",
+        createdAt: new Date(start - 1_000),
+        delete: newerDelete,
+      },
+      {
+        id: "t3_dup_old",
+        authorId: "t2_app",
+        crosspostParentId: "t3_src_dup",
+        subredditName: "SubGoal",
+        createdAt: new Date(start - 5_000),
+        delete: olderDelete,
+      },
+    ];
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      hasMore: false,
+      get: async () => makePair(),
+      async *[Symbol.asyncIterator]() {
+        for (const p of makePair()) yield p;
+      },
+    });
+
+    await processCrosspostDispatchQueue(
+      settings,
+      "scheduler_posts_updater",
+      start + 20_000,
+    );
+
+    expect(newerDelete).toHaveBeenCalledOnce();
+    expect(olderDelete).not.toHaveBeenCalled();
+
+    // Deadline forwarding: deadlineMs is start + 6_000 (passes dispatch's 5s
+    // mappingRebuildBudgetMs check). Advancing to start + 7_000 crosses
+    // dispatch's deadline while staying well inside mirrorConflict's 10s default.
+    await redis.del("crosspostMirrorConflictLastRunV1");
+    await redis.del("crosspostMirrorConflictCursorV1");
+    newerDelete.mockClear();
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      hasMore: false,
+      get: async () => makePair(),
+      async *[Symbol.asyncIterator]() {
+        vi.setSystemTime(start + 7_000);
+        for (const p of makePair()) yield p;
+      },
+    });
+    await processCrosspostDispatchQueue(
+      settings,
+      "scheduler_posts_updater",
+      start + 6_000,
+    );
+    expect(newerDelete).not.toHaveBeenCalled();
   });
 });

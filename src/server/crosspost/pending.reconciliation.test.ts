@@ -491,4 +491,59 @@ describe("saved hub mirror reconciliation (R-W7-01)", () => {
       expect(skipped[0]!.crosspostId).toBe(mirrorId);
     },
   );
+
+  it("reconciles verified conflicting live app-owned mirrors and deletes the duplicate (#516)", async () => {
+    const entry = saved({ createdCrosspostId: "t3_dup" });
+    await upsertPendingCrosspost(redis, hub, entry);
+    await redis.hSet(crosspostListKey, { t3_source: "t3_mapped" });
+    const mappedDelete = vi.fn(async () => undefined);
+    const dupDelete = vi.fn(async () => undefined);
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      authorId: "t2_app",
+      crosspostParentId: "t3_source",
+      subredditName: hub,
+      createdAt: new Date(nowMs - hour),
+      delete: id === "t3_mapped" ? mappedDelete : dupDelete,
+    }));
+
+    await processPendingCrossposts([entry], run());
+
+    expect(mappedDelete).not.toHaveBeenCalled();
+    expect(dupDelete).toHaveBeenCalledOnce();
+    expect(await mapping()).toBe("t3_mapped");
+    expect(await pending()).toBeUndefined();
+    expect(line("crosspost_attempt_skipped")).toContainEqual(
+      expect.objectContaining({
+        reason: "duplicate_mirror_reconciled",
+        crosspostId: "t3_dup",
+      }),
+    );
+  });
+
+  it("preserves a conflicting mirror authored by a moderator and defers without deleting (#516)", async () => {
+    const entry = saved({ createdCrosspostId: "t3_mod_mirror" });
+    await upsertPendingCrosspost(redis, hub, entry);
+    await redis.hSet(crosspostListKey, { t3_source: "t3_mapped" });
+    const modDelete = vi.fn(async () => undefined);
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+      id,
+      authorId: id === "t3_mod_mirror" ? "t2_mod" : "t2_app",
+      crosspostParentId: "t3_source",
+      subredditName: hub,
+      createdAt: new Date(nowMs - hour),
+      delete: modDelete,
+    }));
+
+    await processPendingCrossposts([entry], run());
+
+    expect(modDelete).not.toHaveBeenCalled();
+    expect(await mapping()).toBe("t3_mapped");
+    expect(await pending()).toBeDefined();
+    expect(line("crosspost_attempt_skipped")).toContainEqual(
+      expect.objectContaining({
+        reason: "already_mapped_to_other_mirror",
+      }),
+    );
+  });
 });
