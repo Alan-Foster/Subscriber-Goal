@@ -1384,6 +1384,14 @@ describe("app account recovery", () => {
         expect(hoisted.checkAppAccountHealth).toHaveBeenCalledWith(
           expect.objectContaining({ notify: false }),
         );
+        expect(
+          diagnosticLines(
+            warn,
+            "app_account_recovery_exhaustion_health_failed",
+          ),
+        ).toEqual([
+          expect.objectContaining({ incidentToken: token, attempts: 2 }),
+        ]);
         expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
           status: "exhausted",
           outcome: "exhausted",
@@ -1396,6 +1404,38 @@ describe("app account recovery", () => {
           incidentToken: token,
         });
         expect(hoisted.checkAppAccountHealth).not.toHaveBeenCalled();
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it("suppresses health alert when only the notification claim key was saved before kill (#206 F-12-3)", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const token = await schedule();
+        // Run was killed after setting the notification claim key and sending
+        // the DM, before writing notification="sent" to the state hash.
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "1",
+          dueAt: "0",
+          removedBy: "ModAlice",
+        });
+        await redis.set(
+          `app_account_recovery_v1_notification:${token}`,
+          "claim-token",
+        );
+        hoisted.checkAppAccountHealth.mockResolvedValueOnce({
+          status: "unhealthy",
+          healthy: false,
+        });
+        await expect(run(token, 2_000, vi.fn())).resolves.toEqual({
+          status: "exhausted",
+          incidentToken: token,
+        });
+        expect(hoisted.checkAppAccountHealth).toHaveBeenCalledWith(
+          expect.objectContaining({ notify: false }),
+        );
       } finally {
         errorSpy.mockRestore();
       }

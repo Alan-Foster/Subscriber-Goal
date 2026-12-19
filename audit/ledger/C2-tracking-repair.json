@@ -504,7 +504,7 @@
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): repair retries stop after 27 attempts (about 24 h); the pending record keeps its final count and leaves the queue, logged once as subscriber_tracking_repair_exhausted (R-S7-06).",
+      "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349) & #206: repair retries stop after 27 attempts (about 24 h); the pending records, owned username mapping, and queue entry are removed atomically, logged once as subscriber_tracking_repair_exhausted (R-S7-06).",
       "by": "S7",
       "evidence": "src/server/data/subscriberTrackingRepair.ts:285",
       "compensation": "subscriber_tracking_repair_exhausted reports the persisted cap. A failure before the updated count commits can leave the old due member."
@@ -587,7 +587,7 @@
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
       "evidence": "src/server/data/subscriberTrackingRepair.ts:263",
-      "note": "05B (#349) counts apply or cleanup failures. A committed retry at the cap removes the queue member and emits subscriber_tracking_repair_exhausted. Rejected reads and failed reschedules follow different branches.",
+      "note": "05B (#349) & #206 count apply or cleanup failures. A committed retry at the cap removes the pending records, owned username mapping, and queue member atomically and emits subscriber_tracking_repair_exhausted. Rejected reads and failed reschedules follow different branches.",
       "by": "S8"
     },
     "9.01": {
