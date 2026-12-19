@@ -597,7 +597,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: retries cleanly after a transient Redis failure and finishes erasure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:204",
       "by": "S9"
     },
     "9.02": {
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: sweeps a community with 100 goal posts in one erasure request",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:204",
       "note": "The sweep is bounded by pages and time and keeps a cursor.",
       "by": "W2"
     },

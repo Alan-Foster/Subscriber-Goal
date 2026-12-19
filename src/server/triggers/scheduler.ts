@@ -16,6 +16,7 @@ import { jobRunnerBudgetMs } from "../jobs/runner";
 import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
+import { processPendingLegacyErasures } from "../data/subscriberLegacyErasureRetry";
 import { processRecentSubscriberOrderBackfill } from "../data/recentSubscriberOrderBackfill";
 import { processSubscriberGoalRegistryBackfill } from "../data/subscriberGoalRegistryBackfill";
 import { processPostRetirements } from "../jobs/postRetirement";
@@ -409,6 +410,18 @@ async function runMaintenanceMigrations(
       deadlineMs,
       fail,
       async () => ({ summary: await processSubscriberTrackingRepairs(redis) }),
+    ),
+  );
+  // #514: resumes ID-only erasures whose username lookup failed transiently.
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "legacy_erasure_retry",
+        label: "legacy_erasure_retry",
+      },
+      deadlineMs,
+      fail,
+      () => processPendingLegacyErasures(reddit, redis, { deadlineMs }),
     ),
   );
   // #382: indexes order entries written before the per-user index existed.

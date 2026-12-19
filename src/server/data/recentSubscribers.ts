@@ -136,11 +136,28 @@ export async function findRecentSubscriberUserIdsByUsername(
   return [...userIds];
 }
 
+function shouldPreserveRecentSubscriberEntry(
+  value: string | undefined,
+  normalized: string,
+  order: ReturnType<typeof parseRecentSubscriberOrder>,
+  userId: string | undefined,
+  currentGeneration: string | undefined,
+  legacyOnly: boolean,
+): boolean {
+  if (value?.toLowerCase() !== normalized || !order?.userId) return false;
+  return (
+    legacyOnly ||
+    (Boolean(userId) && order.userId !== userId) ||
+    currentGeneration === order.erasureGeneration
+  );
+}
+
 export async function eraseFromRecentSubscribers(
   redis: RedisClient,
   username: string,
   userId?: string,
   deadlineMs?: number,
+  { legacyOnly = false }: { legacyOnly?: boolean } = {},
 ): Promise<void> {
   const normalized = username.trim().toLowerCase();
   const indexedPostIds = parsePostIdList(
@@ -152,6 +169,7 @@ export async function eraseFromRecentSubscribers(
       normalized,
       indexedPostIds,
       userId,
+      legacyOnly,
     );
     return;
   }
@@ -185,10 +203,14 @@ export async function eraseFromRecentSubscribers(
           "")
         : undefined;
       if (
-        value?.toLowerCase() === normalized &&
-        order?.userId &&
-        ((userId && order.userId !== userId) ||
-          currentGeneration === order.erasureGeneration)
+        shouldPreserveRecentSubscriberEntry(
+          value,
+          normalized,
+          order,
+          userId,
+          currentGeneration,
+          legacyOnly,
+        )
       ) {
         await tx.unwatch();
         break;
@@ -232,6 +254,7 @@ async function eraseRecentSubscriberFieldsWithoutWatch(
   normalized: string,
   indexedPostIds: string[],
   userId: string | undefined,
+  legacyOnly: boolean,
 ): Promise<void> {
   const keysToUpdate: Record<string, string> = {};
   const preservedPostIds: string[] = [];
@@ -247,10 +270,14 @@ async function eraseRecentSubscriberFieldsWithoutWatch(
       ? ((await redis.get(subscriberTrackingGenerationKey(order.userId))) ?? "")
       : undefined;
     if (
-      value?.toLowerCase() === normalized &&
-      order?.userId &&
-      ((userId && order.userId !== userId) ||
-        generation === order.erasureGeneration)
+      shouldPreserveRecentSubscriberEntry(
+        value,
+        normalized,
+        order,
+        userId,
+        generation,
+        legacyOnly,
+      )
     ) {
       preservedPostIds.push(postId);
       continue;

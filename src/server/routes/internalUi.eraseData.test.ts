@@ -25,6 +25,7 @@ const hoisted = vi.hoisted(() => ({
   eraseFromRecentSubscribers: vi.fn(),
   untrackSubscriberById: vi.fn(),
   untrackSubscriberByUsername: vi.fn(),
+  queuePendingLegacyErasure: vi.fn(),
 }));
 
 vi.mock("@devvit/web/server", () => ({
@@ -40,6 +41,10 @@ vi.mock("../data/subGoalData", () => ({
 vi.mock("../data/subscriberStats", () => ({
   untrackSubscriberById: hoisted.untrackSubscriberById,
   untrackSubscriberByUsername: hoisted.untrackSubscriberByUsername,
+}));
+
+vi.mock("../data/subscriberLegacyErasureRetry", () => ({
+  queuePendingLegacyErasure: hoisted.queuePendingLegacyErasure,
 }));
 
 function createRouteHarness() {
@@ -83,6 +88,7 @@ describe("internalUi eraseData routes", () => {
       userIds: ["t2_user"],
     });
     hoisted.eraseFromRecentSubscribers.mockResolvedValue(undefined);
+    hoisted.queuePendingLegacyErasure.mockResolvedValue(true);
   });
 
   it("shows a self-erasure form with only a confirmation field", async () => {
@@ -619,5 +625,101 @@ describe("internalUi eraseData routes", () => {
       showToast:
         "User data could not be fully erased. Please try again with the user ID.",
     });
+  });
+
+  it.each([
+    {
+      label: "username_unknown",
+      result: {
+        status: "partial",
+        userIds: ["t2_user"],
+        reason: "username_unknown",
+        usernameUnknown: true,
+      },
+    },
+    {
+      label: "legacy_log_pending with usernameUnknown",
+      result: {
+        status: "partial",
+        userIds: ["t2_user"],
+        reason: "legacy_log_pending",
+        usernameUnknown: true,
+      },
+    },
+  ] as const)(
+    "queues legacy erasure retry from moderator form on $label (#514)",
+    async ({ result }) => {
+      hoisted.untrackSubscriberById.mockResolvedValue(result);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const routes = createRouteHarness();
+      const json = vi.fn();
+
+      await routes.get(internalRoutes.forms.eraseData)?.(
+        { body: { userId: "t2_user", confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(hoisted.queuePendingLegacyErasure).toHaveBeenCalledWith(
+        hoisted.redis,
+        "t2_user",
+        "erase_user_data",
+      );
+    },
+  );
+
+  it.each([
+    {
+      label: "username_unknown",
+      result: {
+        status: "partial",
+        userIds: ["t2_mod"],
+        reason: "username_unknown",
+        usernameUnknown: true,
+      },
+    },
+    {
+      label: "legacy_log_pending with usernameUnknown",
+      result: {
+        status: "partial",
+        userIds: ["t2_mod"],
+        reason: "legacy_log_pending",
+        usernameUnknown: true,
+      },
+    },
+  ] as const)(
+    "queues legacy erasure retry from self-erasure form on $label (#514)",
+    async ({ result }) => {
+      hoisted.reddit.getCurrentUsername.mockResolvedValue(undefined);
+      hoisted.reddit.getCurrentUser.mockResolvedValue(undefined);
+      hoisted.untrackSubscriberById.mockResolvedValue(result);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const routes = createRouteHarness();
+      const json = vi.fn();
+
+      await routes.get(internalRoutes.forms.eraseMyData)?.(
+        { body: { confirm: true } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(hoisted.queuePendingLegacyErasure).toHaveBeenCalledWith(
+        hoisted.redis,
+        "t2_mod",
+        "erase_self",
+      );
+    },
+  );
+
+  it("does not queue legacy erasure retry when erasure completes with a known username", async () => {
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(internalRoutes.forms.eraseMyData)?.(
+      { body: { confirm: true } } as Request,
+      { json } as unknown as Response,
+    );
+
+    expect(hoisted.queuePendingLegacyErasure).not.toHaveBeenCalled();
   });
 });
