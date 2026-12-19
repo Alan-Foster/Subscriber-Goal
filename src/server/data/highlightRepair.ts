@@ -1,3 +1,4 @@
+import { DevvitVersion } from "@devvit/shared-types/Version.js";
 import type { RedisClient } from "../types";
 import {
   createJobCodec,
@@ -28,6 +29,9 @@ const appRepairCodec = createJobCodec({
   lifecycleOnboardingRearm: flagField,
   lifecycleOnboardingReason: textField,
   lifecycleOnboardingDeferredAt: timeField,
+  // The app version whose install/upgrade repair was scheduled (#522).
+  // Optional: records written before #522 have none and are recovered once.
+  lifecycleAppVersion: textField,
 });
 
 export const appRepairJob = {
@@ -45,6 +49,26 @@ export type DeferredLifecycleOnboarding = {
   reason: string;
 };
 
+/**
+ * Whether `running` is a later app version than the saved one. A version that
+ * can't be parsed counts as later when it differs, so its repair isn't lost.
+ */
+export function isLaterAppVersion(
+  running: string,
+  saved: string | undefined,
+): boolean {
+  if (!saved) return true;
+  try {
+    return DevvitVersion.fromString(running).newerThan(
+      DevvitVersion.fromString(saved),
+    );
+  } catch {
+    // diagnostic-allow-silent: falls back to a plain comparison.
+    return running !== saved;
+  }
+}
+
+/** Returns whether the repair was scheduled, not skipped as already saved. */
 export async function scheduleHighlightRepair(
   redis: RedisClient,
   {
@@ -54,6 +78,8 @@ export async function scheduleHighlightRepair(
     reason = "lifecycle",
     targetPostId,
     lifecycleOnboarding,
+    lifecycleAppVersion,
+    onlyIfLaterVersion = false,
   }: {
     nowMs?: number;
     delayMs?: number;
@@ -61,10 +87,20 @@ export async function scheduleHighlightRepair(
     reason?: string;
     targetPostId?: string;
     lifecycleOnboarding?: DeferredLifecycleOnboarding;
+    /** Saved with the repair, so a later run can tell it was scheduled. */
+    lifecycleAppVersion?: string | undefined;
+    /** Skip unless `lifecycleAppVersion` is later than the saved version. */
+    onlyIfLaterVersion?: boolean;
   } = {},
-): Promise<void> {
+): Promise<boolean> {
   const requestedRunAt = nowMs + Math.max(0, delayMs);
-  await updateJobRecord(redis, appRepairJob, (current) => {
+  const previous = await updateJobRecord(redis, appRepairJob, (current) => {
+    if (
+      onlyIfLaterVersion &&
+      lifecycleAppVersion &&
+      !isLaterAppVersion(lifecycleAppVersion, current.lifecycleAppVersion)
+    )
+      return;
     const currentVersion = current.version === appRepairVersion;
     const restartingCompleted = currentVersion && current.status === "complete";
     if (currentVersion && !force && !restartingCompleted) return;
@@ -91,8 +127,10 @@ export async function scheduleHighlightRepair(
       ...(lifecycleOnboarding
         ? deferredLifecycleFields(current, lifecycleOnboarding, nowMs)
         : {}),
+      ...(lifecycleAppVersion ? { lifecycleAppVersion } : {}),
     };
   });
+  return previous !== undefined;
 }
 
 /** The newest deferral wins; the first deferral time is kept for the cap. */
