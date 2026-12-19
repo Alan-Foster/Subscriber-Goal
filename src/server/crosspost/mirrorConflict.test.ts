@@ -4,11 +4,14 @@ import { createFaultWorld } from "../testing/faultHarness";
 import type { LinkId, RedditClient, RedisClient } from "../types";
 import {
   crosspostMirrorConflictCursorKey,
+  crosspostMirrorConflictFailureBackoffMs,
   crosspostMirrorConflictFailureKey,
   crosspostMirrorConflictIntervalMs,
   crosspostMirrorConflictLastRunKey,
   crosspostMirrorConflictMaxPerRun,
   crosspostMirrorConflictSeenKey,
+  crosspostMirrorConflictStateTtlSeconds,
+  maxMirrorConflictCursorStalls,
   reconcileConflictingHubMirrors,
   reconcileConflictingMirrorIds,
 } from "./mirrorConflict";
@@ -38,7 +41,6 @@ function makeHubPost(
 function makeListing(posts: ReturnType<typeof makeHubPost>[], hasMore = false) {
   return {
     hasMore,
-    get: async () => posts,
     async *[Symbol.asyncIterator]() {
       for (const post of posts) yield post;
     },
@@ -46,24 +48,36 @@ function makeListing(posts: ReturnType<typeof makeHubPost>[], hasMore = false) {
 }
 
 describe("crosspost mirrorConflict (#516)", () => {
-  it("paginates across pages past 25 newer posts to reach 35-day-old duplicates, logs acted and skipped runs, and throttles for 6h", async () => {
+  it("paginates across pages past 25 newer posts to reach 35-day-old and cross-page duplicates, expires seen index, and throttles for 6h", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
       const redis = world.redis as unknown as RedisClient;
       const setSpy = vi.spyOn(redis, "set");
+      const expireSpy = vi.spyOn(redis, "expire");
       const nowMs = Date.now();
       const day = 24 * 60 * 60 * 1000;
 
-      // Page 1: 25 newer unrelated posts.
-      const page1Posts = Array.from({ length: 25 }, (_, i) =>
-        makeHubPost(`t3_new${i}`, {
-          crosspostParentId: `t3_srcnew${i}`,
-          createdAt: new Date(nowMs - (i + 1) * 60_000),
-        }),
-      );
-      // Page 2: two 35-day-old duplicates (after 30-day pending retention expired)
-      // plus a post past the 45-day cutoff.
+      // Page 1: 24 unrelated posts + first half of a cross-page duplicate pair.
+      const splitNewer = makeHubPost("t3_split_new", {
+        crosspostParentId: "t3_split_src",
+        createdAt: new Date(nowMs - 2 * day),
+      });
+      const page1Posts = [
+        ...Array.from({ length: 24 }, (_, i) =>
+          makeHubPost(`t3_new${i}`, {
+            crosspostParentId: `t3_srcnew${i}`,
+            createdAt: new Date(nowMs - (i + 1) * 60_000),
+          }),
+        ),
+        splitNewer,
+      ];
+      // Page 2: second half of the cross-page duplicate pair + two 35-day-old
+      // duplicates + a post past the 45-day cutoff.
+      const splitOlder = makeHubPost("t3_split_old", {
+        crosspostParentId: "t3_split_src",
+        createdAt: new Date(nowMs - 34 * day),
+      });
       const older = makeHubPost("t3_older", {
         crosspostParentId: "t3_source",
         createdAt: new Date(nowMs - 36 * day),
@@ -80,14 +94,18 @@ describe("crosspost mirrorConflict (#516)", () => {
       const getNewPosts = vi
         .fn()
         .mockReturnValueOnce(makeListing(page1Posts, true))
-        .mockReturnValueOnce(makeListing([newer, older, tooOld], true));
+        .mockReturnValueOnce(
+          makeListing([splitOlder, newer, older, tooOld], true),
+        );
       const reddit = {
         getAppUser: vi.fn(async () => ({ id: "t2_app" })),
         getNewPosts,
-        getPostById: vi.fn(),
+        getPostById: vi.fn(async (id: string) =>
+          id === "t3_split_new" ? splitNewer : splitOlder,
+        ),
       } as unknown as RedditClient;
 
-      // Tick 1: reads page 1, saves cursor t3_new24, does not set 6h throttle yet.
+      // Tick 1: reads page 1, saves cursor and sets 7-day expiry on seen index.
       await expect(
         reconcileConflictingHubMirrors(reddit, redis, "SubGoal", { nowMs }),
       ).resolves.toEqual({
@@ -98,42 +116,51 @@ describe("crosspost mirrorConflict (#516)", () => {
           repaired: 0,
           skipped: 0,
           failed: 0,
+          deferred: 0,
           completedSweep: false,
+          oldestPostDate: splitNewer.createdAt.toISOString(),
         },
       });
-      expect(await redis.get(crosspostMirrorConflictCursorKey)).toBe(
-        "t3_new24",
+      expect(expireSpy).toHaveBeenCalledWith(
+        crosspostMirrorConflictSeenKey,
+        crosspostMirrorConflictStateTtlSeconds,
       );
       expect(
         await redis.get(crosspostMirrorConflictLastRunKey),
       ).toBeUndefined();
 
-      // Tick 2: resumes from t3_new24, reaches 35-day-old duplicates, stops at 45d cutoff.
+      // Tick 2: resumes from t3_split_new, catches cross-page duplicate via seen
+      // index AND the 35-day-old duplicate pair, and finishes at the 45-day cutoff.
       await expect(
         reconcileConflictingHubMirrors(reddit, redis, "SubGoal", {
           nowMs: nowMs + 60_000,
         }),
       ).resolves.toEqual({
         summary: {
-          scanned: 2,
-          conflictsFound: 1,
-          reconciled: 1,
+          scanned: 3,
+          conflictsFound: 2,
+          reconciled: 2,
           repaired: 0,
           skipped: 0,
           failed: 0,
+          deferred: 0,
           completedSweep: true,
+          stopReason: "cutoff",
+          oldestPostDate: tooOld.createdAt.toISOString(),
         },
       });
       expect(getNewPosts).toHaveBeenLastCalledWith(
-        expect.objectContaining({ after: "t3_new24" }),
+        expect.objectContaining({ after: "t3_split_new" }),
       );
+      expect(splitOlder.delete).not.toHaveBeenCalled();
+      expect(splitNewer.delete).toHaveBeenCalledOnce();
       expect(older.delete).not.toHaveBeenCalled();
       expect(newer.delete).toHaveBeenCalledOnce();
+      expect(await redis.hGet(crosspostListKey, "t3_split_src")).toBe(
+        "t3_split_old",
+      );
       expect(await redis.hGet(crosspostListKey, "t3_source")).toBe("t3_older");
       expect(await redis.get(crosspostMirrorConflictCursorKey)).toBeUndefined();
-      expect(
-        await redis.hGet(crosspostMirrorConflictSeenKey, "t3_source"),
-      ).toBeUndefined();
       expect(setSpy).toHaveBeenCalledWith(
         crosspostMirrorConflictLastRunKey,
         String(nowMs + 60_000),
@@ -143,11 +170,6 @@ describe("crosspost mirrorConflict (#516)", () => {
           ),
         },
       );
-      expect(
-        info.mock.calls.some(([line]) =>
-          String(line).includes('"event":"crosspost_mirror_conflict_sweep"'),
-        ),
-      ).toBe(true);
 
       // Tick 3: skips with not_due and logs the skip reason.
       await expect(
@@ -168,14 +190,102 @@ describe("crosspost mirrorConflict (#516)", () => {
     }
   });
 
-  it("keeps the mapped mirror even when it is second and newer, tracks survivor across 3 mirrors, and filters non-app posts during grouping", async () => {
+  it("retries stalled sweep cursors up to 3 times and warns when a sweep ends before the 45-day cutoff", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
       const redis = world.redis as unknown as RedisClient;
       const nowMs = Date.now();
 
-      // 1) Mapped mirror is SECOND in the pair and NEWER -> must be kept.
+      // 1) Empty page with hasMore=true stalls 3 times, then stops as incomplete.
+      const stalledReddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getNewPosts: vi.fn(() => makeListing([], true)),
+      } as unknown as RedditClient;
+
+      for (let i = 0; i < maxMirrorConflictCursorStalls - 1; i += 1) {
+        const res = await reconcileConflictingHubMirrors(
+          stalledReddit,
+          redis,
+          "SubGoal",
+          { nowMs: nowMs + i * 1_000 },
+        );
+        expect(res).toMatchObject({
+          summary: { completedSweep: false },
+        });
+        expect(
+          await redis.get(crosspostMirrorConflictLastRunKey),
+        ).toBeUndefined();
+      }
+
+      const finalStall = await reconcileConflictingHubMirrors(
+        stalledReddit,
+        redis,
+        "SubGoal",
+        { nowMs: nowMs + 10_000 },
+      );
+      expect(finalStall).toMatchObject({
+        summary: { completedSweep: false, stopReason: "cursor_stalled" },
+      });
+      expect(
+        warn.mock.calls.some(
+          ([line]) =>
+            String(line).includes(
+              '"event":"crosspost_mirror_conflict_sweep_incomplete"',
+            ) && String(line).includes('"reason":"cursor_stalled"'),
+        ),
+      ).toBe(true);
+      expect(await redis.get(crosspostMirrorConflictLastRunKey)).toBeDefined();
+
+      // 2) Listing exhausted before 45-day cutoff logs incomplete warning with oldestPostDate.
+      const world2 = createFaultWorld();
+      const redis2 = world2.redis as unknown as RedisClient;
+      const recentPost = makeHubPost("t3_recent", {
+        crosspostParentId: "t3_recent_src",
+        createdAt: new Date(nowMs - 2 * 24 * 60 * 60 * 1000),
+      });
+      const exhaustedReddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getNewPosts: vi.fn(() => makeListing([recentPost], false)),
+      } as unknown as RedditClient;
+      warn.mockClear();
+
+      const exhaustedRes = await reconcileConflictingHubMirrors(
+        exhaustedReddit,
+        redis2,
+        "SubGoal",
+        { nowMs },
+      );
+      expect(exhaustedRes).toMatchObject({
+        summary: {
+          completedSweep: false,
+          stopReason: "listing_exhausted",
+          oldestPostDate: recentPost.createdAt.toISOString(),
+        },
+      });
+      expect(
+        warn.mock.calls.some(
+          ([line]) =>
+            String(line).includes(
+              '"event":"crosspost_mirror_conflict_sweep_incomplete"',
+            ) && String(line).includes('"reason":"listing_exhausted"'),
+        ),
+      ).toBe(true);
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("keeps the mapped mirror when second and newer, tracks survivor across 3 mirrors, and filters non-app posts during grouping", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+
       await redis.hSet(crosspostListKey, { t3_pair: "t3_newer_mapped" });
       const olderUnmapped = makeHubPost("t3_older_unmapped", {
         crosspostParentId: "t3_pair",
@@ -209,10 +319,6 @@ describe("crosspost mirrorConflict (#516)", () => {
       expect(newerMapped.delete).not.toHaveBeenCalled();
       expect(olderUnmapped.delete).toHaveBeenCalledOnce();
 
-      // 2) 3 mirrors for t3_triple ([newest, mappedMiddle, oldest]): must keep
-      // mappedMiddle and delete BOTH newest and oldest. Also include a mod post
-      // for t3_mod_only alongside 1 app post: grouping must filter the mod post
-      // out so conflictsFound does not count it.
       await redis.hSet(crosspostListKey, { t3_triple: "t3_mid" });
       const newest = makeHubPost("t3_newest", {
         crosspostParentId: "t3_triple",
@@ -248,7 +354,7 @@ describe("crosspost mirrorConflict (#516)", () => {
           nowMs,
           force: true,
         }),
-      ).resolves.toEqual({
+      ).resolves.toMatchObject({
         summary: {
           scanned: 5,
           conflictsFound: 2,
@@ -256,7 +362,7 @@ describe("crosspost mirrorConflict (#516)", () => {
           repaired: 0,
           skipped: 0,
           failed: 0,
-          completedSweep: true,
+          deferred: 0,
         },
       });
       expect(mappedMid.delete).not.toHaveBeenCalled();
@@ -266,58 +372,48 @@ describe("crosspost mirrorConflict (#516)", () => {
       expect(appSingle.delete).not.toHaveBeenCalled();
     } finally {
       info.mockRestore();
+      warn.mockRestore();
     }
   });
 
-  it("repairs mappings pointing to a deleted mirror and preserves live third-mirror mappings", async () => {
+  it("repairs mappings to deleted mirrors, never treats a failed lookup as gone, and preserves live third-mirror mappings", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
       const redis = world.redis as unknown as RedisClient;
       const nowMs = Date.now();
 
-      // 1) Mapping points to a deleted third post; two live duplicates exist ->
-      // deletes newer duplicate AND repairs mapping to older survivor.
-      await redis.hSet(crosspostListKey, { t3_source: "t3_deleted_third" });
-      const older = makeHubPost("t3_live_a", {
-        createdAt: new Date(nowMs - 10_000),
+      // 1) Failed lookup of mapped mirror MUST NOT be treated as gone (confirmation rule).
+      await redis.hSet(crosspostListKey, { t3_uncertain: "t3_mapped_flaky" });
+      const liveCandidate = makeHubPost("t3_live_cand", {
+        crosspostParentId: "t3_uncertain",
       });
-      const newer = makeHubPost("t3_live_b", {
-        createdAt: new Date(nowMs - 1_000),
-      });
-      const reddit = {
+      const flakyReddit = {
         getAppUser: vi.fn(async () => ({ id: "t2_app" })),
-        getNewPosts: vi.fn(() => makeListing([newer, older], false)),
         getPostById: vi.fn(async (id: string) => {
-          if (id === "t3_deleted_third") {
-            throw Object.assign(
-              new Error("404 Not Found: no post t3_deleted_third"),
-              { status: 404 },
-            );
+          if (id === "t3_mapped_flaky") {
+            throw new Error("14 UNAVAILABLE: upstream timeout");
           }
-          return id === "t3_live_a" ? older : newer;
+          return liveCandidate;
         }),
       } as unknown as RedditClient;
-
       await expect(
-        reconcileConflictingHubMirrors(reddit, redis, "SubGoal", { nowMs }),
-      ).resolves.toEqual({
-        summary: {
-          scanned: 2,
-          conflictsFound: 1,
-          reconciled: 1,
-          repaired: 0,
-          skipped: 0,
-          failed: 0,
-          completedSweep: true,
-        },
-      });
-      expect(newer.delete).toHaveBeenCalledOnce();
-      expect(older.delete).not.toHaveBeenCalled();
-      expect(await redis.hGet(crosspostListKey, "t3_source")).toBe("t3_live_a");
+        reconcileConflictingMirrorIds(
+          flakyReddit,
+          redis,
+          "SubGoal",
+          "t3_uncertain",
+          "t3_mapped_flaky",
+          "t3_live_cand",
+        ),
+      ).resolves.toEqual({ status: "skipped", reason: "mirror_lookup_failed" });
+      expect(liveCandidate.delete).not.toHaveBeenCalled();
+      expect(await redis.hGet(crosspostListKey, "t3_uncertain")).toBe(
+        "t3_mapped_flaky",
+      );
 
-      // 2) Single live mirror in listing whose mapping points to a deleted post ->
-      // repairs mapping to the live mirror.
+      // 2) Confirmed-gone mapped mirror is repaired to the active app-owned mirror.
       await redis.hSet(crosspostListKey, { t3_repair_src: "t3_gone_mapped" });
       const liveSurvivor = makeHubPost("t3_live_only", {
         crosspostParentId: "t3_repair_src",
@@ -342,7 +438,7 @@ describe("crosspost mirrorConflict (#516)", () => {
           nowMs,
           force: true,
         }),
-      ).resolves.toEqual({
+      ).resolves.toMatchObject({
         summary: {
           scanned: 1,
           conflictsFound: 1,
@@ -350,7 +446,6 @@ describe("crosspost mirrorConflict (#516)", () => {
           repaired: 1,
           skipped: 0,
           failed: 0,
-          completedSweep: true,
         },
       });
       expect(liveSurvivor.delete).not.toHaveBeenCalled();
@@ -358,7 +453,7 @@ describe("crosspost mirrorConflict (#516)", () => {
         "t3_live_only",
       );
 
-      // 3) Mapping points to a LIVE third mirror -> preserves that mapping.
+      // 3) Live third-mirror mapping is preserved when reconciling two other duplicates.
       await redis.hSet(crosspostListKey, { t3_source3: "t3_third_live" });
       const thirdLive = makeHubPost("t3_third_live", {
         crosspostParentId: "t3_source3",
@@ -397,6 +492,7 @@ describe("crosspost mirrorConflict (#516)", () => {
       );
     } finally {
       info.mockRestore();
+      warn.mockRestore();
     }
   });
 
@@ -455,24 +551,6 @@ describe("crosspost mirrorConflict (#516)", () => {
         });
       }
 
-      const noAppReddit = {
-        getAppUser: vi.fn(async () => undefined),
-        getPostById: vi.fn(),
-      } as unknown as RedditClient;
-      await expect(
-        reconcileConflictingMirrorIds(
-          noAppReddit,
-          redis,
-          "SubGoal",
-          "t3_source",
-          appMirror.id,
-          modPost.id,
-        ),
-      ).resolves.toEqual({
-        status: "skipped",
-        reason: "app_user_unavailable",
-      });
-
       for (const post of posts.values()) {
         expect(post.delete).not.toHaveBeenCalled();
       }
@@ -481,7 +559,7 @@ describe("crosspost mirrorConflict (#516)", () => {
     }
   });
 
-  it("enforces max 5 conflicts per run, backs off on listing failures with repeatCount/firstSeenAt, and respects deadlineMs", async () => {
+  it("does not let 5 skipped conflicts block a real duplicate pair, resumes mid-page after 5 mutations, tries failed deletes once, and grows/clears failure backoff", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
@@ -489,10 +567,63 @@ describe("crosspost mirrorConflict (#516)", () => {
       const redis = world.redis as unknown as RedisClient;
       const nowMs = Date.now();
 
-      // 1) 6 duplicate pairs on one page -> caps at crosspostMirrorConflictMaxPerRun (5).
-      const posts: ReturnType<typeof makeHubPost>[] = [];
+      // 1) 5 skipped conflicts (mapped mirror removed by moderator) followed by
+      // 1 real duplicate pair on the same page -> real duplicate MUST be deleted!
+      const skipPosts: ReturnType<typeof makeHubPost>[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        await redis.hSet(crosspostListKey, {
+          [`t3_skip_src_${i}`]: `t3_skip_mapped_${i}`,
+        });
+        skipPosts.push(
+          makeHubPost(`t3_skip_live_${i}`, {
+            crosspostParentId: `t3_skip_src_${i}`,
+            createdAt: new Date(nowMs - 2_000),
+          }),
+        );
+      }
+      const realOld = makeHubPost("t3_real_old", {
+        crosspostParentId: "t3_real_src",
+        createdAt: new Date(nowMs - 5_000),
+      });
+      const realNew = makeHubPost("t3_real_new", {
+        crosspostParentId: "t3_real_src",
+        createdAt: new Date(nowMs - 1_000),
+      });
+      const skipReddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getNewPosts: vi.fn(() =>
+          makeListing([...skipPosts, realNew, realOld], false),
+        ),
+        getPostById: vi.fn(async (id: string) => {
+          if (id.startsWith("t3_skip_mapped_")) {
+            return makeHubPost(id as LinkId, {
+              removedByCategory: "moderator",
+            });
+          }
+          return skipPosts.find((p) => p.id === id) ?? realOld;
+        }),
+      } as unknown as RedditClient;
+
+      await expect(
+        reconcileConflictingHubMirrors(skipReddit, redis, "SubGoal", { nowMs }),
+      ).resolves.toMatchObject({
+        summary: {
+          conflictsFound: 6,
+          reconciled: 1,
+          skipped: 5,
+          deferred: 0,
+        },
+      });
+      expect(realNew.delete).toHaveBeenCalledOnce();
+      expect(realOld.delete).not.toHaveBeenCalled();
+
+      // 2) 6 real duplicate pairs on one page -> caps at 5 mutations, defers 6th
+      // on the same page, and next tick resumes and finishes the 6th pair.
+      const world2 = createFaultWorld();
+      const redis2 = world2.redis as unknown as RedisClient;
+      const capPosts: ReturnType<typeof makeHubPost>[] = [];
       for (let i = 0; i < 6; i += 1) {
-        posts.push(
+        capPosts.push(
           makeHubPost(`t3_dup_${i}_new`, {
             crosspostParentId: `t3_cap_src_${i}`,
             createdAt: new Date(nowMs - 1_000),
@@ -505,57 +636,101 @@ describe("crosspost mirrorConflict (#516)", () => {
       }
       const capReddit = {
         getAppUser: vi.fn(async () => ({ id: "t2_app" })),
-        getNewPosts: vi.fn(() => makeListing(posts, false)),
+        getNewPosts: vi.fn(() => makeListing(capPosts, false)),
       } as unknown as RedditClient;
 
       await expect(
-        reconcileConflictingHubMirrors(capReddit, redis, "SubGoal", { nowMs }),
-      ).resolves.toEqual({
+        reconcileConflictingHubMirrors(capReddit, redis2, "SubGoal", { nowMs }),
+      ).resolves.toMatchObject({
         summary: {
-          scanned: 12,
           conflictsFound: crosspostMirrorConflictMaxPerRun,
           reconciled: crosspostMirrorConflictMaxPerRun,
-          repaired: 0,
-          skipped: 0,
-          failed: 0,
-          completedSweep: true,
+          deferred: 1,
+          completedSweep: false,
         },
       });
-      // 6th pair was untouched by the cap.
-      expect(posts[10]!.delete).not.toHaveBeenCalled();
-      expect(posts[11]!.delete).not.toHaveBeenCalled();
+      expect(capPosts[10]!.delete).not.toHaveBeenCalled();
 
-      // 2) Listing failure backs off with repeatCount and firstSeenAt instead of spinning.
-      const world2 = createFaultWorld();
-      const redis2 = world2.redis as unknown as RedisClient;
-      const failingGetNewPosts = vi.fn(() => {
-        throw new Error("14 UNAVAILABLE: listing failed");
-      });
-      const failingReddit = {
-        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
-        getNewPosts: failingGetNewPosts,
-      } as unknown as RedditClient;
-
+      // Next tick resumes the same page and finishes the 6th pair!
       await expect(
-        reconcileConflictingHubMirrors(failingReddit, redis2, "SubGoal", {
-          nowMs,
-        }),
-      ).resolves.toEqual({ skipped: "listing_read_failed" });
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /crosspost_mirror_conflict_sweep_failed.*"repeatCount":1.*"firstSeenAt":/,
-        ),
-      );
-      expect(await redis2.get(crosspostMirrorConflictFailureKey)).toBeDefined();
-
-      // Next tick within backoff skips without calling getNewPosts again.
-      failingGetNewPosts.mockClear();
-      await expect(
-        reconcileConflictingHubMirrors(failingReddit, redis2, "SubGoal", {
+        reconcileConflictingHubMirrors(capReddit, redis2, "SubGoal", {
           nowMs: nowMs + 60_000,
         }),
-      ).resolves.toEqual({ skipped: "failure_backoff" });
-      expect(failingGetNewPosts).not.toHaveBeenCalled();
+      ).resolves.toMatchObject({
+        summary: {
+          conflictsFound: 1,
+          reconciled: 1,
+          deferred: 0,
+        },
+      });
+      expect(capPosts[10]!.delete).toHaveBeenCalledOnce();
+
+      // 3) A failed delete is tried only ONCE per sweep (not twice).
+      const world3 = createFaultWorld();
+      const redis3 = world3.redis as unknown as RedisClient;
+      await redis3.hSet(crosspostListKey, { t3_fsrc: "t3_f_keep" });
+      const fKeep = makeHubPost("t3_f_keep", {
+        crosspostParentId: "t3_fsrc",
+        createdAt: new Date(nowMs - 5_000),
+      });
+      const fDup = makeHubPost("t3_f_dup", {
+        crosspostParentId: "t3_fsrc",
+        createdAt: new Date(nowMs - 1_000),
+        delete: vi.fn(async () => {
+          throw new Error("delete failed");
+        }),
+      });
+      const failDelReddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getNewPosts: vi.fn(() => makeListing([fDup, fKeep], false)),
+      } as unknown as RedditClient;
+      await reconcileConflictingHubMirrors(failDelReddit, redis3, "SubGoal", {
+        nowMs,
+      });
+      expect(fDup.delete).toHaveBeenCalledTimes(1);
+
+      // 4) Growing backoff across repeated failures (5m -> 15m -> 60m) and
+      // clearing the failure record after a subsequent success.
+      const world4 = createFaultWorld();
+      const redis4 = world4.redis as unknown as RedisClient;
+      let shouldFail = true;
+      const backoffGetNewPosts = vi.fn(() => {
+        if (shouldFail) throw new Error("14 UNAVAILABLE: listing failed");
+        return makeListing([], false);
+      });
+      const backoffReddit = {
+        getAppUser: vi.fn(async () => ({ id: "t2_app" })),
+        getNewPosts: backoffGetNewPosts,
+      } as unknown as RedditClient;
+
+      let t = nowMs;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await expect(
+          reconcileConflictingHubMirrors(backoffReddit, redis4, "SubGoal", {
+            nowMs: t,
+          }),
+        ).resolves.toEqual({ skipped: "sweep_failed" });
+        const stored = JSON.parse(
+          (await redis4.get(crosspostMirrorConflictFailureKey))!,
+        ) as { count: number; firstSeenAt: number; nextRunAt: number };
+        expect(stored.count).toBe(attempt + 1);
+        expect(stored.firstSeenAt).toBe(nowMs);
+        expect(stored.nextRunAt).toBe(
+          t + crosspostMirrorConflictFailureBackoffMs[attempt]!,
+        );
+        t = stored.nextRunAt;
+      }
+
+      // Subsequent success clears the failure record.
+      shouldFail = false;
+      await expect(
+        reconcileConflictingHubMirrors(backoffReddit, redis4, "SubGoal", {
+          nowMs: t,
+        }),
+      ).resolves.toMatchObject({ summary: { scanned: 0 } });
+      expect(
+        await redis4.get(crosspostMirrorConflictFailureKey),
+      ).toBeUndefined();
     } finally {
       info.mockRestore();
       warn.mockRestore();

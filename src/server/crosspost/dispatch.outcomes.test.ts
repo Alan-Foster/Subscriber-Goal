@@ -87,7 +87,13 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
     }));
     hoisted.reddit.getSubredditInfoById.mockResolvedValue({ isNsfw: false });
     hoisted.reddit.getAppUser.mockResolvedValue({ id: "t2_app" });
-    hoisted.reddit.getNewPosts.mockReturnValue({ get: async () => [] });
+    hoisted.reddit.getNewPosts.mockReturnValue({
+      hasMore: false,
+      get: async () => [],
+      async *[Symbol.asyncIterator]() {
+        // empty listing
+      },
+    });
     hoisted.reddit.crosspost.mockImplementation(
       async ({ postId }: { postId: string }) => ({ id: `${postId}_mirror` }),
     );
@@ -500,22 +506,24 @@ describe("hub crosspost dispatch outcomes (11A)", () => {
     expect(newerDelete).toHaveBeenCalledOnce();
     expect(olderDelete).not.toHaveBeenCalled();
 
-    // Deadline forwarding: if the clock crosses the dispatch deadline during
-    // listing read, conflict deletion is deferred by the passed deadlineMs.
+    // Deadline forwarding: deadlineMs is start + 6_000 (passes dispatch's 5s
+    // mappingRebuildBudgetMs check). Advancing to start + 7_000 crosses
+    // dispatch's deadline while staying well inside mirrorConflict's 10s default.
     await redis.del("crosspostMirrorConflictLastRunV1");
+    await redis.del("crosspostMirrorConflictCursorV1");
     newerDelete.mockClear();
     hoisted.reddit.getNewPosts.mockReturnValue({
       hasMore: false,
       get: async () => makePair(),
       async *[Symbol.asyncIterator]() {
-        vi.setSystemTime(start + 12_000);
+        vi.setSystemTime(start + 7_000);
         for (const p of makePair()) yield p;
       },
     });
     await processCrosspostDispatchQueue(
       settings,
       "scheduler_posts_updater",
-      start + 10_000,
+      start + 6_000,
     );
     expect(newerDelete).not.toHaveBeenCalled();
   });

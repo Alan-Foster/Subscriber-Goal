@@ -31,6 +31,8 @@ export const crosspostMirrorConflictStateTtlSeconds = 7 * 24 * 60 * 60;
 export const crosspostMirrorConflictFailureTtlSeconds = 24 * 60 * 60;
 export const crosspostMirrorConflictScanLimit = 25;
 export const crosspostMirrorConflictMaxPerRun = 5;
+export const crosspostMirrorConflictMaxLookupsPerRun = 15;
+export const maxMirrorConflictCursorStalls = 3;
 export const crosspostMirrorConflictFailureBackoffMs = [
   5 * 60 * 1000,
   15 * 60 * 1000,
@@ -40,6 +42,8 @@ export const crosspostMirrorConflictFailureBackoffMs = [
 
 type HubPost = Awaited<ReturnType<RedditClient["getPostById"]>>;
 type AppUser = NonNullable<Awaited<ReturnType<RedditClient["getAppUser"]>>>;
+
+export type SweepStopReason = "cutoff" | "listing_exhausted" | "cursor_stalled";
 
 export type MirrorConflictOutcome =
   | { status: "reconciled"; keptMirrorId: LinkId; deletedMirrorId: LinkId }
@@ -54,13 +58,23 @@ export type HubMirrorConflictSummary = {
   repaired: number;
   skipped: number;
   failed: number;
+  deferred: number;
   completedSweep: boolean;
+  stopReason?: SweepStopReason;
+  oldestPostDate: string;
 };
 
 type FailureState = {
   count: number;
   firstSeenAt: number;
   nextRunAt: number;
+};
+
+type SweepCursorState = {
+  cursor?: LinkId;
+  stallCount: number;
+  oldestPostMs?: number;
+  handledSources: string[];
 };
 
 function parseFailureState(raw: string | undefined): FailureState | undefined {
@@ -83,6 +97,53 @@ function parseFailureState(raw: string | undefined): FailureState | undefined {
       };
     }
     return undefined;
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "crosspost_mirror_conflict_state_invalid",
+      { workflow: "crosspost", phase: "mirror_conflict" },
+      error,
+    );
+    return undefined;
+  }
+}
+
+function parseSweepCursorState(
+  raw: string | undefined,
+): SweepCursorState | undefined {
+  if (!raw) return undefined;
+  if (isLinkId(raw)) {
+    return { cursor: raw, stallCount: 0, handledSources: [] };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<SweepCursorState>;
+    const cursor =
+      typeof parsed.cursor === "string" && isLinkId(parsed.cursor)
+        ? parsed.cursor
+        : undefined;
+    const stallCount =
+      typeof parsed.stallCount === "number" &&
+      Number.isInteger(parsed.stallCount) &&
+      parsed.stallCount >= 0
+        ? parsed.stallCount
+        : 0;
+    const oldestPostMs =
+      typeof parsed.oldestPostMs === "number" &&
+      Number.isFinite(parsed.oldestPostMs)
+        ? parsed.oldestPostMs
+        : undefined;
+    const handledSources = Array.isArray(parsed.handledSources)
+      ? parsed.handledSources.filter((s): s is string => typeof s === "string")
+      : [];
+    if (!cursor && stallCount === 0 && handledSources.length === 0) {
+      return undefined;
+    }
+    return {
+      ...(cursor ? { cursor } : {}),
+      stallCount,
+      ...(oldestPostMs !== undefined ? { oldestPostMs } : {}),
+      handledSources,
+    };
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -424,6 +485,10 @@ function recordOutcome(
   else summary.skipped += 1;
 }
 
+function mutationsCount(summary: HubMirrorConflictSummary): number {
+  return summary.reconciled + summary.repaired + summary.failed;
+}
+
 function groupVerifiedMirrorsBySource(
   posts: HubPost[],
   appUserId: string,
@@ -446,6 +511,22 @@ function groupVerifiedMirrorsBySource(
   return bySource;
 }
 
+type PageBudget = {
+  lookupsUsed: number;
+  deadlineMs: number;
+};
+
+function canContinuePage(
+  summary: HubMirrorConflictSummary,
+  budget: PageBudget,
+): boolean {
+  return (
+    mutationsCount(summary) < crosspostMirrorConflictMaxPerRun &&
+    budget.lookupsUsed < crosspostMirrorConflictMaxLookupsPerRun &&
+    Date.now() < budget.deadlineMs
+  );
+}
+
 async function reconcileSourceMirrors(
   reddit: RedditClient,
   redis: RedisClient,
@@ -454,16 +535,11 @@ async function reconcileSourceMirrors(
   mirrors: Array<HubPost & { id: LinkId }>,
   appUser: AppUser,
   summary: HubMirrorConflictSummary,
-  deadlineMs: number,
-): Promise<void> {
+  budget: PageBudget,
+): Promise<boolean> {
   let survivor = mirrors[0]!;
   for (let i = 1; i < mirrors.length; i += 1) {
-    if (
-      summary.conflictsFound >= crosspostMirrorConflictMaxPerRun ||
-      Date.now() >= deadlineMs
-    ) {
-      return;
-    }
+    if (!canContinuePage(summary, budget)) return false;
     summary.conflictsFound += 1;
     const outcome = await reconcileVerifiedPair(
       reddit,
@@ -475,6 +551,10 @@ async function reconcileSourceMirrors(
       appUser.id,
     );
     recordOutcome(summary, outcome);
+    if (outcome.status === "failed") {
+      // Do not retry the same failing delete a second time in the same sweep.
+      return true;
+    }
     if (
       outcome.status === "reconciled" &&
       outcome.keptMirrorId === mirrors[i]!.id
@@ -493,11 +573,9 @@ async function reconcileSourceMirrors(
       : seenId && isLinkId(seenId) && seenId !== survivor.id
         ? seenId
         : undefined;
-  if (
-    otherId &&
-    summary.conflictsFound < crosspostMirrorConflictMaxPerRun &&
-    Date.now() < deadlineMs
-  ) {
+  if (otherId) {
+    if (!canContinuePage(summary, budget)) return false;
+    budget.lookupsUsed += 1;
     summary.conflictsFound += 1;
     const outcome = await reconcileConflictingMirrorIds(
       reddit,
@@ -513,7 +591,7 @@ async function reconcileSourceMirrors(
       await redis.hSet(crosspostMirrorConflictSeenKey, {
         [sourcePostId]: outcome.keptMirrorId,
       });
-      return;
+      return true;
     }
   }
   if (!seenId) {
@@ -521,18 +599,22 @@ async function reconcileSourceMirrors(
       [sourcePostId]: survivor.id,
     });
   }
+  return true;
 }
+
+type ReadSweepPageResult = {
+  posts: HubPost[];
+  nextCursor?: LinkId;
+  stopReason?: SweepStopReason;
+  oldestPostMs?: number;
+};
 
 async function readSweepPage(
   reddit: RedditClient,
   targetSubreddit: string,
-  after: string | undefined,
+  after: LinkId | undefined,
   cutoffMs: number,
-): Promise<{
-  posts: HubPost[];
-  nextCursor: string | undefined;
-  completedSweep: boolean;
-}> {
+): Promise<ReadSweepPageResult> {
   const listing = reddit.getNewPosts({
     subredditName: targetSubreddit,
     limit: crosspostMirrorConflictScanLimit,
@@ -540,42 +622,171 @@ async function readSweepPage(
     ...(after ? { after } : {}),
   });
   const posts: HubPost[] = [];
-  let lastId: string | undefined;
+  let lastId: LinkId | undefined;
+  let oldestPostMs: number | undefined;
   let reachedCutoff = false;
-  if (
-    typeof (listing as Partial<AsyncIterable<HubPost>>)[
-      Symbol.asyncIterator
-    ] === "function"
-  ) {
-    for await (const post of listing) {
-      const createdMs = post.createdAt?.getTime?.() ?? NaN;
-      if (Number.isFinite(createdMs) && createdMs < cutoffMs) {
+  for await (const post of listing) {
+    const createdMs = post.createdAt?.getTime?.() ?? NaN;
+    if (Number.isFinite(createdMs)) {
+      oldestPostMs =
+        oldestPostMs === undefined
+          ? createdMs
+          : Math.min(oldestPostMs, createdMs);
+      if (createdMs < cutoffMs) {
         reachedCutoff = true;
         break;
       }
-      lastId = post.id;
-      posts.push(post);
     }
-    const hasMore = Boolean(listing.hasMore);
-    const nextCursor =
-      !reachedCutoff && hasMore && lastId && lastId !== after
-        ? lastId
-        : undefined;
-    return { posts, nextCursor, completedSweep: nextCursor === undefined };
-  }
-  const fallbackPosts: HubPost[] = await listing.get(
-    crosspostMirrorConflictScanLimit,
-  );
-  for (const post of fallbackPosts) {
-    const createdMs = post.createdAt?.getTime?.() ?? NaN;
-    if (Number.isFinite(createdMs) && createdMs < cutoffMs) {
-      reachedCutoff = true;
-      break;
-    }
-    lastId = post.id;
+    if (isLinkId(post.id)) lastId = post.id;
     posts.push(post);
   }
-  return { posts, nextCursor: undefined, completedSweep: true };
+  const base = {
+    posts,
+    ...(oldestPostMs !== undefined ? { oldestPostMs } : {}),
+  };
+  if (reachedCutoff) {
+    return { ...base, stopReason: "cutoff" };
+  }
+  if (listing.hasMore) {
+    if (lastId && lastId !== after) {
+      return { ...base, nextCursor: lastId };
+    }
+    return { ...base, stopReason: "cursor_stalled" };
+  }
+  return { ...base, stopReason: "listing_exhausted" };
+}
+
+function minTime(
+  a: number | undefined,
+  b: number | undefined,
+): number | undefined {
+  if (a === undefined) return b;
+  return b === undefined ? a : Math.min(a, b);
+}
+
+async function saveCursorState(
+  redis: RedisClient,
+  state: SweepCursorState,
+  nowMs: number,
+): Promise<void> {
+  const expiresAt = new Date(
+    nowMs + crosspostMirrorConflictStateTtlSeconds * 1000,
+  );
+  await Promise.all([
+    redis.set(crosspostMirrorConflictCursorKey, JSON.stringify(state), {
+      expiration: expiresAt,
+    }),
+    redis.expire(
+      crosspostMirrorConflictSeenKey,
+      crosspostMirrorConflictStateTtlSeconds,
+    ),
+  ]);
+}
+
+async function finishSweepState(
+  redis: RedisClient,
+  nowMs: number,
+): Promise<void> {
+  await Promise.all([
+    redis.del(crosspostMirrorConflictCursorKey, crosspostMirrorConflictSeenKey),
+    redis.set(crosspostMirrorConflictLastRunKey, String(nowMs), {
+      expiration: new Date(nowMs + crosspostMirrorConflictIntervalMs),
+    }),
+  ]);
+}
+
+async function finalizeSweepProgress(
+  redis: RedisClient,
+  targetSubreddit: string,
+  nowMs: number,
+  cursorState: SweepCursorState | undefined,
+  page: ReadSweepPageResult,
+  handledSources: string[],
+  pageDeferred: boolean,
+  summary: HubMirrorConflictSummary,
+): Promise<void> {
+  const oldestPostMs = minTime(cursorState?.oldestPostMs, page.oldestPostMs);
+  summary.oldestPostDate =
+    oldestPostMs === undefined ? "none" : new Date(oldestPostMs).toISOString();
+
+  if (pageDeferred) {
+    await saveCursorState(
+      redis,
+      {
+        ...(cursorState?.cursor ? { cursor: cursorState.cursor } : {}),
+        stallCount: cursorState?.stallCount ?? 0,
+        ...(oldestPostMs !== undefined ? { oldestPostMs } : {}),
+        handledSources,
+      },
+      nowMs,
+    );
+    return;
+  }
+
+  if (page.stopReason === "cursor_stalled") {
+    const nextStalls = (cursorState?.stallCount ?? 0) + 1;
+    const exhausted = nextStalls >= maxMirrorConflictCursorStalls;
+    logDiagnostic("warn", "crosspost_mirror_conflict_cursor_stalled", {
+      workflow: "crosspost",
+      phase: "mirror_conflict",
+      targetSubreddit,
+      after: cursorState?.cursor ?? "none",
+      repeatCount: nextStalls,
+      maxRetries: maxMirrorConflictCursorStalls,
+      exhausted,
+      oldestPostDate: summary.oldestPostDate,
+    });
+    if (!exhausted) {
+      await saveCursorState(
+        redis,
+        {
+          ...(cursorState?.cursor ? { cursor: cursorState.cursor } : {}),
+          stallCount: nextStalls,
+          ...(oldestPostMs !== undefined ? { oldestPostMs } : {}),
+          handledSources: [],
+        },
+        nowMs,
+      );
+      return;
+    }
+    summary.stopReason = "cursor_stalled";
+    await finishSweepState(redis, nowMs);
+    logDiagnostic("warn", "crosspost_mirror_conflict_sweep_incomplete", {
+      workflow: "crosspost",
+      phase: "mirror_conflict",
+      targetSubreddit,
+      reason: "cursor_stalled",
+      oldestPostDate: summary.oldestPostDate,
+    });
+    return;
+  }
+
+  if (page.nextCursor) {
+    await saveCursorState(
+      redis,
+      {
+        cursor: page.nextCursor,
+        stallCount: 0,
+        ...(oldestPostMs !== undefined ? { oldestPostMs } : {}),
+        handledSources: [],
+      },
+      nowMs,
+    );
+    return;
+  }
+
+  summary.stopReason = page.stopReason ?? "listing_exhausted";
+  summary.completedSweep = summary.stopReason === "cutoff";
+  await finishSweepState(redis, nowMs);
+  if (summary.stopReason === "listing_exhausted") {
+    logDiagnostic("warn", "crosspost_mirror_conflict_sweep_incomplete", {
+      workflow: "crosspost",
+      phase: "mirror_conflict",
+      targetSubreddit,
+      reason: "listing_exhausted",
+      oldestPostDate: summary.oldestPostDate,
+    });
+  }
 }
 
 /**
@@ -610,11 +821,11 @@ export async function reconcileConflictingHubMirrors(
     });
     return { skipped: "failure_backoff" };
   }
-  const after = cursorRaw && isLinkId(cursorRaw) ? cursorRaw : undefined;
+  const cursorState = parseSweepCursorState(cursorRaw);
   const lastRun = lastRunRaw ? Number(lastRunRaw) : NaN;
   if (
     !force &&
-    !after &&
+    !cursorState &&
     Number.isFinite(lastRun) &&
     nowMs - lastRun < crosspostMirrorConflictIntervalMs
   ) {
@@ -627,10 +838,8 @@ export async function reconcileConflictingHubMirrors(
     return { skipped: "not_due" };
   }
 
-  let appUser: AppUser | undefined;
-  let page: Awaited<ReturnType<typeof readSweepPage>>;
   try {
-    appUser = (await reddit.getAppUser()) ?? undefined;
+    const appUser = (await reddit.getAppUser()) ?? undefined;
     if (!appUser?.id) {
       await recordSweepFailure(
         redis,
@@ -641,88 +850,84 @@ export async function reconcileConflictingHubMirrors(
       );
       return { skipped: "app_user_unavailable" };
     }
-    page = await readSweepPage(
+    const page = await readSweepPage(
       reddit,
       targetSubreddit,
-      after,
+      cursorState?.cursor,
       nowMs - crosspostMirrorConflictWindowMs,
     );
+    const bySource = groupVerifiedMirrorsBySource(
+      page.posts,
+      appUser.id,
+      targetSubreddit,
+    );
+    const summary: HubMirrorConflictSummary = {
+      scanned: page.posts.length,
+      conflictsFound: 0,
+      reconciled: 0,
+      repaired: 0,
+      skipped: 0,
+      failed: 0,
+      deferred: 0,
+      completedSweep: false,
+      oldestPostDate: "none",
+    };
+
+    const handledSet = new Set(cursorState?.handledSources ?? []);
+    const budget: PageBudget = { lookupsUsed: 0, deadlineMs };
+    let pageDeferred = false;
+    for (const [sourcePostId, mirrors] of bySource) {
+      if (handledSet.has(sourcePostId)) continue;
+      if (pageDeferred || !canContinuePage(summary, budget)) {
+        pageDeferred = true;
+        summary.deferred += 1;
+        continue;
+      }
+      const finishedSource = await reconcileSourceMirrors(
+        reddit,
+        redis,
+        targetSubreddit,
+        sourcePostId,
+        mirrors,
+        appUser,
+        summary,
+        budget,
+      );
+      if (!finishedSource) {
+        pageDeferred = true;
+        summary.deferred += 1;
+      } else {
+        handledSet.add(sourcePostId);
+      }
+    }
+
+    await finalizeSweepProgress(
+      redis,
+      targetSubreddit,
+      nowMs,
+      cursorState,
+      page,
+      [...handledSet],
+      pageDeferred,
+      summary,
+    );
+    await redis.del(crosspostMirrorConflictFailureKey);
+    logDiagnostic("info", "crosspost_mirror_conflict_sweep", {
+      workflow: "crosspost",
+      phase: "mirror_conflict",
+      targetSubreddit,
+      ...summary,
+    });
+    return { summary };
   } catch (error) {
     // diagnostic-allow-silent: logged with repeatCount and firstSeenAt by recordSweepFailure.
     await recordSweepFailure(
       redis,
       targetSubreddit,
       nowMs,
-      "listing_read_failed",
+      "sweep_failed",
       error,
     );
-    return { skipped: "listing_read_failed" };
+    return { skipped: "sweep_failed" };
   }
-
-  const bySource = groupVerifiedMirrorsBySource(
-    page.posts,
-    appUser.id,
-    targetSubreddit,
-  );
-  const summary: HubMirrorConflictSummary = {
-    scanned: page.posts.length,
-    conflictsFound: 0,
-    reconciled: 0,
-    repaired: 0,
-    skipped: 0,
-    failed: 0,
-    completedSweep: page.completedSweep,
-  };
-
-  for (const [sourcePostId, mirrors] of bySource) {
-    if (
-      summary.conflictsFound >= crosspostMirrorConflictMaxPerRun ||
-      Date.now() >= deadlineMs
-    ) {
-      break;
-    }
-    await reconcileSourceMirrors(
-      reddit,
-      redis,
-      targetSubreddit,
-      sourcePostId,
-      mirrors,
-      appUser,
-      summary,
-      deadlineMs,
-    );
-  }
-
-  await redis.del(crosspostMirrorConflictFailureKey);
-  if (page.completedSweep) {
-    await Promise.all([
-      redis.del(
-        crosspostMirrorConflictCursorKey,
-        crosspostMirrorConflictSeenKey,
-      ),
-      redis.set(crosspostMirrorConflictLastRunKey, String(nowMs), {
-        expiration: new Date(nowMs + crosspostMirrorConflictIntervalMs),
-      }),
-    ]);
-  } else if (page.nextCursor) {
-    await Promise.all([
-      redis.set(crosspostMirrorConflictCursorKey, page.nextCursor, {
-        expiration: new Date(
-          nowMs + crosspostMirrorConflictStateTtlSeconds * 1000,
-        ),
-      }),
-      redis.expire(
-        crosspostMirrorConflictSeenKey,
-        crosspostMirrorConflictStateTtlSeconds,
-      ),
-    ]);
-  }
-
-  logDiagnostic("info", "crosspost_mirror_conflict_sweep", {
-    workflow: "crosspost",
-    phase: "mirror_conflict",
-    targetSubreddit,
-    ...summary,
-  });
-  return { summary };
 }
