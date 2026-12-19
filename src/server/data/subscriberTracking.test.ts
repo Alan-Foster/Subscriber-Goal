@@ -14,6 +14,7 @@ import {
 } from "./subscriberTracking";
 import {
   processSubscriberTrackingRepairs,
+  subscriberTrackingReadFailuresKey,
   subscriberTrackingRepairMaxAttempts,
 } from "./subscriberTrackingRepair";
 import {
@@ -70,6 +71,9 @@ class MemoryRedis {
     this.strings.delete(key);
     this.expirations.delete(key);
     this.changed(key);
+  }
+  async expire(key: string, seconds: number): Promise<void> {
+    this.expirations.set(key, Date.now() + seconds * 1_000);
   }
   // Erasure checks whether the retired subscriber log is gone (#387).
   async exists(...keys: string[]): Promise<number> {
@@ -1440,6 +1444,98 @@ describe("durable subscriber tracking", () => {
       ).toEqual(["op-bad-read"]);
     } finally {
       warn.mockRestore();
+    }
+  });
+
+  it("caps repeated hGet read failures with exponential backoff, exhausts at max attempts, and clears state on recovery (#508)", async () => {
+    const redis = new MemoryRedis();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // 1) Persistent hGet failure reaches subscriberTrackingRepairMaxAttempts and stops requeuing.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-perm-read-fail",
+        score: 1_000,
+      });
+      let nowMs = 1_000;
+      const expectedBackoffMs = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
+      for (
+        let attempt = 0;
+        attempt < subscriberTrackingRepairMaxAttempts;
+        attempt += 1
+      ) {
+        redis.pendingReadFailures.add("op-perm-read-fail");
+        await processSubscriberTrackingRepairs(client(redis), { nowMs });
+        if (attempt < expectedBackoffMs.length) {
+          const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
+          expect(
+            queued.find((entry) => entry.member === "op-perm-read-fail")?.score,
+          ).toBe(nowMs + expectedBackoffMs[attempt]!);
+          expect(redis.expirations.has(subscriberTrackingReadFailuresKey)).toBe(
+            true,
+          );
+        }
+        nowMs += 60 * 60_000;
+      }
+      expect(await redis.zRange(subscriberTrackingQueueKey, 0, -1)).toEqual([]);
+      expect(
+        await redis.hGet(
+          subscriberTrackingReadFailuresKey,
+          "op-perm-read-fail",
+        ),
+      ).toBeUndefined();
+      expect(
+        error.mock.calls.some(
+          ([line]) =>
+            String(line).includes(
+              "subscriber_tracking_pending_read_exhausted",
+            ) &&
+            String(line).includes(
+              `"repeatCount":${subscriberTrackingRepairMaxAttempts}`,
+            ),
+        ),
+      ).toBe(true);
+
+      // 2) Single transient hGet failure followed by recovery clears read-failure state and completes.
+      const generation = await getSubscriberTrackingGeneration(
+        client(redis),
+        "t2_recover",
+      );
+      await persistAcceptedSubscriberTracking(client(redis), {
+        operationId: "op-transient-read",
+        userId: "t2_recover",
+        postId: "t3_post",
+        username: "RecoverUser",
+        subscribers: 120,
+        timestamp: 50,
+        shareUsername: true,
+        erasureGeneration: generation,
+      });
+      redis.pendingReadFailures.add("op-transient-read");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(
+        await redis.hGet(
+          subscriberTrackingReadFailuresKey,
+          "op-transient-read",
+        ),
+      ).toBeDefined();
+
+      redis.pendingReadFailures.delete("op-transient-read");
+      await processSubscriberTrackingRepairs(client(redis), {
+        nowMs: nowMs + 60_000,
+      });
+      expect(
+        await redis.hGet(
+          subscriberTrackingReadFailuresKey,
+          "op-transient-read",
+        ),
+      ).toBeUndefined();
+      expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_recover")).toBe(
+        "t2_recover:RecoverUser:120:50",
+      );
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
     }
   });
 });

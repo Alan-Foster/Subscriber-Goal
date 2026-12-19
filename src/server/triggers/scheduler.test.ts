@@ -869,6 +869,71 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(fixture.logs()).toHaveLength(2);
   });
 
+  it("backs off and exhausts repeated non-edit per-post failures and clears the streak on transient recovery (#508)", async () => {
+    const fixture = queuedEditFixture();
+    // 1) Transient applyGoalPostFrameStyle failure backs off 2 min, then recovers and clears streak.
+    hoisted.applyGoalPostFrameStyle.mockRejectedValueOnce(
+      new Error("frame style unavailable"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(1);
+
+    // 1 minute later: still backed off, skipped.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(1);
+
+    // 2 minutes after failure: retries, succeeds, and clears failure streak.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(2);
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+
+    // 2) Persistent applyGoalPostFrameStyle failure backs off through 30-day pause exhaustion.
+    hoisted.applyGoalPostFrameStyle.mockRejectedValue(
+      new Error("persistent frame error"),
+    );
+    await onPostsUpdaterJob();
+    for (const delay of [2 * minute, 5 * minute, 15 * minute, 60 * minute]) {
+      fixture.advance(delay);
+      await onPostsUpdaterJob();
+    }
+    for (let day = 0; day < 30; day += 1) {
+      fixture.advance(24 * 60 * minute);
+      await onPostsUpdaterJob();
+    }
+    expect(fixture.logs("scheduler_post_update_exhausted")).toHaveLength(1);
+    expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
+      1,
+    );
+  });
+
+  it("caps cleanupCompletedUpdate failures without penalizing busy community leases (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const { CommunityGoalMutationInProgressError } =
+      await import("../core/communityGoalMutation");
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 10,
+      completedTime: 1_000,
+      postHeight: "regular",
+    });
+
+    // Busy community lease must NOT record a failure streak.
+    hoisted.withCommunityGoalMutationLease.mockRejectedValueOnce(
+      new CommunityGoalMutationInProgressError(),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+
+    // Real cancelUpdates failure DOES record a failure streak and backs off.
+    hoisted.cancelUpdates.mockRejectedValueOnce(
+      new Error("redis cancel failed"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+  });
+
   it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {
     hoisted.context.subredditName = "SubGoal";
     hoisted.getQueuedUpdates.mockResolvedValue(["t3_gone"]);

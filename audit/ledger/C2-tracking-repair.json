@@ -404,7 +404,7 @@
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
       "note": "05B counts failed apply attempts and stops at the cap. A failed reschedule can leave the prior queue member due without advancing that count.",
       "by": "W2",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:301",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:405",
       "compensation": "subscriber_tracking_reschedule_failed records the operation but does not confirm progress or bound repeated reschedule failures."
     },
     "6.06": {
@@ -642,7 +642,7 @@
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
       "note": "The cap applies to persisted attempts. The reschedule-failure fixture checks discoverability and later progress, not a bound on repeated failures to save the count.",
       "by": "S9",
-      "evidence": "src/server/data/subscriberTrackingRepair.ts:301",
+      "evidence": "src/server/data/subscriberTrackingRepair.ts:405",
       "compensation": "subscriber_tracking_reschedule_failed reports the operation when saving the next attempt fails. The preceding apply failure has repeatCount and firstSeenAt, but the same attempt number can recur."
     },
     "9.07": {

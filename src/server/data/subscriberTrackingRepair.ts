@@ -36,6 +36,123 @@ export const subscriberTrackingRepairMaxAttempts = 27;
 
 const subscriberTrackingRepairCursorKey =
   "subscriber_tracking_repair_cursor_v1";
+export const subscriberTrackingReadFailuresKey =
+  "subscriber_tracking_read_failures_v1";
+const subscriberTrackingReadFailuresTtlSeconds = 7 * 24 * 60 * 60;
+
+type ReadFailureRecord = { count: number; firstSeenAt: number };
+
+function parseReadFailureRecord(
+  raw: string | undefined,
+): ReadFailureRecord | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<ReadFailureRecord>;
+    if (
+      typeof parsed.count === "number" &&
+      Number.isInteger(parsed.count) &&
+      parsed.count > 0 &&
+      typeof parsed.firstSeenAt === "number" &&
+      Number.isFinite(parsed.firstSeenAt)
+    ) {
+      return { count: parsed.count, firstSeenAt: parsed.firstSeenAt };
+    }
+    return undefined;
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "subscriber_tracking_read_failure_state_invalid",
+      { workflow: "subscriber_tracking_repair", phase: "pending_read" },
+      error,
+    );
+    return undefined;
+  }
+}
+
+async function handlePendingReadFailure(
+  redis: RedisClient,
+  operationId: string,
+  nowMs: number,
+  counts: SubscriberTrackingRepairCounts,
+  error: unknown,
+): Promise<void> {
+  counts.failed += 1;
+  let previous: ReadFailureRecord | undefined;
+  try {
+    previous = parseReadFailureRecord(
+      await redis.hGet(subscriberTrackingReadFailuresKey, operationId),
+    );
+  } catch (stateError) {
+    logDiagnostic(
+      "warn",
+      "subscriber_tracking_read_failure_state_unavailable",
+      {
+        workflow: "subscriber_tracking_repair",
+        phase: "pending_read",
+        operationId,
+      },
+      stateError,
+    );
+  }
+  const nextCount = (previous?.count ?? 0) + 1;
+  const firstSeenAt = previous?.firstSeenAt ?? nowMs;
+  logDiagnostic(
+    "warn",
+    "subscriber_tracking_pending_read_failed",
+    {
+      workflow: "subscriber_tracking_repair",
+      phase: "pending_read",
+      operationId,
+      repeatCount: nextCount,
+      firstSeenAt,
+    },
+    error,
+  );
+  try {
+    if (nextCount >= subscriberTrackingRepairMaxAttempts) {
+      await Promise.all([
+        redis.zRem(subscriberTrackingQueueKey, [operationId]),
+        redis.hDel(subscriberTrackingReadFailuresKey, [operationId]),
+      ]);
+      logDiagnostic(
+        "error",
+        "subscriber_tracking_pending_read_exhausted",
+        {
+          workflow: "subscriber_tracking_repair",
+          phase: "pending_read",
+          operationId,
+          repeatCount: nextCount,
+          firstSeenAt,
+        },
+        error,
+      );
+      return;
+    }
+    await redis.hSet(subscriberTrackingReadFailuresKey, {
+      [operationId]: JSON.stringify({ count: nextCount, firstSeenAt }),
+    });
+    await redis.expire(
+      subscriberTrackingReadFailuresKey,
+      subscriberTrackingReadFailuresTtlSeconds,
+    );
+    await redis.zAdd(subscriberTrackingQueueKey, {
+      member: operationId,
+      score: nowMs + retryDelay(nextCount - 1),
+    });
+  } catch (deferError) {
+    counts.failedReschedule = true;
+    logDiagnostic(
+      "error",
+      "subscriber_tracking_reschedule_failed",
+      {
+        workflow: "subscriber_tracking_repair",
+        phase: "read_failure_defer",
+        operationId,
+      },
+      deferError,
+    );
+  }
+}
 
 async function removeUnusableQueueEntry(
   redis: RedisClient,
@@ -195,10 +312,16 @@ async function repairSubscriberTrackingEntry(
       operationId,
     );
   } catch (error) {
-    counts.failed += 1;
+    // diagnostic-allow-silent: logged with repeatCount and firstSeenAt by handlePendingReadFailure.
+    await handlePendingReadFailure(redis, operationId, nowMs, counts, error);
+    return;
+  }
+  try {
+    await redis.hDel(subscriberTrackingReadFailuresKey, [operationId]);
+  } catch (error) {
     logDiagnostic(
       "warn",
-      "subscriber_tracking_pending_read_failed",
+      "subscriber_tracking_read_failure_clear_failed",
       {
         workflow: "subscriber_tracking_repair",
         phase: "pending_read",
@@ -206,25 +329,6 @@ async function repairSubscriberTrackingEntry(
       },
       error,
     );
-    try {
-      await redis.zAdd(subscriberTrackingQueueKey, {
-        member: operationId,
-        score: nowMs + retryDelay(0),
-      });
-    } catch (deferError) {
-      counts.failedReschedule = true;
-      logDiagnostic(
-        "error",
-        "subscriber_tracking_reschedule_failed",
-        {
-          workflow: "subscriber_tracking_repair",
-          phase: "read_failure_defer",
-          operationId,
-        },
-        deferError,
-      );
-    }
-    return;
   }
   const operation = decode(raw);
   if (!operation) {
