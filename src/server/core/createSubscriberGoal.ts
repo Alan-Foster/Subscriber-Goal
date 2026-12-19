@@ -134,8 +134,10 @@ export async function createSubscriberGoal({
         }),
       options.mutationLease,
       // #348 (R-S7-01): a moderator's form waits briefly, like Delete;
-      // automatic creation still defers at once.
-      options.manualActorUserId ? moderatorFormLeaseRetry : undefined,
+      // automatic creation and background recovery defer at once.
+      options.manualActorUserId && !options.backgroundRecovery
+        ? moderatorFormLeaseRetry
+        : undefined,
       "goal_creation",
     );
   } catch (error) {

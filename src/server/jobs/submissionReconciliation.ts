@@ -414,6 +414,7 @@ async function scanListingPage({
   after,
   stopAtPostId,
   minCreatedAtMs,
+  stopAtCutoff,
   pagesScanned,
   markersReadRef,
 }: {
@@ -426,6 +427,7 @@ async function scanListingPage({
   after: string | undefined;
   stopAtPostId: string | undefined;
   minCreatedAtMs: number | undefined;
+  stopAtCutoff: boolean;
   pagesScanned: number;
   markersReadRef: { count: number };
 }): Promise<
@@ -462,9 +464,7 @@ async function scanListingPage({
     }
     if (isPostOlderThanCutoff(post, minCreatedAtMs)) {
       reachedCutoff = true;
-      // On page 1 (newest posts), still finish checking the post so clock skew
-      // never hides a match; on older pages (after set), stop walking back.
-      if (after) break;
+      if (stopAtCutoff) break;
     }
     const budgetExhausted =
       Date.now() >= scanDeadlineMs || (canStart !== undefined && !canStart());
@@ -559,31 +559,35 @@ async function findSubmissionMarkerMatch({
   pagesScanned: number;
   minCreatedAtMs: number | undefined;
 }): Promise<MarkerScanResult> {
-  const scanDeadlineMs = Date.now() + submissionMarkerScanBudgetMs;
+  const scanStartMs = Date.now();
+  const scanDeadlineMs = scanStartMs + submissionMarkerScanBudgetMs;
   const markersReadRef = { count: 0 };
 
-  // #208: when resuming past page 1, check the newest page first (stopping at
-  // `after` or `minCreatedAtMs`) so a delayed or un-filtered post that just
-  // appeared in /new is found immediately instead of being missed while
-  // walking older posts.
+  // #208: when resuming past page 1, check the newest page first with at most
+  // half the scan budget (stopping at `after` or `minCreatedAtMs`) so a delayed
+  // or un-filtered post is found quickly without starving the older-page scan
+  // when Reddit reads are slow.
   if (after) {
+    const newestPageDeadlineMs =
+      scanStartMs + Math.floor(submissionMarkerScanBudgetMs / 2);
     const newest = await scanListingPage({
       reddit,
       marker,
       expectedSubredditName,
       expectedSubredditId,
       canStart,
-      scanDeadlineMs,
+      scanDeadlineMs: newestPageDeadlineMs,
       after: undefined,
       stopAtPostId: after,
       minCreatedAtMs,
+      stopAtCutoff: true,
       pagesScanned,
       markersReadRef,
     });
     if (newest.status === "matched" || newest.status === "ambiguous") {
       return newest;
     }
-    if (newest.status === "deferred") {
+    if (newest.status === "deferred" && newest.reason === "incomplete_read") {
       return {
         status: "deferred",
         nextAfter: after,
@@ -611,6 +615,7 @@ async function findSubmissionMarkerMatch({
     after,
     stopAtPostId: undefined,
     minCreatedAtMs,
+    stopAtCutoff: Boolean(after),
     pagesScanned,
     markersReadRef,
   });

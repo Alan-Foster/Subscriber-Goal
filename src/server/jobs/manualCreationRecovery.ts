@@ -14,6 +14,10 @@ import { deleteCreateGoalDraft } from "../data/createGoalDraft";
 import type { ServerAppSettings } from "../settings";
 import { isLinkId, type RedditClient, type RedisClient } from "../types";
 import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
+import {
+  PostTemporarilyUnavailableError,
+  temporarilyRemovedPostRecheckDelayMs,
+} from "../utils/postStatus";
 import { parseStoredJson } from "../utils/runtimeValidation";
 import { getJobRetry } from "./backoff";
 import { dueJobsKey, updateJobRecord } from "./queue";
@@ -72,6 +76,8 @@ export type ManualCreationRecoveryPayload = {
   errorAttempts?: number;
   deferralCount?: number;
   firstDeferredAtMs?: number;
+  pausedCount?: number;
+  firstPausedAtMs?: number;
 };
 
 export function manualGoalCreationRecoveryPayloadKey(
@@ -272,29 +278,37 @@ async function processOneRecovery(
     await clearManualCreationRecovery(redis, operationId);
     return;
   }
-  const reconciliationStatus = await redis.hGet(
-    operationKey,
-    "reconciliationStatus",
-  );
-  if (reconciliationStatus === "exhausted") {
-    const reconciliationAttempts = await redis.hGet(
-      operationKey,
-      "reconciliationAttempts",
-    );
-    logDiagnostic("warn", "manual_creation_recovery_exhausted", {
-      workflow: "manual_goal_creation_recovery",
-      phase: "preflight",
-      operationId,
-      attempts: Number(reconciliationAttempts) || 0,
-    });
-    await clearManualCreationRecovery(redis, operationId);
-    return;
-  }
   const needsMarkerScan =
     status === "submitting" || status === "submission_unknown";
-  if (needsMarkerScan && nowMs >= deadlineMs - goalCreationFinishReserveMs) {
-    await recordCappedDeferral(redis, payload, "budget_deferred", nowMs, fail);
-    return;
+  if (needsMarkerScan) {
+    const reconciliationStatus = await redis.hGet(
+      operationKey,
+      "reconciliationStatus",
+    );
+    if (reconciliationStatus === "exhausted") {
+      const reconciliationAttempts = await redis.hGet(
+        operationKey,
+        "reconciliationAttempts",
+      );
+      logDiagnostic("warn", "manual_creation_recovery_exhausted", {
+        workflow: "manual_goal_creation_recovery",
+        phase: "preflight",
+        operationId,
+        attempts: Number(reconciliationAttempts) || 0,
+      });
+      await clearManualCreationRecovery(redis, operationId);
+      return;
+    }
+    if (nowMs >= deadlineMs - goalCreationFinishReserveMs) {
+      await recordCappedDeferral(
+        redis,
+        payload,
+        "budget_deferred",
+        nowMs,
+        fail,
+      );
+      return;
+    }
   }
   const rawPriorAttempts = await redis.hGet(
     operationKey,
@@ -489,6 +503,10 @@ async function handleRecoveryError(
     await recordCappedDeferral(redis, payload, "lock_busy", nowMs, fail);
     return;
   }
+  if (error instanceof PostTemporarilyUnavailableError) {
+    await recordPausedPostDeferral(redis, payload, error, nowMs);
+    return;
+  }
   const errorAttempts = (payload.errorAttempts ?? 0) + 1;
   const retry = getJobRetry(transientErrorRetryPolicy, errorAttempts);
   if (retry.exhausted) {
@@ -528,6 +546,49 @@ async function handleRecoveryError(
     },
     error,
   );
+}
+
+async function recordPausedPostDeferral(
+  redis: RedisClient,
+  payload: ManualCreationRecoveryPayload,
+  error: PostTemporarilyUnavailableError,
+  nowMs: number,
+): Promise<void> {
+  const pausedCount = (payload.pausedCount ?? 0) + 1;
+  const firstPausedAtMs = payload.firstPausedAtMs ?? nowMs;
+  const firstSeenAt = new Date(firstPausedAtMs).toISOString();
+  const maxPauseWindowMs =
+    subscriberGoalCreationOperationRetentionSeconds * 1000;
+  if (nowMs - firstPausedAtMs >= maxPauseWindowMs) {
+    logDiagnostic("warn", "manual_creation_recovery_exhausted", {
+      workflow: "manual_goal_creation_recovery",
+      phase: "reconcile",
+      operationId: payload.operationId,
+      postId: error.postId,
+      reason: "post_unavailable_window_expired",
+      repeatCount: pausedCount,
+      firstSeenAt,
+    });
+    await clearManualCreationRecovery(redis, payload.operationId);
+    return;
+  }
+  const nextAt = nowMs + temporarilyRemovedPostRecheckDelayMs;
+  await enqueueManualCreationRecovery(
+    redis,
+    { ...payload, pausedCount, firstPausedAtMs },
+    nextAt,
+    nowMs,
+  );
+  logDiagnostic("info", "manual_creation_recovery_post_paused", {
+    workflow: "manual_goal_creation_recovery",
+    phase: "reconcile",
+    operationId: payload.operationId,
+    postId: error.postId,
+    category: error.category ?? "unknown",
+    repeatCount: pausedCount,
+    firstSeenAt,
+    nextAt: new Date(nextAt).toISOString(),
+  });
 }
 
 async function processManualCreationRecoveryBatch(
