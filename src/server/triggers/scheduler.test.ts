@@ -869,7 +869,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(fixture.logs()).toHaveLength(2);
   });
 
-  it("backs off and exhausts repeated non-edit per-post failures and clears the streak on transient recovery (#508)", async () => {
+  it("caps general non-edit failures at hourly backoff, exhausts at 30 days once, and clears on recovery (#508)", async () => {
     const fixture = queuedEditFixture();
     // 1) Transient applyGoalPostFrameStyle failure backs off 2 min, then recovers and clears streak.
     hoisted.applyGoalPostFrameStyle.mockRejectedValueOnce(
@@ -890,7 +890,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(2);
     expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
 
-    // 2) Persistent applyGoalPostFrameStyle failure backs off through 30-day pause exhaustion.
+    // 2) Persistent general failure stays at 60-minute backoff (not daily) and exhausts at 30 days once.
     hoisted.applyGoalPostFrameStyle.mockRejectedValue(
       new Error("persistent frame error"),
     );
@@ -899,14 +899,101 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       fixture.advance(delay);
       await onPostsUpdaterJob();
     }
-    for (let day = 0; day < 30; day += 1) {
+    expect(fixture.logs("scheduler_post_update_exhausted")).toHaveLength(1);
+    // Steady-state recheck for general errors is 60 minutes, not 24 hours.
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + 60 * minute),
+    );
+    for (let dayIndex = 0; dayIndex < 30; dayIndex += 1) {
       fixture.advance(24 * 60 * minute);
       await onPostsUpdaterJob();
     }
-    expect(fixture.logs("scheduler_post_update_exhausted")).toHaveLength(1);
     expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
       1,
     );
+    // A further recheck after 30-day pause exhaustion does not log pause_exhausted again.
+    fixture.advance(30 * 24 * 60 * minute);
+    await onPostsUpdaterJob();
+    expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
+      1,
+    );
+  });
+
+  it("recovers within 60 minutes after a 90-minute getPostById outage and clears the streak (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const outageError = Object.assign(
+      new Error("13 INTERNAL: upstream unavailable"),
+      { code: 13 },
+    );
+    hoisted.reddit.getPostById.mockRejectedValue(outageError);
+
+    // Run every minute during a 90-minute outage.
+    for (let elapsed = 0; elapsed < 90; elapsed += 1) {
+      await onPostsUpdaterJob();
+      fixture.advance(minute);
+    }
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+
+    // Outage ends at minute 90; restore getPostById.
+    hoisted.reddit.getPostById.mockResolvedValue({
+      authorName: "subscriber-goal",
+      removed: false,
+      spam: false,
+      archived: false,
+      locked: false,
+    });
+    hoisted.applyTextFallback.mockClear();
+
+    // Must update within 60 minutes of recovery and clear the streak.
+    for (let after = 0; after <= 60; after += 1) {
+      await onPostsUpdaterJob();
+      if (hoisted.applyTextFallback.mock.calls.length > 0) break;
+      fixture.advance(minute);
+    }
+    expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+  });
+
+  it("does not penalize a busy community lease in checkCompletionStatus (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const { CommunityGoalMutationInProgressError } =
+        await import("../core/communityGoalMutation");
+      hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_test",
+        name: "SubGoal",
+        numberOfSubscribers: 100,
+      });
+      hoisted.getSubGoalData.mockResolvedValue({
+        goal: 10,
+        completedTime: 0,
+        postHeight: "regular",
+      });
+      hoisted.checkCompletionStatus.mockRejectedValueOnce(
+        new CommunityGoalMutationInProgressError(),
+      );
+
+      await onPostsUpdaterJob();
+      expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+      expect(fixture.values.has(queuedEditRecheckKey)).toBe(false);
+      expect(
+        infoSpy.mock.calls.some(
+          ([line]) =>
+            String(line).includes('"event":"scheduler_post_update_deferred"') &&
+            String(line).includes('"reason":"lock_busy"'),
+        ),
+      ).toBe(true);
+
+      // Retries on the very next minute without backoff and completes normally.
+      hoisted.checkCompletionStatus.mockResolvedValueOnce(1_000);
+      fixture.advance(minute);
+      await onPostsUpdaterJob();
+      expect(hoisted.checkCompletionStatus).toHaveBeenCalledTimes(2);
+      expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+    } finally {
+      infoSpy.mockRestore();
+    }
   });
 
   it("caps cleanupCompletedUpdate failures without penalizing busy community leases (#508)", async () => {

@@ -138,7 +138,9 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
       });
       return false;
     }
-    const streak = await recordPostEditFailure(redis, postId);
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
@@ -158,7 +160,9 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
     await clearPostEditFailure(redis, postId);
     return true;
   } catch (error) {
-    const streak = await recordPostEditFailure(redis, postId);
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
@@ -502,6 +506,17 @@ async function updateQueuedPost(
     await queueUpdate(redis, postId, new Date());
     await clearPostEditFailure(redis, postId);
   } catch (e) {
+    // #508: a busy community lease in checkCompletionStatus is normal
+    // contention, never a post failure.
+    if (e instanceof CommunityGoalMutationInProgressError) {
+      logDiagnostic("info", "scheduler_post_update_deferred", {
+        workflow: "post_update",
+        phase: "completion_status",
+        postId,
+        reason: "lock_busy",
+      });
+      return;
+    }
     if (isLinkId(postId) && isPostAbsenceCandidate(e, postId)) {
       try {
         await handleQueuedPostAbsence(
@@ -512,7 +527,9 @@ async function updateQueuedPost(
           observedPost,
         );
       } catch (absenceError) {
-        const streak = await recordPostEditFailure(redis, postId);
+        const streak = await recordPostEditFailure(redis, postId, {
+          capAtHourly: true,
+        });
         logDiagnostic(
           "error",
           "scheduler_post_update_failed",
@@ -528,9 +545,11 @@ async function updateQueuedPost(
       }
       return;
     }
-    // #508: cap non-edit per-post failures through the same backoff/pause
-    // streak as edit failures so persistent errors do not spin every minute.
-    const streak = await recordPostEditFailure(redis, postId);
+    // #508: cap general/non-post-specific failures at hourly backoff (with
+    // the 30-day pause cap) so a short outage does not freeze goals for a day.
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",

@@ -14,6 +14,7 @@ import {
 } from "./subscriberTracking";
 import {
   processSubscriberTrackingRepairs,
+  subscriberTrackingReadExhaustedRecheckMs,
   subscriberTrackingReadFailuresKey,
   subscriberTrackingRepairMaxAttempts,
 } from "./subscriberTrackingRepair";
@@ -45,6 +46,8 @@ class MemoryRedis {
   versions = new Map<string, number>();
   beforeExec: (() => Promise<void>) | undefined;
   pendingReadFailures = new Set<string>();
+  readFailureStateReadFailures = new Set<string>();
+  readFailureStateWriteFailures = new Set<string>();
   execFailures = 0;
 
   private changed(key: string): void {
@@ -94,9 +97,22 @@ class MemoryRedis {
     ) {
       throw new Error("transient read failure");
     }
+    if (
+      key === subscriberTrackingReadFailuresKey &&
+      this.readFailureStateReadFailures.delete(field)
+    ) {
+      throw new Error("read failure counter unavailable");
+    }
     return this.hashes.get(key)?.get(field);
   }
   async hSet(key: string, values: Record<string, string>): Promise<void> {
+    if (key === subscriberTrackingReadFailuresKey) {
+      for (const field of Object.keys(values)) {
+        if (this.readFailureStateWriteFailures.delete(field)) {
+          throw new Error("read failure counter write failed");
+        }
+      }
+    }
     const hash = this.hashes.get(key) ?? new Map<string, string>();
     for (const [field, value] of Object.entries(values)) hash.set(field, value);
     this.hashes.set(key, hash);
@@ -1447,12 +1463,27 @@ describe("durable subscriber tracking", () => {
     }
   });
 
-  it("caps repeated hGet read failures with exponential backoff, exhausts at max attempts, and clears state on recovery (#508)", async () => {
+  it("caps repeated hGet read failures with exponential backoff, switches to daily recheck at max attempts, and recovers when reads return (#508)", async () => {
     const redis = new MemoryRedis();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      // 1) Persistent hGet failure reaches subscriberTrackingRepairMaxAttempts and stops requeuing.
+      // 1) Persistent hGet failure backs off [1m, 5m, 15m, 60m], logs exhausted once at attempt 27,
+      // keeps the entry queued for daily recheck, and finishes cleanly once reads recover.
+      const generation = await getSubscriberTrackingGeneration(
+        client(redis),
+        "t2_exhaust_recover",
+      );
+      await persistAcceptedSubscriberTracking(client(redis), {
+        operationId: "op-perm-read-fail",
+        userId: "t2_exhaust_recover",
+        postId: "t3_post",
+        username: "ExhaustRecoverUser",
+        subscribers: 150,
+        timestamp: 50,
+        shareUsername: true,
+        erasureGeneration: generation,
+      });
       await redis.zAdd(subscriberTrackingQueueKey, {
         member: "op-perm-read-fail",
         score: 1_000,
@@ -1466,17 +1497,44 @@ describe("durable subscriber tracking", () => {
       ) {
         redis.pendingReadFailures.add("op-perm-read-fail");
         await processSubscriberTrackingRepairs(client(redis), { nowMs });
+        const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
+        const score = queued.find(
+          (entry) => entry.member === "op-perm-read-fail",
+        )?.score;
         if (attempt < expectedBackoffMs.length) {
-          const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
-          expect(
-            queued.find((entry) => entry.member === "op-perm-read-fail")?.score,
-          ).toBe(nowMs + expectedBackoffMs[attempt]!);
+          expect(score).toBe(nowMs + expectedBackoffMs[attempt]!);
           expect(redis.expirations.has(subscriberTrackingReadFailuresKey)).toBe(
             true,
           );
+        } else if (attempt === subscriberTrackingRepairMaxAttempts - 1) {
+          expect(score).toBe(nowMs + subscriberTrackingReadExhaustedRecheckMs);
         }
         nowMs += 60 * 60_000;
       }
+
+      const exhaustedLogs = () =>
+        error.mock.calls.filter(([line]) =>
+          String(line).includes("subscriber_tracking_pending_read_exhausted"),
+        );
+      expect(exhaustedLogs()).toHaveLength(1);
+      expect(String(exhaustedLogs()[0]![0])).toContain(
+        `"repeatCount":${subscriberTrackingRepairMaxAttempts}`,
+      );
+
+      // Next daily recheck still failing stays on daily cadence and does not re-log exhausted.
+      nowMs += subscriberTrackingReadExhaustedRecheckMs;
+      redis.pendingReadFailures.add("op-perm-read-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(exhaustedLogs()).toHaveLength(1);
+      expect(
+        (await redis.zRange(subscriberTrackingQueueKey, 0, -1)).find(
+          (entry) => entry.member === "op-perm-read-fail",
+        )?.score,
+      ).toBe(nowMs + subscriberTrackingReadExhaustedRecheckMs);
+
+      // When reads recover on the following daily recheck, tracking completes and failure state clears.
+      nowMs += subscriberTrackingReadExhaustedRecheckMs;
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
       expect(await redis.zRange(subscriberTrackingQueueKey, 0, -1)).toEqual([]);
       expect(
         await redis.hGet(
@@ -1485,54 +1543,59 @@ describe("durable subscriber tracking", () => {
         ),
       ).toBeUndefined();
       expect(
-        error.mock.calls.some(
-          ([line]) =>
-            String(line).includes(
-              "subscriber_tracking_pending_read_exhausted",
-            ) &&
-            String(line).includes(
-              `"repeatCount":${subscriberTrackingRepairMaxAttempts}`,
-            ),
-        ),
-      ).toBe(true);
+        await redis.hGet(subscriberStatsByUserIdKey, "t2_exhaust_recover"),
+      ).toBe("t2_exhaust_recover:ExhaustRecoverUser:150:50");
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
 
-      // 2) Single transient hGet failure followed by recovery clears read-failure state and completes.
-      const generation = await getSubscriberTrackingGeneration(
-        client(redis),
-        "t2_recover",
-      );
-      await persistAcceptedSubscriberTracking(client(redis), {
-        operationId: "op-transient-read",
-        userId: "t2_recover",
-        postId: "t3_post",
-        username: "RecoverUser",
-        subscribers: 120,
-        timestamp: 50,
-        shareUsername: true,
-        erasureGeneration: generation,
+  it("does not overwrite read-failure state when counter reads fail, and still reschedules when counter writes fail (#508)", async () => {
+    const redis = new MemoryRedis();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const nowMs = 10_000;
+      // 1) Counter hGet fails: preserves existing count=5 and defers by 60 minutes.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-counter-read-fail",
+        score: nowMs,
       });
-      redis.pendingReadFailures.add("op-transient-read");
+      await redis.hSet(subscriberTrackingReadFailuresKey, {
+        "op-counter-read-fail": JSON.stringify({
+          count: 5,
+          firstSeenAt: 1_000,
+        }),
+      });
+      redis.pendingReadFailures.add("op-counter-read-fail");
+      redis.readFailureStateReadFailures.add("op-counter-read-fail");
       await processSubscriberTrackingRepairs(client(redis), { nowMs });
       expect(
         await redis.hGet(
           subscriberTrackingReadFailuresKey,
-          "op-transient-read",
+          "op-counter-read-fail",
         ),
-      ).toBeDefined();
-
-      redis.pendingReadFailures.delete("op-transient-read");
-      await processSubscriberTrackingRepairs(client(redis), {
-        nowMs: nowMs + 60_000,
-      });
+      ).toBe(JSON.stringify({ count: 5, firstSeenAt: 1_000 }));
       expect(
-        await redis.hGet(
-          subscriberTrackingReadFailuresKey,
-          "op-transient-read",
-        ),
-      ).toBeUndefined();
-      expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_recover")).toBe(
-        "t2_recover:RecoverUser:120:50",
-      );
+        (await redis.zRange(subscriberTrackingQueueKey, 0, -1)).find(
+          (entry) => entry.member === "op-counter-read-fail",
+        )?.score,
+      ).toBe(nowMs + 60 * 60_000);
+
+      // 2) Counter hSet fails: still reschedules queue entry by 60 minutes instead of spinning every minute.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-counter-write-fail",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-counter-write-fail");
+      redis.readFailureStateWriteFailures.add("op-counter-write-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(
+        (await redis.zRange(subscriberTrackingQueueKey, 0, -1)).find(
+          (entry) => entry.member === "op-counter-write-fail",
+        )?.score,
+      ).toBe(nowMs + 60 * 60_000);
     } finally {
       warn.mockRestore();
       error.mockRestore();
