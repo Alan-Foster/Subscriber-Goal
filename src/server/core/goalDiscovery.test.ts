@@ -20,6 +20,7 @@ import { withCommunityGoalMutationLease } from "./communityGoalMutation";
 import {
   findValidSubscriberGoals,
   goalDiscoverySearchCursorKey,
+  goalDiscoverySearchCursorTtlMs,
   onboardingAuthorSearchBudgetMs,
   onboardingAuthorSearchLimit,
   onboardingAuthorSearchMaxPages,
@@ -780,6 +781,242 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       );
     } finally {
       warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  it.each([
+    ["first page (with 150 older posts)", 40, 150],
+    ["older page (behind 150 newer posts)", 150, 20],
+  ])(
+    "keeps deferring across repeated checks for an unreadable goal on %s",
+    async (_label, newerCount, olderCount) => {
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      try {
+        const world = createFaultWorld();
+        const reddit = world.reddit as unknown as RedditClient;
+        const redis = world.redis as unknown as RedisClient;
+        const nowMs = Date.now();
+        const baseTime = nowMs - 500_000;
+        for (let i = 1; i <= olderCount; i += 1) {
+          world.redditImpl.addPost({
+            id: `t3_old_u_${i}`,
+            createdAt: new Date(baseTime + i * 1_000),
+            postData: {},
+          });
+        }
+        const unreadable = world.redditImpl.addPost({
+          id: "t3_unreadable_goal",
+          createdAt: new Date(baseTime + (olderCount + 1) * 1_000),
+          postData: {
+            postKind: subscriberGoalPostKind,
+            postHeight: "regular",
+          },
+        });
+        for (let i = 1; i <= newerCount; i += 1) {
+          world.redditImpl.addPost({
+            id: `t3_new_u_${i}`,
+            createdAt: new Date(baseTime + (olderCount + 1 + i) * 1_000),
+            postData: {},
+          });
+        }
+        // Fail post.getPostData on every check for the unreadable post.
+        world.plan.add({
+          target: "reddit",
+          method: "post.getPostData",
+          match: ([id]) => id === unreadable.id,
+          error: new Error("14 UNAVAILABLE: transient post data failure"),
+          times: 10,
+        });
+
+        for (let check = 0; check < 3; check += 1) {
+          const ensurance = await ensureExistingSubscriberGoalHighlighted({
+            reddit,
+            redis,
+            nowMs: nowMs + check * 10 * 60 * 1000,
+          });
+          expect(ensurance.status).toBe("missing");
+          expect(ensurance.unknownPostIds).toContain(unreadable.id);
+        }
+      } finally {
+        warn.mockRestore();
+        info.mockRestore();
+      }
+    },
+  );
+
+  it.each([
+    ["first page (with 150 older posts)", 40, 150],
+    ["older page (behind 150 newer posts)", 150, 20],
+  ])(
+    "keeps blocking for a removed goal on %s across checks, then finds it after approval",
+    async (_label, newerCount, olderCount) => {
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      try {
+        const world = createFaultWorld();
+        const reddit = world.reddit as unknown as RedditClient;
+        const redis = world.redis as unknown as RedisClient;
+        const nowMs = Date.now();
+        const baseTime = nowMs - 500_000;
+        await redis.hSet(subscriberGoalRegistryBackfillKey, {
+          status: "complete",
+        });
+        for (let i = 1; i <= olderCount; i += 1) {
+          world.redditImpl.addPost({
+            id: `t3_old_r_${i}`,
+            createdAt: new Date(baseTime + i * 1_000),
+            postData: {},
+          });
+        }
+        const removedGoal = world.redditImpl.addPost({
+          id: "t3_removed_goal",
+          createdAt: new Date(baseTime + (olderCount + 1) * 1_000),
+          removedByCategory: "moderator",
+          postData: {
+            postKind: subscriberGoalPostKind,
+            postHeight: "regular",
+          },
+        });
+        await redis.hSet(subscriberGoalsKey, {
+          [`${removedGoal.id}${postKindSuffix}`]: subscriberGoalPostKind,
+          [`${removedGoal.id}${postHeightSuffix}`]: "regular",
+          [`${removedGoal.id}${postGoalSuffix}`]: "10000",
+        });
+        for (let i = 1; i <= newerCount; i += 1) {
+          world.redditImpl.addPost({
+            id: `t3_new_r_${i}`,
+            createdAt: new Date(baseTime + (olderCount + 1 + i) * 1_000),
+            postData: {},
+          });
+        }
+
+        // First two checks while removed must both block creation.
+        for (let check = 0; check < 2; check += 1) {
+          const ensurance = await ensureExistingSubscriberGoalHighlighted({
+            reddit,
+            redis,
+            nowMs: nowMs + check * 10 * 60 * 1000,
+          });
+          expect(ensurance.pausedByRemovedGoal).toBe(true);
+          expect(ensurance.removedGoalBlockerPostIds).toContain(removedGoal.id);
+        }
+
+        // Moderator approves the post: third check finds it live and registers it.
+        delete world.redditImpl.posts.get(removedGoal.id)!.removedByCategory;
+        const afterApproval = await ensureExistingSubscriberGoalHighlighted({
+          reddit,
+          redis,
+          nowMs: nowMs + 20 * 60 * 1000,
+        });
+        expect(afterApproval.pausedByRemovedGoal).toBeUndefined();
+        expect(afterApproval.postId).toBe(removedGoal.id);
+        expect(afterApproval.eligiblePostIds).toContain(removedGoal.id);
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
+  it("finds a late-listed goal that appears on the newest page on a later check and preserves original completedAt expiry", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      const baseTime = nowMs - 500_000;
+      await redis.hSet(subscriberGoalRegistryBackfillKey, {
+        status: "complete",
+      });
+      for (let i = 1; i <= 150; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_old_l_${i}`,
+          createdAt: new Date(baseTime + i * 1_000),
+          postData: {},
+        });
+      }
+      const lateGoal = world.redditImpl.addPost({
+        id: "t3_late_listed",
+        createdAt: new Date(baseTime + 151 * 1_000),
+        postData: {
+          postKind: subscriberGoalPostKind,
+          postHeight: "regular",
+        },
+      });
+      await redis.hSet(subscriberGoalsKey, {
+        [`${lateGoal.id}${postKindSuffix}`]: subscriberGoalPostKind,
+        [`${lateGoal.id}${postHeightSuffix}`]: "regular",
+        [`${lateGoal.id}${postGoalSuffix}`]: "10000",
+      });
+      for (let i = 1; i <= 40; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_new_l_${i}`,
+          createdAt: new Date(baseTime + (151 + i) * 1_000),
+          postData: {},
+        });
+      }
+
+      // Check 1: lateGoal is hidden from listings (search lag), multi-page scan
+      // completes and writes the complete watermark with completedAt = nowMs.
+      world.redditImpl.hiddenFromListing.add(lateGoal.id);
+      const check1 = await findValidSubscriberGoals(reddit, redis, nowMs);
+      expect(check1.candidates).toEqual([]);
+      expect(check1.discoveryIncomplete).toBe(false);
+      const markerAfterCheck1 = JSON.parse(
+        (await redis.get(goalDiscoverySearchCursorKey)) ?? "{}",
+      ) as { status: string; completedAt: number };
+      expect(markerAfterCheck1).toMatchObject({
+        status: "complete",
+        completedAt: nowMs,
+      });
+
+      // Check 2 (6 hours later, still hidden): reuses watermark without
+      // extending completedAt.
+      const check2 = await findValidSubscriberGoals(
+        reddit,
+        redis,
+        nowMs + 6 * 60 * 60 * 1000,
+      );
+      expect(check2.candidates).toEqual([]);
+      const markerAfterCheck2 = JSON.parse(
+        (await redis.get(goalDiscoverySearchCursorKey)) ?? "{}",
+      ) as { status: string; completedAt: number };
+      expect(markerAfterCheck2.completedAt).toBe(nowMs);
+
+      // Check 3 (after 24h TTL, still hidden): complete marker expires and a
+      // full 2-page scan runs again.
+      const callsBefore = world.plan.calls("reddit", "searchPosts").length;
+      await findValidSubscriberGoals(
+        reddit,
+        redis,
+        nowMs + goalDiscoverySearchCursorTtlMs + 1,
+      );
+      const callsAfter = world.plan.calls("reddit", "searchPosts").length;
+      expect(callsAfter - callsBefore).toBe(2);
+
+      // Check 4: search now lists lateGoal (still below newestSeenId on page 1)
+      // — full newest-page inspection finds it immediately.
+      world.redditImpl.hiddenFromListing.delete(lateGoal.id);
+      const check4 = await findValidSubscriberGoals(
+        reddit,
+        redis,
+        nowMs + goalDiscoverySearchCursorTtlMs + 60_000,
+      );
+      expect(check4.candidates).toEqual([
+        expect.objectContaining({
+          postId: lateGoal.id,
+          source: "search",
+          classification: "classic",
+        }),
+      ]);
+    } finally {
       info.mockRestore();
     }
   });

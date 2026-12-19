@@ -52,11 +52,13 @@ type GoalDiscoverySearchCursor =
       after: LinkId;
       firstTruncatedAt: number;
       truncationCount: number;
+      deferredPostIds?: LinkId[];
     }
   | {
       status: "complete";
       newestSeenId: LinkId;
       completedAt: number;
+      deferredPostIds?: LinkId[];
     };
 
 export type OnboardingLifecycleSource =
@@ -283,6 +285,12 @@ export async function findValidSubscriberGoals(
           candidate.classification === "classic" && !candidate.completedTime,
       ),
     hasRemovedActiveGoal: () => removedActiveGoals.length > 0,
+    getDeferredPostIds: () => [
+      ...new Set([
+        ...unknownPostIds,
+        ...removedActiveGoals.map(({ postId }) => postId),
+      ]),
+    ],
   };
   await inspectKnownGoalPosts(discovery, knownSources);
   await inspectHighlightedGoalPosts(discovery, highlightedPosts);
@@ -307,6 +315,7 @@ type DiscoveryPass = {
   unknownPostIds: LinkId[];
   hasUnfinishedClassicCandidate: () => boolean;
   hasRemovedActiveGoal: () => boolean;
+  getDeferredPostIds: () => LinkId[];
   inspect: (
     post: CandidatePost,
     source: OnboardingExistingSource,
@@ -530,23 +539,39 @@ async function inspectHighlightedGoalPosts(
   }
 }
 
+function parseDeferredPostIds(raw: unknown): LinkId[] {
+  if (!Array.isArray(raw)) return [];
+  return [
+    ...new Set(
+      raw.filter((id): id is LinkId => typeof id === "string" && isLinkId(id)),
+    ),
+  ];
+}
+
 function parseGoalDiscoverySearchCursor(
   parsed: Record<string, unknown>,
+  nowMs: number,
 ): GoalDiscoverySearchCursor | undefined {
   const newestSeenId =
     typeof parsed.newestSeenId === "string" && isLinkId(parsed.newestSeenId)
       ? parsed.newestSeenId
       : undefined;
+  const deferredPostIds = parseDeferredPostIds(parsed.deferredPostIds);
+  const deferredField = deferredPostIds.length ? { deferredPostIds } : {};
   if (
     parsed.status === "complete" &&
     newestSeenId &&
     typeof parsed.completedAt === "number" &&
     Number.isFinite(parsed.completedAt)
   ) {
+    if (parsed.completedAt + goalDiscoverySearchCursorTtlMs <= nowMs) {
+      return undefined;
+    }
     return {
       status: "complete",
       newestSeenId,
       completedAt: parsed.completedAt,
+      ...deferredField,
     };
   }
   if (
@@ -564,6 +589,7 @@ function parseGoalDiscoverySearchCursor(
       after: parsed.after,
       firstTruncatedAt: parsed.firstTruncatedAt,
       truncationCount: parsed.truncationCount,
+      ...deferredField,
     };
   }
   return undefined;
@@ -571,17 +597,21 @@ function parseGoalDiscoverySearchCursor(
 
 async function readGoalDiscoverySearchCursor(
   redis: RedisClient,
+  nowMs: number,
 ): Promise<GoalDiscoverySearchCursor | undefined> {
   const raw = await redis.get(goalDiscoverySearchCursorKey);
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const cursor = parseGoalDiscoverySearchCursor(parsed);
+    const cursor = parseGoalDiscoverySearchCursor(parsed, nowMs);
     if (cursor) return cursor;
-    logDiagnostic("warn", "goal_discovery_search_cursor_invalid", {
-      workflow: "goal_discovery",
-      reason: "invalid_shape",
-    });
+    // Expired complete markers return undefined quietly; malformed ones warn.
+    if (parsed.status !== "complete") {
+      logDiagnostic("warn", "goal_discovery_search_cursor_invalid", {
+        workflow: "goal_discovery",
+        reason: "invalid_shape",
+      });
+    }
     return undefined;
   } catch (error) {
     logDiagnostic(
@@ -603,9 +633,17 @@ async function clearGoalDiscoverySearchCursor(
 
 async function saveCompletedSearchWatermark(
   redis: RedisClient,
-  newestSeenId: LinkId | undefined,
-  nowMs: number,
-  hadSavedCursor: boolean,
+  {
+    newestSeenId,
+    completedAt,
+    deferredPostIds,
+    hadSavedCursor,
+  }: {
+    newestSeenId: LinkId | undefined;
+    completedAt: number;
+    deferredPostIds: LinkId[];
+    hadSavedCursor: boolean;
+  },
 ): Promise<void> {
   if (!newestSeenId) {
     await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
@@ -616,9 +654,10 @@ async function saveCompletedSearchWatermark(
     JSON.stringify({
       status: "complete",
       newestSeenId,
-      completedAt: nowMs,
+      completedAt,
+      ...(deferredPostIds.length ? { deferredPostIds } : {}),
     }),
-    { expiration: new Date(nowMs + goalDiscoverySearchCursorTtlMs) },
+    { expiration: new Date(completedAt + goalDiscoverySearchCursorTtlMs) },
   );
 }
 
@@ -634,6 +673,7 @@ async function recordSearchTruncation(
     reason,
     newestSeenId,
     lastScannedCursor,
+    deferredPostIds,
     savedCursor,
     nowMs,
   }: {
@@ -643,6 +683,7 @@ async function recordSearchTruncation(
     reason: SearchTruncationReason;
     newestSeenId: LinkId | undefined;
     lastScannedCursor: LinkId | undefined;
+    deferredPostIds: LinkId[];
     savedCursor: GoalDiscoverySearchCursor | undefined;
     nowMs: number;
   },
@@ -660,6 +701,7 @@ async function recordSearchTruncation(
         after: lastScannedCursor,
         firstTruncatedAt,
         truncationCount,
+        ...(deferredPostIds.length ? { deferredPostIds } : {}),
       }),
       { expiration: new Date(nowMs + goalDiscoverySearchCursorTtlMs) },
     );
@@ -673,6 +715,34 @@ async function recordSearchTruncation(
     repeatCount: truncationCount,
     firstSeenAt: firstTruncatedAt,
   });
+}
+
+async function inspectDeferredSearchPosts(
+  pass: DiscoveryPass,
+  postIds: readonly LinkId[],
+): Promise<void> {
+  const { reddit, diagnostics, seen, inspect } = pass;
+  for (const postId of postIds) {
+    if (seen.has(postId)) continue;
+    try {
+      const fetched = (await reddit.getPostById(postId)) as
+        CandidatePost | undefined;
+      if (!fetched) {
+        throw new Error(
+          `Reddit returned no post and no confirmed missing-post response for ${postId}.`,
+        );
+      }
+      await inspect(fetched, "search", false);
+    } catch (error) {
+      if (isPostAbsenceCandidate(error, postId)) {
+        await handleCandidateAbsence(pass, postId, "search", error);
+        continue;
+      }
+      diagnostics.failed += 1;
+      attachDetectionDiagnostics(error, diagnostics);
+      throw error;
+    }
+  }
 }
 
 async function inspectRecentGoalPosts(
@@ -693,13 +763,14 @@ async function inspectRecentGoalPosts(
 async function inspectSearchPage(
   inspect: DiscoveryPass["inspect"],
   posts: CandidatePost[],
-  stopAtPostId: LinkId | undefined,
+  watermarkPostId: LinkId | undefined,
 ): Promise<boolean> {
+  let hitWatermark = false;
   for (const post of posts) {
-    if (stopAtPostId && post.id === stopAtPostId) return true;
+    if (watermarkPostId && post.id === watermarkPostId) hitWatermark = true;
     await inspect(post, "search", false);
   }
-  return false;
+  return hitWatermark;
 }
 
 type SearchPageStep =
@@ -770,6 +841,63 @@ function resolveNextSearchPageStep({
   };
 }
 
+async function finalizeSearchCursor(
+  redis: RedisClient,
+  {
+    subredditName,
+    pagesRead,
+    searchInspected,
+    truncatedReason,
+    reachedEnd,
+    newestSeenId,
+    lastScannedCursor,
+    deferredPostIds,
+    savedCursor,
+    hadSavedCursor,
+    nowMs,
+  }: {
+    subredditName: string;
+    pagesRead: number;
+    searchInspected: number;
+    truncatedReason: SearchTruncationReason | undefined;
+    reachedEnd: boolean;
+    newestSeenId: LinkId | undefined;
+    lastScannedCursor: LinkId | undefined;
+    deferredPostIds: LinkId[];
+    savedCursor: GoalDiscoverySearchCursor | undefined;
+    hadSavedCursor: boolean;
+    nowMs: number;
+  },
+): Promise<boolean> {
+  if (truncatedReason) {
+    await recordSearchTruncation(redis, {
+      subredditName,
+      pagesRead,
+      searchInspected,
+      reason: truncatedReason,
+      newestSeenId,
+      lastScannedCursor,
+      deferredPostIds,
+      savedCursor,
+      nowMs,
+    });
+    return true;
+  }
+  if (reachedEnd && (pagesRead > 1 || hadSavedCursor)) {
+    const completedAt =
+      savedCursor?.status === "complete" ? savedCursor.completedAt : nowMs;
+    await saveCompletedSearchWatermark(redis, {
+      newestSeenId,
+      completedAt,
+      deferredPostIds,
+      hadSavedCursor,
+    });
+  } else {
+    await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+  }
+  return false;
+}
+
 async function searchForGoalPosts(
   pass: DiscoveryPass,
   subredditName: string,
@@ -783,9 +911,17 @@ async function searchForGoalPosts(
     inspect,
     hasUnfinishedClassicCandidate,
     hasRemovedActiveGoal,
+    getDeferredPostIds,
   } = pass;
-  const savedCursor = await readGoalDiscoverySearchCursor(redis);
+  const savedCursor = await readGoalDiscoverySearchCursor(redis, nowMs);
   const hadSavedCursor = savedCursor !== undefined;
+  if (savedCursor?.deferredPostIds?.length) {
+    await inspectDeferredSearchPosts(pass, savedCursor.deferredPostIds);
+    if (hasUnfinishedClassicCandidate()) {
+      await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+      return false;
+    }
+  }
   const searchDeadlineMs = Date.now() + onboardingAuthorSearchBudgetMs;
   let after: LinkId | undefined;
   let resumedFromSavedCursor = false;
@@ -860,30 +996,19 @@ async function searchForGoalPosts(
     }
   }
 
-  if (truncatedReason) {
-    await recordSearchTruncation(redis, {
-      subredditName,
-      pagesRead,
-      searchInspected: diagnostics.searchInspected,
-      reason: truncatedReason,
-      newestSeenId,
-      lastScannedCursor,
-      savedCursor,
-      nowMs,
-    });
-    return true;
-  }
-  if (reachedEnd && (pagesRead > 1 || hadSavedCursor)) {
-    await saveCompletedSearchWatermark(
-      redis,
-      newestSeenId,
-      nowMs,
-      hadSavedCursor,
-    );
-  } else {
-    await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
-  }
-  return false;
+  return finalizeSearchCursor(redis, {
+    subredditName,
+    pagesRead,
+    searchInspected: diagnostics.searchInspected,
+    truncatedReason,
+    reachedEnd,
+    newestSeenId,
+    lastScannedCursor,
+    deferredPostIds: getDeferredPostIds(),
+    savedCursor,
+    hadSavedCursor,
+    nowMs,
+  });
 }
 
 function getGoalCandidateMetadata(
