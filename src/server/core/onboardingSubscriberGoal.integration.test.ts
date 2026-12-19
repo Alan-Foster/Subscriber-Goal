@@ -49,10 +49,13 @@ async function stubHarnessGaps(highlightedPostIds: LinkId[]) {
   vi.spyOn(reddit, "getWikiPage").mockResolvedValue({
     content: "[]",
   } as unknown as Awaited<ReturnType<typeof reddit.getWikiPage>>);
-  // No Listings plugin in the harness: search finds nothing.
+  // No Listings plugin in the harness: search and recent listings find nothing.
   vi.spyOn(reddit, "searchPosts").mockReturnValue({
     all: async () => [],
   } as unknown as ReturnType<typeof reddit.searchPosts>);
+  vi.spyOn(reddit, "getNewPosts").mockReturnValue({
+    all: async () => [],
+  } as unknown as ReturnType<typeof reddit.getNewPosts>);
   return subreddit;
 }
 

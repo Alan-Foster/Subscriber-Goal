@@ -37,9 +37,44 @@ export async function getTrackedPosts(redis: RedisClient): Promise<string[]> {
   return zRangeResult.map((result) => result.member);
 }
 
-export async function getQueuedUpdates(redis: RedisClient): Promise<string[]> {
-  const zRangeResult = await redis.zRange(updatesKey, 0, -1);
-  return zRangeResult.map((result) => result.member);
+export const queuedUpdatesReadPageSize = 100;
+export const queuedUpdatesReadLimit = 500;
+
+export type QueuedUpdatesReadOptions = {
+  pageSize?: number;
+  limit?: number;
+};
+
+/**
+ * #512: bounded, paged read of the update queue (newest first) so request and
+ * discovery paths never issue an unbounded `zRange(0, -1)`.
+ */
+export async function getQueuedUpdates(
+  redis: RedisClient,
+  {
+    pageSize = queuedUpdatesReadPageSize,
+    limit = queuedUpdatesReadLimit,
+  }: QueuedUpdatesReadOptions = {},
+): Promise<string[]> {
+  const safePageSize = Math.max(1, Math.floor(pageSize));
+  const safeLimit = Math.max(0, Math.floor(limit));
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (let offset = 0; offset < safeLimit; offset += safePageSize) {
+    const count = Math.min(safePageSize, safeLimit - offset);
+    const page = await redis.zRange(updatesKey, offset, offset + count - 1, {
+      by: "rank",
+      reverse: true,
+    });
+    if (page.length === 0) break;
+    for (const entry of page) {
+      if (seen.has(entry.member)) continue;
+      seen.add(entry.member);
+      result.push(entry.member);
+    }
+    if (page.length < count) break;
+  }
+  return result;
 }
 
 /**

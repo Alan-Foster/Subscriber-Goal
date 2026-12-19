@@ -477,6 +477,13 @@ async function reconcileRepairHighlights(
   }
   await clearUnknownGoalIdentityStreak(redis);
   if (
+    result.status === "missing" &&
+    result.discoveryIncomplete &&
+    !expectedTargetOutstanding
+  ) {
+    return true;
+  }
+  if (
     (result.status === "missing" && expectedTargetOutstanding) ||
     (!result.capacityOnly &&
       ((result.status === "existing_not_highlighted" &&
