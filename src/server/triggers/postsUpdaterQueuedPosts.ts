@@ -187,18 +187,21 @@ export const queuedUpdatePageSize = 50;
 
 type QueuePageCursor = { minScore: number; offset: number };
 
-// #398: the next read starts at the last score read, not at a count of
+// #398 / #512: the next read starts at the last score read, not at a count of
 // members, so a post removed from the queue mid-run can't shift unread posts
-// past the next page. Posts already read are filtered by `seen`. The offset
-// only steps over a full page that shares one score (posts queued in the same
-// millisecond).
+// past the next page. Posts already read are filtered by `seen`. When a full
+// page shares `cursor.minScore`, only advance `cursor.offset` once every item
+// on the page was already seen (stayed in the queue); if any item was freshly
+// processed, keep `offset` so removals or re-queues at that score cannot skip
+// unread posts that shifted forward.
 function advanceQueueCursor(
   cursor: QueuePageCursor,
   page: Array<{ score: number }>,
+  freshCount: number,
 ): void {
   const lastScore = page[page.length - 1]!.score;
   if (lastScore === cursor.minScore) {
-    cursor.offset += page.length;
+    if (freshCount === 0) cursor.offset += page.length;
     return;
   }
   cursor.minScore = lastScore;
@@ -346,7 +349,7 @@ async function updateQueuedPages(
       logQueuedUpdatesDeferred(attempted);
       return { attempted, deferred: true };
     }
-    advanceQueueCursor(cursor, page);
+    advanceQueueCursor(cursor, page, fresh.length);
     page = await readPage();
   }
   return { attempted, deferred: false };

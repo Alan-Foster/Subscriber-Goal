@@ -12,6 +12,7 @@ import {
   type RedisClient,
 } from "../types";
 import type { HighlightNotificationOutcome } from "../utils/highlightFailureNotifications";
+import { getCanonicalGoalPointer } from "../data/highlightManagement";
 import { getQueuedUpdates, getTrackedPosts } from "../data/updaterData";
 import { getSubGoalData } from "../data/subGoalData";
 import {
@@ -37,6 +38,9 @@ import {
 } from "./postRetirement";
 
 export const onboardingAuthorSearchLimit = 100;
+export const onboardingAuthorSearchMaxPages = 5;
+export const onboardingAuthorSearchBudgetMs = 5_000;
+export const onboardingRecentPostsLimit = 25;
 
 export type OnboardingLifecycleSource =
   "install" | "upgrade" | "recovery" | "unknown";
@@ -112,6 +116,7 @@ export type OnboardingHighlightEnsuranceResult =
   OnboardingDetectionDiagnostics & {
     status: "missing" | "existing" | "existing_not_highlighted" | "completed";
     unknownPostIds?: readonly LinkId[];
+    discoveryIncomplete?: boolean;
     postId?: string;
     source?: OnboardingExistingSource;
     classification?: OnboardingGoalClassification;
@@ -182,6 +187,7 @@ export async function findValidSubscriberGoals(
     candidates: OnboardingGoalCandidate[];
     removedActiveGoals: OnboardingGoalCandidate[];
     unknownPostIds: LinkId[];
+    discoveryIncomplete: boolean;
   }
 > {
   const diagnostics: OnboardingDetectionDiagnostics = {
@@ -198,18 +204,25 @@ export async function findValidSubscriberGoals(
   };
   // Read before the registry: see getSubscriberGoalCandidatePostIds (#357).
   const persisted = await getPersistedSubscriberGoalPostIds(redis);
-  const [registered, tracked, queued, subreddit, appUser] = await Promise.all([
-    getRegisteredSubscriberGoalPosts(redis),
-    getTrackedPosts(redis),
-    getQueuedUpdates(redis),
-    reddit.getCurrentSubreddit(),
-    reddit.getAppUser(),
-  ]);
+  const [registered, tracked, queued, canonicalPointer, subreddit, appUser] =
+    await Promise.all([
+      getRegisteredSubscriberGoalPosts(redis),
+      getTrackedPosts(redis),
+      getQueuedUpdates(redis),
+      getCanonicalGoalPointer(redis),
+      reddit.getCurrentSubreddit(),
+      reddit.getAppUser(),
+    ]);
   if (!appUser?.username) {
     throw new Error(
       "Could not resolve app user while checking onboarding posts.",
     );
   }
+  const canonicalPostId = canonicalPointer?.canonicalPostId;
+  const registeredWithCanonical =
+    canonicalPostId && !registered.includes(canonicalPostId)
+      ? [canonicalPostId, ...registered]
+      : registered;
   const highlightedPosts = await subreddit.getHighlightedPosts();
   const highlightedPostIds = new Set<string>(
     highlightedPosts.map(({ postId }) => postId),
@@ -234,12 +247,12 @@ export async function findValidSubscriberGoals(
   });
 
   const knownSources: [OnboardingExistingSource, string[]][] = [
-    ["registered", registered],
+    ["registered", registeredWithCanonical],
     ["tracked", tracked],
     ["queued", queued],
     ["persisted", persisted],
   ];
-  const discovery = {
+  const discovery: DiscoveryPass = {
     reddit,
     redis,
     nowMs,
@@ -247,12 +260,23 @@ export async function findValidSubscriberGoals(
     seen,
     inspect,
     unknownPostIds,
+    hasAnyCandidate: () => candidates.length > 0,
+    hasClassicCandidate: () =>
+      candidates.some((candidate) => candidate.classification === "classic"),
+    hasRemovedActiveGoal: () => removedActiveGoals.length > 0,
   };
   await inspectKnownGoalPosts(discovery, knownSources);
   await inspectHighlightedGoalPosts(discovery, highlightedPosts);
-  if (includeRecovery)
-    await searchForGoalPosts(discovery, subreddit.name, appUser.username);
-  return { ...diagnostics, candidates, removedActiveGoals, unknownPostIds };
+  const discoveryIncomplete = includeRecovery
+    ? await searchForGoalPosts(discovery, subreddit.name, appUser.username)
+    : false;
+  return {
+    ...diagnostics,
+    candidates,
+    removedActiveGoals,
+    unknownPostIds,
+    discoveryIncomplete,
+  };
 }
 
 type DiscoveryPass = {
@@ -262,6 +286,9 @@ type DiscoveryPass = {
   diagnostics: OnboardingDetectionDiagnostics;
   seen: Set<string>;
   unknownPostIds: LinkId[];
+  hasAnyCandidate: () => boolean;
+  hasClassicCandidate: () => boolean;
+  hasRemovedActiveGoal: () => boolean;
   inspect: (
     post: CandidatePost,
     source: OnboardingExistingSource,
@@ -478,22 +505,86 @@ async function inspectHighlightedGoalPosts(
 }
 
 async function searchForGoalPosts(
-  { reddit, diagnostics, inspect }: DiscoveryPass,
+  {
+    reddit,
+    diagnostics,
+    inspect,
+    hasAnyCandidate,
+    hasClassicCandidate,
+    hasRemovedActiveGoal,
+  }: DiscoveryPass,
   subredditName: string,
   username: string,
-): Promise<void> {
-  const searchedPosts = (await reddit
-    .searchPosts({
-      query: `author:${username}`,
+): Promise<boolean> {
+  const searchDeadlineMs = Date.now() + onboardingAuthorSearchBudgetMs;
+  let after: string | undefined;
+  let pagesRead = 0;
+  let truncatedReason:
+    "page_limit" | "budget_exhausted" | "cursor_stalled" | undefined;
+
+  for (
+    let pageIndex = 0;
+    pageIndex < onboardingAuthorSearchMaxPages;
+    pageIndex += 1
+  ) {
+    const searchedPosts = (await reddit
+      .searchPosts({
+        query: `author:${username}`,
+        subredditName,
+        sort: "new",
+        timeframe: "all",
+        limit: onboardingAuthorSearchLimit,
+        pageSize: onboardingAuthorSearchLimit,
+        ...(after ? { after } : {}),
+      })
+      .all()) as CandidatePost[];
+    pagesRead += 1;
+    diagnostics.searchInspected += searchedPosts.length;
+    for (const post of searchedPosts) await inspect(post, "search", false);
+    if (hasClassicCandidate()) return false;
+    if (searchedPosts.length < onboardingAuthorSearchLimit) break;
+    const nextAfter = searchedPosts[searchedPosts.length - 1]?.id;
+    if (!nextAfter || !isLinkId(nextAfter) || nextAfter === after) {
+      truncatedReason = "cursor_stalled";
+      break;
+    }
+    if (pageIndex + 1 >= onboardingAuthorSearchMaxPages) {
+      truncatedReason = "page_limit";
+      break;
+    }
+    if (Date.now() >= searchDeadlineMs) {
+      truncatedReason = "budget_exhausted";
+      break;
+    }
+    after = nextAfter;
+  }
+
+  // #512: fall back to one bounded newest-posts page when search found no
+  // goal candidate so Reddit search indexing lag cannot hide a brand-new post.
+  if (!hasAnyCandidate() && !hasRemovedActiveGoal()) {
+    const recentPosts = (await reddit
+      .getNewPosts({
+        subredditName,
+        limit: onboardingRecentPostsLimit,
+        pageSize: onboardingRecentPostsLimit,
+      })
+      .all()) as CandidatePost[];
+    diagnostics.recentInspected += recentPosts.length;
+    for (const post of recentPosts) await inspect(post, "recent", false);
+    if (hasAnyCandidate()) return false;
+  }
+
+  if (truncatedReason) {
+    logDiagnostic("warn", "goal_discovery_search_truncated", {
+      workflow: "goal_discovery",
       subredditName,
-      sort: "new",
-      timeframe: "all",
-      limit: onboardingAuthorSearchLimit,
-      pageSize: onboardingAuthorSearchLimit,
-    })
-    .all()) as CandidatePost[];
-  diagnostics.searchInspected = searchedPosts.length;
-  for (const post of searchedPosts) await inspect(post, "search", false);
+      pagesRead,
+      searchInspected: diagnostics.searchInspected,
+      reason: truncatedReason,
+    });
+    return true;
+  }
+  return false;
 }
 
 function getGoalCandidateMetadata(

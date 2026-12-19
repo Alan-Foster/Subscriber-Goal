@@ -124,8 +124,13 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
   mutationLease: CommunityGoalMutationLease;
 }): Promise<OnboardingHighlightEnsuranceResult> {
   const discovery = await findValidSubscriberGoals(reddit, redis, nowMs);
-  const { candidates, removedActiveGoals, unknownPostIds, ...diagnostics } =
-    discovery;
+  const {
+    candidates,
+    removedActiveGoals,
+    unknownPostIds,
+    discoveryIncomplete,
+    ...diagnostics
+  } = discovery;
   const newestLiveClassicAt = candidates
     .filter((candidate) => candidate.classification === "classic")
     .reduce(
@@ -154,7 +159,11 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
     pauseSuccessorMapping: blockingRemovedGoals.length > 0,
   });
   if (blockingRemovedGoals.length === 0)
-    return { ...liveResult, unknownPostIds };
+    return {
+      ...liveResult,
+      unknownPostIds,
+      ...(discoveryIncomplete ? { discoveryIncomplete: true } : {}),
+    };
   const selected =
     blockingRemovedGoals.find(({ createdAtMs }) => createdAtMs === undefined) ??
     newestGoalCandidate(blockingRemovedGoals);
@@ -162,6 +171,7 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
   const result: OnboardingHighlightEnsuranceResult = {
     ...liveResult,
     unknownPostIds,
+    ...(discoveryIncomplete ? { discoveryIncomplete: true } : {}),
     ...(liveResult.status === "missing"
       ? {
           status: "existing_not_highlighted" as const,

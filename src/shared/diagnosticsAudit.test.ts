@@ -732,7 +732,7 @@ describe("production error diagnostics", () => {
       "src/server/data/subscriberGoalPostRegistry.ts": 1,
       "src/server/data/subscriberGoalRegistryBackfill.ts": 1,
       "src/server/data/subscriberStatsRemoval.ts": 1,
-      "src/server/data/updaterData.ts": 2,
+      "src/server/data/updaterData.ts": 1,
       "src/server/jobs/appAccountRecovery.ts": 4,
       "src/server/jobs/onboarding.ts": 1,
       "src/server/jobs/postRetirement.ts": 1,

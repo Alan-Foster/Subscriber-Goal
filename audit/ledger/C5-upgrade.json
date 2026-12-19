@@ -228,7 +228,7 @@
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: keeps a pre-marker ambiguous submission blocked and never resubmits",
       "note": "Four unchanged returns (:156, :235, :286, :299) skip logReconciliationDecision.",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "evidence": "src/server/core/onboardingLifecycle.ts:754",
       "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "4.03": {
@@ -274,7 +274,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: repairs a completed legacy goal whose auto setting was never recorded",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "evidence": "src/server/core/onboardingLifecycle.ts:754",
       "rationale": "Upgrade lifecycle tests verify fallback defaults for missing fields; not every malformed legacy combination is enumerated."
     },
     "4.08": {
@@ -425,7 +425,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: records completion at upgrade time when the target is met without a timestamp",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745"
+      "evidence": "src/server/core/onboardingLifecycle.ts:754"
     },
     "6.04": {
       "tests": "covered",
@@ -434,7 +434,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: creates exactly one successor however often upgrade and recovery run",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745"
+      "evidence": "src/server/core/onboardingLifecycle.ts:754"
     },
     "6.05": {
       "tests": "covered",
@@ -646,7 +646,7 @@
       "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
       "note": "Unparseable onboarding state reads as absent.",
       "by": "S9",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "evidence": "src/server/core/onboardingLifecycle.ts:754",
       "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "9.04": {
@@ -936,7 +936,7 @@
       "records": ["R-W5-14"],
       "by": "W5",
       "note": "legacy_workflow_in_progress (:156) returns before any reconciliation log.",
-      "evidence": "src/server/core/onboardingLifecycle.ts:745",
+      "evidence": "src/server/core/onboardingLifecycle.ts:754",
       "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision.",
       "test": "src/server/core/onboardingLifecycle.test.ts: prints no second ending when an upgrade replay repeats the same outcome (R-W5-11)"
     },

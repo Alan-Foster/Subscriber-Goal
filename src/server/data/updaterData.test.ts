@@ -4,8 +4,11 @@ import type { RedisClient } from "../types";
 import { registerSubscriberGoalPost } from "./subscriberGoalPostRegistry";
 import {
   ensureUpdateQueued,
+  getQueuedUpdates,
   getQueuedUpdatesPage,
   postsKey,
+  queuedUpdatesReadLimit,
+  queuedUpdatesReadPageSize,
   queueUpdate,
   queueUpdates,
   trackPost,
@@ -32,6 +35,51 @@ describe("getQueuedUpdatesPage (#398)", () => {
     ]);
     expect(await page(2_000, 1, 2)).toEqual([{ member: "t3_c", score: 3_000 }]);
     expect(await page(3_001, 0, 2)).toEqual([]);
+  });
+});
+
+describe("getQueuedUpdates bounded reads (#512)", () => {
+  it("reads the queue in bounded pages newest-first without zRange(0, -1)", async () => {
+    const fake = new FakeRedisImpl();
+    const redis = fake as unknown as RedisClient;
+    for (let i = 0; i < 250; i += 1) {
+      await queueUpdate(redis, `t3_q${i}`, new Date(1_000 + i));
+    }
+    const zRange = vi.spyOn(fake, "zRange");
+
+    const queued = await getQueuedUpdates(redis);
+
+    expect(queued).toHaveLength(250);
+    expect(queued[0]).toBe("t3_q249");
+    expect(queued[249]).toBe("t3_q0");
+    expect(zRange).toHaveBeenCalledTimes(3);
+    for (const [, start, stop, options] of zRange.mock.calls) {
+      expect(stop).not.toBe(-1);
+      expect(Number(stop) - Number(start) + 1).toBeLessThanOrEqual(
+        queuedUpdatesReadPageSize,
+      );
+      expect(options).toEqual({ by: "rank", reverse: true });
+    }
+  });
+
+  it("caps reads at queuedUpdatesReadLimit when more posts are queued", async () => {
+    const fake = new FakeRedisImpl();
+    const redis = fake as unknown as RedisClient;
+    for (let i = 0; i < 600; i += 1) {
+      await queueUpdate(redis, `t3_cap${i}`, new Date(1_000 + i));
+    }
+    const zRange = vi.spyOn(fake, "zRange");
+
+    const queued = await getQueuedUpdates(redis);
+
+    expect(queued).toHaveLength(queuedUpdatesReadLimit);
+    expect(queued[0]).toBe("t3_cap599");
+    expect(queued[queuedUpdatesReadLimit - 1]).toBe(
+      `t3_cap${600 - queuedUpdatesReadLimit}`,
+    );
+    expect(zRange).toHaveBeenCalledTimes(
+      Math.ceil(queuedUpdatesReadLimit / queuedUpdatesReadPageSize),
+    );
   });
 });
 

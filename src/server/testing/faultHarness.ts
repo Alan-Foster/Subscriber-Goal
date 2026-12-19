@@ -720,13 +720,26 @@ export class FakeRedditImpl {
     };
   }
 
-  searchPosts(options: { query: string }) {
+  searchPosts(options: {
+    query: string;
+    after?: string;
+    limit?: number;
+    pageSize?: number;
+  }) {
     const author = /author:(\S+)/.exec(options.query)?.[1]?.toLowerCase();
     const matches = [...this.posts.values()]
       .filter((post) => !author || post.authorName.toLowerCase() === author)
       .filter((post) => !this.hiddenFromListing.has(post.id))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    return { all: async () => matches.map((post) => ({ ...post })) };
+    const startIndex = options.after
+      ? matches.findIndex((post) => post.id === options.after) + 1
+      : 0;
+    const limit = options.limit ?? matches.length;
+    const page =
+      options.after && startIndex === 0
+        ? []
+        : matches.slice(startIndex, startIndex + limit);
+    return { all: async () => page.map((post) => ({ ...post })) };
   }
 
   async getSubredditInfoByName(): Promise<FakeSubreddit> {
