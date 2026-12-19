@@ -7,13 +7,14 @@ permissions:
 jobs:
   test:
     # The merge rule on main requires a check named exactly "test".
-    name: ${{ matrix.node-version == '26.x' && 'test' || 'test (Node 22)' }}
+    name: ${{ matrix.node-version == '26.x' && 'test' || 'test (Node 24.18.0)' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # 26 is the development version. Devvit builds the server for Node 22.
-        node-version: ["26.x", "22.x"]
+        # 26 is the development version. 24.18.0 is Devvit's minimum required
+        # Node version (so CI rejects Node 26-only features).
+        node-version: ["26.x", "24.18.0"]
     steps:
       - name: checkout repo
         uses: actions/checkout@v5
