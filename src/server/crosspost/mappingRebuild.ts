@@ -15,6 +15,9 @@ import { isLinkId, type RedditClient, type RedisClient } from "../types";
 const rebuildKey = "crosspostMappingRebuildV1";
 const progressKey = "crosspostMappingRebuildProgressV1";
 const rebuildBatchSize = 25;
+const progressTtlSeconds = 7 * 24 * 60 * 60;
+export const maxMappingRebuildCursorStalls = 3;
+export const mappingRebuildIncompleteState = "incomplete:cursor_stalled";
 
 type Entry = { source: string; mirror: string; score: number };
 const listingStopReasons = [
@@ -29,6 +32,8 @@ type Page = {
   phase: "listing" | "pending";
   oldestCrosspostMs?: number;
   listingStopReason?: ListingStopReason;
+  cursorStalled?: boolean;
+  stalledAfter?: string;
 };
 type Progress = {
   pagesRead: number;
@@ -36,6 +41,7 @@ type Progress = {
   mappingsRestored: number;
   oldestCrosspostMs: number | undefined;
   listingStopReason: ListingStopReason | undefined;
+  cursorStallCount: number;
 };
 
 export async function rebuildCrosspostMappings(
@@ -45,7 +51,7 @@ export async function rebuildCrosspostMappings(
   nowMs = Date.now(),
 ): Promise<void> {
   const state = await redis.get(rebuildKey);
-  if (state === "done") return;
+  if (state === "done" || state === mappingRebuildIncompleteState) return;
   const cutoff = nowMs - crosspostMappingRetentionMs;
   const page = state?.startsWith("pending:")
     ? await readPendingPage(
@@ -59,13 +65,36 @@ export async function rebuildCrosspostMappings(
   await commitPage(redis, targetSubreddit, state, page);
 }
 
+function resolveNextState(
+  page: Page,
+  progress: Progress,
+): { nextState: string; stalledExhausted: boolean } {
+  if (page.cursorStalled) {
+    if (progress.cursorStallCount < maxMappingRebuildCursorStalls) {
+      return { nextState: page.next, stalledExhausted: false };
+    }
+    return { nextState: "pending:0", stalledExhausted: true };
+  }
+  if (page.next === "done" && progress.listingStopReason === "cursor_stalled") {
+    return {
+      nextState: mappingRebuildIncompleteState,
+      stalledExhausted: false,
+    };
+  }
+  return { nextState: page.next, stalledExhausted: false };
+}
+
 async function commitPage(
   redis: RedisClient,
   targetSubreddit: string,
   state: string | undefined,
   page: Page,
 ): Promise<void> {
-  const committed: { progress?: Progress } = {};
+  const committed: {
+    progress?: Progress;
+    nextState?: string;
+    stalledExhausted?: boolean;
+  } = {};
   await updateCrosspostMappings(redis, async () => {
     if ((await redis.get(rebuildKey)) !== state) return;
     const [missing, saved] = await Promise.all([
@@ -73,7 +102,12 @@ async function commitPage(
       redis.hGetAll(progressKey),
     ]);
     const progress = advanceProgress(saved, page, missing.length);
+    const { nextState, stalledExhausted } = resolveNextState(page, progress);
     committed.progress = progress;
+    committed.nextState = nextState;
+    committed.stalledExhausted = stalledExhausted;
+    const finished =
+      nextState === "done" || nextState === mappingRebuildIncompleteState;
     return async (tx) => {
       if (missing.length > 0) {
         // WATCH + hMGet lets us insert only missing fields in a single hSet.
@@ -88,8 +122,8 @@ async function commitPage(
           ...missing.map(({ source, score }) => ({ member: source, score })),
         );
       }
-      await tx.set(rebuildKey, page.next);
-      if (page.next === "done") {
+      await tx.set(rebuildKey, nextState);
+      if (finished) {
         await tx.del(progressKey);
       } else {
         await tx.hSet(progressKey, {
@@ -98,12 +132,20 @@ async function commitPage(
           mappingsRestored: String(progress.mappingsRestored),
           oldestCrosspostMs: String(progress.oldestCrosspostMs ?? ""),
           listingStopReason: progress.listingStopReason ?? "",
+          cursorStallCount: String(progress.cursorStallCount),
         });
+        await tx.expire(progressKey, progressTtlSeconds);
       }
     };
   }, [rebuildKey, progressKey]);
-  if (committed.progress) {
-    logRebuildProgress(targetSubreddit, page, committed.progress);
+  if (committed.progress && committed.nextState) {
+    logRebuildProgress(
+      targetSubreddit,
+      page,
+      committed.progress,
+      committed.nextState,
+      Boolean(committed.stalledExhausted),
+    );
   }
 }
 
@@ -123,6 +165,22 @@ function advanceProgress(
   const oldest = saved.oldestCrosspostMs
     ? new Date(Number(saved.oldestCrosspostMs)).getTime()
     : NaN;
+  const savedReason = listingStopReasons.find(
+    (reason) => reason === saved.listingStopReason,
+  );
+  const previousStalls = Number(saved.cursorStallCount) || 0;
+  const cursorStallCount = page.cursorStalled
+    ? previousStalls + 1
+    : page.phase === "listing"
+      ? 0
+      : previousStalls;
+  const listingStopReason =
+    page.listingStopReason ??
+    (page.phase === "listing" &&
+    !page.cursorStalled &&
+    savedReason === "cursor_stalled"
+      ? undefined
+      : savedReason);
   return {
     pagesRead: (Number(saved.pagesRead) || 0) + 1,
     listingPagesRead:
@@ -132,9 +190,8 @@ function advanceProgress(
       Number.isFinite(oldest) ? oldest : undefined,
       page.oldestCrosspostMs,
     ),
-    listingStopReason:
-      page.listingStopReason ??
-      listingStopReasons.find((reason) => reason === saved.listingStopReason),
+    listingStopReason,
+    cursorStallCount,
   };
 }
 
@@ -142,6 +199,8 @@ function logRebuildProgress(
   targetSubreddit: string,
   page: Page,
   progress: Progress,
+  nextState: string,
+  stalledExhausted: boolean,
 ): void {
   const context = {
     workflow: "crosspost",
@@ -155,12 +214,29 @@ function logRebuildProgress(
         : new Date(progress.oldestCrosspostMs).toISOString(),
     listingStopReason: progress.listingStopReason,
   };
-  logDiagnostic("info", "crosspost_mapping_rebuild_page", {
-    ...context,
-    phase: page.phase,
-  });
-  if (page.next === "done") {
+  if (page.cursorStalled) {
+    logDiagnostic("warn", "crosspost_mapping_rebuild_cursor_stalled", {
+      ...context,
+      phase: page.phase,
+      after: page.stalledAfter,
+      repeatCount: progress.cursorStallCount,
+      maxRetries: maxMappingRebuildCursorStalls,
+      exhausted: stalledExhausted,
+    });
+  } else {
+    logDiagnostic("info", "crosspost_mapping_rebuild_page", {
+      ...context,
+      phase: page.phase,
+    });
+  }
+  if (nextState === "done") {
     logDiagnostic("info", "crosspost_mapping_rebuild_completed", context);
+  } else if (nextState === mappingRebuildIncompleteState) {
+    logDiagnostic("error", "crosspost_mapping_rebuild_incomplete", {
+      ...context,
+      reason: "cursor_stalled",
+      cursorStallCount: progress.cursorStallCount,
+    });
   }
 }
 
@@ -227,11 +303,19 @@ async function readListingPage(
   if (listing.hasMore && lastId && lastId !== after) {
     return { ...page, next: `listing:${lastId}` };
   }
+  if (listing.hasMore && lastId && lastId === after) {
+    return {
+      ...page,
+      next: `listing:${after}`,
+      cursorStalled: true,
+      stalledAfter: after,
+      listingStopReason: "cursor_stalled",
+    };
+  }
   return {
     ...page,
     next: "pending:0",
-    listingStopReason:
-      listing.hasMore && lastId ? "cursor_stalled" : "listing_exhausted",
+    listingStopReason: "listing_exhausted",
   };
 }
 

@@ -19,6 +19,7 @@ import {
 import { updateFromWikis } from "./ingestion";
 import { hasTimeForWikiRead } from "./wikiPageReader";
 import { rebuildCrosspostMappings } from "./mappingRebuild";
+import { reconcileConflictingHubMirrors } from "./mirrorConflict";
 
 const crosspostRetryDegradedCountKey = "crosspostRetryDegradedCount";
 const crosspostRetryDegradedThreshold = 3;
@@ -174,7 +175,7 @@ export async function processCrosspostDispatchQueue(
         reason === "scheduler_posts_updater" &&
         Date.now() + mappingRebuildBudgetMs < deadlineMs
       ) {
-        await runMappingRebuild(appSettings.promoSubreddit);
+        await runMappingRebuild(appSettings.promoSubreddit, deadlineMs);
       }
       const summary = await runDispatchPasses(appSettings, reason, {
         sourcePostFreshnessWindowMs: freshnessWindowMs,
@@ -213,7 +214,10 @@ export async function processCrosspostDispatchQueue(
   }
 }
 
-async function runMappingRebuild(targetSubreddit: string): Promise<void> {
+async function runMappingRebuild(
+  targetSubreddit: string,
+  deadlineMs?: number,
+): Promise<void> {
   try {
     await rebuildCrosspostMappings(reddit, redis, targetSubreddit);
   } catch (error) {
@@ -223,6 +227,21 @@ async function runMappingRebuild(targetSubreddit: string): Promise<void> {
       {
         workflow: "crosspost",
         phase: "mapping_rebuild",
+      },
+      error,
+    );
+  }
+  try {
+    await reconcileConflictingHubMirrors(reddit, redis, targetSubreddit, {
+      ...(deadlineMs !== undefined ? { deadlineMs } : {}),
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "crosspost_mirror_conflict_sweep_failed",
+      {
+        workflow: "crosspost",
+        phase: "mirror_conflict",
       },
       error,
     );
