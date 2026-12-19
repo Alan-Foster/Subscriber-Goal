@@ -70,13 +70,17 @@ export async function startRetirementCleanup(
     redis.hDel(autoCreateNextGoalExhaustedKey, [postId]),
   );
   await attempt("successor_source", async () => {
-    // #515: set expiry before deleting the mapping; if expire fails, keep the
-    // mapping so the daily maintenance sweep can still discover and retry it.
+    // #515: set expiry before deleting the mapping; throw on failure so the
+    // retirement job retries both the expiry and the mapping removal.
     const expiry = await ensureTerminalCreationOperationExpiry(
       redis,
       `subscriber_goal_creation_v1:auto-next:${postId}`,
     );
-    if (expiry.outcome === "failed") return;
+    if (expiry.outcome === "failed") {
+      throw expiry.error instanceof Error
+        ? expiry.error
+        : new Error("Failed to set creation operation expiry.");
+    }
     await redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]);
   });
 }

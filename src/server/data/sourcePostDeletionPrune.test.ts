@@ -719,6 +719,10 @@ describe("sourcePostDeletionPrune (#515)", () => {
           line.includes("source_post_deletion_creation_retention_failed"),
         );
       expect(failureWarnings).toHaveLength(1);
+      const perRecordWarnings = warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes("goal_creation_retention_failed"));
+      expect(perRecordWarnings).toEqual([]);
     } finally {
       info.mockRestore();
       warn.mockRestore();
@@ -770,7 +774,8 @@ describe("sourcePostDeletionPrune (#515)", () => {
         await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_rev_src"),
       ).toBeUndefined();
 
-      // If expire fails during retirement, the successor mapping stays so the daily sweep can retry.
+      // If expire fails during source retirement, the mapping stays until
+      // retirement retries and succeeds, which then removes the mapping.
       await redis.hSet(autoCreateNextGoalSuccessorsKey, {
         t3_fail_src: "t3_fail_succ",
       });
@@ -780,10 +785,71 @@ describe("sourcePostDeletionPrune (#515)", () => {
       const expireSpy = vi
         .spyOn(redis, "expire")
         .mockRejectedValueOnce(new Error("expire unavailable"));
-      await retireSubscriberGoalPost(redis, "t3_fail_src", "deleted");
+      await expect(
+        retireSubscriberGoalPost(redis, "t3_fail_src", "deleted"),
+      ).rejects.toThrow("Post retirement incomplete: successor_source");
       expect(
         await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_fail_src"),
       ).toBe("t3_fail_succ");
+      expect(
+        await redis.expireTime(
+          "subscriber_goal_creation_v1:auto-next:t3_fail_src",
+        ),
+      ).toBe(-1);
+      // Retry via retirement worker once the 60s backoff elapses: sets expiry AND removes mapping.
+      const retryTime = Date.now() + 61_000;
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(retryTime);
+      try {
+        await processPostRetirements(redis, retryTime + 20_000, () => {});
+        expect(
+          await redis.expireTime(
+            "subscriber_goal_creation_v1:auto-next:t3_fail_src",
+          ),
+        ).toBeGreaterThan(0);
+        expect(
+          await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_fail_src"),
+        ).toBeUndefined();
+
+        // If expire fails during successor reverse-mapping retirement, the
+        // reverse mapping stays and retirement retries until both succeed.
+        await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+          t3_fail_rev_src: "t3_fail_rev_succ",
+        });
+        await redis.hSet(
+          "subscriber_goal_creation_v1:auto-next:t3_fail_rev_src",
+          { status: "complete" },
+        );
+        await resumeIncompleteRetirement(
+          redis,
+          "t3_fail_rev_succ",
+          "test",
+          retryTime - 120_000,
+        );
+        expireSpy.mockRejectedValueOnce(new Error("expire unavailable"));
+        await processPostRetirements(redis, retryTime + 20_000, () => {});
+        expect(
+          await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_fail_rev_src"),
+        ).toBe("t3_fail_rev_succ");
+        expect(
+          await redis.expireTime(
+            "subscriber_goal_creation_v1:auto-next:t3_fail_rev_src",
+          ),
+        ).toBe(-1);
+        // Retry once the 60s backoff elapses: sets expiry AND removes reverse mapping.
+        const retryTime2 = retryTime + 61_000;
+        nowSpy.mockReturnValue(retryTime2);
+        await processPostRetirements(redis, retryTime2 + 20_000, () => {});
+        expect(
+          await redis.expireTime(
+            "subscriber_goal_creation_v1:auto-next:t3_fail_rev_src",
+          ),
+        ).toBeGreaterThan(0);
+        expect(
+          await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_fail_rev_src"),
+        ).toBeUndefined();
+      } finally {
+        nowSpy.mockRestore();
+      }
       expireSpy.mockRestore();
     } finally {
       info.mockRestore();

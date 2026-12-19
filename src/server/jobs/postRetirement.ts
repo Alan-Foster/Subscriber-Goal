@@ -294,27 +294,26 @@ async function pruneRetiredSuccessorPage(
       const reverseFields = page.fieldValues
         .filter(({ value }) => value === postId)
         .map(({ field }) => field);
-      // #515: set expiry before removing the reverse mappings; if expire fails
-      // for a source post, keep its mapping so the daily sweep can retry it.
-      const removableReverseFields: string[] = [];
+      // #515: set expiry before removing the reverse mappings; throw on failure
+      // so the cursor stays on this page and retirement retries until both the
+      // expiry and mapping removal succeed.
       for (const sourcePostId of reverseFields) {
         const expiry = await ensureTerminalCreationOperationExpiry(
           redis,
           `subscriber_goal_creation_v1:auto-next:${sourcePostId}`,
         );
-        if (expiry.outcome !== "failed") {
-          removableReverseFields.push(sourcePostId);
+        if (expiry.outcome === "failed") {
+          throw expiry.error instanceof Error
+            ? expiry.error
+            : new Error("Failed to set creation operation expiry.");
         }
       }
       const successorCursor = page.cursor === 0 ? null : page.cursor;
       return {
         result: successorCursor,
         write: async (tx) => {
-          if (removableReverseFields.length)
-            await tx.hDel(
-              autoCreateNextGoalSuccessorsKey,
-              removableReverseFields,
-            );
+          if (reverseFields.length)
+            await tx.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
           await tx.hSet(stateKey, codec.serialize({ successorCursor }));
         },
       };
