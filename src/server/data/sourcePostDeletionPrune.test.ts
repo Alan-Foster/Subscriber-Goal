@@ -1,17 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import { createFaultWorld } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
+import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoalSchedule";
 import {
   sourcePostDeletionDueKey,
   sourcePostDeletionIntentsKey,
   type SourcePostDeletionIntent,
 } from "./sourcePostDeletion";
 import {
+  creationOperationPruneCursorKey,
   pruneFinishedSourcePostDeletionIntents,
   sourcePostDeletionPruneCursorKey,
+  sourcePostDeletionPruneCursorTtlSeconds,
+  sourcePostDeletionPruneIntervalMs,
   sourcePostDeletionPruneLockKey,
   sourcePostDeletionPruneNextRunKey,
   sourcePostDeletionRetentionMs,
+  terminalAutomaticCreationRetentionSeconds,
 } from "./sourcePostDeletionPrune";
 
 function makeIntent(
@@ -35,12 +40,14 @@ function makeIntent(
 }
 
 describe("sourcePostDeletionPrune (#515)", () => {
-  it("prunes expired finished intents and preserves active, recent, due, and unreadable intents", async () => {
+  it("prunes expired finished intents using dispatchedAtMs over updatedAtMs and preserves active, recent, due, and unreadable intents", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
+      world.redis.detectConflicts = true;
       const redis = world.redis as unknown as RedisClient;
+      const setSpy = vi.spyOn(redis, "set");
       const nowMs = Date.now();
       const expiredAt = nowMs - sourcePostDeletionRetentionMs - 60_000;
       const recentAt = nowMs - sourcePostDeletionRetentionMs + 60_000;
@@ -50,7 +57,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           makeIntent("old_dispatched", {
             status: "dispatched",
             dispatchedAtMs: expiredAt,
-            updatedAtMs: expiredAt,
+            updatedAtMs: recentAt,
           }),
         ),
         old_dispatched_no_ts: JSON.stringify(
@@ -65,11 +72,12 @@ describe("sourcePostDeletionPrune (#515)", () => {
             updatedAtMs: expiredAt,
           }),
         ),
-        recent_dispatched: JSON.stringify(
-          makeIntent("recent_dispatched", {
+        // updatedAtMs is expired, but dispatchedAtMs is recent -> must be kept.
+        recent_dispatched_old_updated: JSON.stringify(
+          makeIntent("recent_dispatched_old_updated", {
             status: "dispatched",
             dispatchedAtMs: recentAt,
-            updatedAtMs: recentAt,
+            updatedAtMs: expiredAt,
           }),
         ),
         recent_terminal_failed: JSON.stringify(
@@ -117,6 +125,8 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pages: 1,
           scanned: 10,
           pruned: 3,
+          creationScanned: 0,
+          creationExpired: 0,
           completedScan: true,
           deferred: false,
         },
@@ -133,9 +143,10 @@ describe("sourcePostDeletionPrune (#515)", () => {
         await redis.hGet(sourcePostDeletionIntentsKey, "old_terminal_failed"),
       ).toBeUndefined();
 
-      // Recent, active, due-indexed, and corrupt intents preserved.
+      // Recent (including recent dispatchedAtMs with old updatedAtMs), active,
+      // due-indexed, and corrupt intents preserved.
       for (const keepId of [
-        "recent_dispatched",
+        "recent_dispatched_old_updated",
         "recent_terminal_failed",
         "old_ready",
         "old_verify",
@@ -148,6 +159,13 @@ describe("sourcePostDeletionPrune (#515)", () => {
         ).toBeDefined();
       }
 
+      // Next-run throttle key gets the 24-hour expiration.
+      expect(setSpy).toHaveBeenCalledWith(
+        sourcePostDeletionPruneNextRunKey,
+        String(nowMs + sourcePostDeletionPruneIntervalMs),
+        { expiration: new Date(nowMs + sourcePostDeletionPruneIntervalMs) },
+      );
+
       // Running a second time immediately skips via the 24h throttle.
       await expect(
         pruneFinishedSourcePostDeletionIntents(redis, { nowMs: nowMs + 1_000 }),
@@ -158,63 +176,169 @@ describe("sourcePostDeletionPrune (#515)", () => {
     }
   });
 
-  it("resumes across multi-page hScan cursors, respects maxPages and deadline, and clears cursor on completion", async () => {
+  it("preserves an intent that becomes active between hScan and delete, and watches intent + due keys during delete", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
+      world.redis.detectConflicts = true;
       const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      const expiredAt = nowMs - sourcePostDeletionRetentionMs - 60_000;
+
+      const expiredBetweenScan = JSON.stringify(
+        makeIntent("mutated_after_scan", {
+          status: "dispatched",
+          dispatchedAtMs: expiredAt,
+          updatedAtMs: expiredAt,
+        }),
+      );
+      const expiredMidTx = JSON.stringify(
+        makeIntent("mutated_mid_tx", {
+          status: "dispatched",
+          dispatchedAtMs: expiredAt,
+          updatedAtMs: expiredAt,
+        }),
+      );
+      await redis.hSet(sourcePostDeletionIntentsKey, {
+        mutated_after_scan: expiredBetweenScan,
+        mutated_mid_tx: expiredMidTx,
+      });
+
+      // 1) Mutate mutated_after_scan to active right after hScan reads it.
+      vi.spyOn(redis, "hScan").mockImplementationOnce(async () => {
+        await redis.hSet(sourcePostDeletionIntentsKey, {
+          mutated_after_scan: JSON.stringify(
+            makeIntent("mutated_after_scan", {
+              status: "verify_source",
+              updatedAtMs: nowMs,
+            }),
+          ),
+        });
+        return {
+          cursor: 0,
+          fieldValues: [
+            { field: "mutated_after_scan", value: expiredBetweenScan },
+            { field: "mutated_mid_tx", value: expiredMidTx },
+          ],
+        };
+      });
+
+      // 2) Mutate mutated_mid_tx (add to due index) right before the first
+      // watched tx.exec() runs, proving WATCH catches the concurrent change.
+      const realWatch = redis.watch.bind(redis);
+      let injectedConflict = false;
+      const watchSpy = vi
+        .spyOn(redis, "watch")
+        .mockImplementation(async (...keys: string[]) => {
+          const tx = await realWatch(...keys);
+          if (
+            !injectedConflict &&
+            keys.includes(sourcePostDeletionIntentsKey) &&
+            keys.includes(sourcePostDeletionDueKey)
+          ) {
+            injectedConflict = true;
+            const origExec = tx.exec.bind(tx);
+            tx.exec = async () => {
+              await redis.zAdd(sourcePostDeletionDueKey, {
+                member: "mutated_mid_tx",
+                score: nowMs,
+              });
+              return origExec();
+            };
+          }
+          return tx;
+        });
+
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis, { nowMs }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 2,
+          pruned: 0,
+          creationScanned: 0,
+          creationExpired: 0,
+          completedScan: true,
+          deferred: false,
+        },
+      });
+
+      expect(watchSpy).toHaveBeenCalledWith(
+        sourcePostDeletionIntentsKey,
+        sourcePostDeletionDueKey,
+      );
+      expect(
+        await redis.hGet(sourcePostDeletionIntentsKey, "mutated_after_scan"),
+      ).toBeDefined();
+      expect(
+        await redis.hGet(sourcePostDeletionIntentsKey, "mutated_mid_tx"),
+      ).toBeDefined();
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("caps default pages per run at 5, sets 7-day cursor expiry, respects deadline, and resumes to completion", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      world.redis.detectConflicts = true;
+      const redis = world.redis as unknown as RedisClient;
+      const setSpy = vi.spyOn(redis, "set");
       const nowMs = Date.now();
       const expiredAt = nowMs - sourcePostDeletionRetentionMs - 1_000;
 
-      const entries: Record<string, string> = {
-        p1: JSON.stringify(makeIntent("p1", { dispatchedAtMs: expiredAt })),
-        p2: JSON.stringify(makeIntent("p2", { dispatchedAtMs: expiredAt })),
-        p3: JSON.stringify(makeIntent("p3", { dispatchedAtMs: expiredAt })),
-      };
+      const entries: Record<string, string> = {};
+      for (let i = 1; i <= 7; i += 1) {
+        entries[`p${i}`] = JSON.stringify(
+          makeIntent(`p${i}`, { dispatchedAtMs: expiredAt }),
+        );
+      }
       await redis.hSet(sourcePostDeletionIntentsKey, entries);
 
       const hScanSpy = vi
         .spyOn(redis, "hScan")
-        .mockImplementation(async (_key, cursor) => {
-          if (cursor === 0) {
-            return {
-              cursor: 10,
-              fieldValues: [{ field: "p1", value: entries.p1! }],
-            };
+        .mockImplementation(async (key, cursor) => {
+          if (key !== sourcePostDeletionIntentsKey) {
+            return { cursor: 0, fieldValues: [] };
           }
-          if (cursor === 10) {
-            return {
-              cursor: 20,
-              fieldValues: [{ field: "p2", value: entries.p2! }],
-            };
-          }
+          const idx = cursor + 1;
+          const nextCursor = idx < 7 ? idx : 0;
           return {
-            cursor: 0,
-            fieldValues: [{ field: "p3", value: entries.p3! }],
+            cursor: nextCursor,
+            fieldValues: [{ field: `p${idx}`, value: entries[`p${idx}`]! }],
           };
         });
 
-      // Run 1: maxPages=2 scans p1 & p2 and saves cursor 20.
+      // Run 1 (default maxPages=5): scans 5 pages and saves cursor "5" with 7-day TTL.
       await expect(
-        pruneFinishedSourcePostDeletionIntents(redis, { nowMs, maxPages: 2 }),
+        pruneFinishedSourcePostDeletionIntents(redis, { nowMs }),
       ).resolves.toEqual({
         summary: {
-          pages: 2,
-          scanned: 2,
-          pruned: 2,
+          pages: 5,
+          scanned: 5,
+          pruned: 5,
+          creationScanned: 0,
+          creationExpired: 0,
           completedScan: false,
           deferred: true,
         },
       });
-      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBe("20");
+      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBe("5");
+      expect(setSpy).toHaveBeenCalledWith(
+        sourcePostDeletionPruneCursorKey,
+        "5",
+        {
+          expiration: new Date(
+            nowMs + sourcePostDeletionPruneCursorTtlSeconds * 1000,
+          ),
+        },
+      );
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "p1"),
+        await redis.hGet(sourcePostDeletionIntentsKey, "p5"),
       ).toBeUndefined();
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "p2"),
-      ).toBeUndefined();
-      expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "p3"),
+        await redis.hGet(sourcePostDeletionIntentsKey, "p6"),
       ).toBeDefined();
 
       // Run 2: past deadline defers without calling hScan again.
@@ -229,29 +353,36 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pages: 0,
           scanned: 0,
           pruned: 0,
+          creationScanned: 0,
+          creationExpired: 0,
           completedScan: false,
           deferred: true,
         },
       });
       expect(hScanSpy.mock.calls.length).toBe(callsBeforeDeadline);
-      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBe("20");
+      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBe("5");
 
-      // Run 3: resumes from cursor 20, prunes p3, clears cursor, and sets nextRunAt.
+      // Run 3: resumes from cursor "5", prunes p6 & p7, clears cursor, and sets nextRunAt.
       await expect(
         pruneFinishedSourcePostDeletionIntents(redis, {
           nowMs: nowMs + 2_000,
         }),
       ).resolves.toEqual({
         summary: {
-          pages: 1,
-          scanned: 1,
-          pruned: 1,
+          pages: 2,
+          scanned: 2,
+          pruned: 2,
+          creationScanned: 0,
+          creationExpired: 0,
           completedScan: true,
           deferred: false,
         },
       });
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "p3"),
+        await redis.hGet(sourcePostDeletionIntentsKey, "p6"),
+      ).toBeUndefined();
+      expect(
+        await redis.hGet(sourcePostDeletionIntentsKey, "p7"),
       ).toBeUndefined();
       expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBeUndefined();
       expect(await redis.get(sourcePostDeletionPruneNextRunKey)).toBeDefined();
@@ -260,19 +391,124 @@ describe("sourcePostDeletionPrune (#515)", () => {
     }
   });
 
-  it("skips when lock is busy and resumes cleanly after a mid-scan failure", async () => {
+  it("backfills 30-day expiry on existing terminal AutoGoal and onboarding creation records without extending existing TTLs or expiring in-flight records", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
+      world.redis.detectConflicts = true;
+      const redis = world.redis as unknown as RedisClient;
+      const expireSpy = vi.spyOn(redis, "expire");
+      const nowMs = Date.now();
+
+      await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+        t3_done: "t3_next1",
+        t3_superseded: "t3_next2",
+        t3_already_ttl: "t3_next3",
+        t3_inflight: "t3_next4",
+      });
+      await redis.hSet("onboarding_subscriber_goal_v4_state", {
+        status: "created",
+        operationId: "onboarding:onboarding_subscriber_goal_v4:1000",
+      });
+
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_done", {
+        status: "complete",
+        postId: "t3_next1",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_superseded", {
+        status: "superseded",
+        postId: "t3_next2",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_already_ttl", {
+        status: "retired",
+        postId: "t3_next3",
+      });
+      // Give t3_already_ttl an existing TTL so we verify it is NOT extended.
+      await redis.expire(
+        "subscriber_goal_creation_v1:auto-next:t3_already_ttl",
+        10_000,
+      );
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_inflight", {
+        status: "submission_unknown",
+      });
+      await redis.hSet(
+        "subscriber_goal_creation_v1:onboarding:onboarding_subscriber_goal_v4:1000",
+        { status: "complete", postId: "t3_onb1" },
+      );
+      expireSpy.mockClear();
+
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis, { nowMs }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 5,
+          creationExpired: 3,
+          completedScan: true,
+          deferred: false,
+        },
+      });
+
+      expect(expireSpy).toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:auto-next:t3_done",
+        terminalAutomaticCreationRetentionSeconds,
+      );
+      expect(expireSpy).toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:auto-next:t3_superseded",
+        terminalAutomaticCreationRetentionSeconds,
+      );
+      expect(expireSpy).toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:onboarding:onboarding_subscriber_goal_v4:1000",
+        terminalAutomaticCreationRetentionSeconds,
+      );
+      expect(expireSpy).not.toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:auto-next:t3_already_ttl",
+        expect.any(Number),
+      );
+      expect(expireSpy).not.toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:auto-next:t3_inflight",
+        expect.any(Number),
+      );
+
+      // A later sweep (after 24h) sees all 3 already have TTLs and expires 0.
+      expireSpy.mockClear();
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis, {
+          nowMs: nowMs + sourcePostDeletionPruneIntervalMs + 1_000,
+        }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 5,
+          creationExpired: 0,
+          completedScan: true,
+          deferred: false,
+        },
+      });
+      expect(expireSpy).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("resumes creation-record sweep cursor across runs and skips when lock is busy", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      world.redis.detectConflicts = true;
       const redis = world.redis as unknown as RedisClient;
       const nowMs = Date.now();
-      const expiredAt = nowMs - sourcePostDeletionRetentionMs - 1_000;
 
-      const entries: Record<string, string> = {
-        a1: JSON.stringify(makeIntent("a1", { dispatchedAtMs: expiredAt })),
-        a2: JSON.stringify(makeIntent("a2", { dispatchedAtMs: expiredAt })),
-      };
-      await redis.hSet(sourcePostDeletionIntentsKey, entries);
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_c1", {
+        status: "complete",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_c2", {
+        status: "complete",
+      });
 
       // Concurrent lock contention skips cleanly.
       await redis.set(sourcePostDeletionPruneLockKey, "other-worker", {
@@ -283,13 +519,15 @@ describe("sourcePostDeletionPrune (#515)", () => {
       ).resolves.toEqual({ skipped: "lock_busy" });
       await redis.del(sourcePostDeletionPruneLockKey);
 
-      // Page 1 succeeds and saves cursor 10; page 2 throws transiently.
       let failPage2 = true;
-      vi.spyOn(redis, "hScan").mockImplementation(async (_key, cursor) => {
+      vi.spyOn(redis, "hScan").mockImplementation(async (key, cursor) => {
+        if (key === sourcePostDeletionIntentsKey) {
+          return { cursor: 0, fieldValues: [] };
+        }
         if (cursor === 0) {
           return {
             cursor: 10,
-            fieldValues: [{ field: "a1", value: entries.a1! }],
+            fieldValues: [{ field: "t3_c1", value: "t3_next1" }],
           };
         }
         if (failPage2) {
@@ -298,38 +536,39 @@ describe("sourcePostDeletionPrune (#515)", () => {
         }
         return {
           cursor: 0,
-          fieldValues: [{ field: "a2", value: entries.a2! }],
+          fieldValues: [{ field: "t3_c2", value: "t3_next2" }],
         };
       });
 
       await expect(
         pruneFinishedSourcePostDeletionIntents(redis, { nowMs }),
       ).rejects.toThrow("redis hScan transient error");
-      // Page 1 progress and saved cursor survive the mid-scan failure.
+      expect(await redis.get(creationOperationPruneCursorKey)).toBe("10");
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "a1"),
-      ).toBeUndefined();
+        await redis.expireTime("subscriber_goal_creation_v1:auto-next:t3_c1"),
+      ).toBeGreaterThan(0);
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "a2"),
-      ).toBeDefined();
-      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBe("10");
+        await redis.expireTime("subscriber_goal_creation_v1:auto-next:t3_c2"),
+      ).toBe(-1);
 
-      // Retry after failure resumes at cursor 10 and finishes cleanly.
+      // Retry resumes directly at creation cursor 10 and finishes cleanly.
       await expect(
         pruneFinishedSourcePostDeletionIntents(redis, { nowMs: nowMs + 1_000 }),
       ).resolves.toEqual({
         summary: {
-          pages: 1,
-          scanned: 1,
-          pruned: 1,
+          pages: 0,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 1,
+          creationExpired: 1,
           completedScan: true,
           deferred: false,
         },
       });
       expect(
-        await redis.hGet(sourcePostDeletionIntentsKey, "a2"),
-      ).toBeUndefined();
-      expect(await redis.get(sourcePostDeletionPruneCursorKey)).toBeUndefined();
+        await redis.expireTime("subscriber_goal_creation_v1:auto-next:t3_c2"),
+      ).toBeGreaterThan(0);
+      expect(await redis.get(creationOperationPruneCursorKey)).toBeUndefined();
     } finally {
       info.mockRestore();
     }

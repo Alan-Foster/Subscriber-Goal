@@ -3,6 +3,7 @@ import type { RedisClient } from "../types";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
 import { withRedisLock } from "../utils/redisOwnedLock";
 import { runWatchedTransaction } from "../utils/watchedTransaction";
+import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoalSchedule";
 import {
   parseSourcePostDeletionIntent,
   sourcePostDeletionDueKey,
@@ -12,10 +13,15 @@ import {
 
 export const sourcePostDeletionPruneCursorKey =
   "source_post_deletion_prune_cursor_v1";
+export const creationOperationPruneCursorKey =
+  "creation_operation_prune_cursor_v1";
 export const sourcePostDeletionPruneNextRunKey =
   "source_post_deletion_prune_next_run_v1";
 export const sourcePostDeletionPruneLockKey =
   "source_post_deletion_prune_lock_v1";
+
+const onboardingSubscriberGoalStateKey = "onboarding_subscriber_goal_v4_state";
+const creationOperationKeyPrefix = "subscriber_goal_creation_v1:";
 
 export const sourcePostDeletionPruneLockTtlMs = boundedLockTtlMs(
   "source_post_deletion_prune",
@@ -23,12 +29,14 @@ export const sourcePostDeletionPruneLockTtlMs = boundedLockTtlMs(
 );
 
 /**
- * Retention window for finished source-post deletion intents (#515).
- * Matches `retiredSubscriberGoalTtlSeconds` (30 days) so recent finished
- * records and lookup-only recovery evidence (#389) stay intact while old
- * records do not grow indefinitely.
+ * Retention window for finished source-post deletion intents and terminal
+ * AutoGoal/onboarding creation operation hashes (#515). Matches
+ * `retiredSubscriberGoalTtlSeconds` (30 days) so recent finished records,
+ * lookup-only recovery evidence (#389), and replay protection stay intact
+ * while old records do not grow indefinitely.
  */
 export const sourcePostDeletionRetentionMs = 30 * 24 * 60 * 60 * 1000;
+export const terminalAutomaticCreationRetentionSeconds = 30 * 24 * 60 * 60;
 export const sourcePostDeletionPruneIntervalMs = 24 * 60 * 60 * 1000;
 export const sourcePostDeletionPruneCursorTtlSeconds = 7 * 24 * 60 * 60;
 export const sourcePostDeletionPrunePageSize = 25;
@@ -38,9 +46,50 @@ export type SourcePostDeletionPruneSummary = {
   pages: number;
   scanned: number;
   pruned: number;
+  creationScanned: number;
+  creationExpired: number;
   completedScan: boolean;
   deferred: boolean;
 };
+
+export function isTerminalAutomaticCreationStatus(
+  status: string | undefined,
+): boolean {
+  return (
+    status === "complete" || status === "superseded" || status === "retired"
+  );
+}
+
+/**
+ * Sets the 30-day retention TTL on a terminal AutoGoal or onboarding creation
+ * operation hash if it does not already have one (#515). Never extends an
+ * existing TTL and never fails callers if Redis `expireTime`/`expire` fails.
+ */
+export async function ensureTerminalCreationOperationExpiry(
+  redis: RedisClient,
+  operationKey: string,
+  knownStatus?: string,
+): Promise<boolean> {
+  if (operationKey.includes(":manual-v2:")) return false;
+  try {
+    const status = knownStatus ?? (await redis.hGet(operationKey, "status"));
+    if (!isTerminalAutomaticCreationStatus(status)) return false;
+    if (typeof (redis as Partial<RedisClient>).expireTime === "function") {
+      const currentExpireTime = await redis.expireTime(operationKey);
+      if (currentExpireTime !== -1) return false;
+    }
+    await redis.expire(operationKey, terminalAutomaticCreationRetentionSeconds);
+    return true;
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "goal_creation_retention_failed",
+      { workflow: "create_subscriber_goal", phase: "operation_retention" },
+      error,
+    );
+    return false;
+  }
+}
 
 function parsePositiveInt(raw: string | undefined): number | undefined {
   if (!raw || !/^\d+$/.test(raw)) return undefined;
@@ -113,10 +162,11 @@ async function pruneExpiredIntentBatch(
 
 async function saveCursor(
   redis: RedisClient,
+  key: string,
   cursor: number,
   nowMs: number,
 ): Promise<void> {
-  await redis.set(sourcePostDeletionPruneCursorKey, String(cursor), {
+  await redis.set(key, String(cursor), {
     expiration: new Date(
       nowMs + sourcePostDeletionPruneCursorTtlSeconds * 1000,
     ),
@@ -130,44 +180,39 @@ async function markScanComplete(
 ): Promise<void> {
   const nextRunAt = nowMs + intervalMs;
   await Promise.all([
-    redis.del(sourcePostDeletionPruneCursorKey),
+    redis.del(
+      sourcePostDeletionPruneCursorKey,
+      creationOperationPruneCursorKey,
+    ),
     redis.set(sourcePostDeletionPruneNextRunKey, String(nextRunAt), {
       expiration: new Date(nextRunAt),
     }),
   ]);
 }
 
-async function runPrunePages(
+async function runIntentPrunePages(
   redis: RedisClient,
   initialCursor: number,
+  summary: SourcePostDeletionPruneSummary,
   {
     nowMs,
     deadlineMs,
     retentionMs,
-    intervalMs,
     pageSize,
     maxPages,
   }: {
     nowMs: number;
     deadlineMs: number;
     retentionMs: number;
-    intervalMs: number;
     pageSize: number;
     maxPages: number;
   },
-): Promise<SourcePostDeletionPruneSummary> {
-  const summary: SourcePostDeletionPruneSummary = {
-    pages: 0,
-    scanned: 0,
-    pruned: 0,
-    completedScan: false,
-    deferred: false,
-  };
+): Promise<boolean> {
   let cursor = initialCursor;
   for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
     if (Date.now() >= deadlineMs) {
       summary.deferred = true;
-      break;
+      return false;
     }
     const page = await redis.hScan(
       sourcePostDeletionIntentsKey,
@@ -195,23 +240,95 @@ async function runPrunePages(
     );
     cursor = page.cursor;
     if (cursor === 0) {
-      await markScanComplete(redis, nowMs, intervalMs);
-      summary.completedScan = true;
-      break;
+      await redis.del(sourcePostDeletionPruneCursorKey);
+      return true;
     }
-    await saveCursor(redis, cursor, nowMs);
+    await saveCursor(redis, sourcePostDeletionPruneCursorKey, cursor, nowMs);
   }
-  if (!summary.completedScan && cursor > 0) {
-    summary.deferred = true;
+  summary.deferred = true;
+  return false;
+}
+
+async function runCreationExpirySweepPages(
+  redis: RedisClient,
+  initialCursor: number,
+  summary: SourcePostDeletionPruneSummary,
+  {
+    nowMs,
+    deadlineMs,
+    pageSize,
+    maxPages,
+  }: {
+    nowMs: number;
+    deadlineMs: number;
+    pageSize: number;
+    maxPages: number;
+  },
+): Promise<boolean> {
+  if (initialCursor === 0) {
+    if (Date.now() >= deadlineMs) {
+      summary.deferred = true;
+      return false;
+    }
+    const onboardingOpId = await redis.hGet(
+      onboardingSubscriberGoalStateKey,
+      "operationId",
+    );
+    if (onboardingOpId) {
+      summary.creationScanned += 1;
+      if (
+        await ensureTerminalCreationOperationExpiry(
+          redis,
+          `${creationOperationKeyPrefix}${onboardingOpId}`,
+        )
+      ) {
+        summary.creationExpired += 1;
+      }
+    }
   }
-  return summary;
+
+  let cursor = initialCursor;
+  for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+    if (Date.now() >= deadlineMs) {
+      summary.deferred = true;
+      return false;
+    }
+    const page = await redis.hScan(
+      autoCreateNextGoalSuccessorsKey,
+      cursor,
+      undefined,
+      pageSize,
+    );
+    for (const { field: sourcePostId } of page.fieldValues) {
+      summary.creationScanned += 1;
+      if (
+        await ensureTerminalCreationOperationExpiry(
+          redis,
+          `${creationOperationKeyPrefix}auto-next:${sourcePostId}`,
+        )
+      ) {
+        summary.creationExpired += 1;
+      }
+    }
+    cursor = page.cursor;
+    if (cursor === 0) {
+      await redis.del(creationOperationPruneCursorKey);
+      return true;
+    }
+    await saveCursor(redis, creationOperationPruneCursorKey, cursor, nowMs);
+  }
+  summary.deferred = true;
+  return false;
 }
 
 /**
- * Bounded, cursor-resumable maintenance pass that prunes finished
- * (`dispatched` / `terminal_failed`) entries in `source_post_deletion_intents_v1`
- * older than the retention window while preserving active, recent, and
- * unreadable records (#515).
+ * Bounded, cursor-resumable maintenance pass that:
+ * 1. Prunes finished (`dispatched` / `terminal_failed`) entries in
+ *    `source_post_deletion_intents_v1` older than 30 days while preserving
+ *    active, recent, due-indexed, and unreadable records.
+ * 2. Backfills 30-day expirations on existing terminal AutoGoal/onboarding
+ *    creation records discovered via `auto_create_next_goal_v1_successors` and
+ *    `onboarding_subscriber_goal_v4_state` without extending existing TTLs (#515).
  */
 export async function pruneFinishedSourcePostDeletionIntents(
   redis: RedisClient,
@@ -231,17 +348,17 @@ export async function pruneFinishedSourcePostDeletionIntents(
     maxPages?: number;
   } = {},
 ): Promise<{ summary: SourcePostDeletionPruneSummary } | { skipped: string }> {
-  const [savedCursorRaw, nextRunRaw] = await Promise.all([
-    redis.get(sourcePostDeletionPruneCursorKey),
-    redis.get(sourcePostDeletionPruneNextRunKey),
-  ]);
-  const savedCursor = parsePositiveInt(savedCursorRaw);
+  const [savedIntentCursorRaw, savedCreationCursorRaw, nextRunRaw] =
+    await Promise.all([
+      redis.get(sourcePostDeletionPruneCursorKey),
+      redis.get(creationOperationPruneCursorKey),
+      redis.get(sourcePostDeletionPruneNextRunKey),
+    ]);
+  const hasSavedCursor =
+    parsePositiveInt(savedIntentCursorRaw) !== undefined ||
+    parsePositiveInt(savedCreationCursorRaw) !== undefined;
   const nextRunAt = parsePositiveInt(nextRunRaw);
-  if (
-    savedCursor === undefined &&
-    nextRunAt !== undefined &&
-    nextRunAt > nowMs
-  ) {
+  if (!hasSavedCursor && nextRunAt !== undefined && nextRunAt > nowMs) {
     return { skipped: "not_due" };
   }
 
@@ -250,28 +367,57 @@ export async function pruneFinishedSourcePostDeletionIntents(
     sourcePostDeletionPruneLockKey,
     sourcePostDeletionPruneLockTtlMs,
     async () => {
-      const [currentCursorRaw, currentNextRunRaw] = await Promise.all([
-        redis.get(sourcePostDeletionPruneCursorKey),
-        redis.get(sourcePostDeletionPruneNextRunKey),
-      ]);
-      const currentCursor = parsePositiveInt(currentCursorRaw);
+      const [intentCursorRaw, creationCursorRaw, currentNextRunRaw] =
+        await Promise.all([
+          redis.get(sourcePostDeletionPruneCursorKey),
+          redis.get(creationOperationPruneCursorKey),
+          redis.get(sourcePostDeletionPruneNextRunKey),
+        ]);
+      const intentCursor = parsePositiveInt(intentCursorRaw);
+      const creationCursor = parsePositiveInt(creationCursorRaw);
       const currentNextRun = parsePositiveInt(currentNextRunRaw);
       if (
-        currentCursor === undefined &&
+        intentCursor === undefined &&
+        creationCursor === undefined &&
         currentNextRun !== undefined &&
         currentNextRun > nowMs
       ) {
         return { skipped: "not_due" as const };
       }
-      const summary = await runPrunePages(redis, currentCursor ?? 0, {
-        nowMs,
-        deadlineMs,
-        retentionMs,
-        intervalMs,
-        pageSize,
-        maxPages,
-      });
-      if (summary.pruned > 0) {
+      const summary: SourcePostDeletionPruneSummary = {
+        pages: 0,
+        scanned: 0,
+        pruned: 0,
+        creationScanned: 0,
+        creationExpired: 0,
+        completedScan: false,
+        deferred: false,
+      };
+      // If a creation-sweep cursor is saved, intent pruning already finished
+      // in an earlier tick; resume directly at the creation sweep.
+      const intentsDone =
+        creationCursor !== undefined
+          ? true
+          : await runIntentPrunePages(redis, intentCursor ?? 0, summary, {
+              nowMs,
+              deadlineMs,
+              retentionMs,
+              pageSize,
+              maxPages,
+            });
+      if (intentsDone) {
+        const creationsDone = await runCreationExpirySweepPages(
+          redis,
+          creationCursor ?? 0,
+          summary,
+          { nowMs, deadlineMs, pageSize, maxPages },
+        );
+        if (creationsDone) {
+          await markScanComplete(redis, nowMs, intervalMs);
+          summary.completedScan = true;
+        }
+      }
+      if (summary.pruned > 0 || summary.creationExpired > 0) {
         logDiagnostic("info", "source_post_deletion_intents_pruned", {
           workflow: "source_deletion_prune",
           phase: "maintenance",

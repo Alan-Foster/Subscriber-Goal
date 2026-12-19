@@ -2914,11 +2914,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       redisRecord.zScore = vi.fn((key: string, member: string) =>
         fake.zScore(key, member),
       );
+      redisRecord.expireTime = vi.fn((key: string) => fake.expireTime(key));
       redisRecord.watch = vi.fn((...keys: string[]) => fake.watch(...keys));
       onTestFinished(() => {
         delete redisRecord.hDel;
         delete redisRecord.hScan;
         delete redisRecord.zScore;
+        delete redisRecord.expireTime;
         delete redisRecord.watch;
       });
 
@@ -2936,6 +2938,135 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
           line.includes('"source_post_deletion_intents_pruned"'),
         ),
       ).toBe(true);
+    });
+
+    it("passes the scheduler deadline into source_deletion_prune so page 2 defers at the 25s run budget (#515)", async () => {
+      const { sourcePostDeletionIntentsKey } =
+        await import("../data/sourcePostDeletion");
+      const {
+        sourcePostDeletionPruneCursorKey,
+        sourcePostDeletionRetentionMs,
+      } = await import("../data/sourcePostDeletionPrune");
+
+      const fake = new FakeRedisImpl();
+      const baseNow = 1_800_000_000_000;
+      const expiredAt = baseNow - sourcePostDeletionRetentionMs - 60_000;
+      const raw1 = JSON.stringify({
+        id: "p1",
+        postId: "t3_p1",
+        subredditId: "t5_sub",
+        subredditName: "CorporateGifts",
+        status: "dispatched",
+        createdAtMs: expiredAt,
+        updatedAtMs: expiredAt,
+        dispatchedAtMs: expiredAt,
+        nextAttemptMs: expiredAt,
+        attemptCount: 1,
+        deleteAttemptCount: 1,
+        lastError: null,
+      });
+      const raw2 = JSON.stringify({
+        id: "p2",
+        postId: "t3_p2",
+        subredditId: "t5_sub",
+        subredditName: "CorporateGifts",
+        status: "dispatched",
+        createdAtMs: expiredAt,
+        updatedAtMs: expiredAt,
+        dispatchedAtMs: expiredAt,
+        nextAttemptMs: expiredAt,
+        attemptCount: 1,
+        deleteAttemptCount: 1,
+        lastError: null,
+      });
+      await fake.hSet(sourcePostDeletionIntentsKey, { p1: raw1, p2: raw2 });
+
+      hoisted.redis.get.mockImplementation((key: string) => fake.get(key));
+      hoisted.redis.set.mockImplementation(
+        (
+          key: string,
+          value: string,
+          opts?: Parameters<FakeRedisImpl["set"]>[2],
+        ) => fake.set(key, value, opts),
+      );
+      hoisted.redis.del.mockImplementation((...keys: string[]) =>
+        fake.del(...keys),
+      );
+      hoisted.redis.hGet.mockImplementation((key: string, field: string) =>
+        fake.hGet(key, field),
+      );
+      hoisted.redis.hSet.mockImplementation(
+        (key: string, values: Record<string, string>) => fake.hSet(key, values),
+      );
+      hoisted.redis.hGetAll.mockImplementation((key: string) =>
+        fake.hGetAll(key),
+      );
+      hoisted.redis.zRange.mockImplementation(
+        (
+          key: string,
+          start: number,
+          stop: number,
+          opts?: Parameters<FakeRedisImpl["zRange"]>[3],
+        ) => fake.zRange(key, start, stop, opts),
+      );
+      hoisted.redis.expire.mockImplementation((key: string, seconds: number) =>
+        fake.expire(key, seconds),
+      );
+      let currentNow = baseNow;
+      const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => currentNow);
+      const redisRecord = hoisted.redis as Record<string, unknown>;
+      redisRecord.hDel = vi.fn((key: string, fields: string[]) =>
+        fake.hDel(key, fields),
+      );
+      redisRecord.hScan = vi.fn(async (key: string, cursor: number) => {
+        if (key === sourcePostDeletionIntentsKey && cursor === 0) {
+          // Advance clock past the scheduler's 20s deadline (baseNow + 20_000),
+          // while staying BEFORE prune's own 10s default (+7s elapsed from baseNow + 14_000).
+          currentNow = baseNow + 21_000;
+          return { cursor: 10, fieldValues: [{ field: "p1", value: raw1 }] };
+        }
+        return { cursor: 0, fieldValues: [{ field: "p2", value: raw2 }] };
+      });
+      redisRecord.zScore = vi.fn((key: string, member: string) =>
+        fake.zScore(key, member),
+      );
+      redisRecord.expireTime = vi.fn((key: string) => fake.expireTime(key));
+      redisRecord.watch = vi.fn((...keys: string[]) => fake.watch(...keys));
+      // Jump to baseNow + 14_000 once legacy_erasure_retry peeks so
+      // source_deletion_prune starts at baseNow + 14_000 (within 15s reserve)
+      // and then hits baseNow + 21_000 (+7s < 10s default, > 20s scheduler).
+      const origZRange = hoisted.redis.zRange.getMockImplementation()!;
+      hoisted.redis.zRange.mockImplementation(
+        (
+          key: string,
+          start: number,
+          stop: number,
+          opts?: Parameters<FakeRedisImpl["zRange"]>[3],
+        ) => {
+          if (key === "subscriber_legacy_erasure_retry_due_v1") {
+            currentNow = baseNow + 14_000;
+          }
+          return origZRange(key, start, stop, opts);
+        },
+      );
+      onTestFinished(() => {
+        nowSpy.mockRestore();
+        delete redisRecord.hDel;
+        delete redisRecord.hScan;
+        delete redisRecord.zScore;
+        delete redisRecord.expireTime;
+        delete redisRecord.watch;
+      });
+
+      capture();
+      await onPostsUpdaterJob();
+
+      // Page 1 was pruned, page 2 was deferred by the scheduler's 25s deadline.
+      expect(
+        await fake.hGet(sourcePostDeletionIntentsKey, "p1"),
+      ).toBeUndefined();
+      expect(await fake.hGet(sourcePostDeletionIntentsKey, "p2")).toBeDefined();
+      expect(await fake.get(sourcePostDeletionPruneCursorKey)).toBe("10");
     });
   });
 });

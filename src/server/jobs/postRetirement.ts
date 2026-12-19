@@ -5,6 +5,7 @@ import {
   startRetirementCleanup,
 } from "../core/postRetirementCleanup";
 import { autoCreateNextGoalSuccessorsKey } from "../data/autoCreateNextGoalSchedule";
+import { ensureTerminalCreationOperationExpiry } from "../data/sourcePostDeletionPrune";
 import {
   retirementTombstoneKey,
   retiredSubscriberGoalTtlSeconds,
@@ -279,7 +280,7 @@ async function pruneRetiredSuccessorPage(
   stateKey: string,
   cursor: number,
 ): Promise<number | null> {
-  return runWatchedTransaction({
+  const { successorCursor, reverseFields } = await runWatchedTransaction({
     redis,
     keys: [autoCreateNextGoalSuccessorsKey],
     attempts: 1,
@@ -295,7 +296,7 @@ async function pruneRetiredSuccessorPage(
         .map(({ field }) => field);
       const successorCursor = page.cursor === 0 ? null : page.cursor;
       return {
-        result: successorCursor,
+        result: { successorCursor, reverseFields },
         write: async (tx) => {
           if (reverseFields.length)
             await tx.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
@@ -306,6 +307,13 @@ async function pruneRetiredSuccessorPage(
     exhaustedError: () =>
       new Error("Successor mappings changed during retirement"),
   });
+  for (const sourcePostId of reverseFields) {
+    await ensureTerminalCreationOperationExpiry(
+      redis,
+      `subscriber_goal_creation_v1:auto-next:${sourcePostId}`,
+    );
+  }
+  return successorCursor;
 }
 
 export async function processPostRetirements(
