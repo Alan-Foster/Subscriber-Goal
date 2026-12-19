@@ -121,6 +121,7 @@ async function recordLifecycleAndScheduleRepairs(
   await scheduleAppRepair(redis, Date.now(), undefined, {
     force: lifecycleSource === "install" || lifecycleSource === "upgrade",
     reason: `lifecycle_${lifecycleSource}`,
+    lifecycleAppVersion: context.appVersion,
   });
 }
 

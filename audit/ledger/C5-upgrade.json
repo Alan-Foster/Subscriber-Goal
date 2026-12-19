@@ -42,9 +42,9 @@
       "output": "logged",
       "records": ["R-W5-13"],
       "by": "W5",
-      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209)",
+      "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209); src/server/core/upgradeReplay.test.ts: runs the missed upgrade repair once, without reopening settled onboarding",
       "evidence": "src/server/routes/internalSystem.ts:75",
-      "note": "A 503 relies on Reddit redelivering the upgrade trigger. Limitation (05C, #350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure before the app-repair marker is written (installer record, lifecycle recovery, the marker itself) still leaves app repair unscheduled until the next lifecycle event; onboarding still recovers through the due worker. Kept as an open question on R-W5-13. The platform redelivery behaviour cannot be exercised locally."
+      "note": "A 503 relies on Reddit redelivering the upgrade trigger. Limitation (05C, #350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure before the app-repair marker is written (installer record, lifecycle recovery, the marker itself) is recovered by the next posts-updater run, which sees that the saved repair is for another app version (#522); onboarding still recovers through the due worker. Kept as an open question on R-W5-13. The platform redelivery behaviour cannot be exercised locally."
     },
     "1.06": {
       "tests": "covered",
