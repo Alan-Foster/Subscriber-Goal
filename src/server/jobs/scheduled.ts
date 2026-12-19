@@ -26,6 +26,7 @@ export async function dispatchScheduledJobs(
         now: Date.now,
         deadlineMs,
         appVersion: context.appVersion,
+        fail,
       }),
       createSourcePostDeletionJob(reddit, redis, appSettings, undefined, fail),
       createManualCreationRecoveryJob(

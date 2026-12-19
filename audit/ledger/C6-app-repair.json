@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S8-03", "R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Each failing phase warns every retry, with no repeat count.",
       "by": "W6"
     },
@@ -31,7 +31,7 @@
       "output": "logged",
       "records": ["R-S8-03"],
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
-      "evidence": "src/server/core/appRepair.ts:201",
+      "evidence": "src/server/core/appRepair.ts:226",
       "by": "W6"
     },
     "1.05": {
@@ -47,7 +47,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: holds the community mutation lease only during highlight reconciliation",
-      "evidence": "src/server/core/appRepair.ts:341",
+      "evidence": "src/server/core/appRepair.ts:366",
       "by": "W6"
     },
     "1.07": {
@@ -63,7 +63,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
-      "evidence": "src/server/core/appRepair.ts:201",
+      "evidence": "src/server/core/appRepair.ts:226",
       "by": "W6"
     },
     "2.01": {
@@ -179,7 +179,7 @@
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "3.08": {
@@ -202,7 +202,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: completes after a successful discovery finds no eligible post",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "4.02": {
@@ -213,7 +213,7 @@
       "test": "src/server/core/appRepair.test.ts: recovers a missing lifecycle repair marker after the grace delay and runs once (#513)",
       "note": "Missing repair markers now recover after the grace delay (#513, R-W5-13); due entries with no worker are skipped silently (R-S9-07).",
       "by": "W6",
-      "evidence": "src/server/core/appRepair.ts:248",
+      "evidence": "src/server/core/appRepair.ts:273",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "4.03": {
@@ -222,7 +222,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/appRepair.test.ts: rechecks due state after acquiring the app repair lock",
-      "evidence": "src/server/core/appRepair.ts:341",
+      "evidence": "src/server/core/appRepair.ts:366",
       "by": "W6"
     },
     "4.04": {
@@ -231,7 +231,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "4.05": {
@@ -240,7 +240,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "4.06": {
@@ -256,7 +256,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
-      "evidence": "src/server/core/appRepair.ts:201",
+      "evidence": "src/server/core/appRepair.ts:226",
       "by": "W6"
     },
     "4.08": {
@@ -272,7 +272,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
-      "evidence": "src/server/core/appRepair.ts:341",
+      "evidence": "src/server/core/appRepair.ts:366",
       "by": "W6"
     },
     "4.10": {
@@ -281,7 +281,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries discovery failures without completing empty migrations",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "5.01": {
@@ -290,7 +290,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -300,7 +300,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -310,7 +310,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: round-trips existing hash field names and values",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -319,7 +319,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read"
@@ -358,7 +358,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: logs the stored repair reason and target beside the highlight result (08A)",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -368,7 +368,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -408,7 +408,7 @@
       "output": "logged",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Retries back off to 60 min with no cap or exhausted state.",
       "by": "W6"
     },
@@ -425,7 +425,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:316",
+      "evidence": "src/server/core/appRepair.ts:341",
       "by": "W6"
     },
     "6.08": {
@@ -434,7 +434,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/appRepair.test.ts: keeps a forced follow-up scheduled by highlight reconciliation",
-      "evidence": "src/server/core/appRepair.ts:341",
+      "evidence": "src/server/core/appRepair.ts:366",
       "by": "W6"
     },
     "7.01": {
@@ -442,7 +442,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B)",
       "by": "S7"
@@ -453,7 +453,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -463,7 +463,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries; src/server/core/appRepair.test.ts: lets one of two overlapping repairs act (08B)",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -493,7 +493,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the highlight phase is gated on the remaining budget, and a killed claim counts as an attempt (05B).",
       "by": "S7"
     },
@@ -512,7 +512,7 @@
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "7.09": {
@@ -521,7 +521,7 @@
       "output": "logged",
       "records": ["R-S9-07"],
       "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349); src/server/core/appRepair.test.ts: skips the phase when nothing was deferred; src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): app repair runs through the shared runner, which no longer skips or dequeues other dispatchers' IDs (05B); the new lifecycle phase runs only when a deferral is pending.",
       "by": "S7"
     },
@@ -533,7 +533,7 @@
       "test": "src/server/jobs/runner.test.ts: runs a job only once across overlapping cron deliveries",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "8.02": {
@@ -544,7 +544,7 @@
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "8.03": {
@@ -560,7 +560,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -570,7 +570,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -587,7 +587,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -599,7 +599,7 @@
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "9.01": {
@@ -608,7 +608,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B)",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "S9"
     },
     "9.02": {
@@ -617,7 +617,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Each phase has its own catch and log.",
       "by": "S9"
     },
@@ -627,7 +627,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: can schedule another lifecycle repair after completion",
-      "evidence": "src/server/core/appRepair.ts:201",
+      "evidence": "src/server/core/appRepair.ts:226",
       "by": "S9"
     },
     "9.04": {
@@ -652,7 +652,7 @@
       "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
       "note": "Retries back off to 60 min with no cap or exhausted state, and carry no repeat count.",
       "by": "S9",
-      "evidence": "src/server/core/appRepair.ts:225",
+      "evidence": "src/server/core/appRepair.ts:250",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "9.07": {
@@ -661,7 +661,7 @@
       "output": "logged",
       "records": ["R-S9-07", "R-S9-08"],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:316",
+      "evidence": "src/server/core/appRepair.ts:341",
       "by": "S9"
     },
     "9.08": {
@@ -680,7 +680,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/appRepair.test.ts: waits for the recurring check with a repeat count when a goal's identity is unknown (#225, #344)",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6",
       "note": " #344: unknown goal identity waits for the 6-hour recurring check and logs app_repair_highlight_skipped with repeatCount and firstSeenMs."
     },
@@ -690,7 +690,7 @@
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:316",
+      "evidence": "src/server/core/appRepair.ts:341",
       "note": "Flair backfill resumes from a checkpoint across runs.",
       "by": "W6"
     },
@@ -700,7 +700,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: discovers candidates and initializes the legacy after-subscribe migration in NSFW communities",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "10.04": {
@@ -716,7 +716,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries when Community Highlight reconciliation cannot safely complete",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "10.06": {
@@ -725,7 +725,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "10.07": {
@@ -734,7 +734,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "10.08": {
@@ -743,7 +743,7 @@
       "output": "logged",
       "records": ["R-S8-03", "R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
-      "evidence": "src/server/core/appRepair.ts:316",
+      "evidence": "src/server/core/appRepair.ts:341",
       "by": "W6"
     },
     "10.09": {
@@ -759,7 +759,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries discovery failures without completing empty migrations",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "11.01": {
@@ -851,7 +851,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -895,7 +895,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: rechecks due state after acquiring the app repair lock",
-      "evidence": "src/server/core/appRepair.ts:316",
+      "evidence": "src/server/core/appRepair.ts:341",
       "by": "W6"
     },
     "13.03": {
@@ -903,7 +903,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6",
       "test": "src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy; src/server/core/appRepair.test.ts: retries a failed reconciliation with backoff and keeps the deferral; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log; src/server/core/appRepair.test.ts: logs a failed update-queue batch and queues it again on the retry (08B); src/server/core/onboardingLifecycle.test.ts: logs the stored repair reason when repair resumes a deferred upgrade, and only once on replay",
       "note": "05C (#350): the lifecycle phase logs each outcome (deferred, resumed, exhausted) and a failure goes through the phase's existing retry. 08B (#430): a resumed run logs the stored repair and deferral reasons on the lifecycle decision line."
@@ -920,7 +920,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/appRepair.ts:201",
+      "evidence": "src/server/core/appRepair.ts:226",
       "by": "W6",
       "test": "src/server/core/appRepair.test.ts: logs the stored repair reason and target beside the highlight result (08A)"
     },
@@ -940,7 +940,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appRepair.test.ts: retries when an expected repair target is still missing",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "13.08": {
@@ -949,7 +949,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: runs reconciliation again when the recurring active-surface check is due",
-      "evidence": "src/server/core/appRepair.ts:351",
+      "evidence": "src/server/core/appRepair.ts:376",
       "by": "W6"
     },
     "13.09": {

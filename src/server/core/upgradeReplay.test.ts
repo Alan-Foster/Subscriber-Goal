@@ -109,7 +109,7 @@ import {
   missingLifecycleRepairDelayMs,
   processDueAppRepair,
 } from "./appRepair";
-import { appRepairStateKey } from "../data/highlightRepair";
+import { appRepairStateKey, isLaterAppVersion } from "../data/highlightRepair";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
 import { createSubscriberGoal } from "./createSubscriberGoal";
 import {
@@ -1267,13 +1267,18 @@ describe("#134 unified onboarding", () => {
     }
 
     /** One minute of the real due-job dispatch, including the version wiring. */
-    async function tick(at: number): Promise<void> {
+    async function tick(
+      at: number,
+      fail?: (reason: string) => void,
+    ): Promise<void> {
       vi.setSystemTime(at);
       await dispatchScheduledJobs(
         world.reddit as never,
         world.redis as never,
         appSettings,
         at + 20_000,
+        undefined,
+        fail,
       );
     }
 
@@ -1474,13 +1479,57 @@ describe("#134 unified onboarding", () => {
       });
     });
 
-    it("reports, without scheduling a repair, when the app version is unavailable", async () => {
+    it("doesn't repeat the repair when an older version still runs some cron jobs", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      resetDiagnosticOnceKeys();
+      for (let run = 1; run <= 20; run += 1) {
+        setAppVersion(run % 2 ? "2.0.0" : "1.0.0");
+        await tick(upgradeAt + run * minute);
+      }
+      expect(stubs.health).toHaveBeenCalledOnce();
+      expect(recoveryLogs(info)).toHaveLength(1);
+      expect(await repairRecord()).toMatchObject({
+        status: "complete",
+        lifecycleAppVersion: "2.0.0",
+      });
+      expect(
+        info.mock.calls.filter(([line]) =>
+          String(line).includes('"reason":"older_app_version"'),
+        ),
+      ).toHaveLength(1);
+
+      // The next real upgrade is still recovered.
+      setAppVersion("2.0.1");
+      for (let run = 21; run <= 25; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ["1.10.0", "1.9.0", true],
+      ["1.9.0", "1.10.0", false],
+      ["1.2.3.1", "1.2.3", true],
+      ["1.2.3", "1.2.3.1", false],
+      ["1.2.3", "1.2.3", false],
+      ["1.2.3", undefined, true],
+      ["unknown", "1.2.3", true],
+      ["unknown", "unknown", false],
+    ])("treats %s as later than %s: %s", (running, saved, later) => {
+      expect(isLaterAppVersion(running, saved)).toBe(later);
+    });
+
+    it("reports on every run, without scheduling a repair, when the app version is unavailable", async () => {
       const { warn } = muteConsole();
+      const fail = vi.fn();
       await settleInstall();
       setAppVersion(undefined);
       resetDiagnosticOnceKeys();
       for (let run = 1; run <= 5; run += 1)
-        await tick(upgradeAt + run * minute);
+        await tick(upgradeAt + run * minute, fail);
+      expect(fail.mock.calls).toEqual(
+        Array(5).fill(["app_repair:app_version_unavailable"]),
+      );
       expect(stubs.health).not.toHaveBeenCalled();
       expect(await repairRecord()).toMatchObject({ status: "complete" });
       expect(

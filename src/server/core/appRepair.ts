@@ -5,6 +5,7 @@ import {
 } from "./unknownGoalIdentityStreak";
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
+import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import { checkAppAccountHealth } from "./appAccountHealth";
 import {
   backfillSubscriberGoalPostFlair,
@@ -17,6 +18,7 @@ import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandida
 import { getTrackedPosts, queueUpdates } from "../data/updaterData";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import {
+  isLaterAppVersion,
   appRepairLockKey,
   appRepairStateKey,
   scheduleHighlightRepair,
@@ -61,7 +63,7 @@ export async function scheduleAppRepair(
     reason?: string;
     lifecycleOnboarding?: DeferredLifecycleOnboarding;
     lifecycleAppVersion?: string | undefined;
-    skipRecordedVersion?: boolean;
+    onlyIfLaterVersion?: boolean;
   } = {},
 ): Promise<boolean> {
   return scheduleHighlightRepair(redis, {
@@ -73,7 +75,7 @@ export async function scheduleAppRepair(
       ? { lifecycleOnboarding: options.lifecycleOnboarding }
       : {}),
     lifecycleAppVersion: options.lifecycleAppVersion,
-    skipRecordedVersion: options.skipRecordedVersion ?? false,
+    onlyIfLaterVersion: options.onlyIfLaterVersion ?? false,
   });
 }
 
@@ -106,19 +108,20 @@ async function indexAppRepairJob(
   redis: RedisClient,
   nowMs: number,
   appVersion: string | undefined,
+  fail: CronFailureReporter,
 ): Promise<void> {
   await indexStoredJob(redis, appRepairJob);
+  const savedVersion = appVersion
+    ? await redis.hGet(appRepairStateKey, "lifecycleAppVersion")
+    : undefined;
   // The usual case: this version's repair was already scheduled.
-  if (
-    appVersion &&
-    (await redis.hGet(appRepairStateKey, "lifecycleAppVersion")) === appVersion
-  )
-    return;
+  if (appVersion && savedVersion === appVersion) return;
   // #513 (R-W5-13): if an install/upgrade trigger failed before writing the
   // repair marker, schedule app repair once from the cron index pass so setup
   // recovers without waiting for another lifecycle trigger.
   if ((await redis.hGet(appRepairStateKey, "status")) !== undefined) {
-    await recoverMissedUpgradeRepair(redis, nowMs, appVersion);
+    if (!appVersion) return reportUnavailableAppVersion(fail);
+    await recoverMissedUpgradeRepair(redis, nowMs, appVersion, savedVersion);
     return;
   }
   await scheduleAppRepair(redis, nowMs, missingLifecycleRepairDelayMs, {
@@ -134,26 +137,46 @@ async function indexAppRepairJob(
   });
 }
 
+/** Counted on every run, because missed upgrades can't be detected (#522). */
+function reportUnavailableAppVersion(fail: CronFailureReporter): void {
+  logDiagnosticOnce(
+    "app_repair:app_version",
+    "warn",
+    "app_repair_missed_upgrade_check_skipped",
+    {
+      workflow: "app_repair",
+      phase: "index",
+      reason: "app_version_unavailable",
+      record: "R-W5-13",
+    },
+  );
+  fail("app_repair:app_version_unavailable");
+}
+
 /**
  * #522: an upgrade trigger that failed before saving its repair marker leaves
  * the previous version's record behind. Schedule this version's repair once.
  * Settled onboarding is never reopened here (#513); active onboarding has its
- * own due job.
+ * own due job. An older version than the saved one is not a missed upgrade:
+ * recovering it would repeat the repair if two versions ever ran side by side.
  */
 async function recoverMissedUpgradeRepair(
   redis: RedisClient,
   nowMs: number,
-  appVersion: string | undefined,
+  appVersion: string,
+  savedVersion: string | undefined,
 ): Promise<void> {
-  if (!appVersion) {
+  if (!isLaterAppVersion(appVersion, savedVersion)) {
     logDiagnosticOnce(
-      "app_repair:app_version",
-      "warn",
+      `app_repair:older_version:${appVersion}`,
+      "info",
       "app_repair_missed_upgrade_check_skipped",
       {
         workflow: "app_repair",
         phase: "index",
-        reason: "app_version_unavailable",
+        reason: "older_app_version",
+        appVersion,
+        savedVersion,
         record: "R-W5-13",
       },
     );
@@ -168,7 +191,7 @@ async function recoverMissedUpgradeRepair(
       force: true,
       reason: "missed_upgrade_repair_recovery",
       lifecycleAppVersion: appVersion,
-      skipRecordedVersion: true,
+      onlyIfLaterVersion: true,
     },
   );
   if (!scheduled) return;
@@ -188,11 +211,13 @@ export function createAppRepairJob(
     now,
     deadlineMs,
     appVersion,
+    fail = ignoreCronFailure,
   }: {
     now: () => number;
     deadlineMs: number;
     /** The running app version, to detect an upgrade whose trigger failed. */
     appVersion: string | undefined;
+    fail?: CronFailureReporter;
   },
 ) {
   return defineDueJob({
@@ -202,7 +227,7 @@ export function createAppRepairJob(
     lockTtlMs: jobRunnerLockTtlMs,
     backoff: repairBackoff,
     index: (targetRedis, nowMs) =>
-      indexAppRepairJob(targetRedis, nowMs, appVersion),
+      indexAppRepairJob(targetRedis, nowMs, appVersion, fail),
     handle: (record, startedAt, canStart) =>
       runAppRepair({ reddit, redis }, record, startedAt, {
         deadlineMs,

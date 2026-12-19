@@ -1,3 +1,4 @@
+import { DevvitVersion } from "@devvit/shared-types/Version.js";
 import type { RedisClient } from "../types";
 import {
   createJobCodec,
@@ -48,6 +49,25 @@ export type DeferredLifecycleOnboarding = {
   reason: string;
 };
 
+/**
+ * Whether `running` is a later app version than the saved one. A version that
+ * can't be parsed counts as later when it differs, so its repair isn't lost.
+ */
+export function isLaterAppVersion(
+  running: string,
+  saved: string | undefined,
+): boolean {
+  if (!saved) return true;
+  try {
+    return DevvitVersion.fromString(running).newerThan(
+      DevvitVersion.fromString(saved),
+    );
+  } catch {
+    // diagnostic-allow-silent: falls back to a plain comparison.
+    return running !== saved;
+  }
+}
+
 /** Returns whether the repair was scheduled, not skipped as already saved. */
 export async function scheduleHighlightRepair(
   redis: RedisClient,
@@ -59,7 +79,7 @@ export async function scheduleHighlightRepair(
     targetPostId,
     lifecycleOnboarding,
     lifecycleAppVersion,
-    skipRecordedVersion = false,
+    onlyIfLaterVersion = false,
   }: {
     nowMs?: number;
     delayMs?: number;
@@ -69,15 +89,16 @@ export async function scheduleHighlightRepair(
     lifecycleOnboarding?: DeferredLifecycleOnboarding;
     /** Saved with the repair, so a later run can tell it was scheduled. */
     lifecycleAppVersion?: string | undefined;
-    /** Skip if `lifecycleAppVersion` is already saved, checked atomically. */
-    skipRecordedVersion?: boolean;
+    /** Skip unless `lifecycleAppVersion` is later than the saved version. */
+    onlyIfLaterVersion?: boolean;
   } = {},
 ): Promise<boolean> {
   const requestedRunAt = nowMs + Math.max(0, delayMs);
   const previous = await updateJobRecord(redis, appRepairJob, (current) => {
     if (
-      skipRecordedVersion &&
-      current.lifecycleAppVersion === lifecycleAppVersion
+      onlyIfLaterVersion &&
+      lifecycleAppVersion &&
+      !isLaterAppVersion(lifecycleAppVersion, current.lifecycleAppVersion)
     )
       return;
     const currentVersion = current.version === appRepairVersion;
