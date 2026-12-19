@@ -22,6 +22,7 @@ import {
   untrackSubscriberById,
   untrackSubscriberByUsername,
 } from "../data/subscriberStats";
+import { queuePendingLegacyErasure } from "../data/subscriberLegacyErasureRetry";
 import { findPendingSubscriberUserIdByUsername } from "../data/subscriberTracking";
 
 export function registerEraseDataRoutes(router: Router): void {
@@ -209,8 +210,15 @@ function registerEraseDataFormRoute(router: Router): void {
         }
 
         if (usernameUnknown) {
-          // Sweep 09A (R-S9-04): ID erasure ran, but with no username the
-          // legacy recent-subscriber entries can't be confirmed gone.
+          // Sweep 09A (R-S9-04) / #514: ID erasure ran, but with no username
+          // legacy recent-subscriber entries can't be confirmed gone. Queue a
+          // bounded background retry to finish once ownership is verified.
+          if (resolvedUserId) {
+            await tryQueuePendingLegacyErasure(
+              resolvedUserId,
+              "erase_user_data",
+            );
+          }
           logDiagnostic("warn", "erase_user_data_incomplete", {
             workflow: "erase_user_data",
             phase: "erasure",
@@ -310,8 +318,10 @@ function registerEraseMyDataFormRoute(router: Router): void {
 
         phase = "response_completion";
         if (erasure.reason === "username_unknown") {
-          // Sweep 09A (R-S9-05): neither the session nor the stored stats
-          // gave a username, so legacy entries can't be confirmed gone.
+          // Sweep 09A (R-S9-05) / #514: neither the session nor stored stats
+          // gave a username, so legacy entries can't be confirmed gone. Queue
+          // a bounded background retry to finish once ownership is verified.
+          await tryQueuePendingLegacyErasure(currentUserId, "erase_self");
           logDiagnostic("warn", "erase_self_incomplete", {
             operationId,
             workflow: "erase_self",
@@ -348,6 +358,22 @@ function registerEraseMyDataFormRoute(router: Router): void {
       }
     },
   );
+}
+
+async function tryQueuePendingLegacyErasure(
+  userId: string,
+  source: "erase_user_data" | "erase_self",
+): Promise<void> {
+  try {
+    await queuePendingLegacyErasure(redis, userId, source);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "legacy_erasure_retry_queue_failed",
+      { workflow: source, phase: "erasure_retry_queue" },
+      error,
+    );
+  }
 }
 
 // The erasure stopped at its 5 s budget before deleting the lookup indexes, so

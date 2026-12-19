@@ -484,6 +484,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       "post_kind_migration",
       "after_subscribe_migration",
       "subscriber_tracking_repair",
+      "legacy_erasure_retry",
       "maintenance_migrations",
     ]);
   });

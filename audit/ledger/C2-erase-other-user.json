@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.eraseData.test.ts: responds once with a failure when moderator erasure throws",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "by": "W2"
     },
     "1.05": {
@@ -430,7 +430,7 @@
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
       "test": "src/server/data/subscriberTracking.test.ts: sweeps a community with 100 goal posts in one erasure request",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "by": "W2"
     },
     "6.07": {
@@ -439,7 +439,7 @@
       "output": "logged",
       "records": ["R-S9-04"],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "W2"
     },
@@ -449,7 +449,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "by": "W2"
     },
     "7.01": {
@@ -602,7 +602,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID clears every entry and reports success",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:204",
       "by": "S9"
     },
     "9.02": {
@@ -645,7 +645,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retries a partial display erasure using the remaining post ordering evidence",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "note": "An incomplete sweep throws and resumes on the next submit.",
       "by": "S9"
     },
@@ -655,7 +655,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "by": "S9"
     },
     "9.08": {
@@ -681,7 +681,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: sweeps a community with 100 goal posts in one erasure request",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:203",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:204",
       "note": "The sweep is bounded by pages and time and keeps a cursor.",
       "by": "W2"
     },
@@ -926,7 +926,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: erasure preserves the ordering token and does not clear a fresh join",
-      "evidence": "src/server/routes/internalUi.eraseData.ts:241",
+      "evidence": "src/server/routes/internalUi.eraseData.ts:249",
       "by": "W2"
     },
     "13.08": {
