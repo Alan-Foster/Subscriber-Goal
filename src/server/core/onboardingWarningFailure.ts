@@ -416,14 +416,18 @@ async function keepGoalAfterUnknownWarning(
   warning: Record<string, string> | undefined,
   reason?: "delivery_unknown" | "retry_exhausted" | "untranslatable_result",
 ): Promise<void> {
+  const effectiveAnchorMs = anchorMs && anchorMs > 0 ? anchorMs : nowMs;
   const scheduled = await scheduleOnboardingSubscriberGoalAfterWarning(
     redis,
-    anchorMs ?? nowMs,
+    effectiveAnchorMs,
     true,
     warning,
+    nowMs,
   );
-  if (scheduled)
+  if (scheduled) {
+    await resetAutomaticGoalPrerequisiteRetry(redis, scheduled.operationId);
     logGoalScheduledAfterUnknownWarning("warning_settled", scheduled, reason);
+  }
 }
 
 async function settleUntranslatableReminder(
@@ -537,11 +541,7 @@ export async function reconcileCompletedReminder(
       warning,
     );
   } else if (state.result === "retry_exhausted") {
-    await recordWarningRetryExhaustion(
-      redis,
-      state,
-      state.completedAt ?? nowMs,
-    );
+    await recordWarningRetryExhaustion(redis, state, nowMs);
   } else {
     await settleUntranslatableReminder(redis, state, nowMs, warning);
   }

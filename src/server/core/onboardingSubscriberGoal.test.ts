@@ -119,6 +119,8 @@ import {
 } from "./onboardingWarning";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
 import { readOnboardingGoalState } from "./onboardingGoalState";
+import { reconcileCompletedReminder } from "./onboardingWarningFailure";
+import { nextAutomaticGoalPrerequisiteRetry } from "./automaticGoalRetry";
 import { SubscriberGoalCreationOutcomeUnknownError } from "./createSubscriberGoal";
 import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 
@@ -2889,6 +2891,237 @@ describe("onboarding subscriber goal", () => {
       resultStatus: "created",
     });
   });
+
+  it.each([
+    ["failed", "30 days old", -30 * 24 * 60 * 60 * 1000, "stagger_from_now"],
+    ["failed", "zero", 0, "full_delay_from_now"],
+    ["failed", "1 minute old", -60_000, "anchor_plus_delay"],
+    [
+      "retry_exhausted",
+      "30 days old",
+      -30 * 24 * 60 * 60 * 1000,
+      "stagger_from_now",
+    ],
+    ["retry_exhausted", "zero", 0, "full_delay_from_now"],
+  ] as const)(
+    "respects completedAt (%s, %s) without immediately creating the goal (#224)",
+    async (result, _label, completedOffsetMs, expectation) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(nowMs);
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      onTestFinished(() => {
+        errorSpy.mockRestore();
+        infoSpy.mockRestore();
+      });
+
+      await initializeRawOnboardingSubscriberGoal(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      await scheduleOnboardingReminder(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      const existingWarning = await readOnboardingWarningFields(redis as never);
+      const completedAtMs =
+        completedOffsetMs === 0 ? 0 : nowMs + completedOffsetMs;
+      await redis.hSet(
+        onboardingSubscriberGoalStateKey,
+        onboardingWarningFields({
+          ...existingWarning,
+          status: "complete",
+          completedAt: String(completedAtMs),
+          result,
+          ...(result === "retry_exhausted" ? { attempts: "3" } : {}),
+        }),
+      );
+
+      await dispatchOnboardingJob({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        permissionWorkAllowed: true,
+      });
+
+      const goal = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+      const staggerMs = Number(goal.creationStaggerMinutes) * 60 * 1000;
+      expect(goal.status).toBe("pending");
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+      if (expectation === "stagger_from_now") {
+        expect(Number(goal.reminderSentAt)).toBe(completedAtMs);
+        expect(Number(goal.nextRunAt)).toBe(nowMs + staggerMs);
+      } else if (expectation === "full_delay_from_now") {
+        expect(Number(goal.reminderSentAt)).toBe(nowMs);
+        expect(Number(goal.nextRunAt)).toBe(
+          nowMs + onboardingGoalBaseDelayMs + staggerMs,
+        );
+      } else {
+        expect(Number(goal.reminderSentAt)).toBe(completedAtMs);
+        expect(Number(goal.nextRunAt)).toBe(
+          completedAtMs + onboardingGoalBaseDelayMs + staggerMs,
+        );
+      }
+    },
+  );
+
+  it("resets the shared 48-hour prerequisite retry window when scheduling the goal after reminder retry exhaustion (#224)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowMs);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => {
+      errorSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    await initializeRawOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    await scheduleOnboardingReminder(redis as never, {
+      lifecycleSource: "upgrade",
+      nowMs,
+    });
+    const initialGoal = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    // Simulate a prerequisite deferral recorded 47 hours earlier for the same
+    // operationId so only 1 hour would remain if the window were not cleared.
+    await nextAutomaticGoalPrerequisiteRetry(
+      redis as never,
+      initialGoal.operationId!,
+      nowMs - 47 * 60 * 60 * 1000,
+    );
+
+    const originalGetCurrentSubreddit = reddit.getCurrentSubreddit;
+    reddit.getCurrentSubreddit = vi.fn(async () => {
+      throw new Error("temporary reddit failure");
+    });
+
+    let runAt = Number(
+      (await readOnboardingWarningFields(redis as never)).nextRunAt,
+    );
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      vi.setSystemTime(runAt);
+      await dispatchOnboardingJob({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        permissionWorkAllowed: true,
+      });
+      const warning = await readOnboardingWarningFields(redis as never);
+      if (attempt < 3) runAt = Number(warning.nextRunAt);
+    }
+
+    const scheduled = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(scheduled.status).toBe("pending");
+    const dueAt = Number(scheduled.nextRunAt);
+
+    // At due time (well past 48h from the old deferral), an uncertain
+    // eligibility check must defer as pending rather than immediately exhausting.
+    reddit.getCurrentSubreddit = vi.fn(async () => ({
+      ...(await originalGetCurrentSubreddit()),
+      type: undefined,
+    }));
+    vi.setSystemTime(dueAt);
+    await dispatchOnboardingJob({
+      reddit: reddit as never,
+      redis: redis as never,
+      appSettings: settings,
+      permissionWorkAllowed: true,
+    });
+
+    const afterUncertain = await redis.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(afterUncertain.status).toBe("pending");
+    expect(afterUncertain.resultStatus ?? "").toBe("");
+    expect(Number(afterUncertain.nextRunAt)).toBeGreaterThan(dueAt);
+  });
+
+  it.each([
+    ["complete", "failed"],
+    ["complete", "retry_exhausted"],
+    ["pending", "failed"],
+    ["pending", "retry_exhausted"],
+  ] as const)(
+    "reconcileCompletedReminder leaves a %s goal unchanged when reminder finishes with %s (#224)",
+    async (goalStatus, reminderResult) => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => errorSpy.mockRestore());
+
+      await initializeRawOnboardingSubscriberGoal(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      await scheduleOnboardingReminder(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      const existingWarning = await readOnboardingWarningFields(redis as never);
+      const originalNextRunAt = nowMs + 12 * 60 * 60 * 1000;
+      await redis.hSet(onboardingSubscriberGoalStateKey, {
+        ...(goalStatus === "complete"
+          ? {
+              status: "complete",
+              completedAt: String(nowMs + 500),
+              resultStatus: "existing",
+              postId: "t3_existing",
+              existingSource: "highlighted",
+            }
+          : {
+              status: "pending",
+              reminderSentAt: String(nowMs + 500),
+              nextRunAt: String(originalNextRunAt),
+            }),
+        ...onboardingWarningFields({
+          ...existingWarning,
+          status: "complete",
+          completedAt: String(nowMs + 500),
+          result: reminderResult,
+        }),
+      });
+
+      await reconcileCompletedReminder(
+        redis as never,
+        {
+          version: "onboarding_reminder_v3",
+          lifecycleSource: "upgrade",
+          armedAt: nowMs,
+          reminderStaggerMinutes: 1,
+          nextRunAt: nowMs + 60_000,
+          status: "complete",
+          completedAt: nowMs + 500,
+          result: reminderResult,
+          attempts: reminderResult === "retry_exhausted" ? 3 : 1,
+        },
+        nowMs + 1_000,
+      );
+
+      const after = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+      if (goalStatus === "complete") {
+        expect(after).toMatchObject({
+          status: "complete",
+          resultStatus: "existing",
+          postId: "t3_existing",
+        });
+      } else {
+        expect(after).toMatchObject({
+          status: "pending",
+          reminderSentAt: String(nowMs + 500),
+          nextRunAt: String(originalNextRunAt),
+        });
+      }
+      expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not reschedule an already-complete goal when the reminder has an untranslatable or exhausted result (#224)", async () => {
     vi.useFakeTimers();

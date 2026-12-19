@@ -1459,6 +1459,7 @@ describe("onboarding reminder", () => {
         result: "retry_exhausted",
         attempts: "3",
       }),
+      runAt,
     );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,
@@ -1493,6 +1494,7 @@ describe("onboarding reminder", () => {
       nowMs + onboardingReminderDelayMs,
       true,
       expect.objectContaining({ result: "delivery_unknown" }),
+      nowMs + onboardingReminderDelayMs,
     );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,
@@ -1532,6 +1534,7 @@ describe("onboarding reminder", () => {
         result: "delivery_unknown",
         errorMessage: "Error: modmail unavailable",
       }),
+      nowMs + onboardingReminderDelayMs,
     );
     expect(
       hoisted.markOnboardingSubscriberGoalCancelled,

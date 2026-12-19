@@ -278,6 +278,7 @@ export async function scheduleOnboardingSubscriberGoalAfterWarning(
   sentAt: number,
   workflowLockHeld = false,
   warning?: Record<string, string>,
+  floorNowMs?: number,
 ): Promise<OnboardingSubscriberGoalState | undefined> {
   let scheduledState: OnboardingSubscriberGoalState | undefined;
   await mutateGoalTerminalOrSchedule(
@@ -295,9 +296,15 @@ export async function scheduleOnboardingSubscriberGoalAfterWarning(
         status: "pending",
         reminderSentAt: sentAt,
         nextRunAt:
-          sentAt +
-          onboardingGoalBaseDelayMs +
-          state.creationStaggerMinutes * 60 * 1000,
+          floorNowMs === undefined
+            ? sentAt +
+              onboardingGoalBaseDelayMs +
+              state.creationStaggerMinutes * 60 * 1000
+            : nextRunAfterWarning(
+                sentAt,
+                state.creationStaggerMinutes,
+                floorNowMs,
+              ),
       };
       return scheduledState;
     },
