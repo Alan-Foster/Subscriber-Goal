@@ -91,20 +91,26 @@ async function rescheduleSubscriberTracking(
       return "invalidated";
     }
     const next = { ...current, attempts: current.attempts + 1 };
-    // At the cap the pending record stays (with its final count) and only
-    // leaves the repair queue, so nothing is erased or retried again.
+    // #206 (F-06-3): at the cap, remove the pending operation, pending-by-user
+    // pointer (verified above to still point at this operationId), and queue
+    // entry atomically so no exhausted record continues holding userId/username.
     const exhausted = next.attempts >= subscriberTrackingRepairMaxAttempts;
     await tx.multi();
-    await tx.hSet(subscriberTrackingPendingByOperationKey, {
-      [operation.operationId]: encode(next),
-    });
-    if (exhausted)
+    if (exhausted) {
+      await tx.hDel(subscriberTrackingPendingByOperationKey, [
+        operation.operationId,
+      ]);
+      await tx.hDel(subscriberTrackingPendingByUserKey, [operation.userId]);
       await tx.zRem(subscriberTrackingQueueKey, [operation.operationId]);
-    else
+    } else {
+      await tx.hSet(subscriberTrackingPendingByOperationKey, {
+        [operation.operationId]: encode(next),
+      });
       await tx.zAdd(subscriberTrackingQueueKey, {
         member: operation.operationId,
         score: runAt,
       });
+    }
     if (generation)
       await tx.set(generationKey, generation, generationExpiration());
     const result = await execWatchedTransaction(tx);

@@ -1284,18 +1284,24 @@ describe("app account recovery", () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
         const token = await schedule();
-        // Simulate a previous run killed mid-flight after setting status=processing
-        // and sending the removal notification once.
+        // Simulate a removal incident whose DM was already delivered before
+        // the prior run was killed mid-flight with status=processing.
         await redis.hSet(appAccountRecoveryStateKey, {
           status: "processing",
           attempts: "0",
           dueAt: "0",
-          removalNotificationSentAt: "500",
+          removedBy: "ModAlice",
+          notification: "sent",
         });
+        await redis.set(
+          `app_account_recovery_v1_notification:${token}`,
+          "sent",
+        );
         moderatorResponses = [[]];
-        // First re-entry sees stale processing -> increments attempts to 1,
-        // does not resend removal modmail, and if acceptInvite fails, retryOrExhaust
-        // increments attempts to 2 and exhausts.
+        hoisted.checkAppAccountHealth.mockResolvedValue({
+          status: "unhealthy",
+          healthy: false,
+        });
         await expect(
           run(
             token,
@@ -1310,19 +1316,24 @@ describe("app account recovery", () => {
         ]);
         expect(reddit.sendPrivateMessage).not.toHaveBeenCalled();
 
-        // Simulate a second incident killed twice in a row leaving status=processing with attempts=1.
+        // Second incident killed twice: no removal DM sent -> notify: true.
         const token2 = await schedule();
         await redis.hSet(appAccountRecoveryStateKey, {
           status: "processing",
           attempts: "1",
           dueAt: "0",
+          removedBy: "ModAlice",
         });
+        hoisted.checkAppAccountHealth.mockClear();
         const acceptInvite = vi.fn();
         await expect(run(token2, 2_000, acceptInvite)).resolves.toEqual({
           status: "exhausted",
           incidentToken: token2,
         });
         expect(acceptInvite).not.toHaveBeenCalled();
+        expect(hoisted.checkAppAccountHealth).toHaveBeenCalledWith(
+          expect.objectContaining({ notify: true }),
+        );
         expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
           status: "exhausted",
           outcome: "exhausted",
@@ -1340,11 +1351,76 @@ describe("app account recovery", () => {
 
         // Re-running after exhaustion is a no-op.
         reddit.getModerators.mockClear();
+        hoisted.checkAppAccountHealth.mockClear();
         await expect(run(token2, 3_000, acceptInvite)).resolves.toEqual({
           status: "exhausted",
           incidentToken: token2,
         });
         expect(reddit.getModerators).not.toHaveBeenCalled();
+        expect(hoisted.checkAppAccountHealth).not.toHaveBeenCalled();
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it("persists exhausted before checkAppAccountHealth so a failing health check cannot loop (#206 F-12-3)", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const token = await schedule();
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "1",
+          dueAt: "0",
+          removedBy: "ModAlice",
+          notification: "sent",
+        });
+        hoisted.checkAppAccountHealth.mockRejectedValueOnce(
+          new Error("health check timed out"),
+        );
+        await expect(run(token, 2_000, vi.fn())).resolves.toEqual({
+          status: "exhausted",
+          incidentToken: token,
+        });
+        expect(hoisted.checkAppAccountHealth).toHaveBeenCalledWith(
+          expect.objectContaining({ notify: false }),
+        );
+        expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
+          status: "exhausted",
+          outcome: "exhausted",
+          attempts: "2",
+        });
+        // Next run does not repeat the give-up step or call checkAppAccountHealth again.
+        hoisted.checkAppAccountHealth.mockClear();
+        await expect(run(token, 3_000, vi.fn())).resolves.toEqual({
+          status: "exhausted",
+          incidentToken: token,
+        });
+        expect(hoisted.checkAppAccountHealth).not.toHaveBeenCalled();
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it("returns healthy without logging exhausted when checkAppAccountHealth confirms recovery (#206 F-12-3)", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const token = await schedule();
+        await redis.hSet(appAccountRecoveryStateKey, {
+          status: "processing",
+          attempts: "1",
+          dueAt: "0",
+        });
+        hoisted.checkAppAccountHealth.mockResolvedValueOnce({
+          status: "healthy",
+          healthy: true,
+        });
+        await expect(run(token, 2_000, vi.fn())).resolves.toEqual({
+          status: "healthy",
+          incidentToken: token,
+        });
+        expect(
+          diagnosticLines(errorSpy, "app_account_recovery_exhausted"),
+        ).toEqual([]);
       } finally {
         errorSpy.mockRestore();
       }
@@ -1380,18 +1456,23 @@ describe("app account recovery", () => {
           attempts: "1",
           dueAt: "0",
         });
-        hoisted.checkAppAccountHealth.mockImplementationOnce(async () => {
-          await redis.hSet(appAccountRecoveryStateKey, {
-            incidentToken: "newer-incident",
-            status: "pending",
-          });
-          return { status: "unhealthy", healthy: false };
+        const originalWatch = redis.watch.bind(redis);
+        vi.spyOn(redis, "watch").mockImplementationOnce(async (key) => {
+          const tx = await originalWatch(key);
+          if (key === appAccountRecoveryStateKey) {
+            await redis.hSet(appAccountRecoveryStateKey, {
+              incidentToken: "newer-incident",
+              status: "pending",
+            });
+          }
+          return tx;
         });
         await expect(run(token, 2_000, vi.fn())).resolves.toEqual({
           status: "stale",
           incidentToken: token,
         });
         expect(reddit.getModerators).not.toHaveBeenCalled();
+        expect(hoisted.checkAppAccountHealth).not.toHaveBeenCalled();
         expect(await redis.hGetAll(appAccountRecoveryStateKey)).toMatchObject({
           incidentToken: "newer-incident",
           status: "pending",

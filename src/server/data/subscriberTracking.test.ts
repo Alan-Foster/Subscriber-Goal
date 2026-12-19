@@ -1243,11 +1243,15 @@ describe("durable subscriber tracking", () => {
         ),
       );
       const pending = await getPendingSubscriberTracking(client(redis), "t2_u");
-      expect(pending).toMatchObject({
-        operationId: "op",
-        attempts: priorAttempts + 1,
-        phase: "pending",
-      });
+      if (exhausted) {
+        expect(pending).toBeUndefined();
+      } else {
+        expect(pending).toMatchObject({
+          operationId: "op",
+          attempts: priorAttempts + 1,
+          phase: "pending",
+        });
+      }
       const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
       expect(queued.map(({ member }) => member)).toEqual(
         exhausted ? [] : ["op"],
@@ -1266,6 +1270,12 @@ describe("durable subscriber tracking", () => {
       if (exhausted) {
         expect(
           await redis.hGet(subscriberStatsByUserIdKey, "t2_u"),
+        ).toBeUndefined();
+        expect(
+          await redis.hGet(subscriberTrackingPendingByOperationKey, "op"),
+        ).toBeUndefined();
+        expect(
+          await redis.hGet(subscriberTrackingPendingByUserKey, "t2_u"),
         ).toBeUndefined();
       } else {
         expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_u")).toBe(
