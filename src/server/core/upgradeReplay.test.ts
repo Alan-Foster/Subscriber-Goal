@@ -102,7 +102,10 @@ import { serializeRecentSubscriberOrder } from "../data/recentSubscriberOrder";
 import { postRecentSubscriberOrderSuffix } from "../data/subGoalStorage";
 import { runAutoGoalSuccessorQueue } from "../jobs/automaticGoalRetry";
 import { dueJobsKey } from "../jobs/queue";
-import { processDueAppRepair } from "./appRepair";
+import {
+  missingLifecycleRepairDelayMs,
+  processDueAppRepair,
+} from "./appRepair";
 import { appRepairStateKey } from "../data/highlightRepair";
 import { processDueAutoCreateNextGoals } from "./autoCreateNextGoal";
 import { createSubscriberGoal } from "./createSubscriberGoal";
@@ -1093,6 +1096,163 @@ describe("#134 unified onboarding", () => {
       }
     },
   );
+
+  it.each(["install", "upgrade"] as const)(
+    "recovers %s setup when the trigger fails before writing the repair marker (#513, R-W5-13)",
+    async (lifecycleSource) => {
+      vi.setSystemTime(T0);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        world.plan.add({
+          target: "redis",
+          method: "watch",
+          match: ([key]) => key === appRepairStateKey,
+          times: 1,
+        });
+
+        await expect(onAppChanged({ lifecycleSource })).rejects.toThrow();
+        // Neither the repair marker nor onboarding state was written.
+        expect(await world.redisImpl.hGetAll(appRepairStateKey)).toEqual({});
+        expect(
+          await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+        ).toEqual({});
+
+        // Tick 1: onboarding recovers immediately and app_repair schedules
+        // itself after the grace delay without a second lifecycle trigger.
+        await runOnboarding(T0 + minute);
+        await expect(
+          processDueAppRepair({
+            reddit: world.reddit as never,
+            redis: world.redis as never,
+            nowMs: T0 + minute,
+          }),
+        ).resolves.toBe("not_due");
+        expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+          status: "pending",
+          reason: "missing_lifecycle_repair_recovery",
+        });
+        const recovered = await world.redisImpl.hGetAll(
+          onboardingSubscriberGoalStateKey,
+        );
+        expect(recovered).toMatchObject({ status: "awaiting_warning" });
+        expect(recovered.operationId).toBeTruthy();
+
+        // Tick 2 (after grace delay): app_repair completes, and replaying
+        // recovery is idempotent.
+        await expect(
+          processDueAppRepair({
+            reddit: world.reddit as never,
+            redis: world.redis as never,
+            nowMs: T0 + minute + missingLifecycleRepairDelayMs,
+          }),
+        ).resolves.toBe("complete");
+        expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+          status: "complete",
+        });
+        await expect(
+          processDueAppRepair({
+            reddit: world.reddit as never,
+            redis: world.redis as never,
+            nowMs: T0 + minute + missingLifecycleRepairDelayMs * 2,
+          }),
+        ).resolves.toBe("not_due");
+        expect(
+          await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+        ).toMatchObject({ operationId: recovered.operationId });
+      } finally {
+        warn.mockRestore();
+        info.mockRestore();
+      }
+    },
+  );
+
+  it("does not reopen settled or malformed onboarding state when recovering a missing repair marker (#513)", async () => {
+    vi.setSystemTime(T0);
+    // Settled complete onboarding state must stay complete.
+    await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+      version: "onboarding_subscriber_goal_v4",
+      status: "complete",
+      resultStatus: "ineligible",
+      operationId: "settled-op",
+      armedAt: String(T0 - 10_000),
+      completedAt: String(T0 - 5_000),
+      lifecycleSource: "install",
+      creationStaggerMinutes: "0",
+    });
+
+    await runOnboarding(T0 + minute);
+    await processDueAppRepair({
+      reddit: world.reddit as never,
+      redis: world.redis as never,
+      nowMs: T0 + minute,
+    });
+    await processDueAppRepair({
+      reddit: world.reddit as never,
+      redis: world.redis as never,
+      nowMs: T0 + minute + missingLifecycleRepairDelayMs,
+    });
+    expect(
+      await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+    ).toMatchObject({
+      status: "complete",
+      resultStatus: "ineligible",
+      operationId: "settled-op",
+    });
+
+    // Malformed non-empty onboarding state must stay untouched.
+    await world.redisImpl.del(onboardingSubscriberGoalStateKey);
+    await world.redisImpl.del(appRepairStateKey);
+    await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+      status: "pending",
+      version: "corrupt_version",
+    });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await runOnboarding(T0 + 5 * minute);
+      await processDueAppRepair({
+        reddit: world.reddit as never,
+        redis: world.redis as never,
+        nowMs: T0 + 5 * minute,
+      });
+      await processDueAppRepair({
+        reddit: world.reddit as never,
+        redis: world.redis as never,
+        nowMs: T0 + 5 * minute + missingLifecycleRepairDelayMs,
+      });
+      expect(
+        await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+      ).toEqual({
+        status: "pending",
+        version: "corrupt_version",
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("serializes concurrent onAppChanged and cron recovery into one onboarding operation and one repair record (#513)", async () => {
+    vi.setSystemTime(T0);
+    await Promise.all([
+      onAppChanged({ lifecycleSource: "install" }),
+      runOnboarding(T0),
+      processDueAppRepair({
+        reddit: world.reddit as never,
+        redis: world.redis as never,
+        nowMs: T0,
+      }),
+    ]);
+
+    const onboarding = await world.redisImpl.hGetAll(
+      onboardingSubscriberGoalStateKey,
+    );
+    expect(onboarding.operationId).toBeTruthy();
+    expect(onboarding.status).toBe("awaiting_warning");
+    expect(await world.redisImpl.hGetAll(appRepairStateKey)).toMatchObject({
+      status: "pending",
+    });
+    expect(goalPosts()).toHaveLength(0);
+  });
 
   it("reports unreadable onboarding state on each tick without replacing it", async () => {
     const invalid = {
