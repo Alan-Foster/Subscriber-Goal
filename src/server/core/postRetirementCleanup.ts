@@ -70,11 +70,14 @@ export async function startRetirementCleanup(
     redis.hDel(autoCreateNextGoalExhaustedKey, [postId]),
   );
   await attempt("successor_source", async () => {
-    await redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]);
-    await ensureTerminalCreationOperationExpiry(
+    // #515: set expiry before deleting the mapping; if expire fails, keep the
+    // mapping so the daily maintenance sweep can still discover and retry it.
+    const expiry = await ensureTerminalCreationOperationExpiry(
       redis,
       `subscriber_goal_creation_v1:auto-next:${postId}`,
     );
+    if (expiry.outcome === "failed") return;
+    await redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]);
   });
 }
 

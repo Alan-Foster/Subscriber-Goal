@@ -280,7 +280,7 @@ async function pruneRetiredSuccessorPage(
   stateKey: string,
   cursor: number,
 ): Promise<number | null> {
-  const { successorCursor, reverseFields } = await runWatchedTransaction({
+  return runWatchedTransaction({
     redis,
     keys: [autoCreateNextGoalSuccessorsKey],
     attempts: 1,
@@ -294,12 +294,27 @@ async function pruneRetiredSuccessorPage(
       const reverseFields = page.fieldValues
         .filter(({ value }) => value === postId)
         .map(({ field }) => field);
+      // #515: set expiry before removing the reverse mappings; if expire fails
+      // for a source post, keep its mapping so the daily sweep can retry it.
+      const removableReverseFields: string[] = [];
+      for (const sourcePostId of reverseFields) {
+        const expiry = await ensureTerminalCreationOperationExpiry(
+          redis,
+          `subscriber_goal_creation_v1:auto-next:${sourcePostId}`,
+        );
+        if (expiry.outcome !== "failed") {
+          removableReverseFields.push(sourcePostId);
+        }
+      }
       const successorCursor = page.cursor === 0 ? null : page.cursor;
       return {
-        result: { successorCursor, reverseFields },
+        result: successorCursor,
         write: async (tx) => {
-          if (reverseFields.length)
-            await tx.hDel(autoCreateNextGoalSuccessorsKey, reverseFields);
+          if (removableReverseFields.length)
+            await tx.hDel(
+              autoCreateNextGoalSuccessorsKey,
+              removableReverseFields,
+            );
           await tx.hSet(stateKey, codec.serialize({ successorCursor }));
         },
       };
@@ -307,13 +322,6 @@ async function pruneRetiredSuccessorPage(
     exhaustedError: () =>
       new Error("Successor mappings changed during retirement"),
   });
-  for (const sourcePostId of reverseFields) {
-    await ensureTerminalCreationOperationExpiry(
-      redis,
-      `subscriber_goal_creation_v1:auto-next:${sourcePostId}`,
-    );
-  }
-  return successorCursor;
 }
 
 export async function processPostRetirements(

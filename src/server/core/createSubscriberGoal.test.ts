@@ -2818,6 +2818,53 @@ describe("createSubscriberGoal highlight handling", () => {
     ).toEqual([]);
   });
 
+  it("sets a 30-day expiry when replaying a complete AutoGoal record with expireTime 0 and ignores expire failures (#515)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    onTestFinished(() => warn.mockRestore());
+    const operationId = "auto-next:t3_complete_replay";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    const post = createPost();
+    hoisted.reddit.getPostById.mockResolvedValue(post);
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "complete"],
+        ["postId", post.id],
+        ["completedAt", "2000"],
+        ["updatedAt", "2000"],
+        [
+          "crosspostDispatchResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+        [
+          "highlightResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+        [
+          "flairResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+      ]),
+    );
+    hoisted.redis.expireTime.mockResolvedValueOnce(0);
+
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "created",
+      post: { id: post.id },
+    });
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([[operationKey, terminalAutomaticCreationRetentionSeconds]]);
+
+    // A failed expire on replay must not throw to the caller.
+    hoisted.redis.expireTime.mockResolvedValueOnce(0);
+    hoisted.redis.expire.mockRejectedValueOnce(new Error("expire failed"));
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "created",
+      post: { id: post.id },
+    });
+  });
+
   it("submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01)", async () => {
     const operationKey = "subscriber_goal_creation_v1:manual-v2:read-fail";
     hoisted.createGoalPost.mockResolvedValue(createPost());

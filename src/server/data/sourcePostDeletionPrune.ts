@@ -48,9 +48,12 @@ export type SourcePostDeletionPruneSummary = {
   pruned: number;
   creationScanned: number;
   creationExpired: number;
+  creationFailed: number;
   completedScan: boolean;
   deferred: boolean;
 };
+
+export type CreationExpiryOutcome = "expired" | "skipped" | "failed";
 
 export function isTerminalAutomaticCreationStatus(
   status: string | undefined,
@@ -63,31 +66,42 @@ export function isTerminalAutomaticCreationStatus(
 /**
  * Sets the 30-day retention TTL on a terminal AutoGoal or onboarding creation
  * operation hash if it does not already have one (#515). Never extends an
- * existing TTL and never fails callers if Redis `expireTime`/`expire` fails.
+ * existing TTL (`expireTime > 0`, handling both `0` and `-1` for no expiry)
+ * and never throws to callers if Redis `expireTime`/`expire` fails.
  */
 export async function ensureTerminalCreationOperationExpiry(
   redis: RedisClient,
   operationKey: string,
   knownStatus?: string,
-): Promise<boolean> {
-  if (operationKey.includes(":manual-v2:")) return false;
+  { logFailure = true }: { logFailure?: boolean } = {},
+): Promise<{ outcome: CreationExpiryOutcome; error?: unknown }> {
+  if (operationKey.includes(":manual-v2:")) return { outcome: "skipped" };
   try {
     const status = knownStatus ?? (await redis.hGet(operationKey, "status"));
-    if (!isTerminalAutomaticCreationStatus(status)) return false;
+    if (!isTerminalAutomaticCreationStatus(status)) {
+      return { outcome: "skipped" };
+    }
     if (typeof (redis as Partial<RedisClient>).expireTime === "function") {
       const currentExpireTime = await redis.expireTime(operationKey);
-      if (currentExpireTime !== -1) return false;
+      if (currentExpireTime > 0) return { outcome: "skipped" };
     }
     await redis.expire(operationKey, terminalAutomaticCreationRetentionSeconds);
-    return true;
+    return { outcome: "expired" };
   } catch (error) {
-    logDiagnostic(
-      "warn",
-      "goal_creation_retention_failed",
-      { workflow: "create_subscriber_goal", phase: "operation_retention" },
-      error,
-    );
-    return false;
+    // diagnostic-allow-silent: sweep callers set logFailure=false and log one summary warning per run.
+    if (logFailure) {
+      logDiagnostic(
+        "warn",
+        "goal_creation_retention_failed",
+        {
+          workflow: "create_subscriber_goal",
+          phase: "operation_retention",
+          operationKey,
+        },
+        error,
+      );
+    }
+    return { outcome: "failed", error };
   }
 }
 
@@ -264,26 +278,34 @@ async function runCreationExpirySweepPages(
     pageSize: number;
     maxPages: number;
   },
-): Promise<boolean> {
+): Promise<{ done: boolean; firstError?: unknown }> {
+  let firstError: unknown;
+  const applyExpiry = async (operationKey: string): Promise<void> => {
+    summary.creationScanned += 1;
+    const result = await ensureTerminalCreationOperationExpiry(
+      redis,
+      operationKey,
+      undefined,
+      { logFailure: false },
+    );
+    if (result.outcome === "expired") summary.creationExpired += 1;
+    else if (result.outcome === "failed") {
+      summary.creationFailed += 1;
+      if (firstError === undefined) firstError = result.error;
+    }
+  };
+
   if (initialCursor === 0) {
     if (Date.now() >= deadlineMs) {
       summary.deferred = true;
-      return false;
+      return { done: false, firstError };
     }
     const onboardingOpId = await redis.hGet(
       onboardingSubscriberGoalStateKey,
       "operationId",
     );
     if (onboardingOpId) {
-      summary.creationScanned += 1;
-      if (
-        await ensureTerminalCreationOperationExpiry(
-          redis,
-          `${creationOperationKeyPrefix}${onboardingOpId}`,
-        )
-      ) {
-        summary.creationExpired += 1;
-      }
+      await applyExpiry(`${creationOperationKeyPrefix}${onboardingOpId}`);
     }
   }
 
@@ -291,7 +313,7 @@ async function runCreationExpirySweepPages(
   for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
     if (Date.now() >= deadlineMs) {
       summary.deferred = true;
-      return false;
+      return { done: false, firstError };
     }
     const page = await redis.hScan(
       autoCreateNextGoalSuccessorsKey,
@@ -300,25 +322,19 @@ async function runCreationExpirySweepPages(
       pageSize,
     );
     for (const { field: sourcePostId } of page.fieldValues) {
-      summary.creationScanned += 1;
-      if (
-        await ensureTerminalCreationOperationExpiry(
-          redis,
-          `${creationOperationKeyPrefix}auto-next:${sourcePostId}`,
-        )
-      ) {
-        summary.creationExpired += 1;
-      }
+      await applyExpiry(
+        `${creationOperationKeyPrefix}auto-next:${sourcePostId}`,
+      );
     }
     cursor = page.cursor;
     if (cursor === 0) {
       await redis.del(creationOperationPruneCursorKey);
-      return true;
+      return { done: true, firstError };
     }
     await saveCursor(redis, creationOperationPruneCursorKey, cursor, nowMs);
   }
   summary.deferred = true;
-  return false;
+  return { done: false, firstError };
 }
 
 /**
@@ -390,6 +406,7 @@ export async function pruneFinishedSourcePostDeletionIntents(
         pruned: 0,
         creationScanned: 0,
         creationExpired: 0,
+        creationFailed: 0,
         completedScan: false,
         deferred: false,
       };
@@ -405,17 +422,31 @@ export async function pruneFinishedSourcePostDeletionIntents(
               pageSize,
               maxPages,
             });
+      let creationFailureError: unknown;
       if (intentsDone) {
-        const creationsDone = await runCreationExpirySweepPages(
+        const creations = await runCreationExpirySweepPages(
           redis,
           creationCursor ?? 0,
           summary,
           { nowMs, deadlineMs, pageSize, maxPages },
         );
-        if (creationsDone) {
+        creationFailureError = creations.firstError;
+        if (creations.done) {
           await markScanComplete(redis, nowMs, intervalMs);
           summary.completedScan = true;
         }
+      }
+      if (summary.creationFailed > 0) {
+        logDiagnostic(
+          "warn",
+          "source_post_deletion_creation_retention_failed",
+          {
+            workflow: "source_deletion_prune",
+            phase: "creation_retention",
+            ...summary,
+          },
+          creationFailureError,
+        );
       }
       if (summary.pruned > 0 || summary.creationExpired > 0) {
         logDiagnostic("info", "source_post_deletion_intents_pruned", {

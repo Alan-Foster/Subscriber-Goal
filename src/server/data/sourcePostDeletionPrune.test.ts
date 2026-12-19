@@ -1,4 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  processPostRetirements,
+  resumeIncompleteRetirement,
+  retireSubscriberGoalPost,
+} from "../jobs/postRetirement";
 import { createFaultWorld } from "../testing/faultHarness";
 import type { RedisClient } from "../types";
 import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoalSchedule";
@@ -127,6 +132,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 3,
           creationScanned: 0,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -258,6 +264,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 0,
           creationScanned: 0,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -320,6 +327,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 5,
           creationScanned: 0,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: false,
           deferred: true,
         },
@@ -355,6 +363,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 0,
           creationScanned: 0,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: false,
           deferred: true,
         },
@@ -374,6 +383,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 2,
           creationScanned: 0,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -446,6 +456,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 0,
           creationScanned: 5,
           creationExpired: 3,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -485,6 +496,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 0,
           creationScanned: 5,
           creationExpired: 0,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -561,6 +573,7 @@ describe("sourcePostDeletionPrune (#515)", () => {
           pruned: 0,
           creationScanned: 1,
           creationExpired: 1,
+          creationFailed: 0,
           completedScan: true,
           deferred: false,
         },
@@ -571,6 +584,210 @@ describe("sourcePostDeletionPrune (#515)", () => {
       expect(await redis.get(creationOperationPruneCursorKey)).toBeUndefined();
     } finally {
       info.mockRestore();
+    }
+  });
+
+  it("treats expireTime === 0 as no expiry, caps creation sweep at 5 pages, respects creation deadline, and logs one summary warning on expire failures", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+
+      // 1) expireTime === 0 (Devvit 0.15 docs example) still sets the 30-day TTL.
+      await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+        t3_zero_ttl: "t3_next_zero",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_zero_ttl", {
+        status: "complete",
+      });
+      const expireSpy = vi.spyOn(redis, "expire");
+      const expireTimeSpy = vi.spyOn(redis, "expireTime").mockResolvedValue(0);
+
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis, { nowMs }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 1,
+          creationExpired: 1,
+          creationFailed: 0,
+          completedScan: true,
+          deferred: false,
+        },
+      });
+      expect(expireSpy).toHaveBeenCalledWith(
+        "subscriber_goal_creation_v1:auto-next:t3_zero_ttl",
+        terminalAutomaticCreationRetentionSeconds,
+      );
+      expireTimeSpy.mockRestore();
+
+      // 2) Default 5-page cap on creation sweep + deadline deferral.
+      const world2 = createFaultWorld();
+      const redis2 = world2.redis as unknown as RedisClient;
+      for (let i = 1; i <= 7; i += 1) {
+        await redis2.hSet(`subscriber_goal_creation_v1:auto-next:t3_m${i}`, {
+          status: "complete",
+        });
+      }
+      const hScan2 = vi
+        .spyOn(redis2, "hScan")
+        .mockImplementation(async (key, cursor) => {
+          if (key === sourcePostDeletionIntentsKey) {
+            return { cursor: 0, fieldValues: [] };
+          }
+          const idx = cursor + 1;
+          return {
+            cursor: idx < 7 ? idx : 0,
+            fieldValues: [{ field: `t3_m${idx}`, value: `t3_next${idx}` }],
+          };
+        });
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis2, { nowMs }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 5,
+          creationExpired: 5,
+          creationFailed: 0,
+          completedScan: false,
+          deferred: true,
+        },
+      });
+      expect(await redis2.get(creationOperationPruneCursorKey)).toBe("5");
+
+      // Past deadline while resuming creation sweep: defers without scanning.
+      const callsBefore = hScan2.mock.calls.length;
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis2, {
+          nowMs: nowMs + 1_000,
+          deadlineMs: Date.now() - 1,
+        }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 0,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 0,
+          creationExpired: 0,
+          creationFailed: 0,
+          completedScan: false,
+          deferred: true,
+        },
+      });
+      expect(hScan2.mock.calls.length).toBe(callsBefore);
+
+      // 3) Multiple expire failures do not throw, increment creationFailed, and
+      // emit a single summary warning instead of one warning per record.
+      const world3 = createFaultWorld();
+      const redis3 = world3.redis as unknown as RedisClient;
+      await redis3.hSet(autoCreateNextGoalSuccessorsKey, {
+        t3_f1: "t3_nf1",
+        t3_f2: "t3_nf2",
+      });
+      await redis3.hSet("subscriber_goal_creation_v1:auto-next:t3_f1", {
+        status: "complete",
+      });
+      await redis3.hSet("subscriber_goal_creation_v1:auto-next:t3_f2", {
+        status: "retired",
+      });
+      vi.spyOn(redis3, "expire").mockRejectedValue(new Error("expire failed"));
+      warn.mockClear();
+
+      await expect(
+        pruneFinishedSourcePostDeletionIntents(redis3, { nowMs }),
+      ).resolves.toEqual({
+        summary: {
+          pages: 1,
+          scanned: 0,
+          pruned: 0,
+          creationScanned: 2,
+          creationExpired: 0,
+          creationFailed: 2,
+          completedScan: true,
+          deferred: false,
+        },
+      });
+      const failureWarnings = warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) =>
+          line.includes("source_post_deletion_creation_retention_failed"),
+        );
+      expect(failureWarnings).toHaveLength(1);
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("sets 30-day expiry on terminal creation records when retiring a source or successor post, and keeps the mapping if expire fails", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const redis = world.redis as unknown as RedisClient;
+
+      // Retiring a source post sets expiry on auto-next:<sourcePostId>.
+      await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+        t3_src1: "t3_succ1",
+        t3_rev_src: "t3_succ2",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_src1", {
+        status: "complete",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_rev_src", {
+        status: "complete",
+      });
+
+      await retireSubscriberGoalPost(redis, "t3_src1", "deleted");
+      expect(
+        await redis.expireTime("subscriber_goal_creation_v1:auto-next:t3_src1"),
+      ).toBeGreaterThan(0);
+      expect(
+        await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_src1"),
+      ).toBeUndefined();
+
+      // Retiring a successor post defers reverse-successor scanning to processPostRetirements,
+      // which sets expiry on the reverse-mapped source's creation record before removing the mapping.
+      await resumeIncompleteRetirement(
+        redis,
+        "t3_succ2",
+        "test",
+        Date.now() - 120_000,
+      );
+      await processPostRetirements(redis, Date.now() + 20_000, () => {});
+      expect(
+        await redis.expireTime(
+          "subscriber_goal_creation_v1:auto-next:t3_rev_src",
+        ),
+      ).toBeGreaterThan(0);
+      expect(
+        await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_rev_src"),
+      ).toBeUndefined();
+
+      // If expire fails during retirement, the successor mapping stays so the daily sweep can retry.
+      await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+        t3_fail_src: "t3_fail_succ",
+      });
+      await redis.hSet("subscriber_goal_creation_v1:auto-next:t3_fail_src", {
+        status: "complete",
+      });
+      const expireSpy = vi
+        .spyOn(redis, "expire")
+        .mockRejectedValueOnce(new Error("expire unavailable"));
+      await retireSubscriberGoalPost(redis, "t3_fail_src", "deleted");
+      expect(
+        await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_fail_src"),
+      ).toBe("t3_fail_succ");
+      expireSpy.mockRestore();
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
     }
   });
 });
