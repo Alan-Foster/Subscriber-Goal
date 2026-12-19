@@ -175,6 +175,7 @@ import {
   createSubscriberGoal,
   recoverSubscriberGoalCreation,
   subscriberGoalCreationOperationRetentionSeconds,
+  terminalAutomaticCreationRetentionSeconds,
 } from "./createSubscriberGoal";
 import {
   budgetedCreationStepBlocker,
@@ -2700,6 +2701,46 @@ describe("createSubscriberGoal highlight handling", () => {
     ).toBeGreaterThan(
       submissionReconciliationDelayMs.reduce((sum, delay) => sum + delay, 0),
     );
+  });
+
+  it.each([
+    "auto-next:t3_source1",
+    "onboarding:onboarding_subscriber_goal_v4:12345",
+  ] as const)(
+    "sets a 30-day expiry only on the terminal write for %s (#515)",
+    async (operationId) => {
+      const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+      hoisted.createGoalPost.mockResolvedValue(createPost());
+
+      await expect(createGoal({ operationId })).resolves.toMatchObject({
+        outcome: "created",
+        post: { id: "t3_newpost" },
+      });
+
+      const expiries = hoisted.redis.expire.mock.calls.filter(
+        ([key]) => key === operationKey,
+      );
+      expect(expiries).toEqual([
+        [operationKey, terminalAutomaticCreationRetentionSeconds],
+      ]);
+    },
+  );
+
+  it("does not expire an AutoGoal operation while submission outcome is unknown (#515)", async () => {
+    const operationId = "auto-next:t3_unknown";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+
+    await expect(createGoal({ operationId })).rejects.toBeInstanceOf(
+      SubscriberGoalCreationOutcomeUnknownError,
+    );
+
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "submission_unknown",
+    );
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([]);
   });
 
   it("submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01)", async () => {

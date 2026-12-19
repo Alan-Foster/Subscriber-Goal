@@ -65,11 +65,34 @@ export type { CreateSubscriberGoalResult } from "./subscriberGoalCreationModel";
 export { SubscriberGoalCreationInProgressError } from "./subscriberGoalCreationModel";
 
 export const subscriberGoalCreationOperationRetentionSeconds = 24 * 60 * 60;
+/**
+ * Retention window for terminal AutoGoal and onboarding creation operation
+ * hashes (#515). Matches `retiredSubscriberGoalTtlSeconds` (30 days) so recent
+ * replay protection stays intact while old hashes do not accumulate forever.
+ */
+export const terminalAutomaticCreationRetentionSeconds = 30 * 24 * 60 * 60;
 export {
   getStoredTerminalSubscriberGoalCreation,
   recoverSubscriberGoalCreation,
 } from "./createSubscriberGoalRecovery";
 export type { SubscriberGoalCreationRecovery } from "./createSubscriberGoalRecovery";
+
+function creationOperationRetentionSeconds(
+  operationKey: string,
+  status: string | undefined,
+): number | undefined {
+  if (operationKey.includes(":manual-v2:")) {
+    return subscriberGoalCreationOperationRetentionSeconds;
+  }
+  if (
+    status === "complete" ||
+    status === "superseded" ||
+    status === "retired"
+  ) {
+    return terminalAutomaticCreationRetentionSeconds;
+  }
+  return undefined;
+}
 
 async function writeCreationOperation(
   redis: RedisClient,
@@ -77,12 +100,13 @@ async function writeCreationOperation(
   fields: Record<string, string>,
 ): Promise<void> {
   await redis.hSet(operationKey, fields);
-  if (!operationKey.includes(":manual-v2:")) return;
+  const ttlSeconds = creationOperationRetentionSeconds(
+    operationKey,
+    fields.status,
+  );
+  if (ttlSeconds === undefined) return;
   try {
-    await redis.expire(
-      operationKey,
-      subscriberGoalCreationOperationRetentionSeconds,
-    );
+    await redis.expire(operationKey, ttlSeconds);
   } catch (error) {
     logDiagnostic(
       "warn",

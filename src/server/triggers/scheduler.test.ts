@@ -486,6 +486,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       "after_subscribe_migration",
       "subscriber_tracking_repair",
       "legacy_erasure_retry",
+      "source_deletion_prune",
       "maintenance_migrations",
     ]);
   });
@@ -2828,6 +2829,112 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       ).toBeUndefined();
       expect(
         lines.some((line) => line.includes('"legacy_erasure_retry_completed"')),
+      ).toBe(true);
+    });
+
+    it("prunes expired finished source-deletion intents during maintenance_migrations (#515)", async () => {
+      const { sourcePostDeletionIntentsKey } =
+        await import("../data/sourcePostDeletion");
+      const { sourcePostDeletionRetentionMs } =
+        await import("../data/sourcePostDeletionPrune");
+
+      const fake = new FakeRedisImpl();
+      const nowMs = Date.now();
+      const expiredAt = nowMs - sourcePostDeletionRetentionMs - 60_000;
+      await fake.hSet(sourcePostDeletionIntentsKey, {
+        expired_done: JSON.stringify({
+          id: "expired_done",
+          postId: "t3_old1",
+          subredditId: "t5_sub",
+          subredditName: "CorporateGifts",
+          status: "dispatched",
+          createdAtMs: expiredAt,
+          updatedAtMs: expiredAt,
+          dispatchedAtMs: expiredAt,
+          nextAttemptMs: expiredAt,
+          attemptCount: 1,
+          deleteAttemptCount: 1,
+          lastError: null,
+        }),
+        recent_done: JSON.stringify({
+          id: "recent_done",
+          postId: "t3_recent1",
+          subredditId: "t5_sub",
+          subredditName: "CorporateGifts",
+          status: "dispatched",
+          createdAtMs: nowMs - 1_000,
+          updatedAtMs: nowMs - 1_000,
+          dispatchedAtMs: nowMs - 1_000,
+          nextAttemptMs: nowMs - 1_000,
+          attemptCount: 1,
+          deleteAttemptCount: 1,
+          lastError: null,
+        }),
+      });
+
+      hoisted.redis.get.mockImplementation((key: string) => fake.get(key));
+      hoisted.redis.set.mockImplementation(
+        (
+          key: string,
+          value: string,
+          opts?: Parameters<FakeRedisImpl["set"]>[2],
+        ) => fake.set(key, value, opts),
+      );
+      hoisted.redis.del.mockImplementation((...keys: string[]) =>
+        fake.del(...keys),
+      );
+      hoisted.redis.hGet.mockImplementation((key: string, field: string) =>
+        fake.hGet(key, field),
+      );
+      hoisted.redis.hSet.mockImplementation(
+        (key: string, values: Record<string, string>) => fake.hSet(key, values),
+      );
+      hoisted.redis.hGetAll.mockImplementation((key: string) =>
+        fake.hGetAll(key),
+      );
+      hoisted.redis.zRange.mockImplementation(
+        (
+          key: string,
+          start: number,
+          stop: number,
+          opts?: Parameters<FakeRedisImpl["zRange"]>[3],
+        ) => fake.zRange(key, start, stop, opts),
+      );
+      hoisted.redis.expire.mockImplementation((key: string, seconds: number) =>
+        fake.expire(key, seconds),
+      );
+      const redisRecord = hoisted.redis as Record<string, unknown>;
+      redisRecord.hDel = vi.fn((key: string, fields: string[]) =>
+        fake.hDel(key, fields),
+      );
+      redisRecord.hScan = vi.fn(
+        (key: string, cursor: number, pattern?: string, count?: number) =>
+          fake.hScan(key, cursor, pattern, count),
+      );
+      redisRecord.zScore = vi.fn((key: string, member: string) =>
+        fake.zScore(key, member),
+      );
+      redisRecord.watch = vi.fn((...keys: string[]) => fake.watch(...keys));
+      onTestFinished(() => {
+        delete redisRecord.hDel;
+        delete redisRecord.hScan;
+        delete redisRecord.zScore;
+        delete redisRecord.watch;
+      });
+
+      const lines = capture();
+      await onPostsUpdaterJob();
+
+      expect(
+        await fake.hGet(sourcePostDeletionIntentsKey, "expired_done"),
+      ).toBeUndefined();
+      expect(
+        await fake.hGet(sourcePostDeletionIntentsKey, "recent_done"),
+      ).toBeDefined();
+      expect(
+        lines.some((line) =>
+          line.includes('"source_post_deletion_intents_pruned"'),
+        ),
       ).toBe(true);
     });
   });

@@ -62,7 +62,7 @@ export function sourcePostDeletionIntentId(
   return `${subredditId}:${postId}`;
 }
 
-function parseIntent(
+export function parseSourcePostDeletionIntent(
   raw: string | undefined,
   intentId: string,
 ): SourcePostDeletionIntent | undefined {
@@ -124,7 +124,7 @@ export async function readSourcePostDeletionIntent(
   intent: SourcePostDeletionIntent | undefined;
 }> {
   const raw = await redis.hGet(sourcePostDeletionIntentsKey, intentId);
-  return { raw, intent: parseIntent(raw, intentId) };
+  return { raw, intent: parseSourcePostDeletionIntent(raw, intentId) };
 }
 
 /**
