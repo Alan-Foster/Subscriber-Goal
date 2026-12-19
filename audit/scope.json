@@ -73,7 +73,7 @@
         "server/routes/internalUi.common.ts",
         "server/core/{createSubscriberGoal,createSubscriberGoalRecovery,subscriberGoalCreationModel,subscriberGoalCreationSteps,subscriberGoalPostFlair,storedHighlightResult,post}.ts",
         "server/data/{createGoalDraft,goalRegistration}.ts",
-        "server/jobs/submissionReconciliation.ts",
+        "server/jobs/{manualCreationRecovery,submissionReconciliation}.ts",
         "server/utils/{developerCommands,textFallback}.ts"
       ]
     },

@@ -134,8 +134,10 @@ export async function createSubscriberGoal({
         }),
       options.mutationLease,
       // #348 (R-S7-01): a moderator's form waits briefly, like Delete;
-      // automatic creation still defers at once.
-      options.manualActorUserId ? moderatorFormLeaseRetry : undefined,
+      // automatic creation and background recovery defer at once.
+      options.manualActorUserId && !options.backgroundRecovery
+        ? moderatorFormLeaseRetry
+        : undefined,
       "goal_creation",
     );
   } catch (error) {
@@ -255,7 +257,18 @@ async function runCreationUnderOperationLock(
     currentSubreddit,
   );
   if (completed) return completed;
-  await verifyManualCreationActor(reddit, options, currentSubreddit);
+  const inSubmittedRecovery =
+    reloaded.status === "submitting" ||
+    reloaded.status === "submission_unknown" ||
+    reloaded.status === "post_submitted" ||
+    ((reloaded.status === "claimed" || reloaded.status === "registered") &&
+      isLinkId(reloaded.postId ?? ""));
+  if (options.backgroundRecovery && !inSubmittedRecovery) {
+    throw new SubscriberGoalActorAuthorizationError("denied", options.language);
+  }
+  if (!(options.backgroundRecovery && inSubmittedRecovery)) {
+    await verifyManualCreationActor(reddit, options, currentSubreddit);
+  }
   let recoveredPost = await recoverUncertainSubmission(
     input,
     operationKey,

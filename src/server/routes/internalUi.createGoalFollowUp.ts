@@ -46,6 +46,12 @@ import {
   type AfterSubscribePreset,
 } from "../../shared/afterSubscribeAction";
 import {
+  clearManualCreationRecovery,
+  clearManualCreationRecoveryIfNotSubmitted,
+  enqueueManualCreationRecovery,
+  type RecoverableManualCreationOptions,
+} from "../jobs/manualCreationRecovery";
+import {
   buildCreateGoalSetupForm,
   buildCreateGoalFollowUpForm,
   getAfterSubscribePresetDefaults,
@@ -75,6 +81,8 @@ export async function submitCreateGoalFollowUp(
   const requestDeadlineMs = Date.now() + goalCreationRequestBudgetMs;
   const userId = context.userId;
   let requestLanguage: unknown = await resolveCurrentSubredditLanguage();
+  let activeDraft: FollowUpDraft | undefined;
+  let activeValues: CreateGoalFollowUpValues | undefined;
   if (!userId) {
     await respondWithCreateGoalRestart(
       res,
@@ -118,6 +126,8 @@ export async function submitCreateGoalFollowUp(
           );
           return;
         }
+        activeDraft = draft;
+        activeValues = values;
 
         const prepared = await prepareFollowUpCreation(
           values,
@@ -144,6 +154,17 @@ export async function submitCreateGoalFollowUp(
       logCreateGoalBusy("post_creation", "lock_busy");
     } else if (error instanceof SubscriberGoalCreationOutcomeUnknownError) {
       logUnresolvedCreateGoalSubmission(error);
+      if (
+        error.reconciliationStatus === "pending" &&
+        activeDraft &&
+        activeValues
+      ) {
+        res.json({
+          showToast: error.message,
+          showForm: buildCreateGoalFollowUpForm(activeDraft, activeValues),
+        });
+        return;
+      }
     } else {
       logDiagnostic(
         "error",
@@ -552,45 +573,67 @@ async function createFromFollowUpDraft(
     draft.details.kind === "subscriber-goal" &&
     draft.details.crosspost &&
     crosspostEligible;
-  const creation = await keepDraftWhileOutcomeUnknown(draft, userId, () =>
-    createSubscriberGoal({
-      reddit,
-      redis,
-      appSettings,
-      options: {
-        title: draft.details.postTitle,
-        ...(draft.details.kind === "subscriber-goal"
-          ? { goal: draft.details.subscriberGoal }
-          : {}),
-        subredditDisplayName: draft.subredditDisplayName,
-        crosspost,
-        colorTheme:
-          draft.details.kind === "cta-only" &&
-          afterSubscribeResult.action.type !== "disabled"
-            ? afterSubscribeResult.action.colorTheme
-            : draft.details.kind === "cta-only"
-              ? defaultAfterSubscribeColorTheme
-              : draft.details.colorTheme,
-        postHeight: draft.postHeight,
-        autoCreateNextGoal: draft.details.kind === "subscriber-goal",
-        language: draft.language,
-        afterSubscribeAction: afterSubscribeResult.action,
-        afterSubscribePreset: persistedAfterSubscribePreset,
-        cancelPendingAutoCreateGoals: true,
-        operationId: manualCreationOperationId(
-          subreddit.id,
-          userId,
-          draft.creationAttemptId,
-        ),
-        manualActorUserId: userId,
-        requestDeadlineMs,
-        submitAsUser: developerCommands.submitAsUser,
-        ...(developerCommands.headerText
-          ? { headerText: developerCommands.headerText }
-          : {}),
-      },
-    }),
+  const operationId = manualCreationOperationId(
+    subreddit.id,
+    userId,
+    draft.creationAttemptId,
   );
+  const creationOptions: RecoverableManualCreationOptions = {
+    title: draft.details.postTitle,
+    ...(draft.details.kind === "subscriber-goal"
+      ? { goal: draft.details.subscriberGoal }
+      : {}),
+    subredditDisplayName: draft.subredditDisplayName,
+    crosspost,
+    colorTheme:
+      draft.details.kind === "cta-only" &&
+      afterSubscribeResult.action.type !== "disabled"
+        ? afterSubscribeResult.action.colorTheme
+        : draft.details.kind === "cta-only"
+          ? defaultAfterSubscribeColorTheme
+          : draft.details.colorTheme,
+    postHeight: draft.postHeight,
+    autoCreateNextGoal: draft.details.kind === "subscriber-goal",
+    language: draft.language,
+    afterSubscribeAction: afterSubscribeResult.action,
+    afterSubscribePreset: persistedAfterSubscribePreset,
+    cancelPendingAutoCreateGoals: true,
+    operationId,
+    manualActorUserId: userId,
+    submitAsUser: developerCommands.submitAsUser,
+    ...(developerCommands.headerText
+      ? { headerText: developerCommands.headerText }
+      : {}),
+  };
+  const recoveryPayload = {
+    operationId,
+    userId,
+    creationAttemptId: draft.creationAttemptId,
+    options: creationOptions,
+  };
+  await enqueueManualCreationRecovery(
+    redis,
+    recoveryPayload,
+    Date.now() + submissionReconciliationDelayMs[0],
+    undefined,
+    { preserveExisting: true },
+  );
+  const creation = await keepDraftWhileOutcomeUnknown(
+    draft,
+    userId,
+    recoveryPayload,
+    () =>
+      createSubscriberGoal({
+        reddit,
+        redis,
+        appSettings,
+        options: {
+          ...creationOptions,
+          requestDeadlineMs,
+        },
+      }),
+  );
+  await clearManualCreationRecovery(redis, operationId);
   await respondToCreatedGoal({
     creation,
     appSettings,
@@ -617,6 +660,12 @@ export const unresolvedCreateGoalDraftLifetimeMs =
 async function keepDraftWhileOutcomeUnknown<T>(
   draft: FollowUpDraft,
   userId: NonNullable<typeof context.userId>,
+  recoveryPayload: {
+    operationId: string;
+    userId: string;
+    creationAttemptId: string;
+    options: RecoverableManualCreationOptions;
+  },
   create: () => Promise<T>,
 ): Promise<T> {
   try {
@@ -626,6 +675,12 @@ async function keepDraftWhileOutcomeUnknown<T>(
       error instanceof SubscriberGoalCreationOutcomeUnknownError &&
       error.reconciliationStatus === "pending"
     ) {
+      await enqueueManualCreationRecovery(
+        redis,
+        recoveryPayload,
+        error.reconciliationNextAt ??
+          Date.now() + submissionReconciliationDelayMs[0],
+      );
       try {
         await saveCreateGoalDraft(
           redis,
@@ -649,6 +704,16 @@ async function keepDraftWhileOutcomeUnknown<T>(
           extensionError,
         );
       }
+    } else if (
+      error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+      error.reconciliationStatus === "exhausted"
+    ) {
+      await clearManualCreationRecovery(redis, recoveryPayload.operationId);
+    } else {
+      await clearManualCreationRecoveryIfNotSubmitted(
+        redis,
+        recoveryPayload.operationId,
+      );
     }
     throw error;
   }

@@ -4,6 +4,12 @@ import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { dueJobsKey } from "../jobs/queue";
 import { dispatchDueJobs } from "../jobs/runner";
 import { communityGoalMutationLockKey } from "./communityGoalMutation";
+import { subscriberGoalsKey } from "../data/subGoalData";
+import {
+  getCanonicalGoalPointer,
+  saveCanonicalGoalPointer,
+} from "../data/highlightManagement";
+import { isSubscriberGoalPostRetired } from "./postRetirement";
 import { describe, expect, it, vi } from "vitest";
 import {
   createSourcePostDeletionJob,
@@ -723,5 +729,90 @@ describe("durable source post deletion", () => {
     } finally {
       info.mockRestore();
     }
+  });
+
+  it("retires a registered canonical goal when the worker confirms source deletion (#208)", async () => {
+    const redis = new TestRedis();
+    const nowMs = 65_000;
+    await redis.hSet(subscriberGoalsKey, { [`${input.postId}_goal`]: "1500" });
+    await saveCanonicalGoalPointer(redis as never, {
+      canonicalPostId: input.postId,
+      reconciledAt: nowMs - 1_000,
+    });
+    const prepared = await prepareSourcePostDeletionIntent(redis as never, {
+      ...input,
+      nowMs: 1_000,
+    });
+    const attempted = await recordSourceDeleteAttempt(
+      redis as never,
+      prepared,
+      { nowMs: 1_000 },
+    );
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: attempted.id,
+      score: 1_000,
+    });
+    const updateWikiPage = vi.fn(async () => undefined);
+
+    await processDueSourcePostDeletions(
+      {
+        getPostById: vi.fn(async () => ({
+          id: input.postId,
+          removedByCategory: "deleted",
+        })),
+        updateWikiPage,
+      } as never,
+      redis as never,
+      settings,
+      { nowMs },
+    );
+
+    expect(
+      await isSubscriberGoalPostRetired(redis as never, input.postId),
+    ).toBe(true);
+    expect(
+      await redis.hGet(subscriberGoalsKey, `${input.postId}_goal`),
+    ).toBeUndefined();
+    expect(await getCanonicalGoalPointer(redis as never)).toBeUndefined();
+    expect(updateWikiPage).toHaveBeenCalledOnce();
+    await expect(
+      getSourcePostDeletionIntent(redis as never, attempted.id),
+    ).resolves.toMatchObject({ status: "dispatched" });
+  });
+
+  it("does not retire a registered goal when the worker finds the source still live (#208)", async () => {
+    const redis = new TestRedis();
+    const nowMs = 65_000;
+    await redis.hSet(subscriberGoalsKey, { [`${input.postId}_goal`]: "1500" });
+    const prepared = await prepareSourcePostDeletionIntent(redis as never, {
+      ...input,
+      nowMs: 1_000,
+    });
+    const attempted = await recordSourceDeleteAttempt(
+      redis as never,
+      prepared,
+      { nowMs: 1_000 },
+    );
+    await redis.zAdd(sourcePostDeletionDueKey, {
+      member: attempted.id,
+      score: 1_000,
+    });
+
+    await processDueSourcePostDeletions(
+      {
+        getPostById: vi.fn(async () => ({ id: input.postId })),
+        updateWikiPage: vi.fn(),
+      } as never,
+      redis as never,
+      settings,
+      { nowMs },
+    );
+
+    expect(
+      await isSubscriberGoalPostRetired(redis as never, input.postId),
+    ).toBe(false);
+    expect(await redis.hGet(subscriberGoalsKey, `${input.postId}_goal`)).toBe(
+      "1500",
+    );
   });
 });

@@ -9,9 +9,22 @@ import type { RedditClient } from "../types";
 import { getJobRetry } from "./backoff";
 
 const submissionReconciliationListingLimit = 100;
+const submissionReconciliationMaxPagesPerSweep = 6;
+const submissionStartedAtClockSkewMs = 5 * 60 * 1000;
 // Bounds the per-post marker reads within one 30-second request.
 export const submissionMarkerScanBudgetMs = 10_000;
 type PersistOperation = (fields: Record<string, string>) => Promise<void>;
+
+type MarkerScanResult =
+  | { status: "matched"; post: GoalPost }
+  | { status: "ambiguous"; postIds: string[] }
+  | {
+      status: "deferred";
+      nextAfter: string;
+      pagesScanned: number;
+      reason: "budget_exhausted" | "page_limit" | "incomplete_read";
+    }
+  | { status: "not_found"; scanned: number; hitListingLimit: boolean };
 
 // Invoked by the parent workflow while it holds the creation operation lock.
 export async function reconcileAmbiguousSubmissionUnderLock({
@@ -77,14 +90,24 @@ export async function reconcileAmbiguousSubmissionUnderLock({
     attempts,
     nowMs,
   );
-  let match: GoalPost | undefined;
+  const initialAfter = raw.reconciliationScanAfter || undefined;
+  const initialPages = Math.max(0, Number(raw.reconciliationScanPages) || 0);
+  const startedAtRaw = Number(raw.startedAt || raw.reconciliationStartedAt);
+  const minCreatedAtMs =
+    Number.isFinite(startedAtRaw) && startedAtRaw > 0
+      ? startedAtRaw - submissionStartedAtClockSkewMs
+      : undefined;
+  let scan: MarkerScanResult;
   try {
-    match = await findSubmissionMarkerMatch({
+    scan = await findSubmissionMarkerMatch({
       reddit,
       marker,
       expectedSubredditName,
       expectedSubredditId,
       canStart,
+      after: initialAfter,
+      pagesScanned: initialPages,
+      minCreatedAtMs,
     });
   } catch (error) {
     logDiagnostic(
@@ -97,9 +120,31 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       },
       error,
     );
+    scan = {
+      status: "deferred",
+      nextAfter: initialAfter ?? "",
+      pagesScanned: initialPages,
+      reason: "incomplete_read",
+    };
   }
   // A match is logged as adopted by the caller, once its post ID is saved.
-  if (match) return { post: match, reservation };
+  if (scan.status === "matched") return { post: scan.post, reservation };
+  if (scan.status === "ambiguous") {
+    await persistAmbiguousSubmission(persist, scan.postIds);
+    logReconciliationOutcome(expectedSubredditName, reservation);
+    throw new SubscriberGoalCreationOutcomeUnknownError(language, {
+      status: reservation.status,
+      attempts: reservation.attempts,
+      ...(reservation.nextAt === undefined
+        ? {}
+        : { nextAt: reservation.nextAt }),
+    });
+  }
+  await persistScanCursor(
+    persist,
+    scan.status === "deferred" ? scan.nextAfter : "",
+    scan.status === "deferred" ? scan.pagesScanned : 0,
+  );
   logReconciliationOutcome(expectedSubredditName, reservation);
 
   throw new SubscriberGoalCreationOutcomeUnknownError(language, {
@@ -259,87 +304,361 @@ function createSubmissionReconciliationReservation(
     : { status: "pending", attempts, nextAt: nowMs + retry.delayMs };
 }
 
-async function findSubmissionMarkerMatch({
+async function persistScanCursor(
+  persist: PersistOperation,
+  after: string,
+  pagesScanned: number,
+): Promise<void> {
+  try {
+    await persist({
+      reconciliationScanAfter: after,
+      reconciliationScanPages: String(pagesScanned),
+      updatedAt: String(Date.now()),
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "goal_creation_reconciliation_cursor_persistence_failed",
+      {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        resumeAfter: after || "start",
+        pagesScanned,
+      },
+      error,
+    );
+  }
+}
+
+async function persistAmbiguousSubmission(
+  persist: PersistOperation,
+  postIds: string[],
+): Promise<void> {
+  try {
+    await persist({
+      reconciliationReason: "ambiguous_matches",
+      reconciliationMatchPostIds: postIds.join(","),
+      reconciliationScanAfter: "",
+      reconciliationScanPages: "0",
+      updatedAt: String(Date.now()),
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "goal_creation_reconciliation_ambiguity_persistence_failed",
+      {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        postIds: postIds.join(","),
+      },
+      error,
+    );
+  }
+}
+
+function isPostOlderThanCutoff(
+  post: { createdAt?: unknown },
+  minCreatedAtMs: number | undefined,
+): boolean {
+  if (minCreatedAtMs === undefined) return false;
+  const createdAtMs =
+    post.createdAt instanceof Date ? post.createdAt.getTime() : NaN;
+  return Number.isFinite(createdAtMs) && createdAtMs < minCreatedAtMs;
+}
+
+function isPostInExpectedSubreddit(
+  post: { subredditId: string; subredditName: string },
+  expectedSubredditId: string,
+  expectedSubredditName: string,
+): boolean {
+  return (
+    post.subredditId === expectedSubredditId &&
+    post.subredditName.toLowerCase() === expectedSubredditName.toLowerCase()
+  );
+}
+
+async function readPostMarker(
+  reddit: RedditClient,
+  postId: `t3_${string}`,
+  expectedSubredditName: string,
+  resumeAfter: string,
+): Promise<{ ok: true; marker: unknown } | { ok: false }> {
+  try {
+    const postData = await reddit.getPostData(postId);
+    return { ok: true, marker: postData?.submissionMarker };
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "goal_creation_submission_reconciliation_failed",
+      {
+        workflow: "create_subscriber_goal",
+        phase: "submission_reconciliation",
+        subredditName: expectedSubredditName,
+        postId,
+        resumeAfter: resumeAfter || "start",
+        reason: "incomplete_read",
+      },
+      error,
+    );
+    return { ok: false };
+  }
+}
+
+async function scanListingPage({
   reddit,
   marker,
   expectedSubredditName,
   expectedSubredditId,
   canStart,
+  scanDeadlineMs,
+  after,
+  stopAtPostId,
+  minCreatedAtMs,
+  stopAtCutoff,
+  pagesScanned,
+  markersReadRef,
 }: {
   reddit: RedditClient;
   marker: string;
   expectedSubredditName: string;
   expectedSubredditId: string;
   canStart: (() => boolean) | undefined;
-}): Promise<GoalPost | undefined> {
-  const scanDeadlineMs = Date.now() + submissionMarkerScanBudgetMs;
+  scanDeadlineMs: number;
+  after: string | undefined;
+  stopAtPostId: string | undefined;
+  minCreatedAtMs: number | undefined;
+  stopAtCutoff: boolean;
+  pagesScanned: number;
+  markersReadRef: { count: number };
+}): Promise<
+  | { status: "matched"; post: GoalPost }
+  | { status: "ambiguous"; postIds: string[] }
+  | {
+      status: "deferred";
+      nextAfter: string;
+      pagesScanned: number;
+      reason: "budget_exhausted" | "incomplete_read";
+    }
+  | {
+      status: "page_done";
+      postsCount: number;
+      lastPostId: string | undefined;
+      reachedCutoff: boolean;
+    }
+> {
   const posts = await reddit
     .getNewPosts({
       subredditName: expectedSubredditName,
+      ...(after ? { after } : {}),
       limit: submissionReconciliationListingLimit,
       pageSize: submissionReconciliationListingLimit,
     })
     .all();
   const matches: typeof posts = [];
-  // #396: the caller reserved this attempt only after `canStart` allowed it.
-  // Read at least one marker before a deadline may stop the scan, so a
-  // reserved attempt (possibly the last) is never spent without scanning.
-  let markersRead = 0;
+  let lastInspectedPostId = after ?? "";
+  let reachedCutoff = false;
   for (const [index, post] of posts.entries()) {
-    if (
-      markersRead > 0 &&
-      (Date.now() >= scanDeadlineMs || (canStart && !canStart()))
-    ) {
-      // An unfinished scan proves nothing: the operation stays pending and the
-      // next attempt scans the newest posts again.
+    if (stopAtPostId && post.id === stopAtPostId) {
+      reachedCutoff = true;
+      break;
+    }
+    if (isPostOlderThanCutoff(post, minCreatedAtMs)) {
+      reachedCutoff = true;
+      if (stopAtCutoff) break;
+    }
+    const budgetExhausted =
+      Date.now() >= scanDeadlineMs || (canStart !== undefined && !canStart());
+    if (markersReadRef.count > 0 && budgetExhausted) {
+      const resumeAfter =
+        matches.length > 0 ? (after ?? "") : lastInspectedPostId;
       logDiagnostic("info", "goal_creation_submission_scan_deferred", {
         workflow: "create_subscriber_goal",
         phase: "submission_reconciliation",
         subredditName: expectedSubredditName,
         scanned: index,
         remaining: posts.length - index,
+        resumeAfter: resumeAfter || "start",
+        pagesScanned,
         reason: "budget_exhausted",
       });
-      return undefined;
+      return {
+        status: "deferred",
+        nextAfter: resumeAfter,
+        pagesScanned,
+        reason: "budget_exhausted",
+      };
     }
     if (
-      post.subredditId !== expectedSubredditId ||
-      post.subredditName.toLowerCase() !== expectedSubredditName.toLowerCase()
+      !isPostInExpectedSubreddit(
+        post,
+        expectedSubredditId,
+        expectedSubredditName,
+      )
     ) {
+      lastInspectedPostId = post.id;
       continue;
     }
-    markersRead += 1;
-    const postData = await reddit.getPostData(post.id);
-    if (postData?.submissionMarker === marker) matches.push(post);
+    markersReadRef.count += 1;
+    const resumeAfter =
+      matches.length > 0 ? (after ?? "") : lastInspectedPostId;
+    const read = await readPostMarker(
+      reddit,
+      post.id,
+      expectedSubredditName,
+      resumeAfter,
+    );
+    if (!read.ok) {
+      return {
+        status: "deferred",
+        nextAfter: resumeAfter,
+        pagesScanned,
+        reason: "incomplete_read",
+      };
+    }
+    if (read.marker === marker) matches.push(post);
+    lastInspectedPostId = post.id;
   }
   if (matches.length > 1) {
-    // Several posts carry this operation's marker. Adopting either could register
-    // the wrong one, so the operation stays unresolved and both are named.
+    const postIds = matches.slice(0, 5).map((post) => post.id);
     logDiagnostic("warn", "goal_creation_submission_ambiguous", {
       workflow: "create_subscriber_goal",
       phase: "submission_reconciliation",
       subredditName: expectedSubredditName,
       matches: matches.length,
-      // The listing holds at most 100 posts; the first five are enough to act.
-      postIds: matches
-        .slice(0, 5)
-        .map((post) => post.id)
-        .join(","),
+      postIds: postIds.join(","),
     });
+    return { status: "ambiguous", postIds };
   }
+  if (matches.length === 1) {
+    return { status: "matched", post: matches[0]! };
+  }
+  return {
+    status: "page_done",
+    postsCount: posts.length,
+    lastPostId: posts[posts.length - 1]?.id,
+    reachedCutoff,
+  };
+}
+
+async function findSubmissionMarkerMatch({
+  reddit,
+  marker,
+  expectedSubredditName,
+  expectedSubredditId,
+  canStart,
+  after,
+  pagesScanned,
+  minCreatedAtMs,
+}: {
+  reddit: RedditClient;
+  marker: string;
+  expectedSubredditName: string;
+  expectedSubredditId: string;
+  canStart: (() => boolean) | undefined;
+  after: string | undefined;
+  pagesScanned: number;
+  minCreatedAtMs: number | undefined;
+}): Promise<MarkerScanResult> {
+  const scanStartMs = Date.now();
+  const scanDeadlineMs = scanStartMs + submissionMarkerScanBudgetMs;
+  const markersReadRef = { count: 0 };
+
+  // #208: when resuming past page 1, check the newest page first with at most
+  // half the scan budget (stopping at `after` or `minCreatedAtMs`) so a delayed
+  // or un-filtered post is found quickly without starving the older-page scan
+  // when Reddit reads are slow.
+  if (after) {
+    const newestPageDeadlineMs =
+      scanStartMs + Math.floor(submissionMarkerScanBudgetMs / 2);
+    const newest = await scanListingPage({
+      reddit,
+      marker,
+      expectedSubredditName,
+      expectedSubredditId,
+      canStart,
+      scanDeadlineMs: newestPageDeadlineMs,
+      after: undefined,
+      stopAtPostId: after,
+      minCreatedAtMs,
+      stopAtCutoff: true,
+      pagesScanned,
+      markersReadRef,
+    });
+    if (newest.status === "matched" || newest.status === "ambiguous") {
+      return newest;
+    }
+    if (newest.status === "deferred" && newest.reason === "incomplete_read") {
+      return {
+        status: "deferred",
+        nextAfter: after,
+        pagesScanned,
+        reason: newest.reason,
+      };
+    }
+    if (Date.now() >= scanDeadlineMs || (canStart && !canStart())) {
+      return {
+        status: "deferred",
+        nextAfter: after,
+        pagesScanned,
+        reason: "budget_exhausted",
+      };
+    }
+  }
+
+  const page = await scanListingPage({
+    reddit,
+    marker,
+    expectedSubredditName,
+    expectedSubredditId,
+    canStart,
+    scanDeadlineMs,
+    after,
+    stopAtPostId: undefined,
+    minCreatedAtMs,
+    stopAtCutoff: Boolean(after),
+    pagesScanned,
+    markersReadRef,
+  });
+  if (page.status !== "page_done") return page;
+
+  const nextPagesScanned = pagesScanned + 1;
   if (
-    matches.length === 0 &&
-    posts.length >= submissionReconciliationListingLimit
+    !page.reachedCutoff &&
+    page.postsCount >= submissionReconciliationListingLimit &&
+    page.lastPostId
   ) {
-    // #445 (10.02): only the newest posts are listed, so a full listing with no
-    // match can't tell an older post apart from no post at all.
+    // #445 (10.02) & #208: a full listing with no match can't rule out an older
+    // post; log the page limit and advance the cursor so the next pass resumes
+    // past this page (until maxPagesPerSweep resets to the top).
     logDiagnostic("info", "goal_creation_submission_scan_limited", {
       workflow: "create_subscriber_goal",
       phase: "submission_reconciliation",
       subredditName: expectedSubredditName,
-      scanned: posts.length,
+      scanned: page.postsCount,
+      pagesScanned: nextPagesScanned,
+      resumeAfter:
+        nextPagesScanned < submissionReconciliationMaxPagesPerSweep
+          ? page.lastPostId
+          : "start",
       reason: "listing_limit",
     });
+    if (nextPagesScanned < submissionReconciliationMaxPagesPerSweep) {
+      return {
+        status: "deferred",
+        nextAfter: page.lastPostId,
+        pagesScanned: nextPagesScanned,
+        reason: "page_limit",
+      };
+    }
+    return {
+      status: "not_found",
+      scanned: page.postsCount,
+      hitListingLimit: true,
+    };
   }
-  return matches.length === 1 ? matches[0] : undefined;
+  return {
+    status: "not_found",
+    scanned: page.postsCount,
+    hitListingLimit: false,
+  };
 }

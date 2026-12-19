@@ -16,7 +16,10 @@ import {
   type SourceDeletionEvidence,
   type SourcePostDeletionIntent,
 } from "../data/sourcePostDeletion";
-import { classifyPostLookupError } from "./postRetirement";
+import {
+  classifyPostLookupError,
+  retireSubscriberGoalPost,
+} from "./postRetirement";
 import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
@@ -459,6 +462,12 @@ async function processOneDueIntent(
         confirmed = verified;
       }
       try {
+        await retireSubscriberGoalPost(
+          redis,
+          confirmed.postId,
+          "source_post_deleted",
+          nowMs,
+        );
         await dispatchConfirmedSourceDeletion(
           reddit,
           redis,

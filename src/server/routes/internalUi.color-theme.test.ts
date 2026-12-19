@@ -2284,8 +2284,28 @@ describe("internalUi color theme create goal routes", () => {
 
       expect(json).toHaveBeenCalledWith({
         showToast: expect.stringContaining("may already be live"),
+        showForm: expect.objectContaining({
+          name: formNames.createSubscriberGoalFollowUp,
+        }),
       });
       expect(hoisted.redisValues.has(testDraftKey())).toBe(true);
+      const recoveryOpId = "manual-v2:t5_example:t2_mod:create-goal-test123";
+      const recoveryPayloadKey = `manual_goal_creation_recovery_v1:${recoveryOpId}`;
+      expect(hoisted.redisValues.has(recoveryPayloadKey)).toBe(true);
+      const payloadSetCall = hoisted.redis.set.mock.calls.find(
+        ([key]) => key === recoveryPayloadKey,
+      );
+      const payloadExpiration = (
+        payloadSetCall?.[2] as { expiration?: Date } | undefined
+      )?.expiration;
+      expect(payloadExpiration).toBeInstanceOf(Date);
+      expect(payloadExpiration!.getTime() - Date.now()).toBeGreaterThan(
+        23 * 60 * 60 * 1000,
+      );
+      expect(hoisted.redis.zAdd).toHaveBeenCalledWith(
+        "manual_goal_creation_recovery_due_v1",
+        expect.objectContaining({ member: recoveryOpId }),
+      );
       // The schedule's delays (231 minutes) plus the normal 30-minute draft.
       expect(keptDraftLifetimesMinutes()).toEqual([261]);
       expect(
@@ -2295,6 +2315,29 @@ describe("internalUi color theme create goal routes", () => {
       info.mockRestore();
       error.mockRestore();
     }
+  });
+
+  it("clears the manual creation recovery queue entry after a successful creation (#208)", async () => {
+    seedCreateGoalDraft("regular", "en");
+    const routes = createRouteHarness();
+    const json = vi.fn();
+
+    await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+      { body: {} } as Request,
+      { json } as unknown as Response,
+    );
+
+    const recoveryOpId = "manual-v2:t5_example:t2_mod:create-goal-test123";
+    const recoveryPayloadKey = `manual_goal_creation_recovery_v1:${recoveryOpId}`;
+    expect(hoisted.redis.zAdd).toHaveBeenCalledWith(
+      "manual_goal_creation_recovery_due_v1",
+      expect.objectContaining({ member: recoveryOpId }),
+    );
+    expect(hoisted.redis.zRem).toHaveBeenCalledWith(
+      "manual_goal_creation_recovery_due_v1",
+      [recoveryOpId],
+    );
+    expect(hoisted.redisValues.has(recoveryPayloadKey)).toBe(false);
   });
 
   it("still reports the unknown outcome when the draft cannot be kept (R-W4-04)", async () => {
@@ -2319,6 +2362,9 @@ describe("internalUi color theme create goal routes", () => {
 
       expect(json).toHaveBeenCalledWith({
         showToast: expect.stringContaining("may already be live"),
+        showForm: expect.objectContaining({
+          name: formNames.createSubscriberGoalFollowUp,
+        }),
       });
       expect(
         diagnosticLines(warn, "create_goal_draft_extension_failed"),
@@ -2507,6 +2553,9 @@ describe("internalUi color theme create goal routes", () => {
 
     expect(json).toHaveBeenCalledWith({
       showToast: expect.stringContaining("may already be live"),
+      showForm: expect.objectContaining({
+        name: formNames.createSubscriberGoalFollowUp,
+      }),
     });
     expect(diagnosticLines(warn, "create_goal_submission_unresolved")).toEqual([
       expect.objectContaining({
@@ -2723,6 +2772,9 @@ describe("internalUi color theme create goal routes", () => {
     expect(json).toHaveBeenCalledWith({
       showToast:
         "Your post may already be live. Submit this same form again to check.",
+      showForm: expect.objectContaining({
+        name: formNames.createSubscriberGoalFollowUp,
+      }),
     });
     expect(hoisted.createGoalPost).toHaveBeenCalledOnce();
   });

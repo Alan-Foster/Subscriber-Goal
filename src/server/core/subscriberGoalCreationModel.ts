@@ -49,6 +49,11 @@ export type CreateSubscriberGoalOptions = {
   requestDeadlineMs?: number;
   /** Trusted server-only identity for an interactive/manual invocation. */
   manualActorUserId?: string;
+  /**
+   * #208: true only when background recovery finishes an already-started
+   * manual submission in a cron job without an interactive user session.
+   */
+  backgroundRecovery?: boolean;
 };
 
 /**
