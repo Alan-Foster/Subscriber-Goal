@@ -80,6 +80,8 @@ vi.mock("../utils/actorAuthorization", () => ({
   getCurrentActorAuthority: vi.fn(async () => ({ status: "authorized" })),
 }));
 
+import { context } from "@devvit/web/server";
+import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 import { isSubredditId } from "../types";
 import { onAppChanged } from "../triggers/appChanged";
 import { onPostsUpdaterJob } from "../triggers/scheduler";
@@ -91,6 +93,7 @@ import {
   queueConfirmedSourceDeletionCleanup,
 } from "./sourcePostDeletion";
 import { dispatchDueJobs } from "../jobs/runner";
+import { dispatchScheduledJobs } from "../jobs/scheduled";
 import {
   getSourcePostDeletionIntent,
   sourcePostDeletionDueKey,
@@ -1252,6 +1255,240 @@ describe("#134 unified onboarding", () => {
       status: "pending",
     });
     expect(goalPosts()).toHaveLength(0);
+  });
+
+  describe("upgrade whose trigger fails on an existing install (#522, R-W5-13)", () => {
+    const upgradeAt = T0 + 10 * day;
+
+    afterEach(() => setAppVersion(undefined));
+
+    function setAppVersion(version: string | undefined): void {
+      (context as { appVersion: string | undefined }).appVersion = version;
+    }
+
+    /** One minute of the real due-job dispatch, including the version wiring. */
+    async function tick(at: number): Promise<void> {
+      vi.setSystemTime(at);
+      await dispatchScheduledJobs(
+        world.reddit as never,
+        world.redis as never,
+        appSettings,
+        at + 20_000,
+      );
+    }
+
+    /** A version 1 install that finished its repair and its onboarding. */
+    async function settleInstall(): Promise<void> {
+      vi.setSystemTime(T0);
+      setAppVersion("1.0.0");
+      await onAppChanged({ lifecycleSource: "install" });
+      await tick(T0 + minute);
+      await tick(T0 + 2 * minute);
+      expect(await repairRecord()).toMatchObject({
+        status: "complete",
+        lifecycleAppVersion: "1.0.0",
+      });
+      await world.redisImpl.hSet(onboardingSubscriberGoalStateKey, {
+        status: "complete",
+        resultStatus: "retry_exhausted",
+        completedAt: String(T0 + 3 * minute),
+        nextRunAt: "",
+      });
+      stubs.health.mockClear();
+      vi.setSystemTime(upgradeAt);
+      setAppVersion("2.0.0");
+    }
+
+    function repairRecord(): Promise<Record<string, string>> {
+      return world.redisImpl.hGetAll(appRepairStateKey);
+    }
+
+    function failNextRepairWrite(): void {
+      world.plan.add({
+        target: "redis",
+        method: "watch",
+        match: ([key]) => key === appRepairStateKey,
+        times: 1,
+      });
+    }
+
+    function recoveryLogs(info: { mock: { calls: unknown[][] } }): string[] {
+      return info.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes("app_repair_missed_upgrade_recovered"));
+    }
+
+    function muteConsole() {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      onTestFinished(() => {
+        warn.mockRestore();
+        info.mockRestore();
+      });
+      return { warn, info };
+    }
+
+    it("runs the missed upgrade repair once, without reopening settled onboarding", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      const settled = await world.redisImpl.hGetAll(
+        onboardingSubscriberGoalStateKey,
+      );
+      failNextRepairWrite();
+      await expect(
+        onAppChanged({ lifecycleSource: "upgrade" }),
+      ).rejects.toThrow();
+      expect(await repairRecord()).toMatchObject({
+        status: "complete",
+        lifecycleAppVersion: "1.0.0",
+      });
+
+      await tick(upgradeAt + minute);
+      expect(stubs.health).not.toHaveBeenCalled();
+      expect(await repairRecord()).toMatchObject({
+        status: "pending",
+        reason: "missed_upgrade_repair_recovery",
+        nextRunAt: String(upgradeAt + minute + missingLifecycleRepairDelayMs),
+      });
+
+      for (let run = 2; run <= 8; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledOnce();
+      expect(await repairRecord()).toMatchObject({
+        status: "complete",
+        lifecycleAppVersion: "2.0.0",
+      });
+      expect(recoveryLogs(info)).toHaveLength(1);
+      expect(
+        await world.redisImpl.hGetAll(onboardingSubscriberGoalStateKey),
+      ).toEqual(settled);
+    });
+
+    it("leaves an upgrade whose trigger saved its marker with one repair", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      await onAppChanged({ lifecycleSource: "upgrade" });
+      expect(await repairRecord()).toMatchObject({
+        status: "pending",
+        reason: "lifecycle_upgrade",
+        lifecycleAppVersion: "2.0.0",
+      });
+
+      for (let run = 1; run <= 8; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledOnce();
+      expect(recoveryLogs(info)).toHaveLength(0);
+    });
+
+    it("recovers a record saved before versions were stored, once", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      await world.redisImpl.hDel(appRepairStateKey, ["lifecycleAppVersion"]);
+
+      for (let run = 1; run <= 8; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledOnce();
+      expect(recoveryLogs(info)).toHaveLength(1);
+    });
+
+    it("retries on the next run when the recovery's own write fails", async () => {
+      const { info, warn } = muteConsole();
+      await settleInstall();
+      failNextRepairWrite();
+      await tick(upgradeAt + minute);
+      expect(await repairRecord()).toMatchObject({
+        status: "complete",
+        lifecycleAppVersion: "1.0.0",
+      });
+      expect(recoveryLogs(info)).toHaveLength(0);
+      expect(
+        warn.mock.calls.some(([line]) =>
+          /job_runner_job_failed.*"phase":"index"/.test(String(line)),
+        ),
+      ).toBe(true);
+
+      for (let run = 2; run <= 8; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledOnce();
+      expect(recoveryLogs(info)).toHaveLength(1);
+    });
+
+    it("schedules one repair when two cron runs overlap", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      world.redisImpl.detectConflicts = true;
+      await Promise.all([tick(upgradeAt + minute), tick(upgradeAt + minute)]);
+      expect(recoveryLogs(info)).toHaveLength(1);
+
+      for (let run = 2; run <= 8; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the trigger's marker when it lands between the version check and the recovery write", async () => {
+      const { info } = muteConsole();
+      await settleInstall();
+      const readField = world.redisImpl.hGet.bind(world.redisImpl);
+      let interleaved = false;
+      vi.spyOn(world.redisImpl, "hGet").mockImplementation(
+        async (key, field) => {
+          const value = await readField(key, field);
+          if (
+            !interleaved &&
+            key === appRepairStateKey &&
+            field === "lifecycleAppVersion"
+          ) {
+            interleaved = true;
+            await onAppChanged({ lifecycleSource: "upgrade" });
+          }
+          return value;
+        },
+      );
+
+      await tick(upgradeAt + minute);
+      expect(interleaved).toBe(true);
+      expect(await repairRecord()).toMatchObject({
+        reason: "lifecycle_upgrade",
+        lifecycleAppVersion: "2.0.0",
+      });
+      expect(recoveryLogs(info)).toHaveLength(0);
+    });
+
+    it("keeps a pending retry's attempts, target and earlier due time", async () => {
+      muteConsole();
+      await settleInstall();
+      const dueAt = upgradeAt + minute + 30_000;
+      await world.redisImpl.hSet(appRepairStateKey, {
+        status: "pending",
+        attempts: "3",
+        nextRunAt: String(dueAt),
+        targetPostId: "t3_target",
+      });
+      await tick(upgradeAt + minute);
+      expect(await repairRecord()).toMatchObject({
+        status: "pending",
+        attempts: "3",
+        nextRunAt: String(dueAt),
+        targetPostId: "t3_target",
+        lifecycleAppVersion: "2.0.0",
+      });
+    });
+
+    it("reports, without scheduling a repair, when the app version is unavailable", async () => {
+      const { warn } = muteConsole();
+      await settleInstall();
+      setAppVersion(undefined);
+      resetDiagnosticOnceKeys();
+      for (let run = 1; run <= 5; run += 1)
+        await tick(upgradeAt + run * minute);
+      expect(stubs.health).not.toHaveBeenCalled();
+      expect(await repairRecord()).toMatchObject({ status: "complete" });
+      expect(
+        warn.mock.calls.filter(([line]) =>
+          String(line).includes("app_repair_missed_upgrade_check_skipped"),
+        ),
+      ).toHaveLength(1);
+    });
   });
 
   it("reports unreadable onboarding state on each tick without replacing it", async () => {

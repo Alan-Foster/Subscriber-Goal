@@ -4,6 +4,7 @@ const hoisted = vi.hoisted(() => ({
   context: {
     subredditName: undefined as string | undefined,
     subredditId: undefined as string | undefined,
+    appVersion: "1.2.3",
   },
   getCurrentSubreddit: vi.fn(),
   readRedisHash: vi.fn(),
@@ -274,7 +275,11 @@ describe("onAppChanged", () => {
       expect.anything(),
       expect.any(Number),
       undefined,
-      { force: false, reason: "lifecycle_unknown" },
+      {
+        force: false,
+        reason: "lifecycle_unknown",
+        lifecycleAppVersion: "1.2.3",
+      },
     );
     expect(hoisted.initializePostKindMigration).not.toHaveBeenCalled();
     expect(
@@ -322,7 +327,11 @@ describe("onAppChanged", () => {
       expect.anything(),
       expect.any(Number),
       undefined,
-      { force: true, reason: "lifecycle_install" },
+      {
+        force: true,
+        reason: "lifecycle_install",
+        lifecycleAppVersion: "1.2.3",
+      },
     );
     expect(hoisted.ensureSubscriberGoalPostFlair).not.toHaveBeenCalled();
     expect(hoisted.reconcileSubscriberGoalHighlights).not.toHaveBeenCalled();
@@ -393,7 +402,11 @@ describe("onAppChanged", () => {
       expect.anything(),
       expect.any(Number),
       undefined,
-      { force: true, reason: "lifecycle_upgrade" },
+      {
+        force: true,
+        reason: "lifecycle_upgrade",
+        lifecycleAppVersion: "1.2.3",
+      },
     );
   });
 

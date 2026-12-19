@@ -1,3 +1,4 @@
+import { context } from "@devvit/web/server";
 import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
@@ -21,7 +22,11 @@ export async function dispatchScheduledJobs(
   return dispatchDueJobs(
     redis,
     [
-      createAppRepairJob(reddit, redis, { now: Date.now, deadlineMs }),
+      createAppRepairJob(reddit, redis, {
+        now: Date.now,
+        deadlineMs,
+        appVersion: context.appVersion,
+      }),
       createSourcePostDeletionJob(reddit, redis, appSettings, undefined, fail),
       createManualCreationRecoveryJob(
         reddit,

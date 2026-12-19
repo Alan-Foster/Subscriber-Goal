@@ -28,6 +28,9 @@ const appRepairCodec = createJobCodec({
   lifecycleOnboardingRearm: flagField,
   lifecycleOnboardingReason: textField,
   lifecycleOnboardingDeferredAt: timeField,
+  // The app version whose install/upgrade repair was scheduled (#522).
+  // Optional: records written before #522 have none and are recovered once.
+  lifecycleAppVersion: textField,
 });
 
 export const appRepairJob = {
@@ -45,6 +48,7 @@ export type DeferredLifecycleOnboarding = {
   reason: string;
 };
 
+/** Returns whether the repair was scheduled, not skipped as already saved. */
 export async function scheduleHighlightRepair(
   redis: RedisClient,
   {
@@ -54,6 +58,8 @@ export async function scheduleHighlightRepair(
     reason = "lifecycle",
     targetPostId,
     lifecycleOnboarding,
+    lifecycleAppVersion,
+    skipRecordedVersion = false,
   }: {
     nowMs?: number;
     delayMs?: number;
@@ -61,10 +67,19 @@ export async function scheduleHighlightRepair(
     reason?: string;
     targetPostId?: string;
     lifecycleOnboarding?: DeferredLifecycleOnboarding;
+    /** Saved with the repair, so a later run can tell it was scheduled. */
+    lifecycleAppVersion?: string | undefined;
+    /** Skip if `lifecycleAppVersion` is already saved, checked atomically. */
+    skipRecordedVersion?: boolean;
   } = {},
-): Promise<void> {
+): Promise<boolean> {
   const requestedRunAt = nowMs + Math.max(0, delayMs);
-  await updateJobRecord(redis, appRepairJob, (current) => {
+  const previous = await updateJobRecord(redis, appRepairJob, (current) => {
+    if (
+      skipRecordedVersion &&
+      current.lifecycleAppVersion === lifecycleAppVersion
+    )
+      return;
     const currentVersion = current.version === appRepairVersion;
     const restartingCompleted = currentVersion && current.status === "complete";
     if (currentVersion && !force && !restartingCompleted) return;
@@ -91,8 +106,10 @@ export async function scheduleHighlightRepair(
       ...(lifecycleOnboarding
         ? deferredLifecycleFields(current, lifecycleOnboarding, nowMs)
         : {}),
+      ...(lifecycleAppVersion ? { lifecycleAppVersion } : {}),
     };
   });
+  return previous !== undefined;
 }
 
 /** The newest deferral wins; the first deferral time is kept for the cap. */

@@ -3,7 +3,7 @@ import {
   clearUnknownGoalIdentityStreak,
   recordUnknownGoalIdentitySkip,
 } from "./unknownGoalIdentityStreak";
-import { logDiagnostic } from "../../shared/diagnostics";
+import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
 import { checkAppAccountHealth } from "./appAccountHealth";
 import {
@@ -60,9 +60,11 @@ export async function scheduleAppRepair(
     force?: boolean;
     reason?: string;
     lifecycleOnboarding?: DeferredLifecycleOnboarding;
+    lifecycleAppVersion?: string | undefined;
+    skipRecordedVersion?: boolean;
   } = {},
-): Promise<void> {
-  await scheduleHighlightRepair(redis, {
+): Promise<boolean> {
+  return scheduleHighlightRepair(redis, {
     nowMs,
     delayMs: jitterMs,
     force: options.force ?? false,
@@ -70,6 +72,8 @@ export async function scheduleAppRepair(
     ...(options.lifecycleOnboarding
       ? { lifecycleOnboarding: options.lifecycleOnboarding }
       : {}),
+    lifecycleAppVersion: options.lifecycleAppVersion,
+    skipRecordedVersion: options.skipRecordedVersion ?? false,
   });
 }
 
@@ -79,15 +83,17 @@ export async function processDueAppRepair({
   nowMs,
   now = nowMs === undefined ? Date.now : () => nowMs,
   deadlineMs,
+  appVersion,
 }: {
   reddit: RedditClient;
   redis: RedisClient;
   nowMs?: number;
   now?: () => number;
   deadlineMs?: number;
+  appVersion?: string | undefined;
 }): Promise<"not_due" | "complete" | "retry"> {
   const window = { now, deadlineMs: deadlineMs ?? now() + jobRunnerBudgetMs };
-  const worker = createAppRepairJob(reddit, redis, window);
+  const worker = createAppRepairJob(reddit, redis, { ...window, appVersion });
   const outcomes = await dispatchDueJobs(redis, [worker], window);
   const outcome = outcomes.get(worker.id);
   if (outcome === "complete" || outcome === "retry") return outcome;
@@ -99,15 +105,26 @@ export async function processDueAppRepair({
 async function indexAppRepairJob(
   redis: RedisClient,
   nowMs: number,
+  appVersion: string | undefined,
 ): Promise<void> {
   await indexStoredJob(redis, appRepairJob);
+  // The usual case: this version's repair was already scheduled.
+  if (
+    appVersion &&
+    (await redis.hGet(appRepairStateKey, "lifecycleAppVersion")) === appVersion
+  )
+    return;
   // #513 (R-W5-13): if an install/upgrade trigger failed before writing the
   // repair marker, schedule app repair once from the cron index pass so setup
   // recovers without waiting for another lifecycle trigger.
-  if ((await redis.hGet(appRepairStateKey, "status")) !== undefined) return;
+  if ((await redis.hGet(appRepairStateKey, "status")) !== undefined) {
+    await recoverMissedUpgradeRepair(redis, nowMs, appVersion);
+    return;
+  }
   await scheduleAppRepair(redis, nowMs, missingLifecycleRepairDelayMs, {
     force: false,
     reason: "missing_lifecycle_repair_recovery",
+    lifecycleAppVersion: appVersion,
   });
   logDiagnostic("info", "app_repair_missing_state_recovered", {
     workflow: "app_repair",
@@ -117,10 +134,66 @@ async function indexAppRepairJob(
   });
 }
 
+/**
+ * #522: an upgrade trigger that failed before saving its repair marker leaves
+ * the previous version's record behind. Schedule this version's repair once.
+ * Settled onboarding is never reopened here (#513); active onboarding has its
+ * own due job.
+ */
+async function recoverMissedUpgradeRepair(
+  redis: RedisClient,
+  nowMs: number,
+  appVersion: string | undefined,
+): Promise<void> {
+  if (!appVersion) {
+    logDiagnosticOnce(
+      "app_repair:app_version",
+      "warn",
+      "app_repair_missed_upgrade_check_skipped",
+      {
+        workflow: "app_repair",
+        phase: "index",
+        reason: "app_version_unavailable",
+        record: "R-W5-13",
+      },
+    );
+    return;
+  }
+  // The delay lets a trigger that is still running save its own marker first.
+  const scheduled = await scheduleAppRepair(
+    redis,
+    nowMs,
+    missingLifecycleRepairDelayMs,
+    {
+      force: true,
+      reason: "missed_upgrade_repair_recovery",
+      lifecycleAppVersion: appVersion,
+      skipRecordedVersion: true,
+    },
+  );
+  if (!scheduled) return;
+  logDiagnostic("info", "app_repair_missed_upgrade_recovered", {
+    workflow: "app_repair",
+    phase: "index",
+    reason: "missed_upgrade_repair_recovery",
+    appVersion,
+    record: "R-W5-13",
+  });
+}
+
 export function createAppRepairJob(
   reddit: RedditClient,
   redis: RedisClient,
-  { now, deadlineMs }: { now: () => number; deadlineMs: number },
+  {
+    now,
+    deadlineMs,
+    appVersion,
+  }: {
+    now: () => number;
+    deadlineMs: number;
+    /** The running app version, to detect an upgrade whose trigger failed. */
+    appVersion: string | undefined;
+  },
 ) {
   return defineDueJob({
     storage: appRepairJob,
@@ -128,7 +201,8 @@ export function createAppRepairJob(
     // A request can run for 30 seconds. Allow another 30 for expiry margin.
     lockTtlMs: jobRunnerLockTtlMs,
     backoff: repairBackoff,
-    index: (targetRedis, nowMs) => indexAppRepairJob(targetRedis, nowMs),
+    index: (targetRedis, nowMs) =>
+      indexAppRepairJob(targetRedis, nowMs, appVersion),
     handle: (record, startedAt, canStart) =>
       runAppRepair({ reddit, redis }, record, startedAt, {
         deadlineMs,
