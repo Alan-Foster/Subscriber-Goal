@@ -2,8 +2,7 @@ import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedditClient, RedisClient } from "../types";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
 import { withRedisLock } from "../utils/redisOwnedLock";
-import { eraseFromRecentSubscribers } from "./subGoalData";
-import { isTrackedSubscriber } from "./subscriberStats";
+import { eraseFromRecentSubscribers } from "./recentSubscribers";
 
 export const pendingLegacyErasureDueKey =
   "subscriber_legacy_erasure_retry_due_v1";
@@ -48,7 +47,6 @@ export type LegacyErasureRetrySummary = {
   completed: number;
   retried: number;
   exhausted: number;
-  skipped: number;
   failed: number;
   deferred: number;
 };
@@ -142,17 +140,12 @@ export async function queuePendingLegacyErasure(
   const existingRaw = await redis.hGet(pendingLegacyErasureStateKey, userId);
   const existing = existingRaw ? parsePendingState(existingRaw) : undefined;
   const firstDueAt = nowMs + legacyErasureRetryBackoffMs[0];
-  const state: PendingLegacyErasureState = existing
-    ? {
-        ...existing,
-        nextRunAt: Math.min(existing.nextRunAt, firstDueAt),
-      }
-    : {
-        attempts: 0,
-        firstQueuedAt: nowMs,
-        nextRunAt: firstDueAt,
-        source,
-      };
+  const state: PendingLegacyErasureState = {
+    attempts: 0,
+    firstQueuedAt: existing ? existing.firstQueuedAt : nowMs,
+    nextRunAt: firstDueAt,
+    source,
+  };
   await savePendingState(redis, userId, state);
   logDiagnostic("info", "legacy_erasure_retry_queued", {
     workflow: "legacy_erasure_retry",
@@ -191,63 +184,16 @@ async function resolveVerifiedUsername(
   }
 }
 
-async function processSinglePendingLegacyErasure(
-  reddit: RedditClient,
+async function recordRetryFailure(
   redis: RedisClient,
-  rawUserId: string,
+  userId: `t2_${string}`,
+  state: PendingLegacyErasureState,
   nowMs: number,
-  deadlineMs: number,
+  reason: "lookup_failed" | "username_unverified" | "erasure_failed",
+  error: unknown,
   summary: LegacyErasureRetrySummary,
 ): Promise<void> {
-  const userId = normalizeUserId(rawUserId);
-  const rawState = await redis.hGet(pendingLegacyErasureStateKey, rawUserId);
-  const state = rawState ? parsePendingState(rawState) : undefined;
-  if (!userId || !state) {
-    await clearPendingState(redis, rawUserId);
-    logDiagnostic("warn", "legacy_erasure_retry_state_invalid", {
-      workflow: "legacy_erasure_retry",
-      phase: "process",
-      reason: !userId ? "invalid_user_id" : "missing_or_invalid_state",
-    });
-    return;
-  }
-
-  summary.checked += 1;
-  // #514: if the user re-subscribed after the incomplete erasure, do not wipe
-  // their new subscription; clear the stale retry entry instead.
-  if (await isTrackedSubscriber(redis, userId)) {
-    await clearPendingState(redis, userId);
-    summary.skipped += 1;
-    logDiagnostic("info", "legacy_erasure_retry_skipped", {
-      workflow: "legacy_erasure_retry",
-      phase: "process",
-      source: state.source,
-      reason: "resubscribed",
-    });
-    return;
-  }
-
-  const lookup = await resolveVerifiedUsername(reddit, userId);
-  if (lookup.username) {
-    await eraseFromRecentSubscribers(
-      redis,
-      lookup.username,
-      userId,
-      deadlineMs,
-    );
-    await clearPendingState(redis, userId);
-    summary.completed += 1;
-    logDiagnostic("info", "legacy_erasure_retry_completed", {
-      workflow: "legacy_erasure_retry",
-      phase: "process",
-      source: state.source,
-      attempts: state.attempts + 1,
-    });
-    return;
-  }
-
   const nextAttempts = state.attempts + 1;
-  const reason = lookup.error ? "lookup_failed" : "username_unverified";
   if (nextAttempts >= maxLegacyErasureRetryAttempts) {
     await clearPendingState(redis, userId);
     summary.exhausted += 1;
@@ -259,10 +205,11 @@ async function processSinglePendingLegacyErasure(
         phase: "process",
         source: state.source,
         attempts: nextAttempts,
+        repeatCount: nextAttempts,
         firstSeenAt: state.firstQueuedAt,
         reason,
       },
-      lookup.error,
+      error,
     );
     return;
   }
@@ -286,11 +233,79 @@ async function processSinglePendingLegacyErasure(
       phase: "process",
       source: state.source,
       attempts: nextAttempts,
+      repeatCount: nextAttempts,
       firstSeenAt: state.firstQueuedAt,
       nextRunAt,
       reason,
     },
+    error,
+  );
+}
+
+async function processSinglePendingLegacyErasure(
+  reddit: RedditClient,
+  redis: RedisClient,
+  rawUserId: string,
+  nowMs: number,
+  deadlineMs: number,
+  summary: LegacyErasureRetrySummary,
+): Promise<void> {
+  const userId = normalizeUserId(rawUserId);
+  const rawState = await redis.hGet(pendingLegacyErasureStateKey, rawUserId);
+  const state = rawState ? parsePendingState(rawState) : undefined;
+  if (!userId || !state) {
+    await clearPendingState(redis, rawUserId);
+    logDiagnostic("warn", "legacy_erasure_retry_state_invalid", {
+      workflow: "legacy_erasure_retry",
+      phase: "process",
+      reason: !userId ? "invalid_user_id" : "missing_or_invalid_state",
+    });
+    return;
+  }
+
+  summary.checked += 1;
+  const lookup = await resolveVerifiedUsername(reddit, userId);
+  if (lookup.username) {
+    try {
+      await eraseFromRecentSubscribers(
+        redis,
+        lookup.username,
+        userId,
+        deadlineMs,
+        { legacyOnly: true },
+      );
+    } catch (error) {
+      // diagnostic-allow-silent: logged with repeatCount and firstSeenAt by recordRetryFailure.
+      await recordRetryFailure(
+        redis,
+        userId,
+        state,
+        nowMs,
+        "erasure_failed",
+        error,
+        summary,
+      );
+      return;
+    }
+    await clearPendingState(redis, userId);
+    summary.completed += 1;
+    logDiagnostic("info", "legacy_erasure_retry_completed", {
+      workflow: "legacy_erasure_retry",
+      phase: "process",
+      source: state.source,
+      attempts: state.attempts + 1,
+    });
+    return;
+  }
+
+  await recordRetryFailure(
+    redis,
+    userId,
+    state,
+    nowMs,
+    lookup.error ? "lookup_failed" : "username_unverified",
     lookup.error,
+    summary,
   );
 }
 
@@ -322,7 +337,6 @@ export async function processPendingLegacyErasures(
         completed: 0,
         retried: 0,
         exhausted: 0,
-        skipped: 0,
         failed: 0,
         deferred: 0,
       };

@@ -155,6 +155,11 @@ export type SubscriberErasureResult = {
    * that have no order record can't be found.
    */
   reason?: "user_not_found" | "legacy_log_pending" | "username_unknown";
+  /**
+   * True whenever no username was available during ID-only erasure (#514),
+   * even if `reason` is `legacy_log_pending`.
+   */
+  usernameUnknown?: boolean;
 };
 
 export async function getSubscriberStats(
@@ -264,19 +269,26 @@ export async function untrackSubscriberById(
   // point is found and finished by the next submission.
   await deleteSubscriberIndexes(redis, userId, usernamesToDelete, deadlineMs);
   await redis.hDel(subscriberStatsErasedUserIdsKey, [userId]);
+  const usernameUnknown = usernamesToDelete.length === 0;
   if (legacyLogPending) {
     logLegacyLogPending();
     return {
       status: "partial",
       userIds: [userId],
       reason: "legacy_log_pending",
+      ...(usernameUnknown ? { usernameUnknown: true } : {}),
     };
   }
   // Sweep 09A (R-S9-04, R-S9-05): entries with an order record were cleared
   // by user ID above, but a legacy entry holds only the name. Without one,
   // the erasure can't confirm those are gone.
-  if (usernamesToDelete.length === 0) {
-    return { status: "partial", userIds: [userId], reason: "username_unknown" };
+  if (usernameUnknown) {
+    return {
+      status: "partial",
+      userIds: [userId],
+      reason: "username_unknown",
+      usernameUnknown: true,
+    };
   }
   return { status: "complete", userIds: [userId] };
 }

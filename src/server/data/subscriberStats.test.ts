@@ -369,6 +369,7 @@ describe("subscriberStats direct lookup", () => {
       status: "partial",
       userIds: ["t2_tiny"],
       reason: "username_unknown",
+      usernameUnknown: true,
     });
 
     expect(
@@ -765,6 +766,27 @@ describe("erasure before the retired log is gone (#387)", () => {
     await expect(erase()).resolves.toEqual({
       status: "complete",
       userIds: ["t2_user"],
+    });
+  });
+
+  it("reports usernameUnknown alongside legacy_log_pending when no username is available (#514)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    await expect(
+      untrackSubscriberById(asClient(), "t2_unknown"),
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: ["t2_unknown"],
+      reason: "legacy_log_pending",
+      usernameUnknown: true,
+    });
+    await expect(
+      untrackSubscriberById(asClient(), "t2_unknown", "KnownUser"),
+    ).resolves.toEqual({
+      status: "partial",
+      userIds: ["t2_unknown"],
+      reason: "legacy_log_pending",
     });
   });
 });

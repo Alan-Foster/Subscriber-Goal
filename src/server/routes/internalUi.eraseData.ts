@@ -171,6 +171,7 @@ function registerEraseDataFormRoute(router: Router): void {
         }
         let legacyLogPending = false;
         let usernameUnknown = false;
+        let queueLegacyRetry = false;
         if (resolvedUserId) {
           const result = await untrackSubscriberById(
             redis,
@@ -180,6 +181,7 @@ function registerEraseDataFormRoute(router: Router): void {
           );
           legacyLogPending = result.reason === "legacy_log_pending";
           usernameUnknown = result.reason === "username_unknown";
+          queueLegacyRetry = usernameUnknown || result.usernameUnknown === true;
         } else if (resolvedUsername) {
           const result = await untrackSubscriberByUsername(
             redis,
@@ -201,6 +203,12 @@ function registerEraseDataFormRoute(router: Router): void {
           }
         }
 
+        if (queueLegacyRetry && resolvedUserId) {
+          // #514: queue a bounded background retry whenever no username was
+          // available, including older installs where legacyLogPending is set.
+          await tryQueuePendingLegacyErasure(resolvedUserId, "erase_user_data");
+        }
+
         if (legacyLogPending) {
           // #387: never report success while unindexed log entries may remain.
           res.json({
@@ -211,14 +219,7 @@ function registerEraseDataFormRoute(router: Router): void {
 
         if (usernameUnknown) {
           // Sweep 09A (R-S9-04) / #514: ID erasure ran, but with no username
-          // legacy recent-subscriber entries can't be confirmed gone. Queue a
-          // bounded background retry to finish once ownership is verified.
-          if (resolvedUserId) {
-            await tryQueuePendingLegacyErasure(
-              resolvedUserId,
-              "erase_user_data",
-            );
-          }
+          // legacy recent-subscriber entries can't be confirmed gone.
           logDiagnostic("warn", "erase_user_data_incomplete", {
             workflow: "erase_user_data",
             phase: "erasure",
@@ -317,11 +318,17 @@ function registerEraseMyDataFormRoute(router: Router): void {
         }
 
         phase = "response_completion";
-        if (erasure.reason === "username_unknown") {
-          // Sweep 09A (R-S9-05) / #514: neither the session nor stored stats
-          // gave a username, so legacy entries can't be confirmed gone. Queue
-          // a bounded background retry to finish once ownership is verified.
+        if (
+          erasure.reason === "username_unknown" ||
+          erasure.usernameUnknown === true
+        ) {
+          // #514: queue a bounded background retry whenever no username was
+          // available, including older installs where legacy_log_pending is set.
           await tryQueuePendingLegacyErasure(currentUserId, "erase_self");
+        }
+        if (erasure.reason === "username_unknown") {
+          // Sweep 09A (R-S9-05): neither the session nor stored stats gave a
+          // username, so legacy entries can't be confirmed gone.
           logDiagnostic("warn", "erase_self_incomplete", {
             operationId,
             workflow: "erase_self",

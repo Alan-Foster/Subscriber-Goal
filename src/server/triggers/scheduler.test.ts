@@ -45,6 +45,7 @@ const hoisted = vi.hoisted(() => ({
     getCurrentSubreddit: vi.fn(),
     getPostById: vi.fn(),
     getAppUser: vi.fn(),
+    getUserById: vi.fn(),
   },
   redis: {
     get: vi.fn(),
@@ -2720,6 +2721,114 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       ).toBe(true);
       const summary = lastSummary(lines);
       expect(summary.event).toBe("cron_run_summary");
+    });
+
+    it("drains due legacy erasure retries during maintenance_migrations (#514)", async () => {
+      const {
+        legacyErasureRetryBackoffMs,
+        pendingLegacyErasureDueKey,
+        pendingLegacyErasureStateKey,
+        queuePendingLegacyErasure,
+      } = await import("../data/subscriberLegacyErasureRetry");
+      const { postRecentSubscriberSuffix, subscriberGoalsKey } =
+        await import("../data/subGoalStorage");
+      const { recentSubscriberPostsByUsernameKey } =
+        await import("../data/recentSubscribers");
+
+      const fake = new FakeRedisImpl();
+      const pastQueuedAt = Date.now() - legacyErasureRetryBackoffMs[0] - 1_000;
+      await fake.hSet(subscriberGoalsKey, {
+        [`t3_legacy_sched${postRecentSubscriberSuffix}`]: "LegacyUser",
+      });
+      await fake.hSet(recentSubscriberPostsByUsernameKey, {
+        legacyuser: JSON.stringify(["t3_legacy_sched"]),
+      });
+      await expect(
+        queuePendingLegacyErasure(
+          fake as never,
+          "t2_legacy1",
+          "erase_user_data",
+          pastQueuedAt,
+        ),
+      ).resolves.toBe(true);
+
+      hoisted.redis.get.mockImplementation((key: string) => fake.get(key));
+      hoisted.redis.set.mockImplementation(
+        (
+          key: string,
+          value: string,
+          opts?: Parameters<FakeRedisImpl["set"]>[2],
+        ) => fake.set(key, value, opts),
+      );
+      hoisted.redis.del.mockImplementation((...keys: string[]) =>
+        fake.del(...keys),
+      );
+      hoisted.redis.hGet.mockImplementation((key: string, field: string) =>
+        fake.hGet(key, field),
+      );
+      hoisted.redis.hSet.mockImplementation(
+        (key: string, values: Record<string, string>) => fake.hSet(key, values),
+      );
+      hoisted.redis.hGetAll.mockImplementation((key: string) =>
+        fake.hGetAll(key),
+      );
+      hoisted.redis.zRange.mockImplementation(
+        (
+          key: string,
+          start: number,
+          stop: number,
+          opts?: Parameters<FakeRedisImpl["zRange"]>[3],
+        ) => fake.zRange(key, start, stop, opts),
+      );
+      hoisted.redis.expire.mockImplementation((key: string, seconds: number) =>
+        fake.expire(key, seconds),
+      );
+      const redisRecord = hoisted.redis as Record<string, unknown>;
+      redisRecord.hDel = vi.fn((key: string, fields: string[]) =>
+        fake.hDel(key, fields),
+      );
+      redisRecord.zAdd = vi.fn(
+        (key: string, ...members: Parameters<FakeRedisImpl["zAdd"]>[1][]) =>
+          fake.zAdd(key, ...members),
+      );
+      redisRecord.zRem = vi.fn((key: string, members: string[]) =>
+        fake.zRem(key, members),
+      );
+      redisRecord.watch = vi.fn((...keys: string[]) => fake.watch(...keys));
+      onTestFinished(() => {
+        delete redisRecord.hDel;
+        delete redisRecord.zAdd;
+        delete redisRecord.zRem;
+        delete redisRecord.watch;
+      });
+      hoisted.reddit.getUserById.mockResolvedValue({
+        id: "t2_legacy1",
+        username: "LegacyUser",
+      });
+
+      const lines = capture();
+      await onPostsUpdaterJob();
+
+      expect(
+        lines.filter((line) => line.includes("legacy_erasure")),
+      ).toContainEqual(
+        expect.stringContaining("legacy_erasure_retry_completed"),
+      );
+      expect(
+        await fake.hGet(
+          subscriberGoalsKey,
+          `t3_legacy_sched${postRecentSubscriberSuffix}`,
+        ),
+      ).toBe("");
+      expect(
+        await fake.hGet(pendingLegacyErasureStateKey, "t2_legacy1"),
+      ).toBeUndefined();
+      expect(
+        await fake.zScore(pendingLegacyErasureDueKey, "t2_legacy1"),
+      ).toBeUndefined();
+      expect(
+        lines.some((line) => line.includes('"legacy_erasure_retry_completed"')),
+      ).toBe(true);
     });
   });
 });
