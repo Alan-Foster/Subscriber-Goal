@@ -481,6 +481,11 @@ async function reconcileRepairHighlights(
     result.discoveryIncomplete &&
     !expectedTargetOutstanding
   ) {
+    logRepairHighlightSkipped(
+      reason,
+      targetPostId,
+      "goal_discovery_incomplete",
+    );
     return true;
   }
   if (
@@ -497,6 +502,20 @@ async function reconcileRepairHighlights(
     );
   }
   return recurringHighlightCheck;
+}
+
+function logRepairHighlightSkipped(
+  repairReason: string | undefined,
+  targetPostId: string | undefined,
+  reason: string,
+): void {
+  logDiagnostic("info", "app_repair_highlight_skipped", {
+    workflow: "app_repair",
+    phase: "highlight_reconciliation",
+    repairReason: repairReason || "unknown",
+    targetPostId: targetPostId || "none",
+    reason,
+  });
 }
 
 // Sweep 08A: the repair's stored reason and target, beside what it found.

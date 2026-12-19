@@ -1,10 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
 import { subscriberGoalPostKind } from "../../shared/postKind";
 import { saveCanonicalGoalPointer } from "../data/highlightManagement";
+import {
+  autoCreateNextGoalSuccessorsKey,
+  postCompletedTimeSuffix,
+  postGoalSuffix,
+  postHeightSuffix,
+  postKindSuffix,
+  subscriberGoalsKey,
+} from "../data/subGoalData";
+import { registerSubscriberGoalPost } from "../data/subscriberGoalPostRegistry";
+import { subscriberGoalRegistryBackfillKey } from "../data/subscriberGoalRegistryBackfillState";
+import { getAppSettings } from "../settings";
 import { createFaultWorld } from "../testing/faultHarness";
 import type { RedditClient, RedisClient } from "../types";
+import { processDueAppRepair, scheduleAppRepair } from "./appRepair";
+import { checkSuccessorInventory } from "./autoCreateNextGoalPrerequisites";
+import { withCommunityGoalMutationLease } from "./communityGoalMutation";
 import {
   findValidSubscriberGoals,
+  goalDiscoverySearchCursorKey,
+  onboardingAuthorSearchBudgetMs,
   onboardingAuthorSearchLimit,
   onboardingAuthorSearchMaxPages,
 } from "./goalDiscovery";
@@ -12,14 +28,38 @@ import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliati
 import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
 
+async function seedFinishedClassicSourceGoal(
+  world: ReturnType<typeof createFaultWorld>,
+  postId: `t3_${string}`,
+  createdAtMs: number,
+  completedAtMs: number,
+): Promise<void> {
+  const redis = world.redis as unknown as RedisClient;
+  world.redditImpl.addPost({
+    id: postId,
+    createdAt: new Date(createdAtMs),
+    postData: {
+      postKind: subscriberGoalPostKind,
+      postHeight: "regular",
+      goal: 100,
+    },
+  });
+  await registerSubscriberGoalPost(redis, postId, createdAtMs);
+  await redis.hSet(subscriberGoalsKey, {
+    [`${postId}${postKindSuffix}`]: subscriberGoalPostKind,
+    [`${postId}${postHeightSuffix}`]: "regular",
+    [`${postId}${postGoalSuffix}`]: "100",
+    [`${postId}${postCompletedTimeSuffix}`]: String(completedAtMs),
+  });
+}
+
 describe("goalDiscovery pagination and lag hardening (#512)", () => {
   it("paginates searchPosts past 100 app posts and finds a classic goal on page 2", async () => {
     const world = createFaultWorld();
     const reddit = world.reddit as unknown as RedditClient;
     const redis = world.redis as unknown as RedisClient;
-    const baseTime = 1_750_000_000_000;
+    const baseTime = Date.now() - 200_000;
 
-    // Older classic goal at index 120 (on page 2 of author search).
     const olderGoal = world.redditImpl.addPost({
       id: "t3_goal_page2",
       createdAt: new Date(baseTime),
@@ -29,7 +69,6 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         goal: 500,
       },
     });
-    // 120 newer non-goal posts authored by the app account.
     for (let i = 1; i <= 120; i += 1) {
       world.redditImpl.addPost({
         id: `t3_other_${i}`,
@@ -38,11 +77,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       });
     }
 
-    const result = await findValidSubscriberGoals(
-      reddit,
-      redis,
-      baseTime + 200_000,
-    );
+    const result = await findValidSubscriberGoals(reddit, redis, Date.now());
 
     expect(result.discoveryIncomplete).toBe(false);
     expect(result.searchInspected).toBe(121);
@@ -56,19 +91,17 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
     expect(world.plan.calls("reddit", "searchPosts")).toHaveLength(2);
   });
 
-  it("fails closed when author search hits the page cap without finding a goal", async () => {
+  it("fails closed on truncated search with repeatCount/firstSeenAt and blocks onboarding until scan finishes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     try {
       const world = createFaultWorld();
       const reddit = world.reddit as unknown as RedditClient;
       const redis = world.redis as unknown as RedisClient;
-      const baseTime = Date.now() - 2_000_000;
       const nowMs = Date.now();
-      const totalNonGoalPosts =
-        onboardingAuthorSearchLimit * onboardingAuthorSearchMaxPages + 25;
-
-      for (let i = 1; i <= totalNonGoalPosts; i += 1) {
+      const baseTime = nowMs - 2_000_000;
+      // 1,600 non-goal posts so three consecutive runs all hit the 5-page cap.
+      for (let i = 1; i <= 1_600; i += 1) {
         world.redditImpl.addPost({
           id: `t3_many_${i}`,
           createdAt: new Date(baseTime + i * 1_000),
@@ -76,25 +109,18 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         });
       }
 
-      const discovery = await findValidSubscriberGoals(reddit, redis, nowMs);
-      expect(discovery.candidates).toEqual([]);
-      expect(discovery.discoveryIncomplete).toBe(true);
-      expect(discovery.searchInspected).toBe(
+      const first = await findValidSubscriberGoals(reddit, redis, nowMs);
+      expect(first.candidates).toEqual([]);
+      expect(first.discoveryIncomplete).toBe(true);
+      expect(first.searchInspected).toBe(
         onboardingAuthorSearchLimit * onboardingAuthorSearchMaxPages,
       );
-      expect(warn.mock.calls.map(([line]) => String(line))).toContainEqual(
-        expect.stringMatching(
-          /goal_discovery_search_truncated.*"reason":"page_limit"/,
-        ),
-      );
+      expect(await redis.get(goalDiscoverySearchCursorKey)).toBeDefined();
 
-      // Highlight reconciliation surfaces discoveryIncomplete, and both
-      // deferOnUnknownGoalIdentity and lifecycle reconciliation refuse to
-      // treat the truncated scan as confirmed absence.
       const ensurance = await ensureExistingSubscriberGoalHighlighted({
         reddit,
         redis,
-        nowMs,
+        nowMs: nowMs + 60_000,
       });
       expect(ensurance.status).toBe("missing");
       expect(ensurance.discoveryIncomplete).toBe(true);
@@ -107,23 +133,93 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
 
       const lifecycle = await reconcileOnboardingForLifecycle(reddit, redis, {
         lifecycleSource: "install",
-        nowMs,
+        nowMs: nowMs + 120_000,
       });
       expect(lifecycle).toEqual({
         status: "unchanged",
         reason: "goal_discovery_incomplete",
       });
+
+      const truncatedLogs = warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes("goal_discovery_search_truncated"));
+      expect(truncatedLogs).toHaveLength(3);
+      expect(truncatedLogs[0]).toMatch(
+        new RegExp(`"repeatCount":1.*"firstSeenAt":${nowMs}`),
+      );
+      expect(truncatedLogs[1]).toMatch(
+        new RegExp(`"repeatCount":2.*"firstSeenAt":${nowMs}`),
+      );
+      expect(truncatedLogs[2]).toMatch(
+        new RegExp(`"repeatCount":3.*"firstSeenAt":${nowMs}`),
+      );
     } finally {
       warn.mockRestore();
       info.mockRestore();
     }
   });
 
+  it.each([
+    ["exactly 500", 500],
+    ["625 (more than 500)", 625],
+  ])(
+    "resumes from saved cursor across runs so %s non-goal posts eventually confirm absence",
+    async (_label, totalPosts) => {
+      const warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => undefined);
+      const info = vi
+        .spyOn(console, "info")
+        .mockImplementation(() => undefined);
+      try {
+        const world = createFaultWorld();
+        const reddit = world.reddit as unknown as RedditClient;
+        const redis = world.redis as unknown as RedisClient;
+        const nowMs = Date.now();
+        const baseTime = nowMs - 2_000_000;
+
+        for (let i = 1; i <= totalPosts; i += 1) {
+          world.redditImpl.addPost({
+            id: `t3_hist_${i}`,
+            createdAt: new Date(baseTime + i * 1_000),
+            postData: {},
+          });
+        }
+
+        // Run 1 hits the 5-page cap and persists the cursor.
+        const run1 = await findValidSubscriberGoals(reddit, redis, nowMs);
+        expect(run1.candidates).toEqual([]);
+        expect(run1.discoveryIncomplete).toBe(true);
+        expect(await redis.get(goalDiscoverySearchCursorKey)).toBeDefined();
+
+        // Run 2 refreshes newest page, resumes from saved cursor, reaches the
+        // end cleanly, clears the cursor, and allows onboarding to proceed.
+        const run2 = await ensureExistingSubscriberGoalHighlighted({
+          reddit,
+          redis,
+          nowMs: nowMs + 60_000,
+        });
+        expect(run2.status).toBe("missing");
+        expect(run2.discoveryIncomplete).toBeUndefined();
+        expect(await redis.get(goalDiscoverySearchCursorKey)).toBeUndefined();
+
+        const defer = vi.fn(async () => false);
+        await expect(
+          deferOnUnknownGoalIdentity(run2, "op_resumed_absent", defer),
+        ).resolves.toBeUndefined();
+        expect(defer).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+        info.mockRestore();
+      }
+    },
+  );
+
   it("reports complete absence (discoveryIncomplete=false) when fewer than 100 posts exist", async () => {
     const world = createFaultWorld();
     const reddit = world.reddit as unknown as RedditClient;
     const redis = world.redis as unknown as RedisClient;
-    const baseTime = 1_750_000_000_000;
+    const baseTime = Date.now() - 20_000;
 
     for (let i = 1; i <= 5; i += 1) {
       world.redditImpl.addPost({
@@ -133,11 +229,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       });
     }
 
-    const discovery = await findValidSubscriberGoals(
-      reddit,
-      redis,
-      baseTime + 10_000,
-    );
+    const discovery = await findValidSubscriberGoals(reddit, redis, Date.now());
     expect(discovery.candidates).toEqual([]);
     expect(discovery.discoveryIncomplete).toBe(false);
 
@@ -145,7 +237,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
     const ensurance = await ensureExistingSubscriberGoalHighlighted({
       reddit,
       redis,
-      nowMs: baseTime + 10_000,
+      nowMs: Date.now(),
     });
     await expect(
       deferOnUnknownGoalIdentity(ensurance, "op_absent", defer),
@@ -157,7 +249,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
     const world = createFaultWorld();
     const reddit = world.reddit as unknown as RedditClient;
     const redis = world.redis as unknown as RedisClient;
-    const baseTime = 1_750_000_000_000;
+    const baseTime = Date.now() - 10_000;
 
     const freshGoal = world.redditImpl.addPost({
       id: "t3_recent_goal",
@@ -168,17 +260,11 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         goal: 1000,
       },
     });
-    // Simulate Reddit search indexing lag: searchPosts returns nothing while
-    // getNewPosts already includes the freshly submitted post.
     vi.spyOn(world.redditImpl, "searchPosts").mockReturnValue({
       all: async () => [],
     });
 
-    const discovery = await findValidSubscriberGoals(
-      reddit,
-      redis,
-      baseTime + 5_000,
-    );
+    const discovery = await findValidSubscriberGoals(reddit, redis, Date.now());
     expect(discovery.discoveryIncomplete).toBe(false);
     expect(discovery.recentInspected).toBe(1);
     expect(discovery.candidates).toEqual([
@@ -194,7 +280,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
     const world = createFaultWorld();
     const reddit = world.reddit as unknown as RedditClient;
     const redis = world.redis as unknown as RedisClient;
-    const baseTime = 1_750_000_000_000;
+    const baseTime = Date.now() - 10_000;
 
     const canonicalGoal = world.redditImpl.addPost({
       id: "t3_canonical_lagged",
@@ -211,11 +297,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       reconciledAt: baseTime,
     });
 
-    const discovery = await findValidSubscriberGoals(
-      reddit,
-      redis,
-      baseTime + 5_000,
-    );
+    const discovery = await findValidSubscriberGoals(reddit, redis, Date.now());
     expect(discovery.discoveryIncomplete).toBe(false);
     expect(discovery.candidates).toEqual([
       expect.objectContaining({
@@ -224,6 +306,51 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         classification: "classic",
       }),
     ]);
+  });
+
+  it("stops author search when the 5-second budget is exhausted, saves cursor, and fails closed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const baseNow = Date.now();
+    let clockNow = baseNow;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => clockNow);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      for (let i = 1; i <= 250; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_budget_${i}`,
+          createdAt: new Date(baseNow - 500_000 + i * 1_000),
+          postData: {},
+        });
+      }
+      const originalSearch = world.redditImpl.searchPosts.bind(
+        world.redditImpl,
+      );
+      vi.spyOn(world.redditImpl, "searchPosts").mockImplementation((opts) => {
+        const listing = originalSearch(opts);
+        return {
+          all: async () => {
+            const posts = await listing.all();
+            clockNow += onboardingAuthorSearchBudgetMs + 1;
+            return posts;
+          },
+        };
+      });
+
+      const discovery = await findValidSubscriberGoals(reddit, redis, baseNow);
+      expect(discovery.discoveryIncomplete).toBe(true);
+      expect(discovery.searchInspected).toBe(onboardingAuthorSearchLimit);
+      expect(await redis.get(goalDiscoverySearchCursorKey)).toBeDefined();
+      expect(warn.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /goal_discovery_search_truncated.*"reason":"budget_exhausted"/,
+        ),
+      );
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
   });
 
   it("fails closed with cursor_stalled if searchPosts repeats the same full page cursor", async () => {
@@ -260,6 +387,248 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       );
     } finally {
       warn.mockRestore();
+    }
+  });
+
+  it("prevents AutoGoal duplicate when a finished source goal exists and live successor is missing from search but in /new", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      await redis.hSet(subscriberGoalRegistryBackfillKey, {
+        status: "complete",
+      });
+      await seedFinishedClassicSourceGoal(
+        world,
+        "t3_finished_src",
+        nowMs - 48 * 60 * 60 * 1000,
+        nowMs - 25 * 60 * 60 * 1000,
+      );
+      const liveSuccessor = world.redditImpl.addPost({
+        id: "t3_live_in_new",
+        createdAt: new Date(nowMs - 1_000),
+        postData: {
+          postKind: subscriberGoalPostKind,
+          postHeight: "regular",
+        },
+      });
+      await redis.hSet(subscriberGoalsKey, {
+        [`${liveSuccessor.id}${postKindSuffix}`]: subscriberGoalPostKind,
+        [`${liveSuccessor.id}${postHeightSuffix}`]: "regular",
+        [`${liveSuccessor.id}${postGoalSuffix}`]: "10000",
+      });
+      // Search lags and misses the brand-new live successor.
+      vi.spyOn(world.redditImpl, "searchPosts").mockReturnValue({
+        all: async () => [],
+      });
+
+      const summary = {
+        due: 1,
+        created: 0,
+        skipped: 0,
+        rescheduled: 0,
+        failed: 0,
+        exhausted: 0,
+      };
+      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
+        checkSuccessorInventory(
+          {
+            reddit,
+            redis,
+            appSettings: getAppSettings(),
+            canStart: () => true,
+            sourcePostId: "t3_finished_src",
+            operationId: "auto-goal:t3_finished_src",
+            creationAttempted: false,
+            creationFinished: false,
+            nowMs,
+            summary,
+          },
+          lease,
+        ),
+      );
+
+      expect(canCreate).toBe(false);
+      expect(
+        await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_finished_src"),
+      ).toBe(liveSuccessor.id);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("prevents AutoGoal duplicate when a finished source goal exists and live successor is behind 150 newer app posts", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      await redis.hSet(subscriberGoalRegistryBackfillKey, {
+        status: "complete",
+      });
+      await seedFinishedClassicSourceGoal(
+        world,
+        "t3_finished_src2",
+        nowMs - 48 * 60 * 60 * 1000,
+        nowMs - 25 * 60 * 60 * 1000,
+      );
+      const liveSuccessor = world.redditImpl.addPost({
+        id: "t3_live_page2",
+        createdAt: new Date(nowMs - 200_000),
+        postData: {
+          postKind: subscriberGoalPostKind,
+          postHeight: "regular",
+        },
+      });
+      await redis.hSet(subscriberGoalsKey, {
+        [`${liveSuccessor.id}${postKindSuffix}`]: subscriberGoalPostKind,
+        [`${liveSuccessor.id}${postHeightSuffix}`]: "regular",
+        [`${liveSuccessor.id}${postGoalSuffix}`]: "10000",
+      });
+      for (let i = 1; i <= 150; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_newer_non_goal_${i}`,
+          createdAt: new Date(nowMs - 190_000 + i * 1_000),
+          postData: {},
+        });
+      }
+
+      const summary = {
+        due: 1,
+        created: 0,
+        skipped: 0,
+        rescheduled: 0,
+        failed: 0,
+        exhausted: 0,
+      };
+      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
+        checkSuccessorInventory(
+          {
+            reddit,
+            redis,
+            appSettings: getAppSettings(),
+            canStart: () => true,
+            sourcePostId: "t3_finished_src2",
+            operationId: "auto-goal:t3_finished_src2",
+            creationAttempted: false,
+            creationFinished: false,
+            nowMs,
+            summary,
+          },
+          lease,
+        ),
+      );
+
+      expect(canCreate).toBe(false);
+      expect(
+        await redis.hGet(autoCreateNextGoalSuccessorsKey, "t3_finished_src2"),
+      ).toBe(liveSuccessor.id);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("defers AutoGoal when only the finished source goal is found and author search is truncated", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      await seedFinishedClassicSourceGoal(
+        world,
+        "t3_finished_trunc",
+        nowMs - 48 * 60 * 60 * 1000,
+        nowMs - 25 * 60 * 60 * 1000,
+      );
+      for (let i = 1; i <= 550; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_ag_trunc_${i}`,
+          createdAt: new Date(nowMs - 600_000 + i * 1_000),
+          postData: {},
+        });
+      }
+
+      const summary = {
+        due: 1,
+        created: 0,
+        skipped: 0,
+        rescheduled: 0,
+        failed: 0,
+        exhausted: 0,
+      };
+      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
+        checkSuccessorInventory(
+          {
+            reddit,
+            redis,
+            appSettings: getAppSettings(),
+            canStart: () => true,
+            sourcePostId: "t3_finished_trunc",
+            operationId: "auto-goal:t3_finished_trunc",
+            creationAttempted: false,
+            creationFinished: false,
+            nowMs,
+            summary,
+          },
+          lease,
+        ),
+      );
+
+      expect(canCreate).toBe(false);
+      expect(summary.failed).toBe(1);
+      expect(warn.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /auto_create_inventory_retry_scheduled.*"reason":"goal_discovery_incomplete"/,
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  it("logs app_repair_highlight_skipped and keeps recurring check when app repair sees discoveryIncomplete", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      for (let i = 1; i <= 550; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_rep_trunc_${i}`,
+          createdAt: new Date(nowMs - 600_000 + i * 1_000),
+          postData: {},
+        });
+      }
+      world.redditImpl.moderators = [
+        { id: "t2_app", username: "subscriber-goal", permissions: ["all"] },
+      ];
+      await scheduleAppRepair(redis, nowMs, 0, {
+        force: true,
+        reason: "recurring_highlight_check",
+      });
+
+      await processDueAppRepair({
+        reddit,
+        redis,
+        nowMs,
+      });
+
+      expect(info.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /app_repair_highlight_skipped.*"reason":"goal_discovery_incomplete"/,
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
     }
   });
 });

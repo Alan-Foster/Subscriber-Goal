@@ -41,6 +41,15 @@ export const onboardingAuthorSearchLimit = 100;
 export const onboardingAuthorSearchMaxPages = 5;
 export const onboardingAuthorSearchBudgetMs = 5_000;
 export const onboardingRecentPostsLimit = 25;
+export const goalDiscoverySearchCursorKey =
+  "subscriber_goal_discovery_search_cursor_v1";
+export const goalDiscoverySearchCursorTtlMs = 24 * 60 * 60 * 1000;
+
+type GoalDiscoverySearchCursor = {
+  after: LinkId;
+  firstTruncatedAt: number;
+  truncationCount: number;
+};
 
 export type OnboardingLifecycleSource =
   "install" | "upgrade" | "recovery" | "unknown";
@@ -260,9 +269,11 @@ export async function findValidSubscriberGoals(
     seen,
     inspect,
     unknownPostIds,
-    hasAnyCandidate: () => candidates.length > 0,
-    hasClassicCandidate: () =>
-      candidates.some((candidate) => candidate.classification === "classic"),
+    hasUnfinishedClassicCandidate: () =>
+      candidates.some(
+        (candidate) =>
+          candidate.classification === "classic" && !candidate.completedTime,
+      ),
     hasRemovedActiveGoal: () => removedActiveGoals.length > 0,
   };
   await inspectKnownGoalPosts(discovery, knownSources);
@@ -286,8 +297,7 @@ type DiscoveryPass = {
   diagnostics: OnboardingDetectionDiagnostics;
   seen: Set<string>;
   unknownPostIds: LinkId[];
-  hasAnyCandidate: () => boolean;
-  hasClassicCandidate: () => boolean;
+  hasUnfinishedClassicCandidate: () => boolean;
   hasRemovedActiveGoal: () => boolean;
   inspect: (
     post: CandidatePost,
@@ -378,6 +388,10 @@ function createGoalInspector({
     }
     const metadata = getGoalCandidateMetadata(post, candidate.data);
     const isHighlighted = highlightedPostIds.has(postId);
+    const goalData =
+      metadata.classification === "classic"
+        ? await getSubGoalData(redis, postId, candidate.data.postData)
+        : undefined;
     diagnostics.validated += 1;
     await registerSubscriberGoalPost(
       redis,
@@ -392,6 +406,10 @@ function createGoalInspector({
       ...(createdAtMs === undefined ? {} : { createdAtMs }),
       isHighlighted,
       ...metadata,
+      ...(goalData?.goal === undefined ? {} : { goal: goalData.goal }),
+      ...(goalData?.completedTime === undefined
+        ? {}
+        : { completedTime: goalData.completedTime }),
       discoveryOrder: discoveryOrder++,
     });
   };
@@ -504,23 +522,135 @@ async function inspectHighlightedGoalPosts(
   }
 }
 
-async function searchForGoalPosts(
+async function readGoalDiscoverySearchCursor(
+  redis: RedisClient,
+): Promise<GoalDiscoverySearchCursor | undefined> {
+  const raw = await redis.get(goalDiscoverySearchCursorKey);
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<GoalDiscoverySearchCursor>;
+    if (
+      typeof parsed.after === "string" &&
+      isLinkId(parsed.after) &&
+      typeof parsed.firstTruncatedAt === "number" &&
+      Number.isFinite(parsed.firstTruncatedAt) &&
+      typeof parsed.truncationCount === "number" &&
+      Number.isFinite(parsed.truncationCount) &&
+      parsed.truncationCount >= 1
+    ) {
+      return {
+        after: parsed.after,
+        firstTruncatedAt: parsed.firstTruncatedAt,
+        truncationCount: parsed.truncationCount,
+      };
+    }
+    logDiagnostic("warn", "goal_discovery_search_cursor_invalid", {
+      workflow: "goal_discovery",
+      reason: "invalid_shape",
+    });
+    return undefined;
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "goal_discovery_search_cursor_invalid",
+      { workflow: "goal_discovery", reason: "parse_error" },
+      error,
+    );
+    return undefined;
+  }
+}
+
+async function clearGoalDiscoverySearchCursor(
+  redis: RedisClient,
+  hadSavedCursor: boolean,
+): Promise<void> {
+  if (hadSavedCursor) await redis.del(goalDiscoverySearchCursorKey);
+}
+
+type SearchTruncationReason =
+  "page_limit" | "budget_exhausted" | "cursor_stalled";
+
+async function recordSearchTruncation(
+  redis: RedisClient,
   {
-    reddit,
-    diagnostics,
-    inspect,
-    hasAnyCandidate,
-    hasClassicCandidate,
-    hasRemovedActiveGoal,
-  }: DiscoveryPass,
+    subredditName,
+    pagesRead,
+    searchInspected,
+    reason,
+    lastScannedCursor,
+    savedCursor,
+    nowMs,
+  }: {
+    subredditName: string;
+    pagesRead: number;
+    searchInspected: number;
+    reason: SearchTruncationReason;
+    lastScannedCursor: LinkId | undefined;
+    savedCursor: GoalDiscoverySearchCursor | undefined;
+    nowMs: number;
+  },
+): Promise<void> {
+  const firstTruncatedAt = savedCursor?.firstTruncatedAt ?? nowMs;
+  const truncationCount = (savedCursor?.truncationCount ?? 0) + 1;
+  if (lastScannedCursor && reason !== "cursor_stalled") {
+    await redis.set(
+      goalDiscoverySearchCursorKey,
+      JSON.stringify({
+        after: lastScannedCursor,
+        firstTruncatedAt,
+        truncationCount,
+      }),
+      { expiration: new Date(nowMs + goalDiscoverySearchCursorTtlMs) },
+    );
+  }
+  logDiagnostic("warn", "goal_discovery_search_truncated", {
+    workflow: "goal_discovery",
+    subredditName,
+    pagesRead,
+    searchInspected,
+    reason,
+    repeatCount: truncationCount,
+    firstSeenAt: firstTruncatedAt,
+  });
+}
+
+async function inspectRecentGoalPosts(
+  { reddit, diagnostics, inspect }: DiscoveryPass,
+  subredditName: string,
+): Promise<void> {
+  const recentPosts = (await reddit
+    .getNewPosts({
+      subredditName,
+      limit: onboardingRecentPostsLimit,
+      pageSize: onboardingRecentPostsLimit,
+    })
+    .all()) as CandidatePost[];
+  diagnostics.recentInspected += recentPosts.length;
+  for (const post of recentPosts) await inspect(post, "recent", false);
+}
+
+async function searchForGoalPosts(
+  pass: DiscoveryPass,
   subredditName: string,
   username: string,
 ): Promise<boolean> {
+  const {
+    reddit,
+    redis,
+    nowMs,
+    diagnostics,
+    inspect,
+    hasUnfinishedClassicCandidate,
+    hasRemovedActiveGoal,
+  } = pass;
+  const savedCursor = await readGoalDiscoverySearchCursor(redis);
+  const hadSavedCursor = savedCursor !== undefined;
   const searchDeadlineMs = Date.now() + onboardingAuthorSearchBudgetMs;
-  let after: string | undefined;
+  let after: LinkId | undefined;
+  let resumedFromSavedCursor = false;
+  let lastScannedCursor: LinkId | undefined = savedCursor?.after;
   let pagesRead = 0;
-  let truncatedReason:
-    "page_limit" | "budget_exhausted" | "cursor_stalled" | undefined;
+  let truncatedReason: SearchTruncationReason | undefined;
 
   for (
     let pageIndex = 0;
@@ -541,13 +671,26 @@ async function searchForGoalPosts(
     pagesRead += 1;
     diagnostics.searchInspected += searchedPosts.length;
     for (const post of searchedPosts) await inspect(post, "search", false);
-    if (hasClassicCandidate()) return false;
+    if (hasUnfinishedClassicCandidate()) {
+      await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+      return false;
+    }
     if (searchedPosts.length < onboardingAuthorSearchLimit) break;
-    const nextAfter = searchedPosts[searchedPosts.length - 1]?.id;
-    if (!nextAfter || !isLinkId(nextAfter) || nextAfter === after) {
+    if (pageIndex === 0 && savedCursor && !resumedFromSavedCursor) {
+      resumedFromSavedCursor = true;
+      if (Date.now() >= searchDeadlineMs) {
+        truncatedReason = "budget_exhausted";
+        break;
+      }
+      after = savedCursor.after;
+      continue;
+    }
+    const pageLastId = searchedPosts[searchedPosts.length - 1]?.id;
+    if (!pageLastId || !isLinkId(pageLastId) || pageLastId === after) {
       truncatedReason = "cursor_stalled";
       break;
     }
+    lastScannedCursor = pageLastId;
     if (pageIndex + 1 >= onboardingAuthorSearchMaxPages) {
       truncatedReason = "page_limit";
       break;
@@ -556,34 +699,33 @@ async function searchForGoalPosts(
       truncatedReason = "budget_exhausted";
       break;
     }
-    after = nextAfter;
+    after = pageLastId;
   }
 
   // #512: fall back to one bounded newest-posts page when search found no
-  // goal candidate so Reddit search indexing lag cannot hide a brand-new post.
-  if (!hasAnyCandidate() && !hasRemovedActiveGoal()) {
-    const recentPosts = (await reddit
-      .getNewPosts({
-        subredditName,
-        limit: onboardingRecentPostsLimit,
-        pageSize: onboardingRecentPostsLimit,
-      })
-      .all()) as CandidatePost[];
-    diagnostics.recentInspected += recentPosts.length;
-    for (const post of recentPosts) await inspect(post, "recent", false);
-    if (hasAnyCandidate()) return false;
+  // unfinished classic goal so Reddit search indexing lag cannot hide a
+  // brand-new goal or AutoGoal successor.
+  if (!hasUnfinishedClassicCandidate() && !hasRemovedActiveGoal()) {
+    await inspectRecentGoalPosts(pass, subredditName);
+    if (hasUnfinishedClassicCandidate()) {
+      await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+      return false;
+    }
   }
 
   if (truncatedReason) {
-    logDiagnostic("warn", "goal_discovery_search_truncated", {
-      workflow: "goal_discovery",
+    await recordSearchTruncation(redis, {
       subredditName,
       pagesRead,
       searchInspected: diagnostics.searchInspected,
       reason: truncatedReason,
+      lastScannedCursor,
+      savedCursor,
+      nowMs,
     });
     return true;
   }
+  await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
   return false;
 }
 

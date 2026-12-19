@@ -181,13 +181,15 @@ export async function checkSuccessorInventory(
   }
   if (await hasRecordedSuccessorOrTerminalCreation(attempt)) return false;
   if (
-    activeInventory.status === "missing" &&
+    (activeInventory.status === "missing" ||
+      activeInventory.status === "completed") &&
     (activeInventory.unknownPostIds?.length ||
       activeInventory.discoveryIncomplete)
   ) {
     // A post whose goal identity couldn't be read, or a truncated discovery
-    // scan, may hide the live successor: never submit on that, keep the source
-    // pending (03A, #225, #512).
+    // scan (including when only the finished source goal was found), may hide
+    // the live successor: never submit on that, keep the source pending
+    // (03A, #225, #512).
     await deferPrerequisite(attempt);
     summary.failed += 1;
     logDiagnostic("warn", "auto_create_inventory_retry_scheduled", {

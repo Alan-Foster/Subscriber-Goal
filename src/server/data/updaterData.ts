@@ -1,3 +1,4 @@
+import { logDiagnostic } from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
 
 export const postsKey = "posts";
@@ -60,6 +61,7 @@ export async function getQueuedUpdates(
   const safeLimit = Math.max(0, Math.floor(limit));
   const result: string[] = [];
   const seen = new Set<string>();
+  let capped = false;
   for (let offset = 0; offset < safeLimit; offset += safePageSize) {
     const count = Math.min(safePageSize, safeLimit - offset);
     const page = await redis.zRange(updatesKey, offset, offset + count - 1, {
@@ -73,6 +75,15 @@ export async function getQueuedUpdates(
       result.push(entry.member);
     }
     if (page.length < count) break;
+    if (offset + safePageSize >= safeLimit) capped = true;
+  }
+  if (capped) {
+    logDiagnostic("info", "queued_updates_read_capped", {
+      workflow: "updater_data",
+      limit: safeLimit,
+      pageSize: safePageSize,
+      returned: result.length,
+    });
   }
   return result;
 }

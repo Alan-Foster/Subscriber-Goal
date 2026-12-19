@@ -63,23 +63,35 @@ describe("getQueuedUpdates bounded reads (#512)", () => {
   });
 
   it("caps reads at queuedUpdatesReadLimit when more posts are queued", async () => {
-    const fake = new FakeRedisImpl();
-    const redis = fake as unknown as RedisClient;
-    for (let i = 0; i < 600; i += 1) {
-      await queueUpdate(redis, `t3_cap${i}`, new Date(1_000 + i));
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const fake = new FakeRedisImpl();
+      const redis = fake as unknown as RedisClient;
+      for (let i = 0; i < 600; i += 1) {
+        await queueUpdate(redis, `t3_cap${i}`, new Date(1_000 + i));
+      }
+      const zRange = vi.spyOn(fake, "zRange");
+
+      const queued = await getQueuedUpdates(redis);
+
+      expect(queued).toHaveLength(queuedUpdatesReadLimit);
+      expect(queued[0]).toBe("t3_cap599");
+      expect(queued[queuedUpdatesReadLimit - 1]).toBe(
+        `t3_cap${600 - queuedUpdatesReadLimit}`,
+      );
+      expect(zRange).toHaveBeenCalledTimes(
+        Math.ceil(queuedUpdatesReadLimit / queuedUpdatesReadPageSize),
+      );
+      expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /queued_updates_read_capped.*"limit":500.*"returned":500/,
+        ),
+      );
+    } finally {
+      infoSpy.mockRestore();
     }
-    const zRange = vi.spyOn(fake, "zRange");
-
-    const queued = await getQueuedUpdates(redis);
-
-    expect(queued).toHaveLength(queuedUpdatesReadLimit);
-    expect(queued[0]).toBe("t3_cap599");
-    expect(queued[queuedUpdatesReadLimit - 1]).toBe(
-      `t3_cap${600 - queuedUpdatesReadLimit}`,
-    );
-    expect(zRange).toHaveBeenCalledTimes(
-      Math.ceil(queuedUpdatesReadLimit / queuedUpdatesReadPageSize),
-    );
   });
 
   it("handles non-positive limit or pageSize safely without issuing zRange(0, -1)", async () => {
