@@ -37,7 +37,7 @@ import {
   jobRunnerBudgetMs,
   jobRunnerLockTtlMs,
 } from "../jobs/runner";
-import { updateJobRecord } from "../jobs/queue";
+import { indexStoredJob, updateJobRecord } from "../jobs/queue";
 import { cleanupScheduledJobs } from "./schedulerJobCleanup";
 import { resumeDeferredLifecycleOnboarding } from "./appRepairLifecycleOnboarding";
 import {
@@ -49,6 +49,7 @@ export { appRepairLockKey, appRepairStateKey };
 const repairBackoff = { baseMs: 5 * 60 * 1000, maxMs: 60 * 60 * 1000 };
 const highlightBudgetReserveMs = 10_000;
 const flairCheckpointReserveMs = 1_000;
+export const missingLifecycleRepairDelayMs = 60_000;
 export { recurringHighlightRepairIntervalMs };
 
 export async function scheduleAppRepair(
@@ -95,6 +96,27 @@ export async function processDueAppRepair({
   return "not_due";
 }
 
+async function indexAppRepairJob(
+  redis: RedisClient,
+  nowMs: number,
+): Promise<void> {
+  await indexStoredJob(redis, appRepairJob);
+  // #513 (R-W5-13): if an install/upgrade trigger failed before writing the
+  // repair marker, schedule app repair once from the cron index pass so setup
+  // recovers without waiting for another lifecycle trigger.
+  if ((await redis.hGet(appRepairStateKey, "status")) !== undefined) return;
+  await scheduleAppRepair(redis, nowMs, missingLifecycleRepairDelayMs, {
+    force: false,
+    reason: "missing_lifecycle_repair_recovery",
+  });
+  logDiagnostic("info", "app_repair_missing_state_recovered", {
+    workflow: "app_repair",
+    phase: "index",
+    reason: "missing_lifecycle_repair_recovery",
+    record: "R-W5-13",
+  });
+}
+
 export function createAppRepairJob(
   reddit: RedditClient,
   redis: RedisClient,
@@ -106,6 +128,7 @@ export function createAppRepairJob(
     // A request can run for 30 seconds. Allow another 30 for expiry margin.
     lockTtlMs: jobRunnerLockTtlMs,
     backoff: repairBackoff,
+    index: (targetRedis, nowMs) => indexAppRepairJob(targetRedis, nowMs),
     handle: (record, startedAt, canStart) =>
       runAppRepair({ reddit, redis }, record, startedAt, {
         deadlineMs,

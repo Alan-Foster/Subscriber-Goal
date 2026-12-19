@@ -210,10 +210,10 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-S9-07", "R-S9-08"],
-      "test": "src/server/core/appRepair.test.ts: does nothing until lifecycle initialization creates the repair marker",
-      "note": "No repair marker means no run, which is intended; due entries with no worker are skipped silently (R-S9-07).",
+      "test": "src/server/core/appRepair.test.ts: recovers a missing lifecycle repair marker after the grace delay and runs once (#513)",
+      "note": "Missing repair markers now recover after the grace delay (#513, R-W5-13); due entries with no worker are skipped silently (R-S9-07).",
       "by": "W6",
-      "evidence": "src/server/core/appRepair.ts:151",
+      "evidence": "src/server/core/appRepair.ts:174",
       "compensation": "appRepair.ts logs repair failures (:151/:335) and phase deferrals (:300/:325), while due entries with no worker or unbounded backoff without repeat counts remain only partially surfaced."
     },
     "4.03": {

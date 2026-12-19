@@ -50,6 +50,7 @@ vi.mock("./highlightReconciliation", () => ({
 import {
   appRepairLockKey,
   appRepairStateKey,
+  missingLifecycleRepairDelayMs,
   processDueAppRepair,
   recurringHighlightRepairIntervalMs,
   scheduleAppRepair,
@@ -1230,14 +1231,53 @@ describe("scheduled app repair", () => {
     });
   });
 
-  it("does nothing until lifecycle initialization creates the repair marker", async () => {
-    await expect(
-      processDueAppRepair({
-        reddit: reddit as never,
-        redis: redis as never,
-        nowMs: 100,
-      }),
-    ).resolves.toBe("not_due");
-    expect(reddit.getCurrentSubreddit).not.toHaveBeenCalled();
+  it("recovers a missing lifecycle repair marker after the grace delay and runs once (#513)", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      // Tick 1: schedules recovery after the grace delay without racing in-flight work.
+      await expect(
+        processDueAppRepair({
+          reddit: reddit as never,
+          redis: redis as never,
+          nowMs: 100,
+        }),
+      ).resolves.toBe("not_due");
+      expect(reddit.getCurrentSubreddit).not.toHaveBeenCalled();
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "pending",
+        reason: "missing_lifecycle_repair_recovery",
+        nextRunAt: String(100 + missingLifecycleRepairDelayMs),
+      });
+      expect(infoSpy.mock.calls.map(([line]) => String(line))).toContainEqual(
+        expect.stringMatching(
+          /app_repair_missing_state_recovered.*"reason":"missing_lifecycle_repair_recovery".*"record":"R-W5-13"/,
+        ),
+      );
+
+      // Tick 2 (after grace delay): runs repair and marks state complete.
+      await expect(
+        processDueAppRepair({
+          reddit: reddit as never,
+          redis: redis as never,
+          nowMs: 100 + missingLifecycleRepairDelayMs,
+        }),
+      ).resolves.toBe("complete");
+      expect(await redis.hGetAll(appRepairStateKey)).toMatchObject({
+        status: "complete",
+      });
+
+      // Tick 3: settled repair state is not re-scheduled.
+      await expect(
+        processDueAppRepair({
+          reddit: reddit as never,
+          redis: redis as never,
+          nowMs: 100 + missingLifecycleRepairDelayMs * 2,
+        }),
+      ).resolves.toBe("not_due");
+    } finally {
+      infoSpy.mockRestore();
+    }
   });
 });
