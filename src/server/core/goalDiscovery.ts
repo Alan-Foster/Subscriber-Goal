@@ -45,11 +45,19 @@ export const goalDiscoverySearchCursorKey =
   "subscriber_goal_discovery_search_cursor_v1";
 export const goalDiscoverySearchCursorTtlMs = 24 * 60 * 60 * 1000;
 
-type GoalDiscoverySearchCursor = {
-  after: LinkId;
-  firstTruncatedAt: number;
-  truncationCount: number;
-};
+type GoalDiscoverySearchCursor =
+  | {
+      status: "in_progress";
+      newestSeenId?: LinkId;
+      after: LinkId;
+      firstTruncatedAt: number;
+      truncationCount: number;
+    }
+  | {
+      status: "complete";
+      newestSeenId: LinkId;
+      completedAt: number;
+    };
 
 export type OnboardingLifecycleSource =
   "install" | "upgrade" | "recovery" | "unknown";
@@ -522,28 +530,54 @@ async function inspectHighlightedGoalPosts(
   }
 }
 
+function parseGoalDiscoverySearchCursor(
+  parsed: Record<string, unknown>,
+): GoalDiscoverySearchCursor | undefined {
+  const newestSeenId =
+    typeof parsed.newestSeenId === "string" && isLinkId(parsed.newestSeenId)
+      ? parsed.newestSeenId
+      : undefined;
+  if (
+    parsed.status === "complete" &&
+    newestSeenId &&
+    typeof parsed.completedAt === "number" &&
+    Number.isFinite(parsed.completedAt)
+  ) {
+    return {
+      status: "complete",
+      newestSeenId,
+      completedAt: parsed.completedAt,
+    };
+  }
+  if (
+    typeof parsed.after === "string" &&
+    isLinkId(parsed.after) &&
+    typeof parsed.firstTruncatedAt === "number" &&
+    Number.isFinite(parsed.firstTruncatedAt) &&
+    typeof parsed.truncationCount === "number" &&
+    Number.isFinite(parsed.truncationCount) &&
+    parsed.truncationCount >= 1
+  ) {
+    return {
+      status: "in_progress",
+      ...(newestSeenId ? { newestSeenId } : {}),
+      after: parsed.after,
+      firstTruncatedAt: parsed.firstTruncatedAt,
+      truncationCount: parsed.truncationCount,
+    };
+  }
+  return undefined;
+}
+
 async function readGoalDiscoverySearchCursor(
   redis: RedisClient,
 ): Promise<GoalDiscoverySearchCursor | undefined> {
   const raw = await redis.get(goalDiscoverySearchCursorKey);
   if (!raw) return undefined;
   try {
-    const parsed = JSON.parse(raw) as Partial<GoalDiscoverySearchCursor>;
-    if (
-      typeof parsed.after === "string" &&
-      isLinkId(parsed.after) &&
-      typeof parsed.firstTruncatedAt === "number" &&
-      Number.isFinite(parsed.firstTruncatedAt) &&
-      typeof parsed.truncationCount === "number" &&
-      Number.isFinite(parsed.truncationCount) &&
-      parsed.truncationCount >= 1
-    ) {
-      return {
-        after: parsed.after,
-        firstTruncatedAt: parsed.firstTruncatedAt,
-        truncationCount: parsed.truncationCount,
-      };
-    }
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const cursor = parseGoalDiscoverySearchCursor(parsed);
+    if (cursor) return cursor;
     logDiagnostic("warn", "goal_discovery_search_cursor_invalid", {
       workflow: "goal_discovery",
       reason: "invalid_shape",
@@ -567,6 +601,27 @@ async function clearGoalDiscoverySearchCursor(
   if (hadSavedCursor) await redis.del(goalDiscoverySearchCursorKey);
 }
 
+async function saveCompletedSearchWatermark(
+  redis: RedisClient,
+  newestSeenId: LinkId | undefined,
+  nowMs: number,
+  hadSavedCursor: boolean,
+): Promise<void> {
+  if (!newestSeenId) {
+    await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+    return;
+  }
+  await redis.set(
+    goalDiscoverySearchCursorKey,
+    JSON.stringify({
+      status: "complete",
+      newestSeenId,
+      completedAt: nowMs,
+    }),
+    { expiration: new Date(nowMs + goalDiscoverySearchCursorTtlMs) },
+  );
+}
+
 type SearchTruncationReason =
   "page_limit" | "budget_exhausted" | "cursor_stalled";
 
@@ -577,6 +632,7 @@ async function recordSearchTruncation(
     pagesRead,
     searchInspected,
     reason,
+    newestSeenId,
     lastScannedCursor,
     savedCursor,
     nowMs,
@@ -585,17 +641,22 @@ async function recordSearchTruncation(
     pagesRead: number;
     searchInspected: number;
     reason: SearchTruncationReason;
+    newestSeenId: LinkId | undefined;
     lastScannedCursor: LinkId | undefined;
     savedCursor: GoalDiscoverySearchCursor | undefined;
     nowMs: number;
   },
 ): Promise<void> {
-  const firstTruncatedAt = savedCursor?.firstTruncatedAt ?? nowMs;
-  const truncationCount = (savedCursor?.truncationCount ?? 0) + 1;
+  const inProgress =
+    savedCursor?.status === "in_progress" ? savedCursor : undefined;
+  const firstTruncatedAt = inProgress?.firstTruncatedAt ?? nowMs;
+  const truncationCount = (inProgress?.truncationCount ?? 0) + 1;
   if (lastScannedCursor && reason !== "cursor_stalled") {
     await redis.set(
       goalDiscoverySearchCursorKey,
       JSON.stringify({
+        status: "in_progress",
+        ...(newestSeenId ? { newestSeenId } : {}),
         after: lastScannedCursor,
         firstTruncatedAt,
         truncationCount,
@@ -629,6 +690,86 @@ async function inspectRecentGoalPosts(
   for (const post of recentPosts) await inspect(post, "recent", false);
 }
 
+async function inspectSearchPage(
+  inspect: DiscoveryPass["inspect"],
+  posts: CandidatePost[],
+  stopAtPostId: LinkId | undefined,
+): Promise<boolean> {
+  for (const post of posts) {
+    if (stopAtPostId && post.id === stopAtPostId) return true;
+    await inspect(post, "search", false);
+  }
+  return false;
+}
+
+type SearchPageStep =
+  | { action: "done" }
+  | {
+      action: "continue";
+      nextAfter: LinkId;
+      resumed: boolean;
+      scanned?: LinkId;
+    }
+  | {
+      action: "truncated";
+      reason: SearchTruncationReason;
+      scanned?: LinkId;
+    };
+
+function resolveNextSearchPageStep({
+  pageIndex,
+  searchedPosts,
+  hitWatermark,
+  savedCursor,
+  resumedFromSavedCursor,
+  after,
+  searchDeadlineMs,
+}: {
+  pageIndex: number;
+  searchedPosts: CandidatePost[];
+  hitWatermark: boolean;
+  savedCursor: GoalDiscoverySearchCursor | undefined;
+  resumedFromSavedCursor: boolean;
+  after: LinkId | undefined;
+  searchDeadlineMs: number;
+}): SearchPageStep {
+  if (hitWatermark && savedCursor?.status === "complete") {
+    return { action: "done" };
+  }
+  if (searchedPosts.length < onboardingAuthorSearchLimit) {
+    return { action: "done" };
+  }
+  if (
+    pageIndex === 0 &&
+    savedCursor?.status === "in_progress" &&
+    !resumedFromSavedCursor
+  ) {
+    // #512: always read at least one page from the saved cursor so slow
+    // Redis reads on page 0 cannot stall forward progress across runs.
+    return { action: "continue", nextAfter: savedCursor.after, resumed: true };
+  }
+  const pageLastId = searchedPosts[searchedPosts.length - 1]?.id;
+  if (!pageLastId || !isLinkId(pageLastId) || pageLastId === after) {
+    return { action: "truncated", reason: "cursor_stalled" };
+  }
+  if (pageIndex + 1 >= onboardingAuthorSearchMaxPages) {
+    return { action: "truncated", reason: "page_limit", scanned: pageLastId };
+  }
+  if (Date.now() >= searchDeadlineMs) {
+    return {
+      action: "truncated",
+      reason: "budget_exhausted",
+      scanned: pageLastId,
+    };
+  }
+  return {
+    action: "continue",
+    nextAfter: pageLastId,
+    resumed: resumedFromSavedCursor,
+    scanned: pageLastId,
+  };
+}
+
 async function searchForGoalPosts(
   pass: DiscoveryPass,
   subredditName: string,
@@ -648,8 +789,11 @@ async function searchForGoalPosts(
   const searchDeadlineMs = Date.now() + onboardingAuthorSearchBudgetMs;
   let after: LinkId | undefined;
   let resumedFromSavedCursor = false;
-  let lastScannedCursor: LinkId | undefined = savedCursor?.after;
+  let newestSeenId: LinkId | undefined = savedCursor?.newestSeenId;
+  let lastScannedCursor: LinkId | undefined =
+    savedCursor?.status === "in_progress" ? savedCursor.after : undefined;
   let pagesRead = 0;
+  let reachedEnd = false;
   let truncatedReason: SearchTruncationReason | undefined;
 
   for (
@@ -670,36 +814,39 @@ async function searchForGoalPosts(
       .all()) as CandidatePost[];
     pagesRead += 1;
     diagnostics.searchInspected += searchedPosts.length;
-    for (const post of searchedPosts) await inspect(post, "search", false);
+    if (pageIndex === 0) {
+      const firstId = searchedPosts[0]?.id;
+      if (firstId && isLinkId(firstId)) newestSeenId = firstId;
+    }
+    const hitWatermark = await inspectSearchPage(
+      inspect,
+      searchedPosts,
+      pageIndex === 0 ? savedCursor?.newestSeenId : undefined,
+    );
     if (hasUnfinishedClassicCandidate()) {
       await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
       return false;
     }
-    if (searchedPosts.length < onboardingAuthorSearchLimit) break;
-    if (pageIndex === 0 && savedCursor && !resumedFromSavedCursor) {
-      resumedFromSavedCursor = true;
-      if (Date.now() >= searchDeadlineMs) {
-        truncatedReason = "budget_exhausted";
-        break;
-      }
-      after = savedCursor.after;
-      continue;
-    }
-    const pageLastId = searchedPosts[searchedPosts.length - 1]?.id;
-    if (!pageLastId || !isLinkId(pageLastId) || pageLastId === after) {
-      truncatedReason = "cursor_stalled";
+    const step = resolveNextSearchPageStep({
+      pageIndex,
+      searchedPosts,
+      hitWatermark,
+      savedCursor,
+      resumedFromSavedCursor,
+      after,
+      searchDeadlineMs,
+    });
+    if (step.action === "done") {
+      reachedEnd = true;
       break;
     }
-    lastScannedCursor = pageLastId;
-    if (pageIndex + 1 >= onboardingAuthorSearchMaxPages) {
-      truncatedReason = "page_limit";
+    if (step.scanned) lastScannedCursor = step.scanned;
+    if (step.action === "truncated") {
+      truncatedReason = step.reason;
       break;
     }
-    if (Date.now() >= searchDeadlineMs) {
-      truncatedReason = "budget_exhausted";
-      break;
-    }
-    after = pageLastId;
+    resumedFromSavedCursor = step.resumed;
+    after = step.nextAfter;
   }
 
   // #512: fall back to one bounded newest-posts page when search found no
@@ -719,13 +866,23 @@ async function searchForGoalPosts(
       pagesRead,
       searchInspected: diagnostics.searchInspected,
       reason: truncatedReason,
+      newestSeenId,
       lastScannedCursor,
       savedCursor,
       nowMs,
     });
     return true;
   }
-  await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+  if (reachedEnd && (pagesRead > 1 || hadSavedCursor)) {
+    await saveCompletedSearchWatermark(
+      redis,
+      newestSeenId,
+      nowMs,
+      hadSavedCursor,
+    );
+  } else {
+    await clearGoalDiscoverySearchCursor(redis, hadSavedCursor);
+  }
   return false;
 }
 

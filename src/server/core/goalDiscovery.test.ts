@@ -26,7 +26,13 @@ import {
 } from "./goalDiscovery";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
+import * as postModule from "./post";
 import { reconcileOnboardingForLifecycle } from "./onboardingLifecycle";
+import {
+  onboardingSubscriberGoalVersion,
+  processDueOnboardingSubscriberGoal,
+} from "./onboardingSubscriberGoal";
+import { saveOnboardingState } from "./onboardingGoalState";
 
 async function seedFinishedClassicSourceGoal(
   world: ReturnType<typeof createFaultWorld>,
@@ -193,7 +199,8 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         expect(await redis.get(goalDiscoverySearchCursorKey)).toBeDefined();
 
         // Run 2 refreshes newest page, resumes from saved cursor, reaches the
-        // end cleanly, clears the cursor, and allows onboarding to proceed.
+        // end cleanly, saves the completed-scan watermark, and allows
+        // onboarding to proceed without re-scanning old history.
         const run2 = await ensureExistingSubscriberGoalHighlighted({
           reddit,
           redis,
@@ -201,7 +208,12 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         });
         expect(run2.status).toBe("missing");
         expect(run2.discoveryIncomplete).toBeUndefined();
-        expect(await redis.get(goalDiscoverySearchCursorKey)).toBeUndefined();
+        expect(
+          JSON.parse((await redis.get(goalDiscoverySearchCursorKey)) ?? "{}"),
+        ).toMatchObject({
+          status: "complete",
+          newestSeenId: `t3_hist_${totalPosts}`,
+        });
 
         const defer = vi.fn(async () => false);
         await expect(
@@ -214,6 +226,135 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       }
     },
   );
+
+  it("reaches goal creation in full onboarding flow with 625 non-goal app posts and no goal", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const world = createFaultWorld();
+    const createGoal = vi
+      .spyOn(postModule, "createGoalPost")
+      .mockImplementation(
+        async (input) =>
+          world.redditImpl.addPost({
+            id: "t3_created_goal",
+            title: input.title,
+            postData: {
+              postKind: subscriberGoalPostKind,
+              postHeight: "regular",
+            },
+          }) as unknown as Awaited<
+            ReturnType<typeof postModule.createGoalPost>
+          >,
+      );
+    try {
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      const baseTime = nowMs - 2_000_000;
+      world.redditImpl.moderators = [
+        { id: "t2_app", username: "subscriber-goal", permissions: ["all"] },
+      ];
+      (
+        world.redditImpl as unknown as {
+          getWikiPage: () => Promise<{ content: string }>;
+          getPostFlairTemplates: () => Promise<unknown[]>;
+        }
+      ).getWikiPage = async () => ({ content: "[]" });
+      (
+        world.redditImpl as unknown as {
+          getPostFlairTemplates: () => Promise<unknown[]>;
+        }
+      ).getPostFlairTemplates = async () => [];
+      for (let i = 1; i <= 625; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_onb_${i}`,
+          createdAt: new Date(baseTime + i * 1_000),
+          postData: {},
+        });
+      }
+      await saveOnboardingState(redis, {
+        version: onboardingSubscriberGoalVersion,
+        status: "pending",
+        nextRunAt: nowMs - 1,
+        armedAt: nowMs - 60_000,
+        lifecycleSource: "install",
+        creationStaggerMinutes: 0,
+        operationId: "onboarding-512-625",
+      });
+
+      const appSettings = getAppSettings();
+      const attempt1 = await processDueOnboardingSubscriberGoal({
+        reddit,
+        redis,
+        appSettings,
+        nowMs,
+      });
+      expect(attempt1.status).toBe("failed");
+      expect(createGoal).not.toHaveBeenCalled();
+
+      // Second attempt runs both discovery checks inside runOnboardingCreation:
+      // check 1 finishes the scan and writes the completed watermark; check 2
+      // hits the watermark immediately and proceeds to create the goal.
+      const attempt2 = await processDueOnboardingSubscriberGoal({
+        reddit,
+        redis,
+        appSettings,
+        nowMs: nowMs + 10 * 60 * 1000,
+      });
+      expect(attempt2).toMatchObject({
+        status: "created",
+        postId: "t3_created_goal",
+      });
+      expect(createGoal).toHaveBeenCalledOnce();
+    } finally {
+      createGoal.mockRestore();
+      warn.mockRestore();
+      info.mockRestore();
+      log.mockRestore();
+    }
+  });
+
+  it("makes forward progress across runs even when slow Redis reads consume the 5-second budget per page", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const baseNow = Date.now();
+    let clockNow = baseNow;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => clockNow);
+    try {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      for (let i = 1; i <= 250; i += 1) {
+        world.redditImpl.addPost({
+          id: `t3_slow_${i}`,
+          createdAt: new Date(baseNow - 500_000 + i * 1_000),
+          postData: {},
+        });
+      }
+      // Every Redis hMGet advances the clock by 60ms (~6s per 100 posts).
+      const origHMGet = world.redisImpl.hMGet.bind(world.redisImpl);
+      vi.spyOn(world.redisImpl, "hMGet").mockImplementation(
+        async (key, fields) => {
+          clockNow += 60;
+          return origHMGet(key, fields);
+        },
+      );
+
+      let completed = false;
+      for (let run = 0; run < 5; run += 1) {
+        clockNow += 60_000;
+        const result = await findValidSubscriberGoals(reddit, redis, clockNow);
+        if (!result.discoveryIncomplete) {
+          completed = true;
+          break;
+        }
+      }
+      expect(completed).toBe(true);
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
 
   it("reports complete absence (discoveryIncomplete=false) when fewer than 100 posts exist", async () => {
     const world = createFaultWorld();
@@ -610,6 +751,17 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
       world.redditImpl.moderators = [
         { id: "t2_app", username: "subscriber-goal", permissions: ["all"] },
       ];
+      (
+        world.redditImpl as unknown as {
+          getWikiPage: () => Promise<{ content: string }>;
+          getPostFlairTemplates: () => Promise<unknown[]>;
+        }
+      ).getWikiPage = async () => ({ content: "[]" });
+      (
+        world.redditImpl as unknown as {
+          getPostFlairTemplates: () => Promise<unknown[]>;
+        }
+      ).getPostFlairTemplates = async () => [];
       await scheduleAppRepair(redis, nowMs, 0, {
         force: true,
         reason: "recurring_highlight_check",
