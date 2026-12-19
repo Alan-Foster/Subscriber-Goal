@@ -540,9 +540,14 @@ it("retries a repeated listing cursor instead of marking rebuild done early, and
   const info = vi.spyOn(console, "info").mockImplementation(() => {});
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
-    // Run 1: advances to listing:t3_m1.
+    // Run 1: advances to listing:t3_m1 and sets 7-day expiry on progress key.
+    const expireSpy = vi.spyOn(client, "expire");
     await rebuildCrosspostMappings(reddit, client, "SubGoal", nowMs);
     expect(await redis.get("crosspostMappingRebuildV1")).toBe("listing:t3_m1");
+    expect(expireSpy).toHaveBeenCalledWith(
+      "crosspostMappingRebuildProgressV1",
+      7 * 24 * 60 * 60,
+    );
 
     // Run 2: repeated cursor t3_m1 with hasMore=true -> stays at listing:t3_m1 and warns.
     await rebuildCrosspostMappings(reddit, client, "SubGoal", nowMs);
@@ -558,6 +563,56 @@ it("retries a repeated listing cursor instead of marking rebuild done early, and
     await rebuildCrosspostMappings(reddit, client, "SubGoal", nowMs);
     expect(await redis.get("crosspostMappingRebuildV1")).toBe("done");
     expect(await redis.hGet(crosspostListKey, "t3_s2")).toBe("t3_m2");
+  } finally {
+    info.mockRestore();
+    warn.mockRestore();
+  }
+});
+
+it("resets cursorStallCount after a retry advances so later stalls get a fresh retry budget (#516)", async () => {
+  const redis = new InMemoryRedis();
+  const client = redis as unknown as RedisClient;
+  const nowMs = Date.now();
+  const makePage = (id: string, source: string, hasMore: boolean) =>
+    listing(
+      [
+        {
+          id,
+          authorId: "t2_app",
+          crosspostParentId: source,
+          createdAt: new Date(nowMs - 1_000),
+        },
+      ],
+      hasMore,
+    );
+  const getNewPosts = vi
+    .fn()
+    .mockReturnValueOnce(makePage("t3_a", "t3_sa", true))
+    .mockReturnValueOnce(makePage("t3_a", "t3_sa", true))
+    .mockReturnValueOnce(makePage("t3_a", "t3_sa", true))
+    .mockReturnValueOnce(makePage("t3_b", "t3_sb", true))
+    .mockReturnValueOnce(makePage("t3_b", "t3_sb", true))
+    .mockReturnValueOnce(makePage("t3_b", "t3_sb", true))
+    .mockReturnValueOnce(makePage("t3_c", "t3_sc", false));
+  const reddit = {
+    getAppUser: vi.fn().mockResolvedValue({ id: "t2_app" }),
+    getNewPosts,
+  } as unknown as RedditClient;
+  const info = vi.spyOn(console, "info").mockImplementation(() => {});
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      await rebuildCrosspostMappings(reddit, client, "SubGoal", nowMs);
+    }
+    expect(await redis.get("crosspostMappingRebuildV1")).toBe("done");
+    expect(await redis.hGet(crosspostListKey, "t3_sc")).toBe("t3_c");
+    const stallRepeatCounts = warn.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) =>
+        line.includes("crosspost_mapping_rebuild_cursor_stalled"),
+      )
+      .map((line) => /"repeatCount":(\d+)/.exec(line)?.[1]);
+    expect(stallRepeatCounts).toEqual(["1", "2", "1", "2"]);
   } finally {
     info.mockRestore();
     warn.mockRestore();
