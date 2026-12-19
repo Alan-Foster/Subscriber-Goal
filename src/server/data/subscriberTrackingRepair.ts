@@ -1,6 +1,9 @@
 import type { RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
-import { execWatchedTransaction } from "../utils/watchedTransaction";
+import {
+  execWatchedTransaction,
+  runWatchedTransaction,
+} from "../utils/watchedTransaction";
 import {
   subscriberTrackingGenerationKey,
   subscriberTrackingPendingByOperationKey,
@@ -409,8 +412,7 @@ type PendingReadFailureCommitResult =
       firstSeenAt: number;
       newlyExhausted: boolean;
     }
-  | { status: "state_read_failed" }
-  | { status: "conflict" };
+  | { status: "state_read_failed" };
 
 async function commitPendingReadFailure(
   redis: RedisClient,
@@ -418,72 +420,77 @@ async function commitPendingReadFailure(
   expectedScore: number,
   nowMs: number,
 ): Promise<PendingReadFailureCommitResult> {
-  for (let retry = 0; retry < 3; retry += 1) {
-    const tx = await redis.watch(
-      subscriberTrackingQueueKey,
-      subscriberTrackingReadFailuresKey,
-    );
-    const currentScore = await redis.zScore(
-      subscriberTrackingQueueKey,
-      operationId,
-    );
-    if (currentScore === undefined || currentScore !== expectedScore) {
-      await tx.unwatch();
-      return { status: "stale" };
-    }
-    let rawState: string | undefined;
-    try {
-      rawState = await redis.hGet(
-        subscriberTrackingReadFailuresKey,
+  return runWatchedTransaction<PendingReadFailureCommitResult>({
+    redis,
+    keys: [subscriberTrackingQueueKey, subscriberTrackingReadFailuresKey],
+    attempts: 3,
+    prepare: async () => {
+      const currentScore = await redis.zScore(
+        subscriberTrackingQueueKey,
         operationId,
       );
-    } catch (stateError) {
-      logDiagnostic(
-        "warn",
-        "subscriber_tracking_read_failure_state_unavailable",
-        {
-          workflow: "subscriber_tracking_repair",
-          phase: "pending_read",
+      if (currentScore === undefined || currentScore !== expectedScore) {
+        return { result: { status: "stale" as const } };
+      }
+      let rawState: string | undefined;
+      try {
+        rawState = await redis.hGet(
+          subscriberTrackingReadFailuresKey,
           operationId,
+        );
+      } catch (stateError) {
+        logDiagnostic(
+          "warn",
+          "subscriber_tracking_read_failure_state_unavailable",
+          {
+            workflow: "subscriber_tracking_repair",
+            phase: "pending_read",
+            operationId,
+          },
+          stateError,
+        );
+        return { result: { status: "state_read_failed" as const } };
+      }
+      const previous = parseReadFailureRecord(rawState, operationId);
+      const nextCount = (previous?.count ?? 0) + 1;
+      const firstSeenAt = previous?.firstSeenAt ?? nowMs;
+      const exhausted = nextCount >= subscriberTrackingRepairMaxAttempts;
+      const exhaustedAt = exhausted
+        ? (previous?.exhaustedAt ?? nowMs)
+        : undefined;
+      const newlyExhausted = exhausted && previous?.exhaustedAt === undefined;
+      const delayMs = exhausted
+        ? subscriberTrackingReadExhaustedRecheckMs
+        : retryDelay(nextCount - 1);
+      return {
+        result: {
+          status: "committed" as const,
+          nextCount,
+          firstSeenAt,
+          newlyExhausted,
         },
-        stateError,
-      );
-      await tx.unwatch();
-      return { status: "state_read_failed" };
-    }
-    const previous = parseReadFailureRecord(rawState, operationId);
-    const nextCount = (previous?.count ?? 0) + 1;
-    const firstSeenAt = previous?.firstSeenAt ?? nowMs;
-    const exhausted = nextCount >= subscriberTrackingRepairMaxAttempts;
-    const exhaustedAt = exhausted
-      ? (previous?.exhaustedAt ?? nowMs)
-      : undefined;
-    const newlyExhausted = exhausted && previous?.exhaustedAt === undefined;
-    const delayMs = exhausted
-      ? subscriberTrackingReadExhaustedRecheckMs
-      : retryDelay(nextCount - 1);
-    await tx.multi();
-    await tx.hSet(subscriberTrackingReadFailuresKey, {
-      [operationId]: JSON.stringify({
-        count: nextCount,
-        firstSeenAt,
-        ...(exhaustedAt === undefined ? {} : { exhaustedAt }),
-      }),
-    });
-    await tx.expire(
-      subscriberTrackingReadFailuresKey,
-      subscriberTrackingReadFailuresTtlSeconds,
-    );
-    await tx.zAdd(subscriberTrackingQueueKey, {
-      member: operationId,
-      score: nowMs + delayMs,
-    });
-    const result = await execWatchedTransaction(tx);
-    if (result.length > 0) {
-      return { status: "committed", nextCount, firstSeenAt, newlyExhausted };
-    }
-  }
-  return { status: "conflict" };
+        write: async (tx) => {
+          await tx.hSet(subscriberTrackingReadFailuresKey, {
+            [operationId]: JSON.stringify({
+              count: nextCount,
+              firstSeenAt,
+              ...(exhaustedAt === undefined ? {} : { exhaustedAt }),
+            }),
+          });
+          await tx.expire(
+            subscriberTrackingReadFailuresKey,
+            subscriberTrackingReadFailuresTtlSeconds,
+          );
+          await tx.zAdd(subscriberTrackingQueueKey, {
+            member: operationId,
+            score: nowMs + delayMs,
+          });
+        },
+      };
+    },
+    exhaustedError: () =>
+      new Error("subscriber_tracking_read_failure_conflict"),
+  });
 }
 
 async function deferQueueEntryIfUnchanged(
@@ -492,25 +499,39 @@ async function deferQueueEntryIfUnchanged(
   expectedScore: number,
   nextRunAt: number,
 ): Promise<"deferred" | "stale"> {
-  for (let retry = 0; retry < 3; retry += 1) {
-    const tx = await redis.watch(subscriberTrackingQueueKey);
-    const currentScore = await redis.zScore(
-      subscriberTrackingQueueKey,
-      operationId,
-    );
-    if (currentScore === undefined || currentScore !== expectedScore) {
-      await tx.unwatch();
-      return "stale";
-    }
-    await tx.multi();
-    await tx.zAdd(subscriberTrackingQueueKey, {
-      member: operationId,
-      score: nextRunAt,
-    });
-    const result = await execWatchedTransaction(tx);
-    if (result.length > 0) return "deferred";
-  }
-  throw new Error("subscriber_tracking_read_defer_conflict");
+  return runWatchedTransaction<"deferred" | "stale">({
+    redis,
+    keys: [subscriberTrackingQueueKey],
+    attempts: 3,
+    prepare: async () => {
+      const currentScore = await redis.zScore(
+        subscriberTrackingQueueKey,
+        operationId,
+      );
+      if (currentScore === undefined || currentScore !== expectedScore) {
+        return { result: "stale" as const };
+      }
+      return {
+        result: "deferred" as const,
+        write: async (tx) => {
+          await tx.zAdd(subscriberTrackingQueueKey, {
+            member: operationId,
+            score: nextRunAt,
+          });
+        },
+      };
+    },
+    exhaustedError: () => new Error("subscriber_tracking_read_defer_conflict"),
+  });
+}
+
+function logPendingReadStale(operationId: string): void {
+  logDiagnostic("info", "subscriber_tracking_pending_read_stale", {
+    workflow: "subscriber_tracking_repair",
+    phase: "pending_read",
+    operationId,
+    reason: "queue_entry_changed",
+  });
 }
 
 async function handlePendingReadFailure(
@@ -530,12 +551,17 @@ async function handlePendingReadFailure(
       nowMs,
     );
     if (outcome.status === "stale") {
-      logDiagnostic("info", "subscriber_tracking_pending_read_stale", {
-        workflow: "subscriber_tracking_repair",
-        phase: "pending_read",
-        operationId,
-        reason: "queue_entry_changed",
-      });
+      logDiagnostic(
+        "warn",
+        "subscriber_tracking_pending_read_failed",
+        {
+          workflow: "subscriber_tracking_repair",
+          phase: "pending_read",
+          operationId,
+        },
+        error,
+      );
+      logPendingReadStale(operationId);
       return;
     }
     if (outcome.status === "committed") {
@@ -567,18 +593,6 @@ async function handlePendingReadFailure(
       }
       return;
     }
-    if (outcome.status === "conflict") {
-      logDiagnostic(
-        "warn",
-        "subscriber_tracking_read_failure_state_save_failed",
-        {
-          workflow: "subscriber_tracking_repair",
-          phase: "pending_read",
-          operationId,
-        },
-        new Error("subscriber_tracking_read_failure_conflict"),
-      );
-    }
   } catch (saveError) {
     logDiagnostic(
       "warn",
@@ -604,12 +618,15 @@ async function handlePendingReadFailure(
     error,
   );
   try {
-    await deferQueueEntryIfUnchanged(
+    const deferOutcome = await deferQueueEntryIfUnchanged(
       redis,
       operationId,
       expectedScore,
       nowMs + subscriberTrackingReadUnknownDelayMs,
     );
+    if (deferOutcome === "stale") {
+      logPendingReadStale(operationId);
+    }
   } catch (deferError) {
     counts.failedReschedule = true;
     logDiagnostic(

@@ -48,6 +48,10 @@ class MemoryRedis {
   pendingReadFailures = new Set<string>();
   readFailureStateReadFailures = new Set<string>();
   readFailureStateWriteFailures = new Set<string>();
+  zScoreFailures = new Set<string>();
+  txHSetFailures = new Set<string>();
+  txZAddFailures = new Set<string>();
+  openTransactions = 0;
   execFailures = 0;
 
   private changed(key: string): void {
@@ -146,6 +150,12 @@ class MemoryRedis {
     this.changed(key);
   }
   async zScore(key: string, member: string): Promise<number | undefined> {
+    if (
+      key === subscriberTrackingQueueKey &&
+      this.zScoreFailures.delete(member)
+    ) {
+      throw new Error("zScore failed");
+    }
     return this.sorted.get(key)?.get(member);
   }
   async zRange(key: string, start: number, end: number): Promise<Entry[]> {
@@ -162,6 +172,7 @@ class MemoryRedis {
     return { cursor: 0, members: await this.zRange(key, 0, -1) };
   }
   async watch(...keys: string[]): Promise<MemoryTransaction> {
+    this.openTransactions += 1;
     return new MemoryTransaction(this, keys);
   }
 }
@@ -169,6 +180,7 @@ class MemoryRedis {
 class MemoryTransaction {
   private queued: (() => Promise<unknown>)[] = [];
   private inMulti = false;
+  private closed = false;
   private readonly watchedVersions: Map<string, number>;
   constructor(
     private readonly redis: MemoryRedis,
@@ -178,10 +190,17 @@ class MemoryTransaction {
       keys.map((key) => [key, redis.versions.get(key) ?? 0]),
     );
   }
+  private close(): void {
+    if (!this.closed) {
+      this.closed = true;
+      this.redis.openTransactions -= 1;
+    }
+  }
   async multi(): Promise<void> {
     this.inMulti = true;
   }
   async unwatch(): Promise<this> {
+    this.close();
     return this;
   }
   private async command(action: () => Promise<unknown>): Promise<this> {
@@ -191,6 +210,7 @@ class MemoryTransaction {
   }
   async discard(): Promise<this> {
     this.queued = [];
+    this.close();
     return this;
   }
   async set(
@@ -207,12 +227,26 @@ class MemoryTransaction {
     return await this.command(() => this.redis.expire(key, seconds));
   }
   async hSet(key: string, values: Record<string, string>): Promise<this> {
+    if (key === subscriberTrackingReadFailuresKey) {
+      for (const field of Object.keys(values)) {
+        if (this.redis.txHSetFailures.delete(field)) {
+          throw new Error("tx.hSet failed before exec");
+        }
+      }
+    }
     return await this.command(() => this.redis.hSet(key, values));
   }
   async hDel(key: string, fields: string[]): Promise<this> {
     return await this.command(() => this.redis.hDel(key, fields));
   }
   async zAdd(key: string, ...entries: Entry[]): Promise<this> {
+    if (key === subscriberTrackingQueueKey) {
+      for (const entry of entries) {
+        if (this.redis.txZAddFailures.delete(entry.member)) {
+          throw new Error("tx.zAdd failed before exec");
+        }
+      }
+    }
     return await this.command(() => this.redis.zAdd(key, ...entries));
   }
   async zRem(key: string, members: string[]): Promise<this> {
@@ -236,6 +270,7 @@ class MemoryTransaction {
     }
     const results: unknown[] = [];
     for (const action of this.queued) results.push(await action());
+    this.close();
     return results;
   }
 }
@@ -1688,6 +1723,22 @@ describe("durable subscriber tracking", () => {
         await redis.hGet(subscriberTrackingReadFailuresKey, "op-stale-orphan"),
       ).toBeUndefined();
       expect(exhaustedLogs("op-stale-orphan")).toHaveLength(0);
+      // F5: primary stale path logs BOTH the original read failure and the stale skip.
+      expect(
+        warn.mock.calls.filter(
+          ([line]) =>
+            String(line).includes("subscriber_tracking_pending_read_failed") &&
+            String(line).includes("op-stale-orphan") &&
+            String(line).includes("transient read failure"),
+        ),
+      ).toHaveLength(1);
+      expect(
+        info.mock.calls.filter(
+          ([line]) =>
+            String(line).includes("subscriber_tracking_pending_read_stale") &&
+            String(line).includes("op-stale-orphan"),
+        ),
+      ).toHaveLength(1);
 
       // Interleaving 2 (F1 + F2): Two overlapping workers both fail at count 26.
       // Only the winning transaction commits count 27 and logs exhausted once.
@@ -1717,6 +1768,138 @@ describe("durable subscriber tracking", () => {
       redis.pendingReadFailures.add("op-race-exhaust");
       await processSubscriberTrackingRepairs(client(redis), { nowMs: nextDay });
       expect(exhaustedLogs("op-race-exhaust")).toHaveLength(1);
+      expect(redis.openTransactions).toBe(0);
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("cleans up transactions on command errors and guards the fallback deferral against races (F4, F5, F6)", async () => {
+    const redis = new MemoryRedis();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const nowMs = 5_000;
+      const staleLogsFor = (opId: string) =>
+        info.mock.calls.filter(
+          ([line]) =>
+            String(line).includes("subscriber_tracking_pending_read_stale") &&
+            String(line).includes(opId),
+        );
+      const readFailedLogsFor = (opId: string) =>
+        warn.mock.calls.filter(
+          ([line]) =>
+            String(line).includes("subscriber_tracking_pending_read_failed") &&
+            String(line).includes(opId),
+        );
+
+      // F4a: zScore throws after WATCH -> UNWATCH cleans up, fallback defers safely, retry works.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-zscore-fail",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-zscore-fail");
+      redis.zScoreFailures.add("op-zscore-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(readFailedLogsFor("op-zscore-fail")).toHaveLength(1);
+      expect(staleLogsFor("op-zscore-fail")).toHaveLength(0);
+      expect(
+        await redis.zScore(subscriberTrackingQueueKey, "op-zscore-fail"),
+      ).toBe(nowMs + 60 * 60_000);
+
+      // F4b: tx.hSet throws after MULTI before EXEC -> DISCARD cleans up, fallback defers safely.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-tx-hset-fail",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-tx-hset-fail");
+      redis.txHSetFailures.add("op-tx-hset-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(readFailedLogsFor("op-tx-hset-fail")).toHaveLength(1);
+      expect(staleLogsFor("op-tx-hset-fail")).toHaveLength(0);
+      expect(
+        await redis.zScore(subscriberTrackingQueueKey, "op-tx-hset-fail"),
+      ).toBe(nowMs + 60 * 60_000);
+
+      // F4c: fallback tx.zAdd throws after MULTI before EXEC -> DISCARD cleans up, error logged, retry succeeds.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-tx-zadd-fail",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-tx-zadd-fail");
+      redis.readFailureStateReadFailures.add("op-tx-zadd-fail");
+      redis.txZAddFailures.add("op-tx-zadd-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(
+        error.mock.calls.some(
+          ([line]) =>
+            String(line).includes("subscriber_tracking_reschedule_failed") &&
+            String(line).includes("op-tx-zadd-fail"),
+        ),
+      ).toBe(true);
+      // Retry succeeds when Redis recovers.
+      redis.pendingReadFailures.add("op-tx-zadd-fail");
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(
+        await redis.zScore(subscriberTrackingQueueKey, "op-tx-zadd-fail"),
+      ).toBe(nowMs + 60_000);
+
+      // F6 + F5: counter read fails, then member is removed before fallback EXEC ->
+      // removal survives, read failure logged once, stale skip logged once.
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-fallback-stale-removed",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-fallback-stale-removed");
+      redis.readFailureStateReadFailures.add("op-fallback-stale-removed");
+      redis.beforeExec = async () => {
+        await redis.zRem(subscriberTrackingQueueKey, [
+          "op-fallback-stale-removed",
+        ]);
+      };
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(
+        await redis.zScore(
+          subscriberTrackingQueueKey,
+          "op-fallback-stale-removed",
+        ),
+      ).toBeUndefined();
+      expect(readFailedLogsFor("op-fallback-stale-removed")).toHaveLength(1);
+      expect(staleLogsFor("op-fallback-stale-removed")).toHaveLength(1);
+
+      // F6 + F5: counter read fails, then member is rescheduled before fallback EXEC ->
+      // newer score survives, stale skip logged once.
+      const newerScore = nowMs + 999_000;
+      await redis.zAdd(subscriberTrackingQueueKey, {
+        member: "op-fallback-stale-moved",
+        score: nowMs,
+      });
+      redis.pendingReadFailures.add("op-fallback-stale-moved");
+      redis.readFailureStateReadFailures.add("op-fallback-stale-moved");
+      redis.beforeExec = async () => {
+        await redis.zAdd(subscriberTrackingQueueKey, {
+          member: "op-fallback-stale-moved",
+          score: newerScore,
+        });
+      };
+      await processSubscriberTrackingRepairs(client(redis), { nowMs });
+      expect(redis.openTransactions).toBe(0);
+      expect(
+        await redis.zScore(
+          subscriberTrackingQueueKey,
+          "op-fallback-stale-moved",
+        ),
+      ).toBe(newerScore);
+      expect(readFailedLogsFor("op-fallback-stale-moved")).toHaveLength(1);
+      expect(staleLogsFor("op-fallback-stale-moved")).toHaveLength(1);
     } finally {
       info.mockRestore();
       warn.mockRestore();
