@@ -236,6 +236,7 @@ const recoveryJobWarnStatuses = new Set<AppAccountRecoveryResult["status"]>([
   "missing",
   "acceptance_failed",
   "verification_failed",
+  "exhausted",
 ]);
 
 function logRecoveryJobResult(result: AppAccountRecoveryResult): void {

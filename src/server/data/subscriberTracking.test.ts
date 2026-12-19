@@ -1243,11 +1243,15 @@ describe("durable subscriber tracking", () => {
         ),
       );
       const pending = await getPendingSubscriberTracking(client(redis), "t2_u");
-      expect(pending).toMatchObject({
-        operationId: "op",
-        attempts: priorAttempts + 1,
-        phase: "pending",
-      });
+      if (exhausted) {
+        expect(pending).toBeUndefined();
+      } else {
+        expect(pending).toMatchObject({
+          operationId: "op",
+          attempts: priorAttempts + 1,
+          phase: "pending",
+        });
+      }
       const queued = await redis.zRange(subscriberTrackingQueueKey, 0, -1);
       expect(queued.map(({ member }) => member)).toEqual(
         exhausted ? [] : ["op"],
@@ -1267,6 +1271,15 @@ describe("durable subscriber tracking", () => {
         expect(
           await redis.hGet(subscriberStatsByUserIdKey, "t2_u"),
         ).toBeUndefined();
+        expect(
+          await redis.hGet(subscriberTrackingPendingByOperationKey, "op"),
+        ).toBeUndefined();
+        expect(
+          await redis.hGet(subscriberTrackingPendingByUserKey, "t2_u"),
+        ).toBeUndefined();
+        expect(
+          await redis.hGet(subscriberTrackingUsernameToUserIdKey, "alice"),
+        ).toBeUndefined();
       } else {
         expect(await redis.hGet(subscriberStatsByUserIdKey, "t2_u")).toBe(
           "t2_u:Alice:101:500",
@@ -1274,6 +1287,62 @@ describe("durable subscriber tracking", () => {
       }
     },
   );
+
+  it("preserves a username mapping owned by another user when a repair exhausts (#206 F-06-3)", async () => {
+    const redis = new MemoryRedis();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const generation = await getSubscriberTrackingGeneration(
+        client(redis),
+        "t2_u",
+      );
+      await persistAcceptedSubscriberTracking(client(redis), {
+        operationId: "op",
+        userId: "t2_u",
+        postId: "t3_post",
+        username: "Alice",
+        subscribers: 101,
+        timestamp: 500,
+        shareUsername: true,
+        erasureGeneration: generation,
+      });
+      const staged = JSON.parse(
+        (await redis.hGet(subscriberTrackingPendingByOperationKey, "op")) ??
+          "{}",
+      ) as Record<string, unknown>;
+      await redis.hSet(subscriberTrackingPendingByOperationKey, {
+        op: JSON.stringify({
+          ...staged,
+          attempts: subscriberTrackingRepairMaxAttempts - 1,
+        }),
+      });
+      const otherOwnership = JSON.stringify({
+        userId: "t2_other",
+        operationId: "op-other",
+        erasureGeneration: "",
+      });
+      await redis.hSet(subscriberTrackingUsernameToUserIdKey, {
+        alice: otherOwnership,
+      });
+      redis.execFailures = 1;
+
+      await processSubscriberTrackingRepairs(client(redis), { nowMs: 2_000 });
+
+      expect(
+        await redis.hGet(subscriberTrackingPendingByOperationKey, "op"),
+      ).toBeUndefined();
+      expect(
+        await redis.hGet(subscriberTrackingPendingByUserKey, "t2_u"),
+      ).toBeUndefined();
+      expect(
+        await redis.hGet(subscriberTrackingUsernameToUserIdKey, "alice"),
+      ).toBe(otherOwnership);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
 
   it("does not count or log removal when an unusable queue entry is replaced concurrently before WATCH", async () => {
     const redis = new MemoryRedis();
