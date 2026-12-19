@@ -695,4 +695,486 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
       plan.log.filter((c) => c.method === "submitCustomPost"),
     ).toHaveLength(1);
   });
+
+  it("retries and finishes when getAppUser fails after the post is found (claimed with postId)", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => {
+      warnSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-claimed-postid";
+    const payload = makePayload(operationId, "attempt-claimed-postid");
+    const post = rawReddit.addPost({ id: "t3_found", createdAt: new Date(t0) });
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "claimed",
+      postId: post.id,
+      startedAt: String(t0),
+      submissionMarker: "marker-claimed",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+      actorUserId: "t2_mod",
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    // First run fails permission lookup (getAppUser); status stays claimed with postId.
+    plan.add({
+      target: "reddit",
+      method: "getAppUser",
+      error: new Error("reddit app user lookup down"),
+    });
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t0 + 25_000,
+    );
+    const nextDue = await rawRedis.zScore(
+      manualGoalCreationRecoveryDueKey,
+      operationId,
+    );
+    expect(nextDue).toBeGreaterThan(t0);
+
+    // Second run succeeds and registers the post without submitting a new one.
+    vi.setSystemTime(nextDue! + 1_000);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      nextDue! + 26_000,
+    );
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(0);
+    expect(
+      (await rawRedis.hGetAll(`subscriber_goal_creation_v1:${operationId}`))
+        .status,
+    ).toBe("complete");
+    expect(await rawRedis.hGet(subscriberGoalsKey, `${post.id}_goal`)).toBe(
+      "2000",
+    );
+  });
+
+  it("retries and finishes when post.approve fails after registration (registered with postId)", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => {
+      warnSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-registered-approve";
+    const payload = makePayload(operationId, "attempt-registered-approve");
+    const post = rawReddit.addPost({
+      id: "t3_reg",
+      createdAt: new Date(t0),
+    });
+    let failApproveOnce = true;
+    const origApprove = post.approve;
+    post.approve = async () => {
+      if (failApproveOnce) {
+        failApproveOnce = false;
+        throw new Error("approve temporary failure");
+      }
+      return origApprove();
+    };
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "registered",
+      postId: post.id,
+      startedAt: String(t0),
+      submissionMarker: "marker-reg",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+      actorUserId: "t2_mod",
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t0 + 25_000,
+    );
+    const nextDue = await rawRedis.zScore(
+      manualGoalCreationRecoveryDueKey,
+      operationId,
+    );
+    expect(nextDue).toBeGreaterThan(t0);
+    expect(rawReddit.approvals).toEqual([]);
+
+    vi.setSystemTime(nextDue! + 1_000);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      nextDue! + 26_000,
+    );
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(0);
+    expect(rawReddit.approvals).toEqual([post.id]);
+    expect(
+      (await rawRedis.hGetAll(`subscriber_goal_creation_v1:${operationId}`))
+        .status,
+    ).toBe("complete");
+  });
+
+  it("retries and finishes when a submitted post is temporarily spam-filtered then approved", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => {
+      warnSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-spam-filtered";
+    const payload = makePayload(operationId, "attempt-spam-filtered");
+    const post = rawReddit.addPost({
+      id: "t3_spam",
+      createdAt: new Date(t0),
+      removedByCategory: "reddit",
+    });
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "post_submitted",
+      postId: post.id,
+      startedAt: String(t0),
+      submissionMarker: "marker-spam",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+      actorUserId: "t2_mod",
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t0 + 25_000,
+    );
+    const nextDue = await rawRedis.zScore(
+      manualGoalCreationRecoveryDueKey,
+      operationId,
+    );
+    expect(nextDue).toBeGreaterThan(t0);
+
+    // Moderator approves the post before the retry runs.
+    delete post.removedByCategory;
+    vi.setSystemTime(nextDue! + 1_000);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      nextDue! + 26_000,
+    );
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(0);
+    expect(
+      (await rawRedis.hGetAll(`subscriber_goal_creation_v1:${operationId}`))
+        .status,
+    ).toBe("complete");
+    expect(await rawRedis.hGet(subscriberGoalsKey, `${post.id}_goal`)).toBe(
+      "2000",
+    );
+  });
+
+  it("skips claimed without a saved postId and never submits", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    onTestFinished(() => infoSpy.mockRestore());
+
+    const { reddit, redis, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-claimed-no-postid";
+    const payload = makePayload(operationId, "attempt-claimed-no-postid");
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "claimed",
+      startedAt: String(t0),
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t0 + 25_000,
+    );
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(0);
+    expect(
+      await rawRedis.zScore(manualGoalCreationRecoveryDueKey, operationId),
+    ).toBeUndefined();
+  });
+
+  it("finds a delayed post on the next pass even with 200+ older posts created before submission", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-listing-delay";
+    const payload = makePayload(operationId, "attempt-listing-delay");
+
+    // 250 older posts from hours before the submission.
+    for (let i = 1; i <= 250; i += 1) {
+      rawReddit.addPost({
+        id: `t3_old${i}`,
+        createdAt: new Date(t0 - (i + 10) * 60_000),
+      });
+    }
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("lost"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    const createdPost = [...rawReddit.posts.values()].find(
+      (p) => !p.id.startsWith("t3_old"),
+    )!;
+    createdPost.createdAt = new Date(t0);
+    // Hide the goal during pass 1 (listing delay / spam filter).
+    rawReddit.hiddenFromListing.add(createdPost.id);
+
+    const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    vi.setSystemTime(t1);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+    const opAfterPass1 = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterPass1.status).toBe("submission_unknown");
+    // Stopped at the startedAt cutoff instead of advancing into older posts.
+    expect(opAfterPass1.reconciliationScanAfter).toBe("");
+
+    // Goal appears in /new before pass 2 -> found immediately on pass 2!
+    rawReddit.hiddenFromListing.delete(createdPost.id);
+    const t2 = Number(opAfterPass1.reconciliationNextAt) + 1_000;
+    vi.setSystemTime(t2);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t2 + 25_000,
+    );
+    const opAfterPass2 = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterPass2.status).toBe("complete");
+    expect(opAfterPass2.postId).toBe(createdPost.id);
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+  });
+
+  it("logs budget_deferred with repeatCount and firstSeenAt and caps exhaustion", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawRedis } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-budget-cap";
+    const payload = makePayload(operationId, "attempt-budget-cap");
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "submission_unknown",
+      submissionMarker: "marker-budget",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+      actorUserId: "t2_mod",
+      reconciliationStatus: "pending",
+      reconciliationNextAt: String(t0),
+    });
+    await enqueueManualCreationRecovery(redis as never, payload, t0, t0);
+
+    const fail = vi.fn();
+    let now = t0;
+    for (let i = 1; i <= 20; i += 1) {
+      vi.setSystemTime(now);
+      // Only 11 seconds left (< 12s goalCreationFinishReserveMs).
+      await dispatchScheduledJobs(
+        reddit as never,
+        redis as never,
+        appSettings,
+        now + 11_000,
+        undefined,
+        fail,
+      );
+      const nextDue = await rawRedis.zScore(
+        manualGoalCreationRecoveryDueKey,
+        operationId,
+      );
+      if (i < 20) {
+        expect(nextDue).toBeGreaterThan(now);
+        now = nextDue! + 1_000;
+      } else {
+        expect(nextDue).toBeUndefined();
+      }
+    }
+
+    expect(
+      infoSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("manual_creation_recovery_deferred") &&
+          String(line).includes('"reason":"budget_deferred"') &&
+          String(line).includes('"repeatCount":1') &&
+          String(line).includes(
+            `"firstSeenAt":"${new Date(t0).toISOString()}"`,
+          ),
+      ),
+    ).toBe(true);
+    expect(
+      warnSpy.mock.calls.some(
+        ([line]) =>
+          String(line).includes("manual_creation_recovery_exhausted") &&
+          String(line).includes('"reason":"budget_deferred_exhausted"'),
+      ),
+    ).toBe(true);
+    expect(fail).toHaveBeenCalledWith("manual_goal_creation_recovery");
+  });
+
+  it.each([
+    ["tiny", { postHeight: "tiny" as const, autoCreateNextGoal: false }],
+    [
+      "cta",
+      {
+        postHeight: "cta" as const,
+        autoCreateNextGoal: false,
+        afterSubscribeAction: {
+          type: "newest-post" as const,
+          buttonText: "See Newest",
+          colorTheme: "blue" as const,
+        },
+      },
+    ],
+  ])(
+    "recovers a lost-response %s post in the background without moderator action",
+    async (kind, optionOverrides) => {
+      vi.useFakeTimers();
+      const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+      vi.setSystemTime(t0);
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => {
+        infoSpy.mockRestore();
+        warnSpy.mockRestore();
+      });
+
+      const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+      const operationId = `manual-v2:t5_test:t2_mod:attempt-${kind}`;
+      const basePayload = makePayload(operationId, `attempt-${kind}`);
+      const { goal: _goal, ...baseOptionsWithoutGoal } = basePayload.options;
+      const payload: ManualCreationRecoveryPayload = {
+        ...basePayload,
+        options: {
+          ...baseOptionsWithoutGoal,
+          ...optionOverrides,
+        },
+      };
+      await enqueueManualCreationRecovery(
+        redis as never,
+        payload,
+        t0 + submissionReconciliationDelayMs[0],
+        t0,
+      );
+      plan.add({
+        target: "reddit",
+        method: "submitCustomPost",
+        mode: "commit-then-throw",
+        error: new Error("lost"),
+      });
+      await expect(
+        createSubscriberGoal({
+          reddit: reddit as never,
+          redis: redis as never,
+          appSettings,
+          options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+        }),
+      ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+      rawReddit.currentUser = undefined;
+      const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+      vi.setSystemTime(t1);
+      await dispatchScheduledJobs(
+        reddit as never,
+        redis as never,
+        appSettings,
+        t1 + 25_000,
+      );
+
+      expect(
+        plan.log.filter((c) => c.method === "submitCustomPost"),
+      ).toHaveLength(1);
+      const op = await rawRedis.hGetAll(
+        `subscriber_goal_creation_v1:${operationId}`,
+      );
+      expect(op.status).toBe("complete");
+      expect(op.postId).toBe([...rawReddit.posts.values()][0]!.id);
+    },
+  );
 });

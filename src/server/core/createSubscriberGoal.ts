@@ -258,7 +258,9 @@ async function runCreationUnderOperationLock(
   const inSubmittedRecovery =
     reloaded.status === "submitting" ||
     reloaded.status === "submission_unknown" ||
-    reloaded.status === "post_submitted";
+    reloaded.status === "post_submitted" ||
+    ((reloaded.status === "claimed" || reloaded.status === "registered") &&
+      isLinkId(reloaded.postId ?? ""));
   if (options.backgroundRecovery && !inSubmittedRecovery) {
     throw new SubscriberGoalActorAuthorizationError("denied", options.language);
   }

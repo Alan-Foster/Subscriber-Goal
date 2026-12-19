@@ -21,6 +21,12 @@ to eight successor pages with a count of 500, checks its deadline between pages,
 and commits the cursor with each page's deletions. Completion or retry exhaustion removes the due entry.
 The terminal record expires after 30 days.
 
+The `manual_goal_creation_recovery` action also runs inside `posts-updater-job` via `dispatchScheduledJobs` (#208). The
+`manual_goal_creation_recovery_due_v1` sorted set indexes pending manual creation operations whose submission outcome is
+unknown or whose post-submit steps have not yet finished, with a 24-hour payload TTL (`manual_goal_creation_recovery_v1:<operationId>`).
+The updater processes up to five due operations per tick under the shared job-runner lock (`manual_goal_creation_recovery_job_v1_lock`),
+checks the request deadline reserve before scanning, and removes the due entry on completion, skip, or capped retry/deferral exhaustion.
+
 ## Known legacy names
 
 | Name                                                                                                                      | Origin                                                                                                                                                   | Expected state                                                                        |

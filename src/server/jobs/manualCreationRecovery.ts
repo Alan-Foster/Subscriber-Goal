@@ -6,12 +6,13 @@ import {
   subscriberGoalCreationOperationRetentionSeconds,
 } from "../core/createSubscriberGoal";
 import {
+  goalCreationFinishReserveMs,
   submissionReconciliationDelayMs,
   type CreateSubscriberGoalOptions,
 } from "../core/subscriberGoalCreationModel";
 import { deleteCreateGoalDraft } from "../data/createGoalDraft";
 import type { ServerAppSettings } from "../settings";
-import type { RedditClient, RedisClient } from "../types";
+import { isLinkId, type RedditClient, type RedisClient } from "../types";
 import { ignoreCronFailure, type CronFailureReporter } from "../utils/cronRun";
 import { parseStoredJson } from "../utils/runtimeValidation";
 import { getJobRetry } from "./backoff";
@@ -37,13 +38,23 @@ const transientErrorRetryPolicy = {
   maxMs: 30 * 60_000,
   maxAttempts: 6,
 };
+const maxDeferralAttempts = 20;
 
 const recoverableStatuses = new Set([
   "submitting",
   "submission_unknown",
   "post_submitted",
 ]);
+const postSubmitStatuses = new Set(["claimed", "registered"]);
 const finishedStatuses = new Set(["complete", "superseded", "retired"]);
+
+function isRecoverableOperation(
+  status: string,
+  postId: string | undefined,
+): boolean {
+  if (recoverableStatuses.has(status)) return true;
+  return postSubmitStatuses.has(status) && Boolean(postId && isLinkId(postId));
+}
 
 export type RecoverableManualCreationOptions = Omit<
   CreateSubscriberGoalOptions,
@@ -59,6 +70,8 @@ export type ManualCreationRecoveryPayload = {
   creationAttemptId: string;
   options: RecoverableManualCreationOptions;
   errorAttempts?: number;
+  deferralCount?: number;
+  firstDeferredAtMs?: number;
 };
 
 export function manualGoalCreationRecoveryPayloadKey(
@@ -160,11 +173,13 @@ export async function clearManualCreationRecoveryIfNotSubmitted(
   operationId: string,
 ): Promise<void> {
   try {
-    const status = await redis.hGet(
-      `${creationOperationKeyPrefix}${operationId}`,
-      "status",
-    );
-    if (recoverableStatuses.has(status ?? "")) return;
+    const operationKey = `${creationOperationKeyPrefix}${operationId}`;
+    const rawStatus = await redis.hGet(operationKey, "status");
+    const status = rawStatus ?? "";
+    const postId = postSubmitStatuses.has(status)
+      ? await redis.hGet(operationKey, "postId")
+      : undefined;
+    if (isRecoverableOperation(status, postId)) return;
     await clearManualCreationRecovery(redis, operationId);
   } catch (error) {
     logDiagnostic(
@@ -242,7 +257,10 @@ async function processOneRecovery(
     await clearManualCreationRecovery(redis, operationId);
     return;
   }
-  if (!recoverableStatuses.has(status)) {
+  const postId = postSubmitStatuses.has(status)
+    ? await redis.hGet(operationKey, "postId")
+    : undefined;
+  if (!isRecoverableOperation(status, postId)) {
     // Background recovery never initiates a new Reddit submission.
     logDiagnostic("info", "manual_creation_recovery_skipped", {
       workflow: "manual_goal_creation_recovery",
@@ -272,15 +290,68 @@ async function processOneRecovery(
     await clearManualCreationRecovery(redis, operationId);
     return;
   }
+  const needsMarkerScan =
+    status === "submitting" || status === "submission_unknown";
+  if (needsMarkerScan && nowMs >= deadlineMs - goalCreationFinishReserveMs) {
+    await recordCappedDeferral(redis, payload, "budget_deferred", nowMs, fail);
+    return;
+  }
+  const rawPriorAttempts = await redis.hGet(
+    operationKey,
+    "reconciliationAttempts",
+  );
+  const priorAttempts = Math.max(0, Number(rawPriorAttempts) || 0);
   await attemptManualCreationRecovery(
     reddit,
     redis,
     appSettings,
     payload,
+    priorAttempts,
     nowMs,
     deadlineMs,
     fail,
   );
+}
+
+async function recordCappedDeferral(
+  redis: RedisClient,
+  payload: ManualCreationRecoveryPayload,
+  reason: "budget_deferred" | "lock_busy",
+  nowMs: number,
+  fail: CronFailureReporter,
+): Promise<void> {
+  const repeatCount = (payload.deferralCount ?? 0) + 1;
+  const firstDeferredAtMs = payload.firstDeferredAtMs ?? nowMs;
+  const firstSeenAt = new Date(firstDeferredAtMs).toISOString();
+  if (repeatCount >= maxDeferralAttempts) {
+    logDiagnostic("warn", "manual_creation_recovery_exhausted", {
+      workflow: "manual_goal_creation_recovery",
+      phase: "reconcile",
+      operationId: payload.operationId,
+      reason: `${reason}_exhausted`,
+      repeatCount,
+      firstSeenAt,
+    });
+    fail("manual_goal_creation_recovery");
+    await clearManualCreationRecovery(redis, payload.operationId);
+    return;
+  }
+  const nextAt = nowMs + transientErrorRetryPolicy.baseMs;
+  await enqueueManualCreationRecovery(
+    redis,
+    { ...payload, deferralCount: repeatCount, firstDeferredAtMs },
+    nextAt,
+    nowMs,
+  );
+  logDiagnostic("info", "manual_creation_recovery_deferred", {
+    workflow: "manual_goal_creation_recovery",
+    phase: "reconcile",
+    operationId: payload.operationId,
+    reason,
+    repeatCount,
+    firstSeenAt,
+    nextAt: new Date(nextAt).toISOString(),
+  });
 }
 
 async function attemptManualCreationRecovery(
@@ -288,6 +359,7 @@ async function attemptManualCreationRecovery(
   redis: RedisClient,
   appSettings: ServerAppSettings,
   payload: ManualCreationRecoveryPayload,
+  priorAttempts: number,
   nowMs: number,
   deadlineMs: number,
   fail: CronFailureReporter,
@@ -316,7 +388,14 @@ async function attemptManualCreationRecovery(
     });
   } catch (error) {
     // diagnostic-allow-silent: handleRecoveryError logs every outcome (exhausted, deferred, or failed).
-    await handleRecoveryError(redis, payload, error, nowMs, fail);
+    await handleRecoveryError(
+      redis,
+      payload,
+      priorAttempts,
+      error,
+      nowMs,
+      fail,
+    );
   }
 }
 
@@ -347,6 +426,7 @@ async function safelyRemoveRecoveredDraft(
 async function handleRecoveryError(
   redis: RedisClient,
   payload: ManualCreationRecoveryPayload,
+  priorAttempts: number,
   error: unknown,
   nowMs: number,
   fail: CronFailureReporter,
@@ -363,14 +443,38 @@ async function handleRecoveryError(
       return;
     }
     const rawNextAt = error.reconciliationNextAt;
+    // If no reconciliation attempt ran and the due time already passed, the
+    // request ran out of budget before the scan could start.
+    if (
+      error.reconciliationAttempts <= priorAttempts &&
+      (rawNextAt === undefined || rawNextAt <= nowMs)
+    ) {
+      await recordCappedDeferral(
+        redis,
+        payload,
+        "budget_deferred",
+        nowMs,
+        fail,
+      );
+      return;
+    }
     const nextAt =
       rawNextAt !== undefined && Number.isFinite(rawNextAt) && rawNextAt > nowMs
         ? rawNextAt
         : nowMs + submissionReconciliationDelayMs[0];
-    await redis.zAdd(manualGoalCreationRecoveryDueKey, {
-      member: payload.operationId,
-      score: nextAt,
-    });
+    if (payload.deferralCount) {
+      const {
+        deferralCount: _d,
+        firstDeferredAtMs: _f,
+        ...resetPayload
+      } = payload;
+      await enqueueManualCreationRecovery(redis, resetPayload, nextAt, nowMs);
+    } else {
+      await redis.zAdd(manualGoalCreationRecoveryDueKey, {
+        member: payload.operationId,
+        score: nextAt,
+      });
+    }
     logDiagnostic("info", "manual_creation_recovery_deferred", {
       workflow: "manual_goal_creation_recovery",
       phase: "reconcile",
@@ -382,18 +486,7 @@ async function handleRecoveryError(
     return;
   }
   if (error instanceof SubscriberGoalCreationInProgressError) {
-    const nextAt = nowMs + transientErrorRetryPolicy.baseMs;
-    await redis.zAdd(manualGoalCreationRecoveryDueKey, {
-      member: payload.operationId,
-      score: nextAt,
-    });
-    logDiagnostic("info", "manual_creation_recovery_deferred", {
-      workflow: "manual_goal_creation_recovery",
-      phase: "reconcile",
-      operationId: payload.operationId,
-      reason: "lock_busy",
-      nextAt: new Date(nextAt).toISOString(),
-    });
+    await recordCappedDeferral(redis, payload, "lock_busy", nowMs, fail);
     return;
   }
   const errorAttempts = (payload.errorAttempts ?? 0) + 1;
