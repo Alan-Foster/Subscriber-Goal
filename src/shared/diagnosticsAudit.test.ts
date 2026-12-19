@@ -725,6 +725,8 @@ describe("production error diagnostics", () => {
       "src/server/data/recentSubscriberErasure.ts": 1,
       "src/server/data/recentSubscriberOrderBackfill.ts": 1,
       "src/server/data/scheduledPostDisplacementQueue.ts": 1,
+      // #515: bounded, cursor-resumable maintenance sweeps (deletion intents + creation expiry backfill).
+      "src/server/data/sourcePostDeletionPrune.ts": 2,
       "src/server/data/statisticsMarks.ts": 1,
       "src/server/data/statisticsReport.ts": 1,
       "src/server/data/subscriberDailyStats.ts": 2,

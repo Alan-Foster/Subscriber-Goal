@@ -94,6 +94,7 @@ const hoisted = vi.hoisted(() => ({
       hoisted.redisHashes.get(key)?.get(field),
     ),
     expire: vi.fn(),
+    expireTime: vi.fn(async () => -1),
     hMGet: vi.fn(async (key: string, fields: string[]) => {
       const hash = hoisted.redisHashes.get(key);
       return fields.map((field) => hash?.get(field));
@@ -175,6 +176,7 @@ import {
   createSubscriberGoal,
   recoverSubscriberGoalCreation,
   subscriberGoalCreationOperationRetentionSeconds,
+  terminalAutomaticCreationRetentionSeconds,
 } from "./createSubscriberGoal";
 import {
   budgetedCreationStepBlocker,
@@ -248,6 +250,7 @@ describe("createSubscriberGoal highlight handling", () => {
     hoisted.state.failSubmittingWrite = false;
     hoisted.highlightedIds.clear();
     hoisted.redis.expire.mockResolvedValue(undefined);
+    hoisted.redis.expireTime.mockResolvedValue(-1);
     hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
       id: "t5_example",
       name: "ExampleSub",
@@ -1149,6 +1152,10 @@ describe("createSubscriberGoal highlight handling", () => {
     expect(hoisted.cancelAllAutoCreateNextGoals).not.toHaveBeenCalled();
     expect(hoisted.setSavedSubredditDisplayName).toHaveBeenCalledOnce();
     expect(postA.approve).toHaveBeenCalledOnce();
+    expect(hoisted.redis.expire).toHaveBeenCalledWith(
+      "subscriber_goal_creation_v1:manual:late-a",
+      terminalAutomaticCreationRetentionSeconds,
+    );
   });
 
   it.each([
@@ -2700,6 +2707,162 @@ describe("createSubscriberGoal highlight handling", () => {
     ).toBeGreaterThan(
       submissionReconciliationDelayMs.reduce((sum, delay) => sum + delay, 0),
     );
+  });
+
+  it.each([
+    "auto-next:t3_source1",
+    "onboarding:onboarding_subscriber_goal_v4:12345",
+  ] as const)(
+    "sets a 30-day expiry only on the terminal write for %s (#515)",
+    async (operationId) => {
+      const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+      hoisted.createGoalPost.mockResolvedValue(createPost());
+
+      await expect(createGoal({ operationId })).resolves.toMatchObject({
+        outcome: "created",
+        post: { id: "t3_newpost" },
+      });
+
+      const expiries = hoisted.redis.expire.mock.calls.filter(
+        ([key]) => key === operationKey,
+      );
+      expect(expiries).toEqual([
+        [operationKey, terminalAutomaticCreationRetentionSeconds],
+      ]);
+    },
+  );
+
+  it("does not expire an AutoGoal operation while submission outcome is unknown (#515)", async () => {
+    const operationId = "auto-next:t3_unknown";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.createGoalPost.mockRejectedValueOnce(new Error("response lost"));
+
+    await expect(createGoal({ operationId })).rejects.toBeInstanceOf(
+      SubscriberGoalCreationOutcomeUnknownError,
+    );
+
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "submission_unknown",
+    );
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([]);
+  });
+
+  it("sets a 30-day expiry when an AutoGoal operation terminates as retired (#515)", async () => {
+    const operationId = "auto-next:t3_retired_op";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "post_submitted"],
+        ["postId", "t3_deleted_goal"],
+        ["startedAt", "1000"],
+        ["updatedAt", "1000"],
+      ]),
+    );
+    hoisted.redisValues.set(
+      "retired_subscriber_goal_v1:t3_deleted_goal",
+      "deleted",
+    );
+
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "retired",
+      post: { id: "t3_deleted_goal" },
+    });
+
+    expect(hoisted.redisHashes.get(operationKey)?.get("status")).toBe(
+      "retired",
+    );
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([[operationKey, terminalAutomaticCreationRetentionSeconds]]);
+  });
+
+  it("sets a 30-day expiry when an AutoGoal operation terminates as superseded (#515)", async () => {
+    const operationId = "auto-next:t3_superseded_op";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    hoisted.createGoalPost.mockResolvedValue(createPost());
+    // Simulate a newer goal post appearing before registration completes so
+    // createSubscriberGoalInternal returns outcome "superseded".
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "superseded"],
+        ["postId", "t3_old_goal"],
+        ["supersedingPostId", "t3_newer_goal"],
+        ["completedAt", "2000"],
+        ["updatedAt", "2000"],
+      ]),
+    );
+    // Replay of a pre-upgrade superseded record with no expiry (-1) sets the 30-day TTL.
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "superseded",
+      post: { id: "t3_old_goal" },
+      supersedingPostId: "t3_newer_goal",
+    });
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([[operationKey, terminalAutomaticCreationRetentionSeconds]]);
+
+    // Replay when it ALREADY has an expiry (> 0) does NOT extend the TTL.
+    hoisted.redis.expire.mockClear();
+    hoisted.redis.expireTime.mockResolvedValueOnce(
+      Math.floor(Date.now() / 1000) + 10_000,
+    );
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "superseded",
+    });
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([]);
+  });
+
+  it("sets a 30-day expiry when replaying a complete AutoGoal record with expireTime 0 and ignores expire failures (#515)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    onTestFinished(() => warn.mockRestore());
+    const operationId = "auto-next:t3_complete_replay";
+    const operationKey = `subscriber_goal_creation_v1:${operationId}`;
+    const post = createPost();
+    hoisted.reddit.getPostById.mockResolvedValue(post);
+    hoisted.redisHashes.set(
+      operationKey,
+      new Map([
+        ["status", "complete"],
+        ["postId", post.id],
+        ["completedAt", "2000"],
+        ["updatedAt", "2000"],
+        [
+          "crosspostDispatchResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+        [
+          "highlightResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+        [
+          "flairResult",
+          JSON.stringify({ status: "skipped", reason: "disabled" }),
+        ],
+      ]),
+    );
+    hoisted.redis.expireTime.mockResolvedValueOnce(0);
+
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "created",
+      post: { id: post.id },
+    });
+    expect(
+      hoisted.redis.expire.mock.calls.filter(([key]) => key === operationKey),
+    ).toEqual([[operationKey, terminalAutomaticCreationRetentionSeconds]]);
+
+    // A failed expire on replay must not throw to the caller.
+    hoisted.redis.expireTime.mockResolvedValueOnce(0);
+    hoisted.redis.expire.mockRejectedValueOnce(new Error("expire failed"));
+    await expect(createGoal({ operationId })).resolves.toMatchObject({
+      outcome: "created",
+      post: { id: post.id },
+    });
   });
 
   it("submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01)", async () => {

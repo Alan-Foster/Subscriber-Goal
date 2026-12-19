@@ -64,6 +64,13 @@ export type { CreateSubscriberGoalResult } from "./subscriberGoalCreationModel";
 
 export { SubscriberGoalCreationInProgressError } from "./subscriberGoalCreationModel";
 
+import {
+  ensureTerminalCreationOperationExpiry,
+  isTerminalAutomaticCreationStatus,
+  terminalAutomaticCreationRetentionSeconds,
+} from "../data/sourcePostDeletionPrune";
+export { terminalAutomaticCreationRetentionSeconds };
+
 export const subscriberGoalCreationOperationRetentionSeconds = 24 * 60 * 60;
 export {
   getStoredTerminalSubscriberGoalCreation,
@@ -71,18 +78,32 @@ export {
 } from "./createSubscriberGoalRecovery";
 export type { SubscriberGoalCreationRecovery } from "./createSubscriberGoalRecovery";
 
+function creationOperationRetentionSeconds(
+  operationKey: string,
+  status: string | undefined,
+): number | undefined {
+  if (operationKey.includes(":manual-v2:")) {
+    return subscriberGoalCreationOperationRetentionSeconds;
+  }
+  if (isTerminalAutomaticCreationStatus(status)) {
+    return terminalAutomaticCreationRetentionSeconds;
+  }
+  return undefined;
+}
+
 async function writeCreationOperation(
   redis: RedisClient,
   operationKey: string,
   fields: Record<string, string>,
 ): Promise<void> {
   await redis.hSet(operationKey, fields);
-  if (!operationKey.includes(":manual-v2:")) return;
+  const ttlSeconds = creationOperationRetentionSeconds(
+    operationKey,
+    fields.status,
+  );
+  if (ttlSeconds === undefined) return;
   try {
-    await redis.expire(
-      operationKey,
-      subscriberGoalCreationOperationRetentionSeconds,
-    );
+    await redis.expire(operationKey, ttlSeconds);
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -199,7 +220,14 @@ async function createSubscriberGoalUnderCommunityLease({
   };
   const existingTerminal = recoverTerminalCreation(existing);
   if (existingTerminal) {
-    if (operationScopeMatches(existing, expectedScope)) return existingTerminal;
+    if (operationScopeMatches(existing, expectedScope)) {
+      await ensureTerminalCreationOperationExpiry(
+        redis,
+        operationKey,
+        existing.status,
+      );
+      return existingTerminal;
+    }
     throw new SubscriberGoalActorAuthorizationError(
       "inconclusive",
       options.language,
@@ -323,6 +351,11 @@ async function readFinishedOperation(
   const reloadedTerminal = recoverTerminalCreation(reloaded);
   if (reloadedTerminal) {
     if (operationScopeMatches(reloaded, expectedScope)) {
+      await ensureTerminalCreationOperationExpiry(
+        redis,
+        operationKey,
+        reloaded.status,
+      );
       return reloadedTerminal;
     }
     throw new SubscriberGoalActorAuthorizationError(
@@ -340,7 +373,14 @@ async function readFinishedOperation(
           ? { id: currentSubreddit.id, name: currentSubreddit.name }
           : undefined,
       );
-      if (completed.status === "complete") return completed.result;
+      if (completed.status === "complete") {
+        await ensureTerminalCreationOperationExpiry(
+          redis,
+          operationKey,
+          "complete",
+        );
+        return completed.result;
+      }
       if (completed.status === "unknown") {
         throw new SubscriberGoalCreationOutcomeUnknownError(options.language);
       }

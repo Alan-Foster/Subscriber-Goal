@@ -98,7 +98,7 @@
       "selectors": [
         "server/triggers/modAction*.ts",
         "server/core/{appAccount*,appRepair,appRepairLifecycleOnboarding,canonicalHighlightContradiction,goalDiscovery,goalHealth*,goalPostData,existingGoalHighlight,highlightReconciliation,managedGoalHighlight*,scheduledPostDisplacement,schedulerJobCleanup,sourcePostDeletion,unknownGoalIdentityStreak}.ts",
-        "server/data/{appAccountHealthRetry,highlight*,liveSubscriberGoalHighlights,postOperationalState,scheduledPostDisplacementQueue,sourcePostDeletion,subscriberGoalCandidates,subscriberGoalPostRegistry,subscriberGoalRegistryBackfill,subscriberGoalRegistryBackfillState}.ts",
+        "server/data/{appAccountHealthRetry,highlight*,liveSubscriberGoalHighlights,postOperationalState,scheduledPostDisplacementQueue,sourcePostDeletion,sourcePostDeletionPrune,subscriberGoalCandidates,subscriberGoalPostRegistry,subscriberGoalRegistryBackfill,subscriberGoalRegistryBackfillState}.ts",
         "server/jobs/appAccount*.ts",
         "server/routes/internalUi.deleteGoal.ts",
         "server/utils/{communityHighlightCapacity,communityHighlights,communityHighlightState,highlightFailureNotifications,moderatorInviteApi,redditPermissionErrors,postStatus}.ts"

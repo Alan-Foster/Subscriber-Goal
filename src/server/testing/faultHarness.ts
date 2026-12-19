@@ -242,6 +242,7 @@ export class FakeRedisImpl {
     for (const key of keys.flat()) {
       this.strings.delete(key);
       this.hashes.delete(key);
+      this.hashExpiresAt.delete(key);
       this.zsets.delete(key);
       this.bitmaps.delete(key);
     }
@@ -303,14 +304,36 @@ export class FakeRedisImpl {
   }
 
   bitmapExpiresAt = new Map<string, number>();
+  hashExpiresAt = new Map<string, number>();
 
   async expire(key: string, seconds: number): Promise<void> {
+    const expiresAt = Date.now() + seconds * 1000;
     const entry = this.strings.get(key);
-    if (entry) entry.expiresAt = Date.now() + seconds * 1000;
+    if (entry) entry.expiresAt = expiresAt;
     if (this.bitmaps.has(key)) {
-      this.bitmapExpiresAt.set(key, Date.now() + seconds * 1000);
+      this.bitmapExpiresAt.set(key, expiresAt);
     }
-    // Hash expiry is recorded but not enforced; no test relies on it.
+    if (this.hashes.has(key)) {
+      this.hashExpiresAt.set(key, expiresAt);
+    }
+  }
+
+  async expireTime(key: string): Promise<number> {
+    if (this.live(key)) {
+      const entry = this.strings.get(key);
+      return entry?.expiresAt !== undefined
+        ? Math.floor(entry.expiresAt / 1000)
+        : -1;
+    }
+    if ((this.hashes.get(key)?.size ?? 0) > 0) {
+      const expiresAt = this.hashExpiresAt.get(key);
+      return expiresAt !== undefined ? Math.floor(expiresAt / 1000) : -1;
+    }
+    if (this.bitmaps.has(key)) {
+      const expiresAt = this.bitmapExpiresAt.get(key);
+      return expiresAt !== undefined ? Math.floor(expiresAt / 1000) : -1;
+    }
+    return -2;
   }
 
   async incrBy(key: string, amount: number): Promise<number> {

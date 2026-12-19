@@ -17,6 +17,7 @@ import { runGoalHealthCheck } from "../core/goalHealth";
 import { resolveAppAccountRecoveryGate } from "../jobs/appAccountRecovery";
 import { processSubscriberTrackingRepairs } from "../data/subscriberTrackingRepair";
 import { processPendingLegacyErasures } from "../data/subscriberLegacyErasureRetry";
+import { pruneFinishedSourcePostDeletionIntents } from "../data/sourcePostDeletionPrune";
 import { processRecentSubscriberOrderBackfill } from "../data/recentSubscriberOrderBackfill";
 import { processSubscriberGoalRegistryBackfill } from "../data/subscriberGoalRegistryBackfill";
 import { processPostRetirements } from "../jobs/postRetirement";
@@ -422,6 +423,18 @@ async function runMaintenanceMigrations(
       deadlineMs,
       fail,
       () => processPendingLegacyErasures(reddit, redis, { deadlineMs }),
+    ),
+  );
+  // #515: prunes finished source-deletion intents older than 30 days.
+  steps.push(
+    await runMaintenanceStep(
+      {
+        workflow: "source_deletion_prune",
+        label: "source_deletion_prune",
+      },
+      deadlineMs,
+      fail,
+      () => pruneFinishedSourcePostDeletionIntents(redis, { deadlineMs }),
     ),
   );
   // #382: indexes order entries written before the per-user index existed.

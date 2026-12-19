@@ -18,6 +18,7 @@ import { clearHighlightFailureIncident } from "../utils/highlightFailureNotifica
 import { clearHighlightContradictionIncident } from "../data/highlightContradiction";
 import { clearPostOperationalState } from "../data/postOperationalState";
 import { pruneRetiredRecentSubscriber } from "../data/recentSubscriberErasure";
+import { ensureTerminalCreationOperationExpiry } from "../data/sourcePostDeletionPrune";
 import type { LinkId, RedisClient } from "../types";
 
 type RetirementAttempt = (
@@ -68,9 +69,20 @@ export async function startRetirementCleanup(
   await attempt("successor_exhausted", () =>
     redis.hDel(autoCreateNextGoalExhaustedKey, [postId]),
   );
-  await attempt("successor_source", () =>
-    redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]),
-  );
+  await attempt("successor_source", async () => {
+    // #515: set expiry before deleting the mapping; throw on failure so the
+    // retirement job retries both the expiry and the mapping removal.
+    const expiry = await ensureTerminalCreationOperationExpiry(
+      redis,
+      `subscriber_goal_creation_v1:auto-next:${postId}`,
+    );
+    if (expiry.outcome === "failed") {
+      throw expiry.error instanceof Error
+        ? expiry.error
+        : new Error("Failed to set creation operation expiry.");
+    }
+    await redis.hDel(autoCreateNextGoalSuccessorsKey, [postId]);
+  });
 }
 
 export async function finishRetirementCleanup(
