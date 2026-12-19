@@ -386,19 +386,23 @@ async function findSubmissionMarkerMatch({
       markersRead > 0 &&
       (Date.now() >= scanDeadlineMs || (canStart && !canStart()))
     ) {
+      // If a match was already seen on this page, keep the page start cursor so
+      // the next pass still sees it while verifying the rest of the page.
+      const resumeAfter =
+        matches.length > 0 ? (after ?? "") : lastInspectedPostId;
       logDiagnostic("info", "goal_creation_submission_scan_deferred", {
         workflow: "create_subscriber_goal",
         phase: "submission_reconciliation",
         subredditName: expectedSubredditName,
         scanned: index,
         remaining: posts.length - index,
-        resumeAfter: lastInspectedPostId || "start",
+        resumeAfter: resumeAfter || "start",
         pagesScanned,
         reason: "budget_exhausted",
       });
       return {
         status: "deferred",
-        nextAfter: lastInspectedPostId,
+        nextAfter: resumeAfter,
         pagesScanned,
         reason: "budget_exhausted",
       };
@@ -415,6 +419,8 @@ async function findSubmissionMarkerMatch({
     try {
       postData = await reddit.getPostData(post.id);
     } catch (error) {
+      const resumeAfter =
+        matches.length > 0 ? (after ?? "") : lastInspectedPostId;
       logDiagnostic(
         "warn",
         "goal_creation_submission_reconciliation_failed",
@@ -423,14 +429,14 @@ async function findSubmissionMarkerMatch({
           phase: "submission_reconciliation",
           subredditName: expectedSubredditName,
           postId: post.id,
-          resumeAfter: lastInspectedPostId || "start",
+          resumeAfter: resumeAfter || "start",
           reason: "incomplete_read",
         },
         error,
       );
       return {
         status: "deferred",
-        nextAfter: lastInspectedPostId,
+        nextAfter: resumeAfter,
         pagesScanned,
         reason: "incomplete_read",
       };

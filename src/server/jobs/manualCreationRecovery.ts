@@ -98,8 +98,15 @@ export async function enqueueManualCreationRecovery(
   payload: ManualCreationRecoveryPayload,
   nextAtMs: number,
   nowMs = Date.now(),
+  options: { preserveExisting?: boolean } = {},
 ): Promise<void> {
   try {
+    if (options.preserveExisting) {
+      const existingPayload = await redis.get(
+        manualGoalCreationRecoveryPayloadKey(payload.operationId),
+      );
+      if (existingPayload !== undefined) return;
+    }
     await redis.set(
       manualGoalCreationRecoveryPayloadKey(payload.operationId),
       JSON.stringify(payload),
@@ -355,8 +362,11 @@ async function handleRecoveryError(
       await clearManualCreationRecovery(redis, payload.operationId);
       return;
     }
+    const rawNextAt = error.reconciliationNextAt;
     const nextAt =
-      error.reconciliationNextAt ?? nowMs + submissionReconciliationDelayMs[0];
+      rawNextAt !== undefined && Number.isFinite(rawNextAt) && rawNextAt > nowMs
+        ? rawNextAt
+        : nowMs + submissionReconciliationDelayMs[0];
     await redis.zAdd(manualGoalCreationRecoveryDueKey, {
       member: payload.operationId,
       score: nextAt,

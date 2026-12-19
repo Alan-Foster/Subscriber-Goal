@@ -615,6 +615,8 @@ async function createFromFollowUpDraft(
     redis,
     recoveryPayload,
     Date.now() + submissionReconciliationDelayMs[0],
+    undefined,
+    { preserveExisting: true },
   );
   const creation = await keepDraftWhileOutcomeUnknown(
     draft,

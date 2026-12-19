@@ -610,4 +610,89 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         .status,
     ).toBe("submission_unknown");
   });
+
+  it("does not skip an earlier match on the same page when a later getPostData throws", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
+
+    const { reddit, redis, rawReddit, rawRedis, plan } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-match-then-fail";
+    const payload = makePayload(operationId, "attempt-match-then-fail");
+    await enqueueManualCreationRecovery(
+      redis as never,
+      payload,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("lost"),
+    });
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings,
+        options: { ...payload.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    const createdPost = [...rawReddit.posts.values()][0]!;
+    createdPost.createdAt = new Date(t0 + 2_000);
+    // An older post on the same page fails getPostData AFTER createdPost matched.
+    rawReddit.addPost({ id: "t3_older_fail", createdAt: new Date(t0) });
+    plan.add({
+      target: "reddit",
+      method: "getPostData",
+      match: ([postId]) => postId === "t3_older_fail",
+      error: new Error("post data unavailable"),
+    });
+
+    const t1 = t0 + submissionReconciliationDelayMs[0] + 1_000;
+    vi.setSystemTime(t1);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t1 + 25_000,
+    );
+
+    const opAfterFail = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opAfterFail.status).toBe("submission_unknown");
+    // Must stay at page start ("") rather than advancing past createdPost.
+    expect(opAfterFail.reconciliationScanAfter).toBe("");
+
+    // Pass 2 re-scans the page cleanly and adopts createdPost.
+    const t2 = Number(opAfterFail.reconciliationNextAt) + 1_000;
+    vi.setSystemTime(t2);
+    await dispatchScheduledJobs(
+      reddit as never,
+      redis as never,
+      appSettings,
+      t2 + 25_000,
+    );
+
+    const opRecovered = await rawRedis.hGetAll(
+      `subscriber_goal_creation_v1:${operationId}`,
+    );
+    expect(opRecovered.status).toBe("complete");
+    expect(opRecovered.postId).toBe(createdPost.id);
+    expect(
+      plan.log.filter((c) => c.method === "submitCustomPost"),
+    ).toHaveLength(1);
+  });
 });
