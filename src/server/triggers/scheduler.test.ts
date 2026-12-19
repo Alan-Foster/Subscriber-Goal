@@ -871,28 +871,32 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
 
   it("caps general non-edit failures at hourly backoff, exhausts at 30 days once, and clears on recovery (#508)", async () => {
     const fixture = queuedEditFixture();
-    // 1) Transient applyGoalPostFrameStyle failure backs off 2 min, then recovers and clears streak.
-    hoisted.applyGoalPostFrameStyle.mockRejectedValueOnce(
-      new Error("frame style unavailable"),
+    // 1) Transient propagating non-edit failure (queueUpdate) backs off 2 min, then recovers and clears streak.
+    // Note: applyGoalPostFrameStyle catches style API errors internally as best-effort (src/server/core/post.ts).
+    hoisted.queueUpdate.mockRejectedValueOnce(
+      new Error("redis queue write failed"),
     );
     await onPostsUpdaterJob();
     expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
-    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(1);
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(1);
 
     // 1 minute later: still backed off, skipped.
     fixture.advance(minute);
     await onPostsUpdaterJob();
-    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(1);
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(1);
 
     // 2 minutes after failure: retries, succeeds, and clears failure streak.
     fixture.advance(minute);
     await onPostsUpdaterJob();
-    expect(hoisted.applyGoalPostFrameStyle).toHaveBeenCalledTimes(2);
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(2);
     expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
 
-    // 2) Persistent general failure stays at 60-minute backoff (not daily) and exhausts at 30 days once.
-    hoisted.applyGoalPostFrameStyle.mockRejectedValue(
-      new Error("persistent frame error"),
+    // 2) Persistent general failure (getPostById 13 INTERNAL) stays at 60-minute backoff
+    // (not daily) and exhausts at 30 days once.
+    hoisted.reddit.getPostById.mockRejectedValue(
+      Object.assign(new Error("13 INTERNAL: upstream unavailable"), {
+        code: 13,
+      }),
     );
     await onPostsUpdaterJob();
     for (const delay of [2 * minute, 5 * minute, 15 * minute, 60 * minute]) {
@@ -916,6 +920,49 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     await onPostsUpdaterJob();
     expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
       1,
+    );
+  });
+
+  it("backs off when confirmed deletion retirement fails and retires immediately when it succeeds (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const deletedPost = {
+      authorName: "[deleted]",
+      removed: false,
+      removedByCategory: "deleted",
+      spam: false,
+      archived: false,
+      locked: false,
+    };
+
+    // Attempt 1: lookup throws S10, confirmation read shows author-deleted,
+    // but retireSubscriberGoalPost throws -> records failure streak and backs off 2m.
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(queuedEditErrors[0][1])
+      .mockResolvedValueOnce(deletedPost);
+    hoisted.retireSubscriberGoalPost.mockRejectedValueOnce(
+      new Error("redis retirement write failed"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + 2 * minute),
+    );
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(1);
+
+    // 1 minute later: still backed off.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(1);
+
+    // 2 minutes after failure: retries, confirms deletion, and retires immediately.
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(queuedEditErrors[0][1])
+      .mockResolvedValueOnce(deletedPost);
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(2);
+    expect(hoisted.queueConfirmedSourceDeletionCleanup).toHaveBeenCalledTimes(
+      2,
     );
   });
 
