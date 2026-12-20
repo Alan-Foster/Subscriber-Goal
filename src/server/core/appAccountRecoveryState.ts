@@ -43,7 +43,8 @@ export function isTerminalRecoveryStatus(status: string | undefined): boolean {
 
 /**
  * Whether moderators were told by PM that the app account was removed, and it
- * hasn't been healthy since. A later incident carries that forward (F-12-2).
+ * hasn't been a moderator since. A later upgrade or reinvite carries that
+ * forward; a reinstall starts over (F-12-2).
  */
 export function isRemovalNoticeDelivered(
   recovery: Record<string, string>,
@@ -55,6 +56,7 @@ export function isRemovalNoticeDelivered(
   return (
     delivered &&
     recovery.status !== "healthy" &&
+    recovery.status !== "insufficient_permissions" &&
     !(Number(recovery.recoveredAt || 0) >= Number(recovery.createdAt))
   );
 }

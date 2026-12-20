@@ -228,7 +228,10 @@ export async function scheduleAppAccountRecovery({
     nextVerificationAt: "",
     notification: normalizedRemovedBy ? "pending" : "unavailable",
     removalNotice:
-      reason !== "removal" && isRemovalNoticeDelivered(current) ? "sent" : "",
+      (reason === "upgrade" || reason === "reinvite") &&
+      isRemovalNoticeDelivered(current)
+        ? "sent"
+        : "",
   });
   const jobId = await scheduler.runJob({
     name: appAccountRecoveryJobName,
@@ -389,6 +392,12 @@ async function exhaustInterruptedRecovery(
       (await redis.get(`${notificationKeyPrefix}:${incidentToken}`)) !==
         undefined);
   try {
+    if (removalNotificationDelivered)
+      await updateRecoveryState(
+        redis,
+        { ...activeState, status: "exhausted" },
+        { notification: "sent" },
+      );
     const health = await checkAppAccountHealth({
       reddit,
       redis,
@@ -398,7 +407,6 @@ async function exhaustInterruptedRecovery(
         : {}),
       ...(activeState.language ? { language: activeState.language } : {}),
       notify: !removalNotificationDelivered,
-      removalNoticeDelivered: removalNotificationDelivered,
       scheduleUnknownRetry: false,
       nowMs,
     });
@@ -663,7 +671,9 @@ async function sendRemovalNotificationOnce(
   if (notificationState !== notificationClaimToken) {
     // Treat an existing claim as delivered: the prior worker may have sent the
     // PM before losing execution, and avoiding duplicates is the safer outcome.
-    return notificationState !== undefined;
+    if (notificationState === undefined) return false;
+    await updateRecoveryState(redis, state, { notification: "sent" });
+    return true;
   }
   try {
     await reddit.sendPrivateMessage({
@@ -673,7 +683,8 @@ async function sendRemovalNotificationOnce(
     await redis.set(key, "sent", {
       expiration: new Date(nowMs + notificationRetentionMs),
     });
-    await redis.hSet(appAccountRecoveryStateKey, { notification: "sent" });
+    // Only this removal's record, not one that replaced it meanwhile.
+    await updateRecoveryState(redis, state, { notification: "sent" });
     return true;
   } catch (error) {
     await redis.del(key);
@@ -728,14 +739,16 @@ async function recordUnhealthy(
   lastError = "",
   suppressHealthNotification = false,
 ): Promise<void> {
+  const accountIsModerator = status === "insufficient_permissions";
   await checkAppAccountHealth({
     reddit,
     redis,
     subredditName: state.subredditName,
     ...(state.subredditId ? { subredditId: state.subredditId } : {}),
     ...(state.language ? { language: state.language } : {}),
-    notify: !suppressHealthNotification,
-    removalNoticeDelivered: suppressHealthNotification,
+    // A removal PM says nothing about an account that lacks Manage Posts.
+    notify: accountIsModerator || !suppressHealthNotification,
+    accountIsModerator,
     scheduleUnknownRetry: false,
     nowMs,
   });
@@ -823,7 +836,6 @@ async function retryOrExhaust({
     ...(state.subredditId ? { subredditId: state.subredditId } : {}),
     ...(state.language ? { language: state.language } : {}),
     notify: !suppressHealthNotification,
-    removalNoticeDelivered: suppressHealthNotification,
     scheduleUnknownRetry: false,
     nowMs,
   });

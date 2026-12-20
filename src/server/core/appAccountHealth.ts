@@ -105,7 +105,7 @@ export async function checkAppAccountHealth({
   subredditName,
   subredditId,
   notify = true,
-  removalNoticeDelivered = false,
+  accountIsModerator = false,
   scheduleUnknownRetry = true,
   language,
   nowMs = Date.now(),
@@ -115,8 +115,8 @@ export async function checkAppAccountHealth({
   subredditName: string;
   subredditId?: string;
   notify?: boolean;
-  /** The moderator who removed the app account was told by PM. */
-  removalNoticeDelivered?: boolean;
+  /** The caller saw the account in the moderator list. */
+  accountIsModerator?: boolean;
   scheduleUnknownRetry?: boolean;
   language?: unknown;
   nowMs?: number;
@@ -142,12 +142,11 @@ export async function checkAppAccountHealth({
   if (healthy) return recordHealthyAppAccount(check, inspection, recovery);
   return recordUnhealthyAppAccount(check, inspection, {
     notify,
-    removalNotice:
-      removalNoticeDelivered || isRemovalNoticeDelivered(currentRecovery)
-        ? "delivered"
-        : currentRecovery.reason === "removal"
-          ? "missing"
-          : "none",
+    // The removal PM doesn't cover an account that is back without Manage Posts.
+    coveredByRemovalPm:
+      !accountIsModerator &&
+      permissions.length === 0 &&
+      isRemovalNoticeDelivered(currentRecovery),
   });
 }
 
@@ -330,8 +329,8 @@ async function saveHealthyState(
 
 type NoticeRequest = {
   notify: boolean;
-  /** Whether the current removal, if there is one, was announced by PM. */
-  removalNotice: "delivered" | "missing" | "none";
+  /** The account is still missing after a removal that a PM announced. */
+  coveredByRemovalPm: boolean;
 };
 
 async function recordUnhealthyAppAccount(
@@ -392,12 +391,10 @@ async function recordUnhealthyAppAccount(
 /** Whether moderators were already told about this incident. */
 function wasNoticeDelivered(
   previous: Record<string, string>,
-  removalNotice: NoticeRequest["removalNotice"],
+  coveredByRemovalPm: boolean,
 ): boolean {
   if (previous.status !== "unhealthy") return false;
-  // A removal PM from before the current removal says nothing about it.
-  if (previous.notification === "removal_pm" && removalNotice === "missing")
-    return false;
+  if (previous.notification === "removal_pm") return coveredByRemovalPm;
   return !["not_needed", "notifying", "failed", "exhausted"].includes(
     previous.notification ?? "",
   );
@@ -406,7 +403,7 @@ function wasNoticeDelivered(
 async function recordHealthIncident(
   check: HealthCheck,
   { appUsername, permissions }: ModeratorPermissions,
-  { notify, removalNotice }: NoticeRequest,
+  { notify, coveredByRemovalPm }: NoticeRequest,
   notificationLockToken: string | undefined,
 ): Promise<AppAccountHealthResult> {
   const { redis, subredditName, nowMs } = check;
@@ -423,16 +420,17 @@ async function recordHealthIncident(
     ...(existingIncident ? {} : { incidentStartedAt: String(nowMs) }),
   };
   let notification: HealthNotification;
-  if (wasNoticeDelivered(previous, removalNotice)) {
+  if (wasNoticeDelivered(previous, coveredByRemovalPm)) {
     await redis.hSet(appAccountHealthStateKey, incident);
     notification = notify ? "deduplicated" : "not_needed";
-  } else if (removalNotice === "delivered") {
+  } else if (coveredByRemovalPm) {
     notification = "removal_pm";
     // Without its token, a general notice still being sent can't replace this.
     await redis.hSet(appAccountHealthStateKey, {
       ...incident,
       incidentToken: "",
       notification,
+      notificationAttempts: "0",
     });
   } else if (notify) {
     notification = await tryHealthNotice(

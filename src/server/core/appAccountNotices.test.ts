@@ -201,7 +201,7 @@ describe("app account notices", () => {
     });
   });
 
-  it.each(["modmail", "installer_dm", "deduplicated", "removal_pm"])(
+  it.each(["modmail", "installer_dm", "deduplicated"])(
     "doesn't repeat a notice stored as %s",
     async (notification) => {
       await redis.hSet(appAccountHealthStateKey, {
@@ -276,6 +276,89 @@ describe("app account notices", () => {
       expect(await stored()).toBe("removal_pm");
     });
 
+    describe("when the account is a moderator again without Manage Posts", () => {
+      const returnWith = (granted: string[]) => {
+        isModerator = true;
+        permissions = granted;
+      };
+
+      it.each([[["wiki"]], [[]]])(
+        "sends one general notice after a reinvite with %j",
+        async (granted) => {
+          await runIncident("removal", start, "RemovingMod");
+          returnWith(granted);
+          expect(await runIncident("reinvite", start + 1)).toMatchObject({
+            status: "insufficient_permissions",
+          });
+          await runIncident("upgrade", start + 2);
+          expect(await check(start + 3)).toBe("deduplicated");
+          expect(modmail).toHaveBeenCalledOnce();
+          expect(await stored()).toBe("modmail");
+        },
+      );
+
+      it.each([[["wiki"]], [[]]])(
+        "sends it when the removal recovery finds %j",
+        async (granted) => {
+          const token = await schedule("removal", start, "RemovingMod");
+          returnWith(granted);
+          await recover(token, start);
+          expect(modmail).toHaveBeenCalledOnce();
+          expect(await check(start + 1)).toBe("deduplicated");
+        },
+      );
+
+      it("sends it from any other check", async () => {
+        await runIncident("removal", start, "RemovingMod");
+        returnWith(["wiki"]);
+        expect(await check(start + 1)).toBe("modmail");
+        expect(await check(start + 2)).toBe("deduplicated");
+      });
+
+      it("retries it when it fails", async () => {
+        await runIncident("removal", start, "RemovingMod");
+        returnWith([]);
+        modmail.mockRejectedValueOnce(new Error("down"));
+        sendPrivateMessage.mockRejectedValueOnce(new Error("down"));
+        await runIncident("reinvite", start + 1);
+        expect(await stored()).toBe("failed");
+        expect(await check(start + 2)).toBe("modmail");
+      });
+
+      it("gives it a full set of tries", async () => {
+        await schedule("removal", start, "RemovingMod");
+        await redis.hSet(appAccountHealthStateKey, {
+          status: "unhealthy",
+          notification: "exhausted",
+          notificationAttempts: String(appAccountHealthMaxNoticeAttempts),
+        });
+        await redis.hSet(appAccountRecoveryStateKey, { notification: "sent" });
+        expect(await check()).toBe("removal_pm");
+        returnWith(["wiki"]);
+        expect(await check(start + 1)).toBe("modmail");
+      });
+    });
+
+    it("doesn't cover a reinstall that leaves the account missing", async () => {
+      await runIncident("removal", start, "RemovingMod");
+      await runIncident("install", start + 1);
+      await runIncident("upgrade", start + 2);
+      expect(modmail).toHaveBeenCalledOnce();
+      expect(await stored()).toBe("modmail");
+    });
+
+    it("isn't credited to a newer removal", async () => {
+      const token = await schedule("removal", start, "RemovingMod");
+      let newer = "";
+      sendPrivateMessage.mockImplementationOnce(async () => {
+        newer = await schedule("removal", start + 1);
+      });
+      await recover(token, start);
+      await recover(newer, start + 1);
+      expect(sendPrivateMessage).toHaveBeenCalledOnce();
+      expect(modmail).toHaveBeenCalledOnce();
+    });
+
     it("stops counting once the account was healthy again", async () => {
       await runIncident("removal", start, "RemovingMod");
       permissions = ["posts"];
@@ -316,12 +399,26 @@ describe("app account notices", () => {
     expect(modmail).toHaveBeenCalledOnce();
   });
 
+  it("remembers the PM when the recovery gives up after interrupted runs", async () => {
+    const token = await schedule("removal", start, "RemovingMod");
+    await redis.set(`app_account_recovery_v1_notification:${token}`, "claimed");
+    await redis.hSet(appAccountRecoveryStateKey, {
+      status: "processing",
+      attempts: "50",
+    });
+    expect(await recover(token, start)).toMatchObject({ status: "exhausted" });
+    expect(await stored()).toBe("removal_pm");
+    expect(await check(start + 1)).toBe("deduplicated");
+    expect(modmail).not.toHaveBeenCalled();
+  });
+
   it("treats a PM whose run was cut off as delivered", async () => {
     const token = await schedule("removal", start, "RemovingMod");
     await redis.set(`app_account_recovery_v1_notification:${token}`, "claimed");
     await recover(token, start);
     expect(await stored()).toBe("removal_pm");
-    await runIncident("upgrade", start + 1);
+    expect(await check(start + 1)).toBe("deduplicated");
+    await runIncident("upgrade", start + 2);
     expect(modmail).not.toHaveBeenCalled();
     expect(sendPrivateMessage).not.toHaveBeenCalled();
   });

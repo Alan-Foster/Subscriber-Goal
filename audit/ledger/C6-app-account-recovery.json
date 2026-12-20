@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "1.04": {
@@ -202,7 +202,7 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "4.01": {
       "tests": "covered",
@@ -211,7 +211,7 @@
       "records": ["R-W6-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: records an already healthy moderator without accepting an invitation; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "4.02": {
       "tests": "covered",
@@ -230,7 +230,7 @@
       "records": ["R-W6-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: does not accept reinvitations during the initial setup window; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -261,7 +261,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
-      "evidence": "src/server/core/appAccountRecovery.ts:574",
+      "evidence": "src/server/core/appAccountRecovery.ts:582",
       "by": "W6"
     },
     "4.08": {
@@ -277,7 +277,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: accepts a private invitation and retries only propagation verification",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "4.10": {
@@ -440,7 +440,7 @@
       "records": ["R-W6-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: does not let an upgrade replace a pending removal incident; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "7.01": {
       "tests": "covered",
@@ -477,7 +477,7 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy recovery lock logs app_account_recovery_deferred and keeps the other owner's lock.",
       "by": "S7",
       "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)",
-      "evidence": "src/server/core/appAccountRecovery.ts:352"
+      "evidence": "src/server/core/appAccountRecovery.ts:355"
     },
     "7.05": {
       "tests": "covered",
@@ -534,7 +534,7 @@
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "8.02": {
       "tests": "covered",
@@ -606,7 +606,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "S9"
     },
     "9.02": {
@@ -615,7 +615,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "S9"
     },
     "9.03": {
@@ -624,7 +624,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not guess a recipient when the removing moderator is masked",
-      "evidence": "src/server/core/appAccountRecovery.ts:574",
+      "evidence": "src/server/core/appAccountRecovery.ts:582",
       "by": "S9"
     },
     "9.04": {
@@ -671,7 +671,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "S9"
     },
     "10.01": {
@@ -701,7 +701,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records a private subreddit with no valid invitation as terminally missing",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "10.05": {
@@ -726,7 +726,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: accepts a valid invitation and verifies membership and permissions",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "10.08": {
@@ -735,7 +735,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: retries a transport failure once, then records acceptance failure",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "10.09": {
@@ -751,7 +751,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: records a structured rejection as missing without retrying",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "11.01": {
@@ -825,7 +825,7 @@
       "test": "src/server/core/appAccountRecovery.test.ts: restores terminal recovery through a permission edit with %j; src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "evidence": "src/server/core/appAccountRecovery.ts:728"
+      "evidence": "src/server/core/appAccountRecovery.ts:739"
     },
     "12.02": {
       "tests": "not_relevant",
@@ -879,7 +879,7 @@
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728",
+      "evidence": "src/server/core/appAccountRecovery.ts:739",
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.02": {
@@ -888,7 +888,7 @@
       "output": "logged",
       "records": ["R-W6-06"],
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728",
+      "evidence": "src/server/core/appAccountRecovery.ts:739",
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.03": {
@@ -897,7 +897,7 @@
       "output": "logged",
       "records": ["R-W6-06", "R-S7-02"],
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728",
+      "evidence": "src/server/core/appAccountRecovery.ts:739",
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.04": {
@@ -913,7 +913,7 @@
       "output": "logged",
       "records": ["R-W6-06"],
       "by": "W6",
-      "evidence": "src/server/core/appAccountRecovery.ts:728",
+      "evidence": "src/server/core/appAccountRecovery.ts:739",
       "test": "src/server/core/appAccountRecovery.test.ts: logs the scheduled retry, then one exhaustion warning with attempts and the error; src/server/core/appAccountRecovery.test.ts: keeps the pending incident and its retry line when scheduler delivery fails; src/server/core/appAccountRecovery.test.ts: logs a superseded retry and schedules nothing when a new incident replaces this one"
     },
     "13.06": {
@@ -932,7 +932,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/appAccountRecovery.test.ts: does not claim success until accepted membership can be verified",
-      "evidence": "src/server/core/appAccountRecovery.ts:434",
+      "evidence": "src/server/core/appAccountRecovery.ts:442",
       "by": "W6"
     },
     "13.08": {
