@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const productionRoots = ["src/client", "src/server", "src/shared"];
 const diagnosticLoggerPattern = /\blogDiagnostic\s*\(/;
@@ -443,6 +443,9 @@ const auditSilentCatchEarlyReturns = (
   visit(source);
   return count;
 };
+
+// The scans parse every source file, which can pass 5 seconds on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe("production error diagnostics", () => {
   it("does not contain unreported catch handlers", () => {

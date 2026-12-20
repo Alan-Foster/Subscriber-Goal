@@ -8,7 +8,7 @@
   "areas": ["1.06", "13.01", "13.03", "13.06"],
   "paths": ["C5-completion-detection"],
   "evidence": "main e8de3ce. The wait loop at :856 has no log; the caller logs only the final error (subscribe.ts:217). setSubGoalData at :928 is followed by milestone and successor scheduling, which log only on failure. 05A (#348): confirmed. The wait and the completion were unlogged; both are now logged (completion_waiting_for_lease, goal_completed). The bounded wait itself is unchanged.",
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). The wait and the completion are now logged (#348), but checkCompletionStatus still polls for about 5 seconds inside the request when the community lease is busy. Whether to shorten it is a maintainer decision. Earlier: Fixed in 05A (#348).",
+  "outcome": "Decided 2026-12-20, after the maintainer left the choice open (#234): accepted. The wait is capped at about 5.25 s, is logged as completion_waiting_for_lease, and only happens when a goal is being completed while the community lease is busy. Giving up loses nothing, because the every-minute job checks completion again. Reopen if released-build logs show gave_up often. Earlier: Still open in the 2026-12-20 recheck (main 32fca38). The wait and the completion are now logged (#348), but checkCompletionStatus still polls for about 5 seconds inside the request when the community lease is busy. Whether to shorten it is a maintainer decision. Earlier: Fixed in 05A (#348).",
   "investigate": [
     "How often does a subscribe that completes a goal meet a busy lease (posts-updater holds it)?",
     "Add info goal_completed {postId, goal, subscribers} and info completion_waiting_for_lease {waitedMs}."

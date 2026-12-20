@@ -2,13 +2,13 @@
   "id": "R-S9-10",
   "type": "problem",
   "confidence": "suspected",
-  "title": "An unpin with no moderator name skips the scheduled-post displacement check silently",
-  "current": "For an 'unsticky' mod action on an app post, the displacement check is recorded only when event.moderator.name is present and isn't the app. Without a moderator name, the handler returns with no log, so the goal may not be re-pinned after a scheduled post displaces it.",
+  "title": "An unpin with no moderator name skips the scheduled-post displacement check",
+  "current": "For an 'unsticky' mod action on an app post, the displacement check is recorded only when event.moderator.name is present and isn't the app. Without a moderator name, the handler logs scheduled_post_displacement_check_skipped with reason moderator_missing and records no check, so the goal may not be re-pinned after a scheduled post displaces it.",
   "location": "src/server/triggers/modAction.ts:150 (unsticky branch of handleManagedPostModAction)",
   "areas": ["3.06", "3.08", "10.05", "4.10", "4.02", "1.05"],
   "paths": ["C6-mod-action", "C6-scheduled-post-displacement"],
   "evidence": "`const moderator = event.moderator?.name?.trim().toLowerCase(); if (moderator && ...)` then `return;`. The scheduled_post_displacement_unpin_received log at the top records hasActionedAt but not whether a moderator was present.",
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). An unpin event with no moderator name still skips the displacement check. The event itself is logged. Whether Reddit sends such events is not known.",
+  "outcome": "Decided 2026-12-20, after the maintainer left the choice open (#234): accepted. The skip is no longer silent: it logs scheduled_post_displacement_check_skipped with reason moderator_missing. Re-pinning without a moderator name would be a new re-pin policy, which D17 leaves out. Reopen if released-build logs show the skip. Earlier: Still open in the 2026-12-20 recheck (main 32fca38). An unpin event with no moderator name still skips the displacement check. The event itself is logged. Whether Reddit sends such events is not known.",
   "assumptions": [
     "That Reddit sends unsticky events without a moderator for some displacement cases (scheduled posts, admin or system actions)."
   ],

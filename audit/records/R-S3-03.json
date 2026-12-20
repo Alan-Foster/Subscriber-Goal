@@ -13,7 +13,7 @@
     "C5-retirement"
   ],
   "evidence": "The trigger catalog (https://developers.reddit.com/docs/versioned_docs/version-0.15/capabilities/server/trigger-events) documents PostDelete and says cleanup should be idempotent when an app also handles mod actions. The Redis docs' data-storage note points to post delete triggers for removing deleted content. Whether the event fires for a post the app itself deleted isn't documented.",
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). onPostDelete is still not registered, so deletions are found by polling. The polling faults in R-W6-01 are fixed, so this is an improvement to decide on, not a known failure. Earlier: The polling gap is confirmed in production (R-W6-01).",
+  "outcome": "Decided 2026-12-20, after the maintainer left the choice open (#234): accepted. Polling finds deletions, and its known faults are fixed (R-W6-01). The docs don't say whether PostDelete fires for a post the app deleted, and that needs a playtest to find out. Registering the trigger is an optional improvement. Earlier: Still open in the 2026-12-20 recheck (main 32fca38). onPostDelete is still not registered, so deletions are found by polling. The polling faults in R-W6-01 are fixed, so this is an improvement to decide on, not a known failure. Earlier: The polling gap is confirmed in production (R-W6-01).",
   "investigate": [
     "Register onPostDelete in a playtest and delete an app post (by the app and by a moderator) to see whether and how the event arrives.",
     "Use it as one confirmation source for retirement, combined with the existing polling (confirmation rule)."
