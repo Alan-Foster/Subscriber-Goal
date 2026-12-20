@@ -19,11 +19,27 @@ type CatalogShape = {
   locales: Record<string, { messages: Record<string, string> } & object>;
 } & Record<string, unknown>;
 
+/** The catalog as the browser gets it: fewer keys, no translator notes. */
+export type ClientCatalog<T extends CatalogShape> = Omit<
+  T,
+  "definitions" | "locales"
+> & {
+  definitions: Record<string, { policy: unknown; placeholders: unknown }>;
+  locales: {
+    [Language in keyof T["locales"]]: Omit<
+      T["locales"][Language],
+      "messages"
+    > & { messages: Record<string, string> };
+  };
+};
+
 export function isServerOnlyMessageKey(key: string): boolean {
   return serverOnlyMessagePrefixes.some((prefix) => key.startsWith(prefix));
 }
 
-export function toClientCatalog<T extends CatalogShape>(catalog: T): T {
+export function toClientCatalog<T extends CatalogShape>(
+  catalog: T,
+): ClientCatalog<T> {
   const definitions = Object.fromEntries(
     Object.entries(catalog.definitions)
       .filter(([key]) => !isServerOnlyMessageKey(key))
@@ -45,5 +61,5 @@ export function toClientCatalog<T extends CatalogShape>(catalog: T): T {
       },
     ]),
   );
-  return { ...catalog, definitions, locales };
+  return { ...catalog, definitions, locales } as ClientCatalog<T>;
 }

@@ -33,7 +33,10 @@ export default defineConfig(({ command }) => ({
     exclude: ["**/node_modules/**", "**/dist/**", "**/.stryker-tmp/**"],
     // Newer Node versions define their own empty localStorage, which hides jsdom's.
     execArgv: ["--no-experimental-webstorage"],
-    setupFiles: ["src/server/testing/diagnosticFieldCap.setup.ts"],
+    setupFiles: [
+      "src/server/testing/diagnosticFieldCap.setup.ts",
+      "src/server/testing/clientMessages.setup.ts",
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

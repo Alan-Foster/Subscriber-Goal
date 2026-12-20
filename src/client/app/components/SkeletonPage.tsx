@@ -8,7 +8,7 @@ type SkeletonPageProps = {
 
 export const SkeletonPage = ({ postHeight, colorTheme }: SkeletonPageProps) => {
   const skeletonClass =
-    "animate-pulse rounded-full bg-[color:var(--sg-surface-muted)]";
+    "animate-pulse motion-reduce:animate-none rounded-full bg-[color:var(--sg-surface-muted)]";
   const resolvedPostHeight = resolveSubGoalPostHeight(postHeight);
   const isShort = resolvedPostHeight === "short";
   const isTiny = resolvedPostHeight === "tiny" || resolvedPostHeight === "cta";
@@ -25,7 +25,7 @@ export const SkeletonPage = ({ postHeight, colorTheme }: SkeletonPageProps) => {
       )}
       {isTiny ? null : <div className={`h-5 w-48 ${skeletonClass}`} />}
       {isTiny ? null : (
-        <div className="h-5 w-[70%] rounded-md bg-[color:var(--sg-surface-muted)] animate-pulse" />
+        <div className="h-5 w-[70%] rounded-md bg-[color:var(--sg-surface-muted)] animate-pulse motion-reduce:animate-none" />
       )}
       <div className={`h-9 w-56 ${skeletonClass}`} />
       {isTiny ? null : <div className={`h-4 w-40 ${skeletonClass}`} />}

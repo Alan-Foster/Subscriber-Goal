@@ -47,10 +47,7 @@ describe("client message catalog (#534)", () => {
         string,
         string
       >;
-      const client = clientCatalog.locales[language].messages as Record<
-        string,
-        string
-      >;
+      const client = clientCatalog.locales[language].messages;
       for (const key of kept) expect(client[key]).toBe(full[key]);
     }
   });
