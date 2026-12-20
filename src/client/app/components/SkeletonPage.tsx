@@ -16,12 +16,18 @@ export const SkeletonPage = ({ postHeight, colorTheme }: SkeletonPageProps) => {
   return (
     <div
       className={`sg-goal-frame relative flex ${
-        isTiny ? "h-[100px]" : isShort ? "h-[234px]" : "h-[320px]"
+        isTiny
+          ? "h-[100px]"
+          : isShort
+            ? "h-[234px]"
+            : "sg-full-outline h-[320px]"
       } w-full flex-col items-center justify-center gap-5 px-4 py-6`}
       data-sg-theme={colorTheme ?? "loading"}
     >
       {isShort || isTiny ? null : (
-        <div className={`h-[100px] w-[100px] ${skeletonClass}`} />
+        <div
+          className={`sg-loading-logo h-[100px] w-[100px] ${skeletonClass}`}
+        />
       )}
       {isTiny ? null : <div className={`h-5 w-48 ${skeletonClass}`} />}
       {isTiny ? null : (

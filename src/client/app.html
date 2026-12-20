@@ -15,6 +15,16 @@
         margin: 0;
         background: #ffffff;
       }
+      /* Short posts share this entry point. Fit both loading states to the
+         frame while init is still resolving the configured post height. */
+      .sg-full-outline {
+        max-height: 100vh;
+      }
+      @media (max-height: 319px) {
+        .sg-full-outline > .sg-loading-logo {
+          display: none;
+        }
+      }
       .sg-html-outline {
         box-sizing: border-box;
         display: flex;
@@ -56,8 +66,8 @@
   </head>
   <body class="h-full">
     <div id="root" class="h-full">
-      <div class="sg-html-outline" aria-busy="true">
-        <div style="width: 100px; height: 100px"></div>
+      <div class="sg-html-outline sg-full-outline" aria-busy="true">
+        <div class="sg-loading-logo" style="width: 100px; height: 100px"></div>
         <div style="width: 192px; height: 20px"></div>
         <div style="width: 70%; height: 20px; border-radius: 6px"></div>
         <div style="width: 224px; height: 36px"></div>
