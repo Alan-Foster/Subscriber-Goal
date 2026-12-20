@@ -29,7 +29,7 @@
       "records": ["R-S7-03"],
       "by": "W8",
       "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41"
+      "evidence": "src/server/utils/redisOwnedLock.ts:46"
     },
     "1.05": {
       "tests": "not_relevant",
@@ -207,7 +207,7 @@
       "by": "W8",
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "note": "A busy lease rejects moderator actions; on main the rejection and its holder aren't logged (#256 adds this). 05A (#348): moderator forms wait up to 4 s for a busy lease, and the busy outcome is logged with the caller's label.",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -264,7 +264,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/redisOwnedLock.test.ts: unwatches instead of discarding when reading the token fails before MULTI",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): the owned release reads the token under WATCH and unwatches on a failed read.",
       "by": "S5"
     },
@@ -274,7 +274,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC; src/server/utils/redisOwnedLock.test.ts: skips a concurrent caller and releases the lease so a subsequent caller can run",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): acquire is SET NX and release deletes only the caller's token.",
       "by": "S5"
     },
@@ -284,7 +284,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/lockTtl.constants.test.ts: bound every exported lock expiry to the rules in lockTtl; src/server/utils/redisOwnedLock.test.ts: lets a later caller acquire the community mutation lease after an unreleased lock expires",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): the lease key is a fixed constant; its expiry is checked against the lock TTL rules.",
       "by": "S5"
     },
@@ -294,7 +294,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/redisOwnedLock.test.ts: keeps a successor's lease after the original lease expires; src/server/utils/redisOwnedLock.test.ts: lets a later caller acquire the community mutation lease after an unreleased lock expires",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (05C, #350): the fake Redis ignores expiration, so the 60 s lease TTL is a constant checked by lockTtl.constants.test.ts, not by a test that lets it expire.",
       "by": "S5"
     },
@@ -332,7 +332,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/redisOwnedLock.test.ts: rejects a client without WATCH support",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 05C (#350): a client without WATCH is rejected rather than releasing blindly.",
       "by": "S5"
     },
@@ -342,7 +342,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: #112: a repair forced while another repair is running is not lost",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). Limitation (05C, #350): Redis is per installation, so isolation is a platform property; no cross-installation fixture exists.",
       "by": "S5"
     },
@@ -395,7 +395,7 @@
       "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
       "by": "W8",
       "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; a holder killed at 30 s still leaves the lease until its TTL. Killed claims are 05B's (runner) and the owned-lock guard is 05C's. Limitation (05C, #350): a holder killed at 30 s still leaves the lease until its 60 s TTL; the fake Redis ignores expiration and a killed process cannot be simulated. Every waiter now treats the busy lease as a logged defer (onboarding, app repair, highlight reconciliation, scheduled-post displacement, creation).",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
       "test": "src/server/utils/redisOwnedLock.test.ts: lets a later caller acquire the community mutation lease after an unreleased lock expires"
     },
     "6.08": {
@@ -410,7 +410,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
       "by": "S7"
@@ -421,7 +421,7 @@
       "output": "logged",
       "records": ["R-S7-01"],
       "test": "src/server/utils/redisOwnedLock.test.ts: skips a concurrent caller and releases the lease so a subsequent caller can run; src/server/core/communityGoalLeaseDiagnostics.test.ts: names the waiter and its wait when the lease is busy, with no Redis call",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): a concurrent caller is refused and logged with its label.",
       "by": "S7"
     },
@@ -431,7 +431,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/utils/redisOwnedLock.test.ts: skips a concurrent caller and releases the lease so a subsequent caller can run",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -443,7 +443,7 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy lease no longer rejects a moderator's create form at once (R-S7-01, confirmed and fixed); the holder's lock is untouched.",
       "by": "S7",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
     },
     "7.05": {
       "tests": "covered",
@@ -451,7 +451,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a duplicate final submit during creation is refused, and a delayed one returns the same goal",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): duplicate work under the lease is refused.",
       "by": "S7"
     },
@@ -461,7 +461,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/utils/lockTtl.constants.test.ts: bound every exported lock expiry to the rules in lockTtl; src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): unchanged; see 6.07 (05B/05C). 05C (#350): the 60 s TTL stays above the 30 s request limit, and a successor's lease survives the original's late release.",
       "by": "S7"
     },
@@ -478,7 +478,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -537,7 +537,7 @@
       "output": "logged",
       "records": ["R-S7-01"],
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): after the wait the manual actor is revalidated before any write.",
       "by": "S8"
     },
@@ -549,7 +549,7 @@
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): every busy lease logs community_lease_busy with the waiter's label (#237); the cron callers' busy skips are tested.",
       "by": "S8",
       "test": "src/server/core/communityGoalLeaseDiagnostics.test.ts: names the waiter and its wait when the lease is busy, with no Redis call; src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees; src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
     },
     "9.01": {
       "tests": "covered",
@@ -557,8 +557,8 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
-      "note": "The allow-silent catch at redisOwnedLock.ts:110 keeps the primary failure; the TTL is the fallback cleanup.",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
+      "note": "The allow-silent catch at redisOwnedLock.ts:115 keeps the primary failure; the TTL is the fallback cleanup.",
       "by": "S9"
     },
     "9.02": {
@@ -604,7 +604,7 @@
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
       "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; see 6.07 (05B/05C). Limitation (05C, #350): work that throws releases the lease; a holder killed outright leaves it until the TTL, which the fake Redis cannot expire (see 6.07).",
       "by": "S9",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
     },
     "9.08": {
       "tests": "covered",
@@ -612,7 +612,7 @@
       "output": "logged",
       "records": ["R-S7-02"],
       "test": "src/server/utils/redisOwnedLock.test.ts: logs a release failure and preserves the work result or error",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "by": "S9"
     },
     "10.01": {
@@ -685,7 +685,7 @@
       "records": ["R-S7-03"],
       "by": "W8",
       "test": "src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "02B (#337): the test now throws the Devvit 0.15.7 WATCH conflict (S2) and asserts EXEC runs once with no retry, the successor keeps the lease, and the transaction is discarded. withRedisLock logs the thrown release failure (\"logs a release failure and preserves the work result or error\")."
     },
     "11.01": {
@@ -777,7 +777,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/redisOwnedLock.ts:41",
+      "evidence": "src/server/utils/redisOwnedLock.ts:46",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x. Limitation (05C, #350): tests mock the Devvit clients, so a behaviour change in @devvit/* would not fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -847,7 +847,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: defers a completed source's cleanup on a busy lease with an info log, not an error (#348); src/server/core/communityGoalLeaseDiagnostics.test.ts: names the waiter and its wait when the lease is busy, with no Redis call",
       "note": "05A (#348): busy outcomes at the completed-goal cleanup, creation and the other 05A sites are logged.",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
     },
     "13.07": {
       "tests": "not_relevant",
@@ -871,7 +871,7 @@
       "by": "W8",
       "note": "Nothing records how long the lease is held, so starvation isn't visible on main (#256). 05A (#348): long holds are logged at release (#256); busy waits name the waiter.",
       "test": "src/server/core/communityGoalLeaseDiagnostics.test.ts: logs long holds at release, and stays quiet for short ones",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:30"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:69"
     }
   }
 }

@@ -22,7 +22,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "evidence": "src/server/core/onboardingLifecycle.ts:239",
       "note": "Highlight discovery during upgrade logs its outcome and failure counts.",
       "rationale": "Upgrade highlight discovery logs outcomes and failure counts in onboardingLifecycle.test.ts; live Reddit highlight API anomalies remain outside mocks."
     },
@@ -69,9 +69,9 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
-      "evidence": "src/server/core/onboardingLifecycle.ts:174",
+      "evidence": "src/server/core/onboardingLifecycle.ts:179",
       "note": "Unparseable state is preserved and logged at info only; nothing repairs it.",
-      "compensation": "Unparseable onboarding state is preserved and logged at info via onboardingLifecycle.ts:745; no automatic repair runs for corrupt records."
+      "compensation": "Unparseable onboarding state is preserved and logged at info via onboardingLifecycle.ts:750; no automatic repair runs for corrupt records."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -228,8 +228,8 @@
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: keeps a pre-marker ambiguous submission blocked and never resubmits",
       "note": "Four unchanged returns (:156, :235, :286, :299) skip logReconciliationDecision.",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754",
-      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
+      "evidence": "src/server/core/onboardingLifecycle.ts:759",
+      "compensation": "onboardingLifecycle.ts:750 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "4.03": {
       "tests": "covered",
@@ -265,7 +265,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: does not arm onboarding when rearming is disabled and no goal exists",
-      "evidence": "src/server/core/onboardingLifecycle.ts:250"
+      "evidence": "src/server/core/onboardingLifecycle.ts:255"
     },
     "4.07": {
       "tests": "partial",
@@ -274,7 +274,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: repairs a completed legacy goal whose auto setting was never recorded",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754",
+      "evidence": "src/server/core/onboardingLifecycle.ts:759",
       "rationale": "Upgrade lifecycle tests verify fallback defaults for missing fields; not every malformed legacy combination is enumerated."
     },
     "4.08": {
@@ -302,7 +302,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "evidence": "src/server/core/onboardingLifecycle.ts:239",
       "rationale": "Upgrade highlight inspection logs optional fields in onboardingLifecycle.test.ts without asserting every absent-field permutation."
     },
     "5.01": {
@@ -409,7 +409,7 @@
       "records": ["R-S9-17"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: arms a fresh workflow when no highlighted goal exists",
-      "evidence": "src/server/core/onboardingLifecycle.ts:555"
+      "evidence": "src/server/core/onboardingLifecycle.ts:560"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -425,7 +425,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: records completion at upgrade time when the target is met without a timestamp",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754"
+      "evidence": "src/server/core/onboardingLifecycle.ts:759"
     },
     "6.04": {
       "tests": "covered",
@@ -434,7 +434,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: creates exactly one successor however often upgrade and recovery run",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754"
+      "evidence": "src/server/core/onboardingLifecycle.ts:759"
     },
     "6.05": {
       "tests": "covered",
@@ -474,7 +474,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: sends one warning and creates one goal even when an upgrade races the warning",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234"
+      "evidence": "src/server/core/onboardingLifecycle.ts:239"
     },
     "7.01": {
       "tests": "covered",
@@ -633,7 +633,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "evidence": "src/server/core/onboardingLifecycle.ts:239",
       "note": "Highlight discovery failures are counted and logged apart from Redis failures.",
       "by": "S9",
       "rationale": "Highlight discovery separates Reddit lookup failures from Redis failures in onboardingLifecycle.test.ts; live API error shapes remain partially mocked."
@@ -646,8 +646,8 @@
       "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
       "note": "Unparseable onboarding state reads as absent.",
       "by": "S9",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754",
-      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
+      "evidence": "src/server/core/onboardingLifecycle.ts:759",
+      "compensation": "onboardingLifecycle.ts:750 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision."
     },
     "9.04": {
       "tests": "not_relevant",
@@ -705,7 +705,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: ignores unrelated removed highlights while inventorying goals",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234"
+      "evidence": "src/server/core/onboardingLifecycle.ts:239"
     },
     "10.02": {
       "tests": "covered",
@@ -713,7 +713,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "evidence": "src/server/core/onboardingLifecycle.ts:239",
       "note": "searchInspected is logged, but nothing says whether the search was complete.",
       "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
     },
@@ -744,7 +744,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: lets a protected Tiny highlight suppress an overdue classic replacement",
-      "evidence": "src/server/core/onboardingLifecycle.ts:460"
+      "evidence": "src/server/core/onboardingLifecycle.ts:465"
     },
     "10.06": {
       "tests": "partial",
@@ -753,7 +753,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
-      "evidence": "src/server/core/onboardingLifecycle.ts:234",
+      "evidence": "src/server/core/onboardingLifecycle.ts:239",
       "rationale": "Highlight discovery records permission/lookup failures in onboardingLifecycle.test.ts; live moderator permission revocation during upgrade is not simulated."
     },
     "10.07": {
@@ -763,7 +763,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
-      "evidence": "src/server/core/onboardingLifecycle.ts:555"
+      "evidence": "src/server/core/onboardingLifecycle.ts:560"
     },
     "10.08": {
       "tests": "covered",
@@ -936,8 +936,8 @@
       "records": ["R-W5-14"],
       "by": "W5",
       "note": "legacy_workflow_in_progress (:156) returns before any reconciliation log.",
-      "evidence": "src/server/core/onboardingLifecycle.ts:754",
-      "compensation": "onboardingLifecycle.ts:745 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision.",
+      "evidence": "src/server/core/onboardingLifecycle.ts:759",
+      "compensation": "onboardingLifecycle.ts:750 logs onboarding_lifecycle_reconciliation_checked at info, but unchanged/early-return branches can exit before logging a reconciliation decision.",
       "test": "src/server/core/onboardingLifecycle.test.ts: prints no second ending when an upgrade replay repeats the same outcome (R-W5-11)"
     },
     "13.03": {

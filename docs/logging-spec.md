@@ -109,6 +109,22 @@ off and the viewer keeps the validated view.
   malformed baseline. `subscriber_baseline_set` (info) gives `lateByMs` when
   the day's first count arrived more than an hour after UTC midnight.
 
+## Community lease contention
+
+The lock value of `subscriber_goal_community_mutation_v1_lock` is
+`<caller>|<acquiredAtMs>|<uuid>`. Taking the lock already reads that value, so
+naming the holder costs no extra Redis call. Every caller must pass a label.
+
+| Event                      | When                                                    | Fields                                                     |
+| -------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `community_lease_busy`     | A caller gave up because the lease was held             | `label` (who waited), `waitedMs`, `holder`, `holderHeldMs` |
+| `auto_create_goal_skipped` | AutoGoal found the lease held (`community_lease_busy`)  | `postId`, `holder`, `holderHeldMs`                         |
+| `community_lease_timing`   | A caller waited 1 s or more, or held it for 5 s or more | `label`, `waitedMs`, `heldMs`                              |
+
+`holder` is `unknown`, with no `holderHeldMs`, when the lock expired before it
+was read or an earlier app version took it. A `holderHeldMs` over 30,000 means
+the holder's request was already past its limit, so it was probably killed.
+
 ## Client diagnostics
 
 If startup still fails at the end of the 30-second recovery window,

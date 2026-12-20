@@ -574,22 +574,27 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         failed: 0,
         exhausted: 0,
       };
-      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
-        checkSuccessorInventory(
-          {
-            reddit,
-            redis,
-            appSettings: getAppSettings(),
-            canStart: () => true,
-            sourcePostId: "t3_finished_src",
-            operationId: "auto-goal:t3_finished_src",
-            creationAttempted: false,
-            creationFinished: false,
-            nowMs,
-            summary,
-          },
-          lease,
-        ),
+      const canCreate = await withCommunityGoalMutationLease(
+        redis,
+        (lease) =>
+          checkSuccessorInventory(
+            {
+              reddit,
+              redis,
+              appSettings: getAppSettings(),
+              canStart: () => true,
+              sourcePostId: "t3_finished_src",
+              operationId: "auto-goal:t3_finished_src",
+              creationAttempted: false,
+              creationFinished: false,
+              nowMs,
+              summary,
+            },
+            lease,
+          ),
+        undefined,
+        undefined,
+        "test_caller",
       );
 
       expect(canCreate).toBe(false);
@@ -646,22 +651,27 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         failed: 0,
         exhausted: 0,
       };
-      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
-        checkSuccessorInventory(
-          {
-            reddit,
-            redis,
-            appSettings: getAppSettings(),
-            canStart: () => true,
-            sourcePostId: "t3_finished_src2",
-            operationId: "auto-goal:t3_finished_src2",
-            creationAttempted: false,
-            creationFinished: false,
-            nowMs,
-            summary,
-          },
-          lease,
-        ),
+      const canCreate = await withCommunityGoalMutationLease(
+        redis,
+        (lease) =>
+          checkSuccessorInventory(
+            {
+              reddit,
+              redis,
+              appSettings: getAppSettings(),
+              canStart: () => true,
+              sourcePostId: "t3_finished_src2",
+              operationId: "auto-goal:t3_finished_src2",
+              creationAttempted: false,
+              creationFinished: false,
+              nowMs,
+              summary,
+            },
+            lease,
+          ),
+        undefined,
+        undefined,
+        "test_caller",
       );
 
       expect(canCreate).toBe(false);
@@ -703,22 +713,27 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
         failed: 0,
         exhausted: 0,
       };
-      const canCreate = await withCommunityGoalMutationLease(redis, (lease) =>
-        checkSuccessorInventory(
-          {
-            reddit,
-            redis,
-            appSettings: getAppSettings(),
-            canStart: () => true,
-            sourcePostId: "t3_finished_trunc",
-            operationId: "auto-goal:t3_finished_trunc",
-            creationAttempted: false,
-            creationFinished: false,
-            nowMs,
-            summary,
-          },
-          lease,
-        ),
+      const canCreate = await withCommunityGoalMutationLease(
+        redis,
+        (lease) =>
+          checkSuccessorInventory(
+            {
+              reddit,
+              redis,
+              appSettings: getAppSettings(),
+              canStart: () => true,
+              sourcePostId: "t3_finished_trunc",
+              operationId: "auto-goal:t3_finished_trunc",
+              creationAttempted: false,
+              creationFinished: false,
+              nowMs,
+              summary,
+            },
+            lease,
+          ),
+        undefined,
+        undefined,
+        "test_caller",
       );
 
       expect(canCreate).toBe(false);

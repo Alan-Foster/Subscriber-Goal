@@ -8,11 +8,21 @@ const lock = vi.hoisted(() => ({
 const released = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("../utils/redisOwnedLock", () => ({
-  acquireRedisLock: vi.fn(async () => {
-    if (lock.owner) return undefined;
-    lock.owner = "token";
-    return "token";
-  }),
+  acquireRedisLock: vi.fn(
+    async (
+      _redis: unknown,
+      _key: string,
+      _ttlMs: number,
+      options: { token: string; onBusy?: (owner?: string) => void },
+    ) => {
+      if (lock.owner) {
+        options.onBusy?.(lock.owner);
+        return undefined;
+      }
+      lock.owner = options.token;
+      return options.token;
+    },
+  ),
   releaseRedisLock: vi.fn(async () => {
     released.count += 1;
     lock.owner = undefined;
@@ -23,7 +33,11 @@ import {
   CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
 } from "./communityGoalMutation";
-import { leaseHoldLogThresholdMs } from "./communityGoalLeaseDiagnostics";
+import {
+  createLeaseToken,
+  leaseHoldLogThresholdMs,
+  parseLeaseHolder,
+} from "./communityGoalLeaseDiagnostics";
 
 // The lock itself is mocked above, so any call on this client is a
 // diagnostic Redis call, which the lease must not make.
@@ -93,6 +107,23 @@ describe("community lease diagnostics", () => {
     expect(
       events(info).find((e) => e.event === "community_lease_busy"),
     ).toMatchObject({ label: "goal_creation", reason: "lock_busy" });
+  });
+
+  it.each([
+    ["a token from an earlier version", "6f1c8f0e-8f3a-4c57-9a53-0b7b0a2f5d11"],
+    ["a label with other characters", "u/someone|1000|uuid"],
+    ["a lock that expired before it was read", undefined],
+  ])("does not guess the holder from %s", (_name, token) => {
+    expect(parseLeaseHolder(token)).toBeUndefined();
+  });
+
+  it("makes a different token each time, even for the same caller and time", () => {
+    const first = createLeaseToken("app_repair", 1_000);
+    expect(createLeaseToken("app_repair", 1_000)).not.toBe(first);
+    expect(parseLeaseHolder(first)).toEqual({
+      label: "app_repair",
+      acquiredAtMs: 1_000,
+    });
   });
 
   it("logs long holds at release, and stays quiet for short ones", async () => {

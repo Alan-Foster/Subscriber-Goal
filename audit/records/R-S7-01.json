@@ -13,7 +13,7 @@
     "C4-create-cta"
   ],
   "evidence": "One lock, subscriber_goal_community_mutation_v1_lock, is taken at 13 call sites, including work run by posts-updater-job every minute (completed-goal cleanup, highlight reconciliation, app repair, scheduled-post displacement, source-post deletion, onboarding). Manual creation passes no retry option. The lock's 60 s TTL (userFacingLockTtlMs) can outlive a job killed at the 30 s request limit. Characteristics: A, D. 05A (#348): confirmed. A busy community lease rejected a moderator's create form at once (test: createSubscriberGoal.test.ts 'waits up to 4 s for a manual creation when the lease is %s (#348)' fails on the baseline). Fixed: moderator forms share a 4 s bounded wait (moderatorFormLeaseRetry); automatic creation still defers at once. A killed holder still keeps the lease until its TTL (05B/05C).",
-  "outcome": "Partly fixed in 05A (#348).",
+  "outcome": "Partly fixed in 05A (#348). #237: the busy log now names the holder and its hold time, and AutoGoal's long holds are logged. How often this happens in production still needs logs from a released build.",
   "assumptions": [
     "That job phases hold the lock long enough to collide with moderator actions in practice.",
     "That Devvit doesn't separately queue requests behind a long-running scheduler request (not checked in the docs)."

@@ -5,6 +5,8 @@ import { logDiagnostic } from "../../shared/diagnostics";
 type LockOptions = {
   nowMs?: number;
   token?: string;
+  /** Called with the current owner's token when another run holds the lock. */
+  onBusy?: (ownerToken: string | undefined) => void;
 };
 
 type ReleaseDiagnostic = {
@@ -16,14 +18,17 @@ export async function acquireRedisLock(
   redis: RedisClient,
   key: string,
   ttlMs: number,
-  { nowMs = Date.now(), token = randomUUID() }: LockOptions = {},
+  { nowMs = Date.now(), token = randomUUID(), onBusy }: LockOptions = {},
 ): Promise<string | undefined> {
   await redis.set(key, token, {
     nx: true,
     expiration: new Date(nowMs + ttlMs),
   });
   // Confirm ownership by value because SET's return type does not distinguish NX contention.
-  return (await redis.get(key)) === token ? token : undefined;
+  const owner = await redis.get(key);
+  if (owner === token) return token;
+  onBusy?.(owner);
+  return undefined;
 }
 
 export async function releaseRedisLock(
