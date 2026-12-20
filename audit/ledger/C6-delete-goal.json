@@ -20,9 +20,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-03"],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails; src/server/routes/internalUi.deleteGoal.test.ts: says the post isn’t deleted yet when Reddit shows it live afterwards",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:128",
-      "by": "W6"
+      "by": "W6",
+      "note": "A thrown post.delete() logs delete_goal_failed in settleFailedDelete (internalUi.deleteGoal.ts:453), then a fresh lookup logs delete_goal_failed_delete_checked with its result (:470)."
     },
     "1.04": {
       "tests": "covered",
@@ -956,9 +957,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails; src/server/routes/internalUi.deleteGoal.test.ts: finishes and returns to the community when the post was deleted after all",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:486",
-      "by": "W6"
+      "by": "W6",
+      "note": "After a thrown post.delete(), checkSourceAfterFailedDelete looks the post up before answering (internalUi.deleteGoal.ts:460): deleted, not deleted yet, or unknown."
     },
     "13.08": {
       "tests": "covered",

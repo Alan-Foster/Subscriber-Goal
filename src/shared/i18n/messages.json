@@ -1296,7 +1296,7 @@
       "protectedTokens": []
     },
     "moderator.delete.notDeleted": {
-      "description": "Moderator workflow: Reddit's delete call failed and the post is still live",
+      "description": "Moderator workflow: Reddit's delete call failed and a fresh lookup shows the post not deleted yet",
       "policy": "fallback",
       "placeholders": {
         "operationId": "Support reference identifier"
@@ -2527,7 +2527,7 @@
         "moderator.delete.cleanupQueued": "Post deleted. If it was crossposted, Subscriber Goal will try to remove the copy.",
         "moderator.delete.cleanupDispatched": "Post deleted. If it was crossposted, Subscriber Goal will try to remove the copy.",
         "moderator.delete.failed": "Couldn’t delete this post. Try again. Reference: {operationId}",
-        "moderator.delete.notDeleted": "Reddit didn’t delete the post, and it’s still up. Try again. Reference: {operationId}",
+        "moderator.delete.notDeleted": "The post hasn’t been deleted yet. Try again. Reference: {operationId}",
         "moderator.delete.inProgress": "Another Subscriber Goal change is in progress. Try again shortly.",
         "moderator.delete.outcomeUncertain": "We couldn’t confirm whether the post was deleted. Refresh the community before trying again. Reference: {operationId}",
         "moderator.delete.ineligible": "We couldn’t verify that this is a Subscriber Goal post in this community.",

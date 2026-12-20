@@ -881,10 +881,10 @@ describe("internalUi deleteGoal routes", () => {
           uncertain ? 0 : 1,
         );
         // The first submit sent the delete. When it throws, a fresh lookup
-        // finds the post still live, so it says so. The second never sent one
+        // finds the post still live, so it says it isn’t deleted yet. The second never sent one
         // and cannot know, so it stays cautious.
         const expected = uncertain
-          ? ["didn’t delete the post", "confirm whether the post was deleted"]
+          ? ["hasn’t been deleted yet", "confirm whether the post was deleted"]
           : ["Post deleted.", "Post deleted."];
         for (const [index, json] of responses.entries()) {
           expect(json).toHaveBeenCalledWith({
@@ -1234,7 +1234,7 @@ describe("internalUi deleteGoal routes", () => {
       vi.spyOn(console, "warn").mockImplementation(() => undefined);
     });
 
-    it("says the post is still up when Reddit shows it live afterwards", async () => {
+    it("says the post isn’t deleted yet when Reddit shows it live afterwards", async () => {
       hoisted.reddit.getPostById.mockResolvedValue(livePost);
       const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
@@ -1243,7 +1243,7 @@ describe("internalUi deleteGoal routes", () => {
       expect(json).toHaveBeenCalledOnce();
       expect(json).toHaveBeenCalledWith({
         showToast: expect.stringMatching(
-          /didn’t delete the post.*Reference: delete-goal-/,
+          /hasn’t been deleted yet.*Reference: delete-goal-/,
         ),
       });
       expect(hoisted.deletePost).toHaveBeenCalledOnce();
