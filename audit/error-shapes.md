@@ -34,6 +34,7 @@ subreddit or user, isn't documented.
 | S10 | `5 NOT_FOUND: post t3_… has been deleted` (numeric `code` 5)                                 | Production, `EditCustomPost`, r/SubGoal 2026-12-05, 690 times (`R-W6-01`) | Post gone (deleted)                                                                                |
 | S11 | `2 UNKNOWN: Post "https://plugins.devvit.net/…/LinksAndComments/Info": read tcp …`           | Production, r/ReuseOrRecycle 2026-12-05, once                             | Transient network failure                                                                          |
 | S12 | `2 UNKNOWN: unable to transform result of command N of M in transaction: valkey nil message` | Playtest 2.9.0.2, r/PythiaSpeaks 2026-12-20, statistics load              | A reply in EXEC was nil, such as `SET NX` on an existing key. Not a conflict, so a retry is no fix |
+| S13 | `2 UNKNOWN: grpc invocation failed with status 2; 504 Gateway Timeout`                       | Playtest, r/PythiaSpeaks 2026-12-20, `post.delete()` on Delete a Goal     | Reddit call failed in under 1.7 s; the post was still live. Outcome unknown until a lookup         |
 
 **S12:** the Redis docs don't describe it. The position in the message matched the
 first `SET NX` whose key already existed. `exec` reads replies after the commands
@@ -41,6 +42,13 @@ run, so the writes have probably been made, but that isn't confirmed in producti
 Never use `nx` inside a transaction: read the key first, with WATCH if another
 run can create it. The test fakes reject such a transaction the same way
 (`src/server/testing/devvitTransaction.ts`).
+
+**S13:** the gateway returned it quickly (the whole form request took 1.7 s), and the post
+was still live a minute later. A 504 doesn't prove the call never reached
+Reddit, so Delete a Goal looks the post up before answering
+(`checkSourceAfterFailedDelete` in `src/server/core/sourcePostDeletion.ts`):
+live means not deleted, deleted means done, and only a failed lookup stays
+unknown. It never deletes again on its own.
 
 ## Classifiers
 

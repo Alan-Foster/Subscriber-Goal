@@ -28,6 +28,7 @@ import {
   recordSourceDeletionConfirmed,
   requiresLookupOnlyRecovery,
   reverifySourceDeletion,
+  checkSourceAfterFailedDelete,
 } from "../core/sourcePostDeletion";
 import type { LinkId } from "../types";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -173,6 +174,10 @@ type DeleteGoalOutcome = {
   internalRecordsPending: boolean;
   concurrentDeleteUncertain: boolean;
   crosspostCleanupExpected: boolean;
+  /** Set when post.delete() threw: what a fresh lookup showed. */
+  failedDeleteCheck?: "still_live" | "unknown";
+  /** Retirement ran before the cleanup dispatch (#546 F2). */
+  retirement?: "done" | "failed";
 };
 
 async function executeGoalDeletion(request: DeleteGoalRequest): Promise<void> {
@@ -379,7 +384,13 @@ async function deleteGoalUnderLease(
     leaseToken: mutationLease.token,
   });
   progress.phase = "reddit_post_delete";
-  await post.delete();
+  try {
+    await post.delete();
+  } catch (error) {
+    // diagnostic-allow-silent: settleFailedDelete logs delete_goal_failed with this error first.
+    await settleFailedDelete(request, appSettings, intent, outcome, error);
+    return;
+  }
   outcome.sourceDeletionConfirmed = true;
   logDiagnostic("info", "delete_goal_phase_complete", {
     operationId,
@@ -425,12 +436,64 @@ async function deleteGoalUnderLease(
   await dispatchGoalCleanup(request, appSettings, intent, outcome);
 }
 
+/**
+ * Reddit can fail a delete it never applied, such as a quick 504. Look the
+ * post up before answering, so the moderator hears "deleted" or "not deleted"
+ * and only an inconclusive lookup leaves the outcome unknown.
+ */
+async function settleFailedDelete(
+  request: DeleteGoalRequest,
+  appSettings: ServerAppSettings,
+  intent: SourcePostDeletionIntent,
+  outcome: DeleteGoalOutcome,
+  error: unknown,
+): Promise<void> {
+  const { operationId, postId, progress } = request;
+  const context = { operationId, workflow: "delete_goal", postId };
+  logDiagnostic(
+    "error",
+    "delete_goal_failed",
+    { ...context, phase: progress.phase },
+    error,
+  );
+  progress.phase = "failed_delete_check";
+  let check: Awaited<ReturnType<typeof checkSourceAfterFailedDelete>>;
+  try {
+    check = await checkSourceAfterFailedDelete(reddit, redis, intent);
+  } catch (checkError) {
+    logDiagnostic(
+      "warn",
+      "delete_goal_failed_delete_check_failed",
+      { ...context, phase: progress.phase },
+      checkError,
+    );
+    check = { status: "unknown" };
+  }
+  logDiagnostic(
+    "info",
+    "delete_goal_failed_delete_checked",
+    { ...context, phase: progress.phase, result: check.status },
+    check.status === "unknown" ? check.cause : undefined,
+  );
+  if (check.status !== "deleted") {
+    outcome.failedDeleteCheck = check.status;
+    return;
+  }
+  outcome.sourceDeletionConfirmed = true;
+  await dispatchGoalCleanup(request, appSettings, check.intent, outcome);
+}
+
 async function dispatchGoalCleanup(
-  { operationId, postId, progress }: DeleteGoalRequest,
+  request: DeleteGoalRequest,
   appSettings: ServerAppSettings,
   intent: SourcePostDeletionIntent,
   outcome: DeleteGoalOutcome,
 ): Promise<void> {
+  const { operationId, postId, progress } = request;
+  // Retire first, as the deletion worker does. A dispatched intent leaves the
+  // worker's queue, so a retirement still to come could be lost (#546 F2). If
+  // it fails, the intent stays dispatch_pending and the worker does both.
+  if (!(await retireBeforeDispatch(request, outcome))) return;
   progress.phase = "crosspost_delete_dispatch";
   try {
     const dispatched = await dispatchConfirmedSourceDeletion(
@@ -450,12 +513,47 @@ async function dispatchGoalCleanup(
   }
 }
 
+async function retireBeforeDispatch(
+  { operationId, postId, progress }: DeleteGoalRequest,
+  outcome: DeleteGoalOutcome,
+): Promise<boolean> {
+  progress.phase = "post_retirement";
+  try {
+    await retireSubscriberGoalPost(redis, postId, "app_menu_deletion");
+  } catch (error) {
+    outcome.retirement = "failed";
+    logDiagnostic(
+      "error",
+      "delete_goal_cleanup_failed",
+      { operationId, workflow: "delete_goal", phase: progress.phase, postId },
+      error,
+    );
+    return false;
+  }
+  outcome.retirement = "done";
+  logDiagnostic("info", "delete_goal_phase_complete", {
+    operationId,
+    workflow: "delete_goal",
+    phase: progress.phase,
+    postId,
+  });
+  return true;
+}
+
 async function finishGoalDeletion(
   { operationId, postId, language, progress, res }: DeleteGoalRequest,
   subredditName: string,
   outcome: DeleteGoalOutcome,
 ): Promise<void> {
-  if (outcome.concurrentDeleteUncertain) {
+  if (outcome.failedDeleteCheck === "still_live") {
+    res.json({
+      showToast: translate(language, "moderator.delete.notDeleted", {
+        operationId,
+      }),
+    });
+    return;
+  }
+  if (outcome.concurrentDeleteUncertain || outcome.failedDeleteCheck) {
     logDiagnostic("warn", "delete_goal_verification_pending", {
       operationId,
       workflow: "delete_goal",
@@ -493,7 +591,8 @@ async function finishGoalDeletion(
       );
     }
   };
-  if (outcome.sourceDeletionConfirmed) {
+  if (outcome.retirement === "failed") cleanupFailures.push("post_retirement");
+  if (outcome.sourceDeletionConfirmed && outcome.retirement === undefined) {
     await runCleanupPhase("post_retirement", () =>
       retireSubscriberGoalPost(redis, postId, "app_menu_deletion"),
     );

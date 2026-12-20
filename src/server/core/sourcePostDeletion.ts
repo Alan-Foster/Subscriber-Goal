@@ -427,6 +427,40 @@ export async function reverifySourceDeletion(
   return recordSourceDeletionConfirmed(redis, intent, evidence, nowMs);
 }
 
+export type FailedDeleteCheck =
+  | { status: "deleted"; intent: SourcePostDeletionIntent }
+  | { status: "still_live" }
+  | { status: "unknown"; cause?: unknown };
+
+/**
+ * After post.delete() threw, a fresh lookup tells the moderator what
+ * happened. Never another delete. Only Reddit's own "deleted" marker counts
+ * as proof, and it is saved as evidence. A live or inconclusive result writes
+ * nothing (#546 F1): the intent stays as recordSourceDeleteAttempt left it,
+ * due for the updater, and its retry budget is untouched.
+ */
+export async function checkSourceAfterFailedDelete(
+  reddit: RedditClient,
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs = Date.now(),
+): Promise<FailedDeleteCheck> {
+  const lookup = await lookUpSourcePost(reddit, intent.postId);
+  if (!lookup.found) return { status: "unknown", cause: lookup.error };
+  const removedBy: unknown = (lookup.post as { removedByCategory?: unknown })
+    .removedByCategory;
+  if (removedBy !== "deleted") return { status: "still_live" };
+  return {
+    status: "deleted",
+    intent: await recordSourceDeletionConfirmed(
+      redis,
+      intent,
+      "reddit_deleted",
+      nowMs,
+    ),
+  };
+}
+
 async function processOneDueIntent(
   reddit: RedditClient,
   redis: RedisClient,
