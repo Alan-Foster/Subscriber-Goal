@@ -387,6 +387,88 @@ describe("startCronRun", () => {
     expect(summary?.a_gate).toMatch(/^skipped\(gate_closed\) \d+ms$/);
   });
 
+  it("lists fast idle actions by name and keeps a slow idle action's time", async () => {
+    const { info } = silence();
+    const { redis } = createRedis();
+    let now = 1_000;
+    const run = await startCronRun(redis, "posts_updater", () => now);
+    const idle = () => ({ status: "idle" }) as const;
+    await run.action("quiet", async () => undefined, idle);
+    await run.action(
+      "slow_idle",
+      async () => {
+        now += cronSlowStepMs;
+      },
+      idle,
+    );
+    await run.action("also_quiet", async () => undefined, idle);
+    await run.action(
+      "busy",
+      async () => undefined,
+      () => ({
+        status: "acted",
+        detail: "one",
+      }),
+    );
+    await run.finish();
+    const summary = summaryOf(info);
+    expect(summary?.idle).toBe("quiet,also_quiet");
+    expect(summary?.a_quiet).toBeUndefined();
+    expect(summary?.a_slow_idle).toBe(`idle ${cronSlowStepMs}ms`);
+    expect(summary?.a_busy).toBe("acted(one) 0ms");
+  });
+
+  it("prints a field too long for one diagnostic whole on detail lines", async () => {
+    const { info } = silence();
+    const { redis } = createRedis();
+    const run = await startCronRun(redis, "posts_updater", () => 1);
+    const steps = Array.from({ length: 30 }, (_, i) => `step_${i}:not_due`);
+    await run.action(
+      "long",
+      async () => undefined,
+      () => ({
+        status: "acted",
+        detail: steps.join(","),
+      }),
+    );
+    await run.action(
+      "short",
+      async () => undefined,
+      () => ({
+        status: "acted",
+        detail: "x",
+      }),
+    );
+    await run.finish();
+    const events = diagnosticEvents(info);
+    const parts = events.filter((e) => e.event === "cron_run_summary_detail");
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.map((part) => part.detail).join("")).toBe(
+      `acted(${steps.join(",")}) 0ms`,
+    );
+    for (const part of parts) {
+      expect(String(part.detail).length).toBeLessThanOrEqual(300);
+      expect(part).toMatchObject({ phase: "long", parts: parts.length });
+    }
+    const summary = summaryOf(info);
+    expect(String(summary?.a_long)).toMatch(
+      new RegExp(
+        `^acted\\(step_0:not_due,.* …\\(${parts.length} cron_run_summary_detail lines\\) 0ms$`,
+      ),
+    );
+    expect(String(summary?.a_long).length).toBeLessThanOrEqual(300);
+    expect(summary?.a_short).toBe("acted(x) 0ms");
+  });
+
+  it("prints no idle field when no action was idle", async () => {
+    const { info } = silence();
+    const { redis } = createRedis();
+    const run = await startCronRun(redis, "posts_updater", () => 1);
+    await run.action("ran", async () => undefined);
+    await run.finish();
+    expect(summaryOf(info)).not.toHaveProperty("idle");
+  });
+
   it("prints a step line only for failed or slow steps", async () => {
     const { info } = silence();
     const { redis } = createRedis();

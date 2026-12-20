@@ -32,6 +32,7 @@ import {
   type CronActionOutcome,
   type CronFailureReporter,
   type CronRun,
+  cronSlowStepMs,
 } from "../utils/cronRun";
 import {
   observeCronRunStart,
@@ -42,6 +43,15 @@ import {
   updateQueuedPosts,
   type CurrentSubreddit,
 } from "./postsUpdaterQueuedPosts";
+
+// A sub-step prints its own line only when it took 1 second or more, like a
+// cron action. Everything else is in the run summary, so a quiet run prints
+// one line (docs/logging-spec.md).
+function logSlowSubStep(label: string, startedAt: number): void {
+  const ms = Date.now() - startedAt;
+  if (ms >= cronSlowStepMs)
+    console.info(`[posts-updater] step=${label} slow ${ms}ms`);
+}
 
 // Sweep 06A (R-W8-02): a gate reports why it is open or closed, so the run
 // summary shows the recovery or health status instead of a bare "gate_closed".
@@ -133,9 +143,7 @@ async function observeCommunityActivity(
   try {
     if (isKnownSubscriberCount(subreddit.numberOfSubscribers)) {
       await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
-      console.info(
-        `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
-      );
+      logSlowSubStep("daily_subscriber_stats", stepStartedAt);
     } else {
       // The run summary carries the repeat count (cron rule).
       logUnknownSubscriberCount("subscriber_daily_stats", "skipped");
@@ -153,9 +161,7 @@ async function observeCommunityActivity(
   stepStartedAt = Date.now();
   try {
     await ensureCommunityPostActivityBackfill(reddit, redis, subreddit.name);
-    console.info(
-      `[posts-updater] step=post_activity_backfill ms=${Date.now() - stepStartedAt}`,
-    );
+    logSlowSubStep("post_activity_backfill", stepStartedAt);
   } catch (error) {
     logDiagnostic(
       "error",
@@ -316,7 +322,55 @@ function maintenanceStepAllowed(workflow: string, deadlineMs: number): boolean {
 
 type MaintenanceStepResult = { summary: unknown } | { skipped: string };
 // How one maintenance step ended, for the action's typed outcome (06A).
-type MaintenanceStepOutcome = "ran" | "failed" | { skipped: string };
+// `acted` means its summary had a non-zero count.
+type MaintenanceStepOutcome =
+  { ran: { acted: boolean } } | "failed" | { skipped: string };
+
+/** Fields of a step summary that count items that failed (#545 F3). */
+const failedCountFields = ["failed", "creationFailed"] as const;
+
+/**
+ * The counts and flags that say something happened, as diagnostic fields.
+ * Strings such as a backfill's `status` are kept only beside a count.
+ */
+export function stepSummaryFields(
+  summary: unknown,
+): Record<string, number | boolean | string> {
+  if (!summary || typeof summary !== "object") return {};
+  const entries = Object.entries(summary as Record<string, unknown>);
+  const fields = Object.fromEntries(
+    entries.filter(
+      ([, value]) =>
+        (typeof value === "number" && value !== 0) || value === true,
+    ),
+  ) as Record<string, number | boolean | string>;
+  if (Object.keys(fields).length === 0) return {};
+  for (const [name, value] of entries)
+    if (typeof value === "string") fields[name] = value;
+  return fields;
+}
+
+// A step that did something prints its counts on its own line, so the run
+// summary keeps only its name (#545 F1: a 300-character field cut off the
+// counts). Failed items are reported to the run as a failure (F3), so they
+// get a repeat count; each step has already logged the item itself.
+function reportStepResult(
+  step: { workflow: string; label: string },
+  summary: unknown,
+  fail: CronFailureReporter,
+): boolean {
+  const fields = stepSummaryFields(summary);
+  if (Object.keys(fields).length === 0) return false;
+  const failed = failedCountFields.some(
+    (name) => typeof fields[name] === "number",
+  );
+  logDiagnostic(failed ? "warn" : "info", "scheduler_maintenance_step_result", {
+    workflow: step.workflow,
+    ...fields,
+  });
+  if (failed) fail(`${step.workflow}:items_failed`);
+  return true;
+}
 
 async function runMaintenanceStep(
   step: { workflow: string; label: string },
@@ -329,14 +383,11 @@ async function runMaintenanceStep(
   const stepStartedAt = Date.now();
   try {
     const result = await run();
-    console.info(
-      "skipped" in result
-        ? `[posts-updater] step=${step.label} skipped=${result.skipped}`
-        : `[posts-updater] step=${step.label} ms=${Date.now() - stepStartedAt} ${JSON.stringify(result.summary)}`,
-    );
+    logSlowSubStep(step.label, stepStartedAt);
+    if ("skipped" in result) return [step.label, { skipped: result.skipped }];
     return [
       step.label,
-      "skipped" in result ? { skipped: result.skipped } : "ran",
+      { ran: { acted: reportStepResult(step, result.summary, fail) } },
     ];
   } catch (error) {
     logDiagnostic(
@@ -350,25 +401,32 @@ async function runMaintenanceStep(
   }
 }
 
-// ran=N, plus each skipped step and its reason. Every step skipped for the
-// budget is skipped(budget_exhausted) (06A).
+// ran=N, then each step that did something (its counts are on its own
+// line), and each skipped step with its reason. Every step skipped for the budget is
+// skipped(budget_exhausted) (06A).
 function maintenanceOutcome(
   steps: ReadonlyArray<[string, MaintenanceStepOutcome]>,
 ): CronActionOutcome {
-  const ran = steps.filter(([, outcome]) => outcome === "ran").length;
-  const skipped = steps.flatMap(([label, outcome]) =>
-    typeof outcome === "object" ? [`${label}:${outcome.skipped}`] : [],
-  );
+  const ran = steps.filter(
+    ([, outcome]) => typeof outcome === "object" && "ran" in outcome,
+  ).length;
+  const details = steps.flatMap(([label, outcome]) => {
+    if (typeof outcome !== "object") return [];
+    if ("skipped" in outcome) return [`${label}:${outcome.skipped}`];
+    return outcome.ran.acted ? [label] : [];
+  });
   if (
     steps.every(
       ([, outcome]) =>
-        typeof outcome === "object" && outcome.skipped === "budget_exhausted",
+        typeof outcome === "object" &&
+        "skipped" in outcome &&
+        outcome.skipped === "budget_exhausted",
     )
   )
     return { status: "skipped", reason: "budget_exhausted" };
   return {
     status: "acted",
-    detail: [`ran=${ran}`, ...skipped].join(","),
+    detail: [`ran=${ran}`, ...details].join(","),
   };
 }
 
@@ -489,7 +547,8 @@ async function runMaintenanceMigrations(
 export async function onPostsUpdaterJob(): Promise<void> {
   const runStartedAt = Date.now();
   const jobDeadlineMs = runStartedAt + jobRunnerBudgetMs;
-  console.log(`postsUpdaterJob ran at ${new Date().toISOString()}`);
+  // No start line: the summary shows the run, and the next run's summary says
+  // whether this one finished (previousRun).
   const appSettings = getAppSettings();
   // Cron rule: every action is wrapped so a failure is counted (whether it is
   // thrown or caught and reported through `fail`), later actions still run,
@@ -664,9 +723,13 @@ async function runPermissionGates(
 function communityActivityOutcome(
   subreddit: CurrentSubreddit | null,
 ): CronActionOutcome {
-  return subreddit
-    ? { status: "acted", detail: "observed" }
-    : { status: "skipped", reason: "subreddit_unavailable" };
+  if (!subreddit) return { status: "skipped", reason: "subreddit_unavailable" };
+  return {
+    status: "acted",
+    detail: isKnownSubscriberCount(subreddit.numberOfSubscribers)
+      ? `subscribers=${subreddit.numberOfSubscribers}`
+      : "observed",
+  };
 }
 
 function gateOutcome({ allowed, reason }: GateResult): CronActionOutcome {

@@ -672,7 +672,7 @@
       "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one",
       "note": "The job runner discards the per-job result. 06A (#413): the job result reaches the posts-updater run summary; retry or exhausted counts as a failed action.",
       "by": "S9",
-      "evidence": "src/server/utils/cronRun.ts:138"
+      "evidence": "src/server/utils/cronRun.ts:141"
     },
     "10.01": {
       "tests": "covered",

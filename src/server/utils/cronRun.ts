@@ -1,4 +1,7 @@
-import { logDiagnostic } from "../../shared/diagnostics";
+import {
+  logDiagnostic,
+  maxDiagnosticContextTextLength,
+} from "../../shared/diagnostics";
 import type { RedisClient } from "../types";
 import { withTimeout } from "./redditUtils";
 import { execWatchedTransaction } from "./watchedTransaction";
@@ -267,10 +270,52 @@ function logRunSummary(
         outcome.status === "failed" && (outcome.history?.count ?? 0) > 1,
     ).length,
   };
+  // Fast idle actions are listed by name only, to keep the line short.
+  const idle: string[] = [];
   for (const [name, { outcome, ms }] of outcomes) {
-    context[`a_${name}`] = describeOutcome(outcome, ms, true);
+    if (outcome.status === "idle" && ms < cronSlowStepMs) idle.push(name);
+    else
+      context[`a_${name}`] = fitSummaryField(
+        job,
+        name,
+        describeOutcome(outcome, ms, true),
+      );
   }
+  if (idle.length > 0) context.idle = idle.join(",");
   logDiagnostic(failed > 0 ? "warn" : "info", "cron_run_summary", context);
+}
+
+/**
+ * A diagnostic field keeps 300 characters. A longer outcome prints whole on
+ * `cron_run_summary_detail` lines, split at commas, and the summary field
+ * keeps its start and the duration, so nothing is cut off silently.
+ */
+function fitSummaryField(job: string, name: string, text: string): string {
+  const limit = maxDiagnosticContextTextLength;
+  if (text.length <= limit) return text;
+  const parts: string[] = [];
+  let part = "";
+  for (const piece of text.split(/(?<=,)/)) {
+    if (part && part.length + piece.length > limit) {
+      parts.push(part);
+      part = "";
+    }
+    part += piece;
+  }
+  parts.push(part);
+  for (const [index, detail] of parts.entries())
+    logDiagnostic("info", "cron_run_summary_detail", {
+      workflow: job,
+      phase: name,
+      part: index + 1,
+      parts: parts.length,
+      detail: detail.slice(0, limit),
+    });
+  const duration = text.slice(text.lastIndexOf(" "));
+  const marker = ` …(${parts.length} cron_run_summary_detail lines)`;
+  return (
+    text.slice(0, limit - marker.length - duration.length) + marker + duration
+  );
 }
 
 /**

@@ -48,7 +48,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold; src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:264",
+      "evidence": "src/server/triggers/scheduler.ts:270",
       "by": "W7"
     },
     "1.07": {
@@ -910,7 +910,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: skips crosspost ingestion and pending-depth lookup outside authority installs; src/server/triggers/scheduler.test.ts: runs crosspost ingestion from the authority install; src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "note": "runCrosspostDispatch returns not_hub before calling the queue outside authority installs (scheduler.ts:219). The tests check the guard in both directions and the crosspost_dispatch summary field. They do not assert the literal skip reason or run dispatch.ts.",
       "by": "W7"
     },
@@ -920,7 +920,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick; src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
-      "evidence": "src/server/triggers/scheduler.ts:264",
+      "evidence": "src/server/triggers/scheduler.ts:270",
       "by": "W7"
     },
     "13.03": {

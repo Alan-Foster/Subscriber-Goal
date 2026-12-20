@@ -12,7 +12,7 @@ export type DiagnosticContext = {
 };
 
 const maxDiagnosticTextLength = 1200;
-const maxDiagnosticContextTextLength = 300;
+export const maxDiagnosticContextTextLength = 300;
 export const maxDiagnosticContextFields = 24;
 
 // String() throws for some values (a null-prototype object, an error whose

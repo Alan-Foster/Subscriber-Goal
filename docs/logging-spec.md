@@ -284,7 +284,12 @@ await run.finish();
   failed: duration, failure counts, and `a_<action>` = `ran` / `acted(...)`
   / `skipped(reason)` / `failed(xN first recorded <time>)` /
   `failed(history unavailable)` with each action's duration, in the order
-  the actions ran. That line also proves the job ran. It's `warn` when any
+  the actions ran. Actions that were `idle` in under 1 second are listed by
+  name in one `idle` field instead. A field longer than the 300-character
+  context limit is printed whole on `cron_run_summary_detail` lines (split at
+  commas, `part` of `parts`), and the summary keeps its start, a pointer to
+  those lines and the duration. That line also proves the job ran; the
+  posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
 - **Typed outcomes.** A posts-updater action returns `acted(detail)`,
   `skipped(reason)` or `idle` instead of `ran`. Gates print
@@ -311,7 +316,15 @@ await run.finish();
   stops entirely still shows only as missing summary lines.
 - **Step lines** (`[posts-updater] step=<action> ...`) print only for failed
   steps and steps that took 1 second or more, so a run cut off at 30 seconds
-  still shows what failed or took the time.
+  still shows what failed or took the time. Sub-steps inside
+  `community_activity` and `maintenance_migrations` follow the same rule
+  (`step=<sub-step> slow <ms>ms`). `community_activity` reports
+  `acted(subscribers=N)`. A maintenance step whose batch had a non-zero count
+  prints `scheduler_maintenance_step_result` with those counts as fields, and
+  the summary lists its name. A step that reports failed items (`failed`,
+  `creationFailed`) logs that line at `warn` and reports
+  `fail("<workflow>:items_failed")`, so the run counts it and keeps a repeat
+  count. A quiet run therefore prints one line.
 
 ## Tests
 

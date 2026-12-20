@@ -216,7 +216,7 @@
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "Budget, eligibility and canRead returns (:101, :132-:136) print nothing.",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "4.03": {
       "tests": "covered",
@@ -235,7 +235,7 @@
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
       "note": "An ineligible community returns at :134 with no line.",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "4.05": {
       "tests": "not_relevant",
@@ -414,7 +414,7 @@
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A partial scan resumes next hour with no line saying the scan was cut short.",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -431,7 +431,7 @@
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "The hourly claim is saved before the check; running out of budget afterwards defers the next try by an hour, silently.",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "6.08": {
       "tests": "covered",
@@ -528,7 +528,7 @@
       "test": "src/server/core/goalHealth.test.ts: is quiet for an unfinished goal (registered: %s)",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "8.02": {
       "tests": "covered",
@@ -645,7 +645,7 @@
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A cut-short scan resumes next hour with no line.",
       "by": "S9",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "9.07": {
       "tests": "covered",
@@ -655,7 +655,7 @@
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "note": "The hourly claim is saved before the check.",
       "by": "S9",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "9.08": {
       "tests": "covered",
@@ -665,7 +665,7 @@
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "note": "A truncated scan isn't reported as incomplete.",
       "by": "S9",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "10.01": {
       "tests": "covered",
@@ -674,7 +674,7 @@
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "10.02": {
       "tests": "covered",
@@ -683,7 +683,7 @@
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: caps each scan and continues next hour without warning on a partial inventory",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "10.03": {
       "tests": "not_relevant",
@@ -699,7 +699,7 @@
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "10.05": {
       "tests": "covered",
@@ -744,7 +744,7 @@
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: avoids flagging a closed community or an unonboarded community below the onboarding threshold",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "10.10": {
       "tests": "covered",
@@ -874,7 +874,7 @@
       "records": ["R-W6-03"],
       "test": "src/server/core/goalHealth.test.ts: honors the remaining budget and runs at most hourly",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273"
+      "evidence": "src/server/utils/cronRun.ts:285"
     },
     "13.02": {
       "tests": "covered",
@@ -882,7 +882,7 @@
       "output": "logged",
       "records": ["R-W6-03"],
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "test": "src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "13.03": {
@@ -891,7 +891,7 @@
       "output": "logged",
       "records": ["R-W6-03", "R-S9-16"],
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "test": "src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
     },
     "13.04": {
@@ -917,7 +917,7 @@
       "records": ["R-W6-03"],
       "note": "A healthy check prints nothing, so a check that never runs looks the same.",
       "by": "W6",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "test": "src/server/core/goalHealth.test.ts: reports a missing goal as its own outcome (sweep 06A)"
     },
     "13.07": {

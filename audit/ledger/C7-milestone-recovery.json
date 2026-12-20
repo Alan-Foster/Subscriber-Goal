@@ -248,7 +248,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "note": "While delivery is off, recovery does nothing and the run reports delivery_disabled.",
       "by": "W7"
     },
@@ -862,7 +862,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/milestoneNotifications.test.ts: keeps production delivery disabled; src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "note": "Delivery is a code constant, off in production.",
       "by": "S12"
     },
@@ -878,7 +878,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-09"],
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "note": "While delivery is off, the run reports delivery_disabled before any recovery line.",
       "by": "W7",
       "test": "src/server/core/milestoneBatchReporting.test.ts: stays silent while delivery is off; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater"
@@ -953,7 +953,7 @@
       "output": "logged",
       "records": ["R-W7-09"],
       "test": "src/server/core/milestoneNotifications.test.ts: indexes a legacy continuation at its original score and schedules the saved child once across overlapping ticks; src/server/core/milestoneBatchReporting.test.ts: schedules a due page once through the updater; src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "by": "W7"
     }
   }
