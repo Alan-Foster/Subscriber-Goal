@@ -23,7 +23,8 @@ npx devvit logs <subreddit> subscriber-goal --since 6h
 
 - `cron_run_summary` prints once per run, about every minute. Count any `missedRuns`.
 - A failure that repeats shows a rising count and `first recorded` time.
-- `scheduler_job_cleanup_summary` appears after the upgrade, with no unknown recurring job left.
+- `scheduler_job_cleanup_summary` appears after the upgrade. `uncertain`, `exhausted` and `deferred` are 0. This shows that the cleanup ran, not that no unfamiliar job is left.
+- Check the remaining jobs separately, by the [inventory rule](../audit/scheduled-jobs.md#inventory-tracked-in-539). If the logs can't name every job left, record the inventory as **unverified** in #539.
 - `client_diagnostic` lines are readable and contain no usernames or user IDs.
 - `community_lease_busy` names the holder. Count how often a moderator form was blocked.
 - The number of lines per hour still leaves several days of history.

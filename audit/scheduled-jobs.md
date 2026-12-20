@@ -37,41 +37,49 @@ checks the request deadline reserve before scanning, and removes the due entry o
 ## Inventory (tracked in #539)
 
 The Devvit 0.15.x CLI has no command for this. `scheduler.listJobs()` only runs
-inside app code on the installation. Inventory logging and legacy wind-down are
-implemented in `src/server/core/schedulerJobCleanup.ts` (`scheduler_job_cleanup_summary`).
-Post-deploy verification on `r/SubGoal` and a pre-2026-01-26 installation is
-owned by `#539`. Plan:
+inside app code on the installation. `src/server/core/schedulerJobCleanup.ts`
+calls it at the end of an app repair and logs `scheduler_job_cleanup_summary`.
 
-1. Log one `scheduled_job_inventory` line on install, on upgrade and on each
-   app-account recovery or repair run, from `scheduler.listJobs()` with no
-   manager filter: count per manager, and for each job its `name`, `cron` or
-   `runAt`, and `id`.
-2. Read it with `devvit logs` on r/SubGoal and on one installation from before
-   2026-01-26.
+**The summary is not a list of names.** `DEVVIT_JSON`, `USER`,
+`MANAGER_UNSPECIFIED` and `unknown` count jobs by **manager**, before any are
+cancelled. `unknown` means that the manager could not be determined, not that
+the name is unfamiliar. A recurring job with an unfamiliar name and the `USER`
+manager only adds to `USER` and `kept`; no line names it.
 
-## Wind-down rule (design; to implement in Step 2)
+Judge the inventory separately from the cleanup, by comparing each job's name
+and schedule with the allowlist above:
 
-For each job `listJobs()` returns:
+| Result         | When                                                                                                                                                                                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pass**       | Every remaining job is on the allowlist. The logs show this only when the summary's `reason` is `completed` or `nothing_to_cancel`, `DEVVIT_JSON` is 1, `USER` + `MANAGER_UNSPECIFIED` + `unknown` equals `cancelled`, and `cron_run_summary` shows that `posts-updater-job` runs. Then the one job left is `posts-updater-job`. |
+| **Fail**       | Any remaining job has a name or schedule that isn't on the allowlist, whatever its manager.                                                                                                                                                                                                                                      |
+| **Unverified** | Anything else, such as a `USER` job that no line names. Naming it needs a code change that logs each job's name and schedule.                                                                                                                                                                                                    |
 
-| Case                                        | Action                                                   | Log                                                        |
-| ------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
-| Name on the allowlist, expected kind        | Keep                                                     | Counted in the inventory line                              |
-| More than one recurring `posts-updater-job` | Keep the `DEVVIT_JSON` one; cancel extra `USER` copies   | `warn` `scheduled_job_duplicate_cancelled`                 |
-| Known legacy name (`postsUpdaterJob`)       | `cancelJob(id)`                                          | `warn` `scheduled_job_legacy_cancelled` with name and cron |
-| Unknown name                                | **Don't cancel**; log only until the maintainer approves | `warn` `scheduled_job_unknown` with name, cron and manager |
-| `DEVVIT_JSON` job the manifest declares     | Never touch                                              | —                                                          |
-| `cancelJob` fails                           | Retry on the next run, at most 5 times, then stop        | `warn` with attempt count; `error` when exhausted          |
+Live evidence comes from r/SubGoal and r/ReuseOrRecycle, and covers jobs of the
+current version only. No installation from before 2026-01-26 is available (D10),
+so removal of the old jobs after an upgrade is proven only by the fixtures in
+`src/server/core/schedulerJobCleanup.integration.test.ts`. If such an
+installation upgrades later, add its logs as evidence.
+
+## Wind-down rule (as implemented)
+
+| Case                                                                                                                               | Action                                                  | Log                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `postsUpdaterJob` with cron `* * * * *`, or a one-off `invite-new-subs-delivery-job`, with manager `USER` or `MANAGER_UNSPECIFIED` | `cancelJob(id)`, then confirm that it is gone           | `info` `scheduler_job_cleanup_cancelled` with name and schedule                                                        |
+| Job whose manager is unknown                                                                                                       | Keep                                                    | `info` `scheduler_job_cleanup_kept` with name and schedule                                                             |
+| `invite-new-subs-poll-job`                                                                                                         | Keep                                                    | `info` `scheduler_job_cleanup_kept` with name and schedule                                                             |
+| Any other job with a known manager, including an unfamiliar name or an extra `posts-updater-job`                                   | Keep                                                    | Counted in the summary only; **not named**                                                                             |
+| A cancel that fails or can't be confirmed                                                                                          | Retry on the next repair, at most 5 times, then keep it | `warn` `scheduler_job_cleanup_uncertain` with attempt count; then `info` `scheduler_job_cleanup_kept` with `exhausted` |
 
 **Requirements:**
 
 - **Safe to run twice:** cancelling an already-cancelled id is treated as done.
-- **Safe across concurrent upgrade runs:** use a short lock through `withRedisLock`.
-- **Budget:** one `listJobs` call plus at most a few cancels, well inside 30 s.
+- **Safe across concurrent upgrade runs:** the app-repair worker holds its lease while this runs.
+- **Budget:** four `listJobs` calls, at most 10 cancels and one confirming `listJobs` call, well inside 30 s.
 
-## Test gaps
+## Tests
 
-- An inventory with a legacy job present: the job is cancelled and logged.
-- An inventory with a duplicate current job: the `USER` copy is cancelled.
-- A cancel that fails: retried and capped.
-- A second run after a successful cancel: no change, no error.
-- An unknown name: logged, not cancelled.
+`src/server/core/schedulerJobCleanup.integration.test.ts` covers cancelling only
+the verified old jobs, replay, failed and unconfirmed cancels, the five-attempt
+cap, and two repairs at once. Not covered: an unfamiliar recurring job with a
+known manager, which is kept without being named.
