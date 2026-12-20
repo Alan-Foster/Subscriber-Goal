@@ -2435,7 +2435,10 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         : undefined;
       // #205: an approve is mirrored only after the app's own removal.
       if (action === "approve" && mapping === "t3_mirror")
-        await redisMock.set("crosspostMirrorRemovalV1:t3_mirror", "1");
+        await redisMock.set(
+          "crosspostMirrorRemovalV1:t3_mirror",
+          "confirmed:1",
+        );
       const mutate = vi.fn(async () => {
         if (error) throw error;
       });
@@ -2445,6 +2448,7 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
         mockReddit.getPostById.mockResolvedValue({
           id: mapping,
           subredditName: targetSubreddit,
+          removed: action === "approve",
           [action]: mutate,
         });
 
@@ -2529,12 +2533,16 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       t3_approve: "t3_approve_mirror",
     });
     // #205: the app removed this hub post itself, so its approval is mirrored.
-    await redisMock.set("crosspostMirrorRemovalV1:t3_approve_mirror", "1");
+    await redisMock.set(
+      "crosspostMirrorRemovalV1:t3_approve_mirror",
+      "confirmed:1",
+    );
     const remove = vi.fn(async () => undefined);
     const approve = vi.fn(async () => undefined);
     mockReddit.getPostById.mockImplementation(async (postId: string) => ({
       id: postId,
       subredditName: "SubGoal",
+      removed: postId === "t3_approve_mirror",
       remove,
       approve,
     }));

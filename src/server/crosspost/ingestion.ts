@@ -29,13 +29,19 @@ import {
   type CrosspostIngestionSummary,
   emptySummary,
   type CrosspostIngestionOptions,
+  withErrorMessage,
 } from "./summary";
 import {
   type NewPostEvent,
   getNewPosts,
   getNewPostActions,
+  type WikiEvents,
 } from "./wikiRevisions";
-import { createRevisionAuthors } from "./revisionAuthor";
+import {
+  createRevisionAuthors,
+  settleForeignRevisions,
+  type RevisionAuthors,
+} from "./revisionAuthor";
 import { processPendingCrossposts } from "./pending";
 import { mirrorPostActions } from "./moderation";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -85,8 +91,6 @@ export async function updateFromWikis(
 ): Promise<CrosspostIngestionSummary> {
   const summary = emptySummary();
   const fetchErrors: string[] = [];
-  let fetchFailureCount = 0;
-  let fetchSuccessCount = 0;
   const nowMs = Date.now();
   const hourlyHistoryKey = `${crosspostHourlyCreationHistoryKeyPrefix}:${toNormalizedSubredditName(
     appSettings.promoSubreddit,
@@ -108,9 +112,10 @@ export async function updateFromWikis(
     retryBaseDelayMs,
     retryWindowMs,
   );
+  const authors = createRevisionAuthors();
   const wikiOptions = {
     nowMs,
-    authors: createRevisionAuthors(),
+    authors,
     ...(options.wikiDeadlineMs === undefined
       ? {}
       : { deadlineMs: options.wikiDeadlineMs }),
@@ -120,19 +125,15 @@ export async function updateFromWikis(
     // An older revision can't be crossposted anymore.
     maxAgeMs: options.revisionFreshnessWindowMs,
   });
-  summary.revisionsFetched += newPostBatch.revisionsFetched;
-  if (newPostBatch.ok) {
-    fetchSuccessCount += 1;
-  } else {
-    fetchFailureCount += 1;
-    if (newPostBatch.errorMessage) {
-      fetchErrors.push(`post:${newPostBatch.errorMessage}`);
-    }
-  }
-
   const newPostIds = newPostBatch.events;
   summary.newPostsSeen = newPostIds.length;
-  if (await enqueueNewPosts(appSettings, summary, nowMs, newPostIds))
+  const newPostsQueued = await enqueueNewPosts(
+    appSettings,
+    summary,
+    nowMs,
+    newPostIds,
+  );
+  if (newPostsQueued && newPostBatch.foreign.length === 0)
     await newPostBatch.commit();
   const duePendingCrossposts = await listDuePendingCrossposts(
     redis,
@@ -160,17 +161,17 @@ export async function updateFromWikis(
     getNewPostActions(appSettings, "delete", wikiOptions),
   ]);
   const postActions = actionBatches.flatMap((batch) => batch.events);
-  for (const batch of actionBatches) {
-    summary.revisionsFetched += batch.revisionsFetched;
-    if (batch.ok) {
-      fetchSuccessCount += 1;
-    } else {
-      fetchFailureCount += 1;
-      if (batch.errorMessage) {
-        fetchErrors.push(batch.errorMessage);
-      }
-    }
-  }
+  // Only now has every page had its say about the app account.
+  const newPostRead = await settleBatch(authors, summary, newPostBatch);
+  const actionReads = await Promise.all(
+    actionBatches.map((batch) => settleBatch(authors, summary, batch)),
+  );
+  if (newPostRead.errorMessage)
+    fetchErrors.push(`post:${newPostRead.errorMessage}`);
+  for (const { errorMessage } of actionReads)
+    if (errorMessage) fetchErrors.push(errorMessage);
+  if (newPostsQueued && newPostBatch.foreign.length > 0 && newPostRead.settled)
+    await newPostBatch.commit();
 
   const unhandled = await mirrorPostActions(
     {
@@ -185,15 +186,19 @@ export async function updateFromWikis(
     },
     postActions,
   );
-  for (const batch of actionBatches) {
-    if (!batch.events.some(({ revisionId }) => unhandled.has(revisionId)))
+  for (const [index, batch] of actionBatches.entries()) {
+    if (
+      actionReads[index]?.settled &&
+      !batch.events.some(({ revisionId }) => unhandled.has(revisionId))
+    )
       await batch.commit();
   }
 
-  if (fetchFailureCount > 0 && fetchSuccessCount === 0) {
+  const reads = [newPostRead, ...actionReads];
+  if (reads.every(({ ok }) => !ok)) {
     summary.status = "failed";
   } else if (
-    fetchFailureCount > 0 ||
+    reads.some(({ ok }) => !ok) ||
     summary.crosspostsFailed > 0 ||
     summary.crosspostPersistenceFailedAfterCreate > 0
   ) {
@@ -208,6 +213,21 @@ export async function updateFromWikis(
   }
 
   return summary;
+}
+
+/** Settles what a page left open, and says whether it was read in full. */
+async function settleBatch(
+  authors: RevisionAuthors,
+  summary: CrosspostIngestionSummary,
+  batch: Omit<WikiEvents<unknown>, "events">,
+): Promise<{ ok: boolean; settled: boolean; errorMessage?: string }> {
+  summary.revisionsFetched += batch.revisionsFetched;
+  const waiting = await settleForeignRevisions(authors, batch.foreign);
+  return {
+    ok: batch.ok && waiting === undefined,
+    settled: waiting === undefined,
+    ...withErrorMessage(batch.errorMessage ?? waiting),
+  };
 }
 
 async function replayDeletionMarkers(

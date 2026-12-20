@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued",
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "note": "A failed enqueue is logged, keeps the read position, and the next run queues the post.",
       "by": "W7"
     },
@@ -40,7 +40,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:104",
       "by": "W7"
     },
     "1.06": {
@@ -160,7 +160,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:104",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -205,7 +205,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:104",
       "by": "W7"
     },
     "4.02": {
@@ -214,7 +214,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:104",
       "by": "W7"
     },
     "4.03": {
@@ -232,7 +232,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs; src/server/crosspost/hubModeration.test.ts: trusts one processed mark on the first run after the update; src/server/crosspost/hubModeration.test.ts: doesn't look for new posts older than the freshness window",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:114",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:121",
       "note": "Processed, terminal and too-old revisions are skipped by design; unreadable ones are logged once.",
       "by": "W7"
     },
@@ -277,7 +277,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:263",
+      "evidence": "src/server/crosspost/ingestion.ts:283",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -316,7 +316,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: shares one read position across spellings of the hub name; src/server/crosspost/dispatch.outcomes.test.ts: creates and maps a new goal once across repeated ticks",
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "note": "Tests use the literal key strings; the read position is keyed by normalized hub name and page.",
       "by": "S5"
     },
@@ -420,7 +420,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
-      "evidence": "src/server/crosspost/ingestion.ts:263",
+      "evidence": "src/server/crosspost/ingestion.ts:283",
       "by": "W7"
     },
     "6.06": {
@@ -429,7 +429,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
-      "evidence": "src/server/crosspost/ingestion.ts:249",
+      "evidence": "src/server/crosspost/ingestion.ts:269",
       "by": "W7",
       "note": "A Redis error containing 'not found' would also drop the mirror mapping for good (R-S9-11, found by S9)."
     },
@@ -438,7 +438,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "note": "A crash or failed write between entry, mark and read position is read again without a second post.",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save; src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued"
@@ -449,7 +449,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/data/crosspostData.test.ts: upsert/list/remove pending crossposts via due-time index; src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "by": "W7"
     },
     "7.01": {
@@ -457,7 +457,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued",
       "by": "S7"
@@ -528,7 +528,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/crosspostData.test.ts: confirms both marker and due handoff before returning; src/server/crosspost/hubModeration.test.ts: reschedules a due deletion marker while source creation is in flight and cleans up once mapped",
-      "evidence": "src/server/crosspost/ingestion.ts:315",
+      "evidence": "src/server/crosspost/ingestion.ts:335",
       "note": "Caller test in hubModeration.test.ts exercises ingestion.ts:226 via processCrosspostDispatchQueue: verifies new due score while source creation is in flight, no early replay, and mirror deletion + due-queue cleanup once mapped.",
       "by": "S7"
     },
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/crosspost/hubModeration.test.ts: reads the action again when its retry couldn't be saved",
-      "evidence": "src/server/crosspost/moderation.ts:301",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "by": "S9"
     },
     "9.02": {
@@ -622,7 +622,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:263",
+      "evidence": "src/server/crosspost/ingestion.ts:283",
       "by": "S9",
       "note": "The delete-marker catch treats any 'not found' text as a missing mirror, including Redis errors from the same try (audit/error-shapes.md). 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -649,7 +649,7 @@
       "output": "logged",
       "records": ["R-S9-20", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:263",
+      "evidence": "src/server/crosspost/ingestion.ts:283",
       "by": "S9",
       "note": "04A/04B: only a missing answer naming the mirror completes the marker; S1/S10 and generic text retry."
     },
@@ -659,7 +659,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
-      "evidence": "src/server/crosspost/ingestion.ts:315",
+      "evidence": "src/server/crosspost/ingestion.ts:335",
       "by": "S9"
     },
     "9.07": {
@@ -667,7 +667,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "test": "src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
       "note": "A failed processed mark leaves the read position, and the rerun makes no second post.",
       "by": "S9"
@@ -763,7 +763,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
-      "evidence": "src/server/crosspost/ingestion.ts:263",
+      "evidence": "src/server/crosspost/ingestion.ts:283",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -926,7 +926,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:104",
       "note": "Unexpected revisions log once per TTL by design.",
       "by": "W7"
     },
@@ -946,7 +946,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the position when a new post couldn't be queued; src/server/crosspost/hubModeration.test.ts: queues a post once when its processed mark fails to save",
-      "evidence": "src/server/crosspost/ingestion.ts:361",
+      "evidence": "src/server/crosspost/ingestion.ts:381",
       "by": "W7",
       "note": "The read position moves only after every revision was stored."
     },

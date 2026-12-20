@@ -83,7 +83,12 @@ const settings: ServerAppSettings = {
 };
 
 type Revision = { id: string; reason: string; date: Date; authorId?: string };
-type Mirror = { removed: boolean; spam: boolean; removedByCategory?: string };
+type Mirror = {
+  removed: boolean;
+  spam: boolean;
+  removedBy?: string;
+  removedByCategory?: string;
+};
 type Line = { level: string; event?: string; [key: string]: unknown };
 
 const mirrorId = "t3_amirror";
@@ -137,7 +142,13 @@ describe("hub ownership (#205)", () => {
       nsfw: false,
       ...mirror,
       remove: moderate("remove", () => {
-        mirror = { ...mirror, removed: true };
+        // Reddit names the account that took a post down.
+        mirror = {
+          removed: true,
+          spam: false,
+          removedBy: "subscriber-goal",
+          removedByCategory: "moderator",
+        };
       }),
       approve: moderate("approve", () => {
         mirror = { removed: false, spam: false };
@@ -374,6 +385,168 @@ describe("hub ownership (#205)", () => {
       },
     );
 
+    const failRemoval = async () => {
+      act("remove");
+      beforeModeration = () => {
+        throw unavailable;
+      };
+      expect(await tick()).toMatchObject({ actionsFailed: 1 });
+      beforeModeration = () => undefined;
+    };
+
+    it.each<[string, Mirror, string]>([
+      ["live", { removed: false, spam: false }, "not_removed"],
+      ["spam", { removed: false, spam: true }, "hub_removal"],
+      [
+        "removed by a moderator",
+        {
+          removed: true,
+          spam: false,
+          removedBy: "HubMod",
+          removedByCategory: "moderator",
+        },
+        "hub_removal",
+      ],
+      [
+        "filtered",
+        { removed: true, spam: false, removedByCategory: "automod_filtered" },
+        "hub_removal",
+      ],
+      [
+        "down without a name",
+        { removed: true, spam: false, removedByCategory: "moderator" },
+        "unconfirmed_removal",
+      ],
+    ])(
+      "doesn't approve a hub post that is %s after the app's removal failed",
+      async (_label, state, reason) => {
+        await failRemoval();
+        mirror = state;
+        act("approve");
+        await tick(start + minute);
+        expect(calls).toEqual(["remove"]);
+        expect(mirror).toEqual(state);
+        expect(await processed("approve")).toBe("t3_a");
+        expect(reasons(`action_approve_skipped_${reason}`)).toEqual([
+          expect.objectContaining({
+            level: reason === "unconfirmed_removal" ? "warn" : "info",
+          }),
+        ]);
+        // The failed try doesn't allow a later approval either.
+        expect(await redis.get(markKey)).toBeUndefined();
+      },
+    );
+
+    it("restores a lost removal that was never retried", async () => {
+      act("remove");
+      afterModeration = () => {
+        throw unavailable;
+      };
+      await tick();
+      afterModeration = () => undefined;
+      act("approve");
+      await tick(start + minute);
+      expect(calls).toEqual(["remove", "approve"]);
+      expect(isDown()).toBe(false);
+    });
+
+    it("doesn't take over someone else's removal when it tries again", async () => {
+      await failRemoval();
+      mirror = { removed: true, spam: false, removedByCategory: "moderator" };
+      await tick(start + minute);
+      act("approve");
+      await tick(start + 2 * minute);
+      expect(calls).toEqual(["remove", "remove"]);
+      expect(isDown()).toBe(true);
+    });
+
+    it.each<[string, Partial<Mirror>, boolean]>([
+      ["the app", { removedBy: "Subscriber-Goal" }, true],
+      ["nobody", {}, true],
+      ["a hub moderator", { removedBy: "HubMod" }, false],
+    ])(
+      "checks who Reddit names for a confirmed removal: %s",
+      async (_label, by, restored) => {
+        act("remove");
+        await tick();
+        // No event about this reached the app yet.
+        mirror = {
+          removed: true,
+          spam: false,
+          removedByCategory: "moderator",
+          ...by,
+        };
+        act("approve");
+        await tick(start + minute);
+        expect(isDown()).toBe(!restored);
+      },
+    );
+
+    it("doesn't approve a hub post that is live again", async () => {
+      act("remove");
+      await tick();
+      // A hub moderator approved it, and that event hasn't arrived yet.
+      mirror = { removed: false, spam: false };
+      act("approve");
+      await tick(start + minute);
+      expect(calls).toEqual(["remove"]);
+      expect(reasons("action_approve_skipped_not_removed")).toHaveLength(1);
+      expect(await redis.get(markKey)).toBeUndefined();
+    });
+
+    it("keeps its own removal when the source removes again", async () => {
+      act("remove");
+      await tick();
+      mirror = { removed: true, spam: false, removedByCategory: "moderator" };
+      act("remove", "remove_2");
+      await tick(start + minute);
+      mirror = { removed: true, spam: false, removedByCategory: "moderator" };
+      act("approve");
+      await tick(start + 2 * minute);
+      expect(calls).toEqual(["remove", "remove", "approve"]);
+    });
+
+    it.each(["before", "while"])(
+      "keeps a moderator's decision made %s the removal is confirmed",
+      async (moment) => {
+        const fake = redis as unknown as FakeRedisImpl;
+        fake.detectConflicts = true;
+        const decide = () => hubAction("approvelink", "HubMod");
+        let decided: Promise<unknown> | undefined;
+        act("remove");
+        if (moment === "before") {
+          const getPost = hoisted.reddit.getPostById.getMockImplementation()!;
+          hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+            const post = (await getPost(id)) as { remove: () => Promise<void> };
+            return {
+              ...post,
+              remove: async () => {
+                await post.remove();
+                await (decided ??= decide());
+              },
+            };
+          });
+        } else {
+          const get = fake.get.bind(fake);
+          let armed = false;
+          afterModeration = () => {
+            armed = true;
+          };
+          vi.spyOn(fake, "get").mockImplementation(async (key) => {
+            const value = await get(key);
+            if (armed && key === markKey) {
+              armed = false;
+              await (decided ??= decide());
+            }
+            return value;
+          });
+        }
+        await tick();
+        expect(decided).toBeDefined();
+        expect(fake.strings.get(markKey)).toBeUndefined();
+      },
+    );
+
     it("restores a removal whose answer was lost", async () => {
       act("remove");
       afterModeration = () => {
@@ -447,7 +620,7 @@ describe("hub ownership (#205)", () => {
         if (page !== "post") await mapMirror();
         if (page === "approve") {
           mirror.removed = true;
-          await redis.set(markKey, String(start));
+          await redis.set(markKey, `confirmed:${start}`);
         }
         await seenBefore("post");
         write(page, "forged", "t2_stranger");
@@ -514,6 +687,44 @@ describe("hub ownership (#205)", () => {
       await seenBefore("delete");
       expect((await tick(start + 2 * minute)).status).toBe("success");
       expect(await processed("forged")).toBe("t3_a");
+      expect(calls).toEqual(["remove"]);
+    });
+
+    it.each<[Page, Page]>([
+      ["post", "remove"],
+      ["remove", "post"],
+      ["approve", "delete"],
+      ["delete", "approve"],
+    ])(
+      "settles a forged %s revision by an app revision on the %s page",
+      async (forged, genuine) => {
+        await mapMirror();
+        write(forged, "forged", "t2_stranger");
+        write(genuine, "genuine", "t2_app");
+        await redis.hSet("processedRevisions", { genuine: "t3_a" });
+        expect(await tick()).toMatchObject({ status: "success" });
+        expect(await processed("forged")).toBe("t3_a");
+        expect(
+          await redis.get(getWikiReadStateKey("SubGoal", pages[forged])),
+        ).toBeDefined();
+        expect(phases("foreign_author")).toHaveLength(1);
+        expect(phases("app_author_not_seen")).toEqual([]);
+        expect(calls).toEqual([]);
+        expect(hoisted.reddit.crosspost).not.toHaveBeenCalled();
+      },
+    );
+
+    it("applies a removal and settles a forged post in the same run", async () => {
+      await mapMirror();
+      write("post", "forged", "t2_stranger");
+      act("remove");
+      expect(await tick()).toMatchObject({
+        status: "success",
+        newPostsSeen: 0,
+        actionsMirrored: 1,
+      });
+      expect(await processed("forged")).toBe("t3_a");
+      await tick(start + minute);
       expect(calls).toEqual(["remove"]);
     });
 

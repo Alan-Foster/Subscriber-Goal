@@ -14,8 +14,8 @@ import {
 } from "./bookkeeping";
 import {
   checkRevisionAuthor,
-  createRevisionAuthors,
   noteRevisionAuthors,
+  type ForeignRevision,
   type RevisionAuthors,
 } from "./revisionAuthor";
 import { withErrorMessage } from "./summary";
@@ -39,10 +39,14 @@ export type PostActionEvent = {
   revisionDateMs?: number;
 };
 
-type WikiEvents<Event> = Omit<WikiPageRead, "revisions"> & { events: Event[] };
+export type WikiEvents<Event> = Omit<WikiPageRead, "revisions"> & {
+  events: Event[];
+  /** To settle once the whole run is read; commit only if that succeeds. */
+  foreign: ForeignRevision[];
+};
 type RevisionReadOptions = WikiReadOptions & {
   /** Shared by every page of a run. */
-  authors?: RevisionAuthors;
+  authors: RevisionAuthors;
 };
 
 /**
@@ -52,10 +56,12 @@ type RevisionReadOptions = WikiReadOptions & {
 function toWikiEvents<Event>(
   result: WikiPageRead,
   events: Event[],
+  foreign: ForeignRevision[],
   unverified: string | undefined,
 ): WikiEvents<Event> {
   return {
     events,
+    foreign,
     revisionsFetched: result.revisionsFetched,
     // False with events when only an older page failed: the newest ones count.
     ok: result.ok && unverified === undefined,
@@ -66,7 +72,7 @@ function toWikiEvents<Event>(
 
 export async function getNewPosts(
   appSettings: ServerAppSettings,
-  options: RevisionReadOptions = {},
+  options: RevisionReadOptions,
 ): Promise<WikiEvents<NewPostEvent>> {
   const result = await readWikiPage(
     appSettings.promoSubreddit,
@@ -74,7 +80,8 @@ export async function getNewPosts(
     options,
   );
   const newPosts: Set<NewPostEvent> = new Set();
-  const authors = options.authors ?? createRevisionAuthors();
+  const { authors } = options;
+  const foreign: ForeignRevision[] = [];
   noteRevisionAuthors(authors, result.revisions);
   let unverified: string | undefined;
   for (const revision of result.revisions) {
@@ -120,8 +127,14 @@ export async function getNewPosts(
       continue;
     }
 
-    const author = await checkRevisionAuthor(revision, postId, "post", authors);
+    const author = await checkRevisionAuthor(revision, "post", authors);
     if (author.status === "unverified") unverified = author.errorMessage;
+    if (author.status === "foreign")
+      foreign.push({
+        revisionId: revision.id,
+        sourcePostId: postId,
+        category: "post",
+      });
     if (author.status !== "app") continue;
 
     const event: NewPostEvent = {
@@ -135,13 +148,13 @@ export async function getNewPosts(
     newPosts.add(event);
   }
 
-  return toWikiEvents(result, Array.from(newPosts), unverified);
+  return toWikiEvents(result, Array.from(newPosts), foreign, unverified);
 }
 
 export async function getNewPostActions(
   appSettings: ServerAppSettings,
   actionType: "remove" | "approve" | "delete",
-  options: RevisionReadOptions = {},
+  options: RevisionReadOptions,
 ): Promise<WikiEvents<PostActionEvent>> {
   const result = await readWikiPage(
     appSettings.promoSubreddit,
@@ -149,7 +162,8 @@ export async function getNewPostActions(
     options,
   );
   const newPosts: Set<PostActionEvent> = new Set();
-  const authors = options.authors ?? createRevisionAuthors();
+  const { authors } = options;
+  const foreign: ForeignRevision[] = [];
   noteRevisionAuthors(authors, result.revisions);
   let unverified: string | undefined;
   for (const revision of result.revisions) {
@@ -197,13 +211,14 @@ export async function getNewPostActions(
       continue;
     }
 
-    const author = await checkRevisionAuthor(
-      revision,
-      postId,
-      actionType,
-      authors,
-    );
+    const author = await checkRevisionAuthor(revision, actionType, authors);
     if (author.status === "unverified") unverified = author.errorMessage;
+    if (author.status === "foreign")
+      foreign.push({
+        revisionId: revision.id,
+        sourcePostId: postId,
+        category: actionType,
+      });
     if (author.status !== "app") continue;
 
     newPosts.add({
@@ -216,5 +231,5 @@ export async function getNewPostActions(
     });
   }
 
-  return toWikiEvents(result, Array.from(newPosts), unverified);
+  return toWikiEvents(result, Array.from(newPosts), foreign, unverified);
 }

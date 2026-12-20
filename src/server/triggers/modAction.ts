@@ -7,10 +7,7 @@ import {
   appAccountHealthStateKey,
   subscriberGoalAppUsername,
 } from "../core/appAccountHealth";
-import {
-  clearMirrorRemoval,
-  getMirrorRemovalMs,
-} from "../data/crosspostActions";
+import { clearMirrorRemoval, getMirrorRemoval } from "../data/crosspostActions";
 import { handleAppAccountModeratorAction } from "../core/appAccountRecovery";
 import { recordScheduledPostDisplacementCheck } from "../core/scheduledPostDisplacement";
 import { resumePausedGoalUpdate } from "./postUpdateFailures";
@@ -120,11 +117,11 @@ async function keepHubModeratorDecision(event: ModActionEvent): Promise<void> {
       });
     return;
   }
-  const removedAtMs = await getMirrorRemovalMs(redis, postId);
-  if (removedAtMs === undefined) return;
+  const removal = await getMirrorRemoval(redis, postId);
+  if (!removal) return;
   // An event without a usable time counts as newer.
   const actionedAtMs = Date.parse(String(event.actionedAt ?? ""));
-  if (actionedAtMs + modActionClockToleranceMs < removedAtMs) {
+  if (actionedAtMs + modActionClockToleranceMs < removal.removedAtMs) {
     logDiagnostic("info", "mod_action_skipped", {
       workflow: "mod_action",
       phase: "before_app_removal",

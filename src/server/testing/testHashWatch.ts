@@ -1,22 +1,34 @@
 export async function watchTestString(
   redis: {
     get(key: string): Promise<string | undefined>;
+    set?(
+      key: string,
+      value: string,
+      options?: { nx?: boolean; expiration?: Date },
+    ): Promise<unknown>;
     del(key: string): Promise<unknown>;
   },
   key: string,
 ) {
   const snapshot = await redis.get(key);
-  let deleteKey: string | undefined;
+  const commands: Array<() => Promise<unknown>> = [];
   return {
     multi: async () => undefined,
     discard: async () => undefined,
     unwatch: async () => undefined,
-    del: async (key: string) => {
-      deleteKey = key;
+    set: async (
+      targetKey: string,
+      value: string,
+      options?: { nx?: boolean; expiration?: Date },
+    ) => {
+      commands.push(async () => redis.set?.(targetKey, value, options));
+    },
+    del: async (targetKey: string) => {
+      commands.push(() => redis.del(targetKey));
     },
     exec: async () => {
-      if (!deleteKey || (await redis.get(key)) !== snapshot) return [];
-      await redis.del(deleteKey);
+      if (!commands.length || (await redis.get(key)) !== snapshot) return [];
+      for (const command of commands) await command();
       return [1];
     },
   };

@@ -9,12 +9,11 @@ import {
 } from "../data/crosspostData";
 import {
   clearMirrorRemoval,
+  confirmMirrorRemoval,
   findPendingMirror,
   getActionOrder,
-  getMirrorRemovalMs,
   getRetainedAction,
   listDueRetainedActions,
-  markMirrorRemoval,
   recordLatestAction,
   removeRetainedAction,
   storeRetainedAction,
@@ -28,8 +27,12 @@ import {
   type CrosspostLogLevel,
   type CrosspostLogPayload,
 } from "../utils/crosspostLogs";
-import { getPostAvailability } from "../utils/postStatus";
-import { isLinkId, type RedditClient } from "../types";
+import { isLinkId } from "../types";
+import {
+  getRestoreRefusal,
+  prepareMirrorRemoval,
+  type MirrorPost,
+} from "./mirrorRemoval";
 import { type CrosspostIngestionSummary } from "./summary";
 import { type PostActionEvent } from "./wikiRevisions";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -45,8 +48,6 @@ export type ModerationRun = {
   /** False while an old pending entry may still own an unmapped hub post. */
   pendingMirrorsKnown: boolean;
 };
-
-type MirrorPost = Awaited<ReturnType<RedditClient["getPostById"]>>;
 
 /**
  * Applies the Wiki's actions plus stored ones that are due, oldest first.
@@ -166,29 +167,21 @@ async function applyAction(
   }
 
   const crosspostId = target.post.id;
-  const hubRemoved = getPostAvailability(target.post).status !== "active";
-  if (
-    action === "approve" &&
-    (await getMirrorRemovalMs(redis, crosspostId)) === undefined
-  ) {
-    run.summary.crosspostsSkipped += 1;
-    await finishAction(postAction);
-    logAction(
-      run,
-      postAction,
-      "info",
-      hubRemoved ? "skipped_hub_removal" : "skipped_not_removed",
-      { crosspostId },
-    );
-    return;
-  }
-  // A hub post that is already down was removed by someone else, or by an
-  // earlier try that left its mark.
-  if (action === "remove" && !hubRemoved)
-    await markMirrorRemoval(redis, crosspostId);
+  if (action === "approve") {
+    const refusal = await getRestoreRefusal(redis, target.post);
+    if (refusal) {
+      run.summary.crosspostsSkipped += 1;
+      await finishAction(postAction);
+      const level = refusal === "skipped_unconfirmed_removal" ? "warn" : "info";
+      logAction(run, postAction, level, refusal, { crosspostId });
+      return;
+    }
+  } else await prepareMirrorRemoval(redis, target.post);
   const outcome = await applyMirrorModeration(target.post, action);
-  if (action === "approve" && outcome.status === "mirrored")
-    await clearMirrorRemoval(redis, crosspostId);
+  if (outcome.status === "mirrored") {
+    if (action === "approve") await clearMirrorRemoval(redis, crosspostId);
+    else await confirmMirrorRemoval(redis, crosspostId);
+  }
   await finishAction(postAction);
   if (outcome.status === "terminal_context_error") {
     run.summary.crosspostsSkipped += 1;

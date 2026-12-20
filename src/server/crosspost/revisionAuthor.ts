@@ -58,17 +58,21 @@ async function lookupAppAccount(): ReturnType<AppAccountLookup> {
   };
 }
 
+/** A revision by another account, for `settleForeignRevisions`. */
+export type ForeignRevision = {
+  revisionId: string;
+  sourcePostId: LinkId;
+  category: string;
+};
+
 /**
  * F-14-5: only the app writes dispatch revisions, so one from any other
- * account is finished without being applied. Reddit doesn't promise an author
- * ID; a revision without one is applied and logged, because dropping it would
- * stop all mirroring. "unverified" means it must be read again later. That
- * includes a run that read nothing by the app account: then the IDs may not
- * match at all, and finishing the revisions would lose them.
+ * account isn't applied. Reddit doesn't promise an author ID; a revision
+ * without one is applied and logged, because dropping it would stop all
+ * mirroring. "unverified" means it must be read again later.
  */
 export async function checkRevisionAuthor(
   revision: WikiPageRevision,
-  sourcePostId: LinkId,
   category: string,
   authors: RevisionAuthors,
 ): Promise<
@@ -81,17 +85,30 @@ export async function checkRevisionAuthor(
   const account = await authors.getAppAccountId();
   if (account.id === undefined)
     return { status: "unverified", errorMessage: account.errorMessage };
-  if (revision.authorId === account.id) return { status: "app" };
-  if (!authors.seenIds.has(account.id)) {
-    await logAuthorOnce("warn", revision.id, "app_author_not_seen", category);
-    return {
-      status: "unverified",
-      errorMessage: "revisions deferred: none read were by the app account",
-    };
+  return { status: revision.authorId === account.id ? "app" : "foreign" };
+}
+
+/**
+ * Finishes other accounts' revisions. Call once every page of the run is read:
+ * if none of them has a revision by the app account, the IDs may not match at
+ * all, and finishing these would lose them. Then they must be read again, and
+ * the result says why.
+ */
+export async function settleForeignRevisions(
+  authors: RevisionAuthors,
+  foreign: ForeignRevision[],
+): Promise<string | undefined> {
+  if (foreign.length === 0) return undefined;
+  const { id } = await authors.getAppAccountId();
+  const appSeen = id !== undefined && authors.seenIds.has(id);
+  for (const { revisionId, sourcePostId, category } of foreign) {
+    const phase = appSeen ? "foreign_author" : "app_author_not_seen";
+    await logAuthorOnce("warn", revisionId, phase, category);
+    if (appSeen) await storeProcessedRevision(redis, revisionId, sourcePostId);
   }
-  await logAuthorOnce("warn", revision.id, "foreign_author", category);
-  await storeProcessedRevision(redis, revision.id, sourcePostId);
-  return { status: "foreign" };
+  return appSeen
+    ? undefined
+    : "revisions deferred: none read were by the app account";
 }
 
 const authorEvents = {
