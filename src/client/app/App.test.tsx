@@ -142,6 +142,12 @@ describe("App", () => {
         appTrackedSubscribedSessions: statisticsMetric,
         joinEligibleSessions: statisticsMetric,
       },
+      postJoin: {
+        clicks: statisticsMetric,
+        uniqueClickSessions: statisticsMetric,
+        eligibleSessions: statisticsMetric,
+        ctr: statisticsMetric,
+      },
       ctaOnly: {
         clicks: statisticsMetric,
         uniqueClickSessions: statisticsMetric,
@@ -169,6 +175,12 @@ describe("App", () => {
         previous: { status: "complete", coveredHours: 24, requestedHours: 24 },
       },
       ctrInvariants: {
+        firstKnownAt: "2026-10-01T00:00:00.000Z",
+        inferredFromLegacyData: false,
+        current: { status: "complete", coveredHours: 24, requestedHours: 24 },
+        previous: { status: "complete", coveredHours: 24, requestedHours: 24 },
+      },
+      postJoin: {
         firstKnownAt: "2026-10-01T00:00:00.000Z",
         inferredFromLegacyData: false,
         current: { status: "complete", coveredHours: 24, requestedHours: 24 },

@@ -11,7 +11,6 @@ import type {
 import { apiRoutes } from "../../../shared/routes";
 import { getPublicAppSettings } from "../../settings";
 import { getSubGoalData } from "../../data/subGoalData";
-import { subscriberGoalPostKind } from "../../../shared/postKind";
 import { isSubredditBlacklisted } from "../../utils/subredditBlacklist";
 import { getRecentCommunityPostIds } from "../../data/ctaActivity";
 import { logDiagnostic } from "../../../shared/diagnostics";
@@ -21,6 +20,7 @@ import { isPrivateSubredditAccessError } from "../../utils/redditPermissionError
 import {
   type CurrentSubreddit,
   type SubGoalData,
+  canUseAutomaticAction,
   effectiveGoalActions,
 } from "./state";
 import { createRequestRejecter, localizedError } from "./request";
@@ -111,15 +111,6 @@ export function registerAfterSubscribeTargetRoutes(router: Router): void {
         res.status(503).json(localizedError("errors.api.postTargetFailed"));
       }
     },
-  );
-}
-
-function canUseAutomaticAction(subGoalData: SubGoalData): boolean {
-  return (
-    subGoalData.postKind === subscriberGoalPostKind &&
-    (subGoalData.postHeight === "regular" ||
-      subGoalData.postHeight === "short") &&
-    !subGoalData.completedTime
   );
 }
 

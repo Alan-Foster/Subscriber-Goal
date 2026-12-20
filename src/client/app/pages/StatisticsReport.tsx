@@ -4,6 +4,21 @@ import { translate } from "../../../shared/i18n/catalog";
 import type { SubGoalLanguage } from "../../../shared/subGoalPostI18n";
 import { StatisticsTable } from "./StatisticsTable";
 
+const coverageSummary = (coverage: StatisticsResponse["coverage"]): string =>
+  (
+    [
+      ["Traffic", coverage.trafficAndVisitors],
+      ["Session", coverage.sessionsAndInteractions],
+      ["CTR invariant", coverage.ctrInvariants],
+      ["Post-join", coverage.postJoin],
+    ] as const
+  )
+    .map(
+      ([name, { current }]) =>
+        `${name} coverage: ${current.status} (${current.coveredHours}/${current.requestedHours} hours).`,
+    )
+    .join(" ");
+
 export const StatisticsReport = ({
   report,
   language,
@@ -21,9 +36,7 @@ export const StatisticsReport = ({
     <>
       <StatisticsTable metrics={report.metrics} />
       <div className="text-[10px] leading-4 text-[color:var(--sg-text-muted)]">
-        <div>
-          {`Traffic coverage: ${report.coverage.trafficAndVisitors.current.status} (${report.coverage.trafficAndVisitors.current.coveredHours}/${report.coverage.trafficAndVisitors.current.requestedHours} hours). Session coverage: ${report.coverage.sessionsAndInteractions.current.status} (${report.coverage.sessionsAndInteractions.current.coveredHours}/${report.coverage.sessionsAndInteractions.current.requestedHours} hours). CTR invariant coverage: ${report.coverage.ctrInvariants.current.status} (${report.coverage.ctrInvariants.current.coveredHours}/${report.coverage.ctrInvariants.current.requestedHours} hours).`}
-        </div>
+        <div>{coverageSummary(report.coverage)}</div>
         <div>
           {`Rates show — when no eligible denominator exists. ${report.methodology.sessionDefinition} ${report.methodology.membership} ${report.methodology.anonymousIdentity}`}
         </div>

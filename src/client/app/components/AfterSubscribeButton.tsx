@@ -17,7 +17,10 @@ import {
   getAfterSubscribeAnalyticsActionType,
   goalJourneyAnalytics,
 } from "../../analytics/goalJourneyAnalytics";
-import type { GoalJourneyContext } from "../../../shared/goalJourneyAnalytics";
+import type {
+  GoalJourneyContext,
+  GoalJourneyOpenResult,
+} from "../../../shared/goalJourneyAnalytics";
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { requestJsonWithRetry } from "../../utils/fetchWithRetry";
 import { localizeError } from "../../../shared/i18n/errors";
@@ -31,13 +34,29 @@ type ActionableAfterSubscribeAction = Exclude<
   { type: "disabled" }
 >;
 
+/** Two taps on the Post-join link this close together count as one. */
+const repeatTapWindowMs = 1000;
+
+/**
+ * Tracks one pending click. Buttons shown together share it, so a second click
+ * can't end the first one's journey or open a second page.
+ */
+export function usePendingClick() {
+  const ref = useRef(false);
+  const [pending, setPending] = useState(false);
+  return { ref, pending, setPending };
+}
+
 type AfterSubscribeButtonProps = {
   action: ActionableAfterSubscribeAction;
   language: SubGoalLanguage;
   onNavigate: (target: string | NavigationTarget) => void;
   analyticsContext?: GoalJourneyContext;
   trackClicks?: boolean;
+  /** Set only for the Post-join button, which is tracked separately. */
   automaticAction?: DynamicAfterSubscribeActionType | "link";
+  /** Shared by buttons shown side by side. */
+  pendingClick?: ReturnType<typeof usePendingClick>;
 };
 
 type AutomaticAction = AfterSubscribeButtonProps["automaticAction"];
@@ -47,27 +66,29 @@ function recordCtaActivation(
   analyticsContext: GoalJourneyContext | undefined,
   automaticAction: AutomaticAction,
 ) {
-  if (!automaticAction) {
-    try {
-      recordStatisticsEvent("cta_click");
-    } catch (error) {
-      logDiagnostic(
-        "warn",
-        "statistics_event_failed",
-        {
-          workflow: "after_subscribe_cta",
-          phase: "cta_click",
-        },
-        error,
-      );
-    }
+  const statisticsEvent = automaticAction ? "post_join_click" : "cta_click";
+  try {
+    recordStatisticsEvent(statisticsEvent);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "statistics_event_failed",
+      {
+        workflow: "after_subscribe_cta",
+        phase: statisticsEvent,
+      },
+      error,
+    );
   }
   const actionType = getAfterSubscribeAnalyticsActionType(action);
-  if (analyticsContext && !automaticAction) {
-    goalJourneyAnalytics.afterSubscribeCtaActivated(
-      analyticsContext,
-      actionType,
-    );
+  if (analyticsContext) {
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaActivated(analyticsContext, actionType);
+    else
+      goalJourneyAnalytics.afterSubscribeCtaActivated(
+        analyticsContext,
+        actionType,
+      );
   }
   return actionType;
 }
@@ -117,6 +138,51 @@ function requestDynamicTarget(automaticAction: AutomaticAction) {
   );
 }
 
+function createOutcomeReporter(
+  analyticsContext: GoalJourneyContext | undefined,
+  automaticAction: AutomaticAction,
+) {
+  const reportOpened = (
+    actionType: ReturnType<typeof recordCtaActivation>,
+    result: GoalJourneyOpenResult = "success",
+  ) => {
+    if (!analyticsContext) return;
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaOpened(
+        analyticsContext,
+        actionType,
+        result,
+      );
+    else
+      goalJourneyAnalytics.afterSubscribeCtaOpened(
+        analyticsContext,
+        actionType,
+        result,
+      );
+  };
+
+  const reportFailed = (
+    actionType: ReturnType<typeof recordCtaActivation>,
+    result: "target_unavailable" | "target_error",
+  ) => {
+    if (!analyticsContext) return;
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaFailed(
+        analyticsContext,
+        actionType,
+        result,
+      );
+    else
+      goalJourneyAnalytics.afterSubscribeCtaFailed(
+        analyticsContext,
+        actionType,
+        result,
+      );
+  };
+
+  return { reportOpened, reportFailed };
+}
+
 export const AfterSubscribeButton = ({
   action,
   language,
@@ -124,10 +190,21 @@ export const AfterSubscribeButton = ({
   analyticsContext,
   trackClicks = false,
   automaticAction,
+  pendingClick,
 }: AfterSubscribeButtonProps) => {
-  const [resolving, setResolving] = useState(false);
-  const resolvingRef = useRef(false);
+  const ownPendingClick = usePendingClick();
+  const {
+    ref: resolvingRef,
+    pending: resolving,
+    setPending: setResolving,
+  } = pendingClick ?? ownPendingClick;
+  const lastLinkTapRef = useRef(-Infinity);
   const messages = getAfterSubscribePresetMessages(language);
+
+  const { reportOpened, reportFailed } = createOutcomeReporter(
+    analyticsContext,
+    automaticAction,
+  );
 
   const reportTargetFailure = (
     result: Awaited<ReturnType<typeof requestDynamicTarget>>,
@@ -147,18 +224,20 @@ export const AfterSubscribeButton = ({
           : messages.dynamicPostError,
       ),
     );
-    if (analyticsContext && !automaticAction) {
-      goalJourneyAnalytics.afterSubscribeCtaFailed(
-        analyticsContext,
-        actionType,
-        result.status === 404 ? "target_unavailable" : "target_error",
-      );
-    }
+    reportFailed(
+      actionType,
+      result.status === 404 ? "target_unavailable" : "target_error",
+    );
   };
 
   const handleClick = async () => {
     if (resolvingRef.current) {
       return;
+    }
+    if (automaticAction && action.type === "link") {
+      const now = performance.now();
+      if (now - lastLinkTapRef.current < repeatTapWindowMs) return;
+      lastLinkTapRef.current = now;
     }
     resolvingRef.current = true;
     const actionType = recordCtaActivation(
@@ -170,12 +249,7 @@ export const AfterSubscribeButton = ({
       if (trackClicks && !automaticAction) {
         trackLinkClick();
       }
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaOpened(
-          analyticsContext,
-          actionType,
-        );
-      }
+      reportOpened(actionType);
       resolvingRef.current = false;
       onNavigate(action.url);
       return;
@@ -187,12 +261,12 @@ export const AfterSubscribeButton = ({
         reportTargetFailure(result, actionType);
         return;
       }
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaOpened(
-          analyticsContext,
-          actionType,
-        );
-      }
+      reportOpened(
+        actionType,
+        result.data.fallbackAction === "create-post"
+          ? "fallback_create_post"
+          : "success",
+      );
       if (result.data.fallbackAction) {
         showToast(
           result.data.fallbackAction === "create-post"
@@ -209,13 +283,7 @@ export const AfterSubscribeButton = ({
         error,
       );
       showToast(messages.dynamicPostError);
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaFailed(
-          analyticsContext,
-          actionType,
-          "target_error",
-        );
-      }
+      reportFailed(actionType, "target_error");
     } finally {
       resolvingRef.current = false;
       setResolving(false);

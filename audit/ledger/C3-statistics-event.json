@@ -32,7 +32,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: publishes no partial report before a load retries in a later hour",
-      "evidence": "src/server/routes/public/statistics.ts:87",
+      "evidence": "src/server/routes/public/statistics.ts:119",
       "note": "14A (#461): the claim, counters, coverage and a pending record of the session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once. The next report finishes interrupted marks.",
       "by": "W3"
     },
@@ -69,8 +69,8 @@
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: counts a %s whole on replay after a counter failed",
       "note": "A malformed event returns 400 (:32) with no line.",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "2.01": {
       "tests": "not_relevant",
@@ -199,8 +199,8 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.01": {
       "tests": "covered",
@@ -209,8 +209,8 @@
       "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -234,8 +234,8 @@
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Ineligible joins return 400 (:51) with no line.",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "4.05": {
       "tests": "not_relevant",
@@ -271,7 +271,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts follow-up CTA exposure for viewers who have not joined",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "by": "W3"
     },
     "4.10": {
@@ -287,7 +287,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses; src/server/routes/public/statisticsRecovery.test.ts: counts nothing when the pending session record can't be queued",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -307,7 +307,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s); src/server/routes/public/statisticsRecovery.test.ts: does not mark a later hour's session when an old event is replayed",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -317,7 +317,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -348,7 +348,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
-      "evidence": "src/server/routes/public/statistics.ts:87",
+      "evidence": "src/server/routes/public/statistics.ts:119",
       "note": "14A (#461): the claim, counters, coverage and a pending record of the session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once. The next report finishes interrupted marks.",
       "by": "S5"
     },
@@ -358,7 +358,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: drops damaged and expired records without writing their marks",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -367,7 +367,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: keeps sessions on two posts apart"
@@ -420,7 +420,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
-      "evidence": "src/server/routes/public/statistics.ts:87",
+      "evidence": "src/server/routes/public/statistics.ts:119",
       "by": "W3",
       "note": "14A (#461): the claim, counters, coverage and a pending record of the session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once. The next report finishes interrupted marks."
     },
@@ -430,7 +430,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "by": "W3"
     },
     "7.01": {
@@ -438,7 +438,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/statisticsRecovery.test.ts: returns 503 and logs statistics_event_failed when a statistics event write fails",
       "by": "S7"
@@ -449,7 +449,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent delivery deduplication is verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; multi-region Redis network partitions are outside unit scope."
@@ -460,7 +460,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent event claims are verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; arbitrary interleavings beyond the fake are outside unit scope."
@@ -478,7 +478,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Retry and same-post session deduplication without storing raw identities is verified in statisticsAnalytics.test.ts; browser tab eviction timing is outside unit scope."
@@ -489,7 +489,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "48-hour event expiration without extension on retry is verified in statisticsAnalytics.test.ts; wall-clock drift on Redis servers is outside unit scope."
@@ -500,7 +500,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
-      "evidence": "src/server/routes/public/statistics.ts:87",
+      "evidence": "src/server/routes/public/statistics.ts:119",
       "note": "14A (#461): the claim, counters, coverage and a pending record of the session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once. The next report finishes interrupted marks.",
       "by": "S7"
     },
@@ -510,7 +510,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Session and retry deduplication across replays is verified in statisticsAnalytics.test.ts and statisticsRecovery.test.ts; multi-day retention sweeps are outside unit scope."
@@ -549,7 +549,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -636,7 +636,7 @@
       "output": "logged",
       "records": ["R-S7-05", "R-W2-01"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts a load whole on replay after one of its counters failed",
-      "evidence": "src/server/routes/public/statistics.ts:87",
+      "evidence": "src/server/routes/public/statistics.ts:119",
       "note": "14A (#461): the claim, counters, coverage and a pending record of the session and visitor marks commit in one transaction, so a failed event counts nothing and its replay counts once. The next report finishes interrupted marks.",
       "by": "S9"
     },
@@ -646,7 +646,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries; src/server/routes/public/statisticsRecovery.test.ts: returns 503 and logs statistics_event_failed when a statistics event write fails",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "A failed write is logged and returns an error; no test asserts the failure response.",
       "by": "S9"
     },
@@ -791,8 +791,8 @@
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -813,7 +813,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
@@ -824,7 +824,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
       "test": "src/client/analytics/statisticsAnalytics.test.ts: sends the event once and stays quiet when it is accepted",
@@ -851,8 +851,8 @@
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "13.02": {
       "tests": "not_relevant",
@@ -868,8 +868,8 @@
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects Join statistics events for ineligible tracked subscribers; src/server/routes/public/statisticsRecovery.test.ts: reports each distinct load, click and join once",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:85",
-      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:85; 400 validation/ineligibility rejections return a localized error without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:117",
+      "compensation": "Storage and server errors on /api/statistics-event log statistics_event_failed at statistics.ts:117; 400 validation/ineligibility rejections return a localized error without a server log line."
     },
     "13.04": {
       "tests": "covered",
@@ -894,7 +894,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "by": "W3"
     },
     "13.07": {
@@ -903,7 +903,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/statistics.ts:85",
+      "evidence": "src/server/routes/public/statistics.ts:117",
       "by": "W3"
     },
     "13.08": {

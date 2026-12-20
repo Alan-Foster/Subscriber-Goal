@@ -45,7 +45,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:169",
       "by": "W2"
     },
     "1.06": {
@@ -281,7 +281,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: falls back to Create Post when Most Recent has no valid target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:205",
       "by": "W2"
     },
     "4.08": {
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: falls back to Create Post when Most Recent has no valid target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:205",
       "by": "W2"
     },
     "4.10": {
@@ -603,7 +603,7 @@
       "output": "logged",
       "records": ["R-S5-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: falls back to Create Post when Most Recent has no valid target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:205",
       "note": "A documented fallback, not a disguised failure. The subreddit blacklist check fails open when the list can't be loaded (R-S5-02).",
       "by": "S9"
     },
@@ -658,7 +658,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:169",
       "by": "W2"
     },
     "10.02": {
@@ -674,7 +674,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: does not prefetch either dynamic target while loading a subscribed active card",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:169",
       "note": "Top Post is hidden for NSFW communities.",
       "by": "W2"
     },
@@ -684,7 +684,7 @@
       "output": "logged",
       "records": ["R-S5-02", "R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:214",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:205",
       "note": "Access-denied listings are classified (:235).",
       "by": "W2"
     },
@@ -731,7 +731,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns the current top-day post as a minimal navigation target",
-      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:178",
+      "evidence": "src/server/routes/public/afterSubscribeTarget.ts:169",
       "by": "W2"
     },
     "11.01": {

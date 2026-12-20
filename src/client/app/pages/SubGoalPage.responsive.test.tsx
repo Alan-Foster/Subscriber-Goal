@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -14,6 +16,8 @@ vi.mock("../../hooks/useWideViewport", () => ({
   useWideViewport: () => hoisted.isWide,
 }));
 
+import { apiRoutes } from "../../../shared/routes";
+import { goalJourneyAnalytics } from "../../analytics/goalJourneyAnalytics";
 import { SubGoalPage } from "./SubGoalPage";
 
 const createState = (
@@ -192,6 +196,115 @@ describe("subscribed classic action layouts", () => {
       ),
     ).toEqual(["Featured pick", "View the Most Recent Post"]);
   });
+  it("sends the goal's journey context with a Post-join click", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    const postJoin = vi
+      .spyOn(goalJourneyAnalytics, "postJoinCtaActivated")
+      .mockImplementation(() => {});
+    const secondary = vi
+      .spyOn(goalJourneyAnalytics, "afterSubscribeCtaActivated")
+      .mockImplementation(() => {});
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () =>
+        root.render(<SubGoalPage {...commonProps} state={state} />),
+      );
+      const button = Array.from(container.querySelectorAll("button")).find(
+        ({ textContent }) => textContent === "View the Most Recent Post",
+      );
+      await act(async () => button!.click());
+      expect(postJoin).toHaveBeenCalledExactlyOnceWith(
+        {
+          goalSize: "regular",
+          entryState: "subscribed",
+          hasFollowupCta: true,
+        },
+        "newest-post",
+      );
+      expect(secondary).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+  it.each([
+    { first: 0, second: 1, name: "Secondary then Post-join" },
+    { first: 1, second: 0, name: "Post-join then Secondary" },
+  ])(
+    "finishes one click before accepting the other button's: $name",
+    async ({ first, second }) => {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      const lookups: ((response: Response) => void)[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string) =>
+          url.startsWith(apiRoutes.afterSubscribeTarget)
+            ? new Promise<Response>((resolve) => lookups.push(resolve))
+            : Promise.resolve(new Response("{}")),
+        ),
+      );
+      const events: string[] = [];
+      const methods = [
+        ["afterSubscribeCtaActivated", "afterSubscribeCtaOpened"],
+        ["postJoinCtaActivated", "postJoinCtaOpened"],
+      ] as const;
+      for (const method of methods.flat())
+        vi.spyOn(goalJourneyAnalytics, method).mockImplementation(() => {
+          events.push(method);
+        });
+      const navigate = vi.fn();
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      const click = async (index: number) => {
+        const buttons = container.querySelectorAll<HTMLButtonElement>(
+          "[data-subgoal-action-area] button",
+        );
+        await act(async () => buttons.item(index).click());
+      };
+      const finishLookup = () =>
+        act(async () =>
+          lookups.shift()!(
+            new Response(
+              JSON.stringify({
+                target: {
+                  url: "https://www.reddit.com/r/ExampleSub/comments/a",
+                },
+              }),
+              { headers: { "content-type": "application/json" } },
+            ),
+          ),
+        );
+      try {
+        await act(async () =>
+          root.render(
+            <SubGoalPage
+              {...commonProps}
+              onAfterSubscribeNavigate={navigate}
+              state={state}
+            />,
+          ),
+        );
+        await click(first);
+        await click(second);
+        expect(events).toEqual([methods[first]![0]]);
+        await finishLookup();
+        expect(events).toEqual([...methods[first]!]);
+        expect(navigate).toHaveBeenCalledOnce();
+
+        await click(second);
+        await finishLookup();
+        expect(events).toEqual([...methods[first]!, ...methods[second]!]);
+        expect(navigate).toHaveBeenCalledTimes(2);
+      } finally {
+        await act(async () => root.unmount());
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+      }
+    },
+  );
   it("keeps short mobile configured-only while exposing the pair in its desktop branch", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToStaticMarkup(

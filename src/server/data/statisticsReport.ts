@@ -129,11 +129,16 @@ const comparable = (
   current: number | null,
   previous: number | null,
   info: StatisticsCoverage,
+  // Both periods must be complete here too before they are compared.
+  comparisonInfo: StatisticsCoverage = info,
 ) =>
   compareStatisticsValues(
     info.current.status === "unavailable" ? null : current,
     info.previous.status === "unavailable" ? null : previous,
-    info.current.status === "complete" && info.previous.status === "complete",
+    [info, comparisonInfo].every(
+      ({ current: now, previous: before }) =>
+        now.status === "complete" && before.status === "complete",
+    ),
   );
 
 export async function getStatisticsReport(
@@ -153,7 +158,8 @@ export async function getStatisticsReport(
     nowMs,
     hours,
   );
-  const { trafficCoverage, sessionCoverage, ctrCoverage } = coverage;
+  const { trafficCoverage, sessionCoverage, ctrCoverage, postJoinCoverage } =
+    coverage;
   const sessions = await readStatisticsSessions(redis, windows);
   const clicks = countStatisticsClicks(traffic);
   const byLabel = await readStatisticsCtaLabels(
@@ -178,12 +184,14 @@ export async function getStatisticsReport(
     metrics: {
       ...buildTrafficAndMembershipMetrics(traffic, sessions, coverage),
       ...buildJoinAndCtaMetrics(clicks, sessions, coverage, byLabel),
+      ...buildPostJoinMetrics(clicks, sessions, coverage),
       ...buildInteractionAndLegacyMetrics(clicks, sessions, coverage),
     },
     coverage: {
       trafficAndVisitors: trafficCoverage,
       sessionsAndInteractions: sessionCoverage,
       ctrInvariants: ctrCoverage,
+      postJoin: postJoinCoverage,
     },
     methodology: {
       formulas: {
@@ -195,10 +203,12 @@ export async function getStatisticsReport(
         joinCtr: "Unique Join-click sessions / Join-eligible sessions.",
         secondaryCtaCtr:
           "Unique follow-up CTA-click sessions / sessions where the follow-up CTA was shown: app-tracked subscribers, plus signed-in viewers who have not joined on active regular and short goals. Logged-out viewers see sign-in buttons instead and are not counted. Short goals show the CTA before Join only on wider screens, so narrow-screen sessions of viewers who have not joined still count as eligible and can understate this rate.",
+        postJoinCtr:
+          "Unique Post-join click sessions / sessions where an app-tracked subscriber was offered the Post-join button on an active regular or short goal. Short goals show it only on wider screens, so narrow-screen sessions still count as eligible and can understate this rate.",
         ctaOnlyCtr:
           "Unique CTA-only click sessions / eligible CTA-only sessions.",
         overallInteractionCtr:
-          "Unique sessions with any tracked interaction / unique eligible interaction sessions.",
+          "Unique sessions with any tracked interaction / unique eligible interaction sessions. Post-join clicks count as interactions from coverage.postJoin.firstKnownAt, so periods are compared only when both fall after it.",
       },
       uniqueCounting:
         "Approximate 16,384-bit linear-counting bitmaps aggregated into UTC hourly buckets; fully saturated buckets are reported as unavailable rather than capped.",
@@ -315,7 +325,16 @@ async function readStatisticsCoverage(
     nowMs,
     hours,
   );
-  return { trafficCoverage, sessionCoverage, ctrCoverage };
+  const postJoinCoverage = await coverage(
+    redis,
+    "post-join",
+    null,
+    currentStart,
+    previousStart,
+    nowMs,
+    hours,
+  );
+  return { trafficCoverage, sessionCoverage, ctrCoverage, postJoinCoverage };
 }
 
 type StatisticsReportCoverage = Awaited<
@@ -338,22 +357,26 @@ async function readStatisticsSessions(
     subscribed,
     joinEligible,
     secondaryEligible,
+    postJoinEligible,
     ctaOnlyEligible,
     interactionEligible,
     interactions,
     joinSessions,
     secondarySessions,
+    postJoinSessions,
     ctaOnlySessions,
   ] = await Promise.all([
     sessionPair("all"),
     sessionPair("subscribed"),
     sessionPair("join_eligible"),
     sessionPair("secondary_eligible"),
+    sessionPair("post_join_eligible"),
     sessionPair("cta_only_eligible"),
     sessionPair("interaction_eligible"),
     sessionPair("interaction"),
     sessionPair("join_click"),
     sessionPair("secondary_click"),
+    sessionPair("post_join_click"),
     sessionPair("cta_only_click"),
   ]);
   return {
@@ -361,11 +384,13 @@ async function readStatisticsSessions(
     subscribed,
     joinEligible,
     secondaryEligible,
+    postJoinEligible,
     ctaOnlyEligible,
     interactionEligible,
     interactions,
     joinSessions,
     secondarySessions,
+    postJoinSessions,
     ctaOnlySessions,
   };
 }
@@ -382,6 +407,7 @@ function countStatisticsClicks({
     joinClicks: sumPeriod("join_clicks"),
     joinConfirmations: sumPeriod("join_confirmed"),
     secondaryCtaClicks: sumPeriod("secondary_cta_clicks"),
+    postJoinClicks: sumPeriod("post_join_clicks"),
     ctaOnlyClicks: sumPeriod("cta_only_clicks"),
     ctaClicks: sumPeriod("cta_clicks"),
   };
@@ -558,17 +584,46 @@ function buildJoinAndCtaMetrics(
   };
 }
 
+// Every value uses the Post-join coverage, so hours from before this counter
+// existed read as unavailable instead of zero.
+function buildPostJoinMetrics(
+  { postJoinClicks }: StatisticsClickCounts,
+  { postJoinSessions, postJoinEligible }: StatisticsSessions,
+  { postJoinCoverage }: StatisticsReportCoverage,
+): Pick<StatisticsResponse["metrics"], "postJoin"> {
+  return {
+    postJoin: {
+      clicks: comparable(...postJoinClicks, postJoinCoverage),
+      uniqueClickSessions: comparable(...postJoinSessions, postJoinCoverage),
+      eligibleSessions: comparable(...postJoinEligible, postJoinCoverage),
+      ctr: comparable(
+        rate(postJoinSessions[0], postJoinEligible[0]),
+        rate(postJoinSessions[1], postJoinEligible[1]),
+        postJoinCoverage,
+      ),
+    },
+  };
+}
+
 function buildInteractionAndLegacyMetrics(
   { secondaryCtaClicks, ctaOnlyClicks, ctaClicks }: StatisticsClickCounts,
   { interactions, interactionEligible }: StatisticsSessions,
-  { sessionCoverage, ctrCoverage, trafficCoverage }: StatisticsReportCoverage,
+  {
+    sessionCoverage,
+    ctrCoverage,
+    trafficCoverage,
+    postJoinCoverage,
+  }: StatisticsReportCoverage,
 ): Pick<StatisticsResponse["metrics"], "interactions" | "legacy"> {
+  // Interactions include Post-join clicks only since that counter began, so an
+  // earlier period would show a false increase.
   return {
     interactions: {
       uniqueSessions: comparable(
         interactions[0],
         interactions[1],
         sessionCoverage,
+        postJoinCoverage,
       ),
       eligibleSessions: comparable(
         interactionEligible[0],
@@ -579,6 +634,7 @@ function buildInteractionAndLegacyMetrics(
         rate(interactions[0], interactionEligible[0]),
         rate(interactions[1], interactionEligible[1]),
         ctrCoverage,
+        postJoinCoverage,
       ),
     },
     legacy: {

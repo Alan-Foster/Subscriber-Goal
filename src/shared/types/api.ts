@@ -122,6 +122,12 @@ export type StatisticsResponse = {
       ctr: StatisticsComparableValue;
       byLabel: StatisticsCtaRow[];
     };
+    postJoin: {
+      clicks: StatisticsComparableValue;
+      uniqueClickSessions: StatisticsComparableValue;
+      eligibleSessions: StatisticsComparableValue;
+      ctr: StatisticsComparableValue;
+    };
     ctaOnly: {
       clicks: StatisticsComparableValue;
       uniqueClickSessions: StatisticsComparableValue;
@@ -141,6 +147,7 @@ export type StatisticsResponse = {
     trafficAndVisitors: StatisticsCoverage;
     sessionsAndInteractions: StatisticsCoverage;
     ctrInvariants: StatisticsCoverage;
+    postJoin: StatisticsCoverage;
   };
   methodology: {
     formulas: Record<string, string>;
@@ -158,7 +165,7 @@ export type StatisticsResponse = {
 };
 
 export type StatisticsEventRequest = {
-  type: "join_click" | "cta_click";
+  type: "join_click" | "cta_click" | "post_join_click";
   eventId: string;
 };
 

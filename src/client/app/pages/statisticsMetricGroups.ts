@@ -111,6 +111,26 @@ const interactionGroups = (metrics: Metrics): Group[] => [
     ],
   },
   {
+    name: "Post-join Button",
+    rows: [
+      { label: "Post-join clicks", value: metrics.postJoin.clicks },
+      {
+        label: "Unique Post-join click sessions",
+        value: metrics.postJoin.uniqueClickSessions,
+      },
+      {
+        label: "Eligible Post-join sessions",
+        value: metrics.postJoin.eligibleSessions,
+      },
+      {
+        label: "Post-join CTR",
+        value: metrics.postJoin.ctr,
+        percent: true,
+        detail: "Unique click sessions / eligible sessions",
+      },
+    ],
+  },
+  {
     name: "CTA-only Performance",
     rows: [
       { label: "CTA-only clicks", value: metrics.ctaOnly.clicks },

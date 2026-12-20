@@ -29,7 +29,7 @@ describe("AfterSubscribeButton", () => {
     action: ActionableAction,
     language: "en" | "es" = "en",
     trackClicks = false,
-    automaticAction?: DynamicAfterSubscribeActionType,
+    automaticAction?: DynamicAfterSubscribeActionType | "link",
     analyticsContext?: GoalJourneyContext,
   ) => {
     await act(async () => {
@@ -356,32 +356,60 @@ describe("AfterSubscribeButton", () => {
     expect(container.querySelector("button")?.disabled).toBe(false);
   });
 
-  it.each(["success", "unavailable", "failure"] as const)(
-    "excludes automatic %s from configured Statistics, journey events, and link activity",
-    async (outcome) => {
-      const activated = vi
-        .spyOn(goalJourneyAnalytics, "afterSubscribeCtaActivated")
-        .mockImplementation(() => {});
-      const opened = vi
-        .spyOn(goalJourneyAnalytics, "afterSubscribeCtaOpened")
-        .mockImplementation(() => {});
-      const failed = vi
-        .spyOn(goalJourneyAnalytics, "afterSubscribeCtaFailed")
-        .mockImplementation(() => {});
-      const fetchMock = vi.fn(async () => {
+  const spyOnJourneys = () => ({
+    secondary: [
+      vi.spyOn(goalJourneyAnalytics, "afterSubscribeCtaActivated"),
+      vi.spyOn(goalJourneyAnalytics, "afterSubscribeCtaOpened"),
+      vi.spyOn(goalJourneyAnalytics, "afterSubscribeCtaFailed"),
+    ].map((spy) => spy.mockImplementation(() => {})),
+    postJoin: [
+      vi.spyOn(goalJourneyAnalytics, "postJoinCtaActivated"),
+      vi.spyOn(goalJourneyAnalytics, "postJoinCtaOpened"),
+      vi.spyOn(goalJourneyAnalytics, "postJoinCtaFailed"),
+    ].map((spy) => spy.mockImplementation(() => {})),
+  });
+  const journeyContext: GoalJourneyContext = {
+    goalSize: "regular",
+    entryState: "subscribed",
+    hasFollowupCta: true,
+  };
+  const statisticsTypes = (fetchMock: { mock: { calls: unknown[][] } }) =>
+    fetchMock.mock.calls
+      .filter(([url]) => url === apiRoutes.statisticsEvent)
+      .map(
+        ([, init]) =>
+          (JSON.parse((init as RequestInit).body as string) as { type: string })
+            .type,
+      );
+
+  it.each([
+    ["success", "opened", "success"],
+    ["fallback", "opened", "fallback_create_post"],
+    ["unavailable", "failed", "target_unavailable"],
+    ["failure", "failed", "target_error"],
+  ] as const)(
+    "tracks Post-join %s separately from the configured button",
+    async (outcome, event, result) => {
+      const journeys = spyOnJourneys();
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === apiRoutes.statisticsEvent)
+          return new Response(JSON.stringify({ status: "ok" }));
         if (outcome === "failure") throw new Error("offline");
         return new Response(
           JSON.stringify(
-            outcome === "success"
-              ? {
+            outcome === "unavailable"
+              ? { status: "error" }
+              : {
                   target: {
                     url: "https://www.reddit.com/r/ExampleSub/comments/recent",
                   },
-                }
-              : { status: "error" },
+                  ...(outcome === "fallback"
+                    ? { fallbackAction: "create-post" }
+                    : {}),
+                },
           ),
           {
-            status: outcome === "success" ? 200 : 404,
+            status: outcome === "unavailable" ? 404 : 200,
             headers: { "content-type": "application/json" },
           },
         );
@@ -392,22 +420,108 @@ describe("AfterSubscribeButton", () => {
         "en",
         true,
         "newest-post",
-        { goalSize: "regular", entryState: "subscribed", hasFollowupCta: true },
+        journeyContext,
       );
       expect(fetchMock).not.toHaveBeenCalled();
-      await act(async () => container.querySelector("button")?.click());
-      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      await act(async () => {
+        container.querySelector("button")?.click();
+        container.querySelector("button")?.click();
+      });
+
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        apiRoutes.statisticsEvent,
         apiRoutes.afterSubscribeTarget + "?automaticAction=newest-post",
-        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ]);
+      expect(statisticsTypes(fetchMock)).toEqual(["post_join_click"]);
+      for (const spy of journeys.secondary) expect(spy).not.toHaveBeenCalled();
+      const [activated, opened, failed] = journeys.postJoin;
+      expect(activated).toHaveBeenCalledExactlyOnceWith(
+        journeyContext,
+        "newest-post",
       );
-      expect(activated).not.toHaveBeenCalled();
-      expect(opened).not.toHaveBeenCalled();
-      expect(failed).not.toHaveBeenCalled();
-      if (outcome === "success") expect(onNavigate).toHaveBeenCalledOnce();
-      else {
-        expect(onNavigate).not.toHaveBeenCalled();
-        expect(hoisted.showToast).toHaveBeenCalledOnce();
-      }
+      const [ended, notEnded] =
+        event === "opened" ? [opened, failed] : [failed, opened];
+      expect(ended).toHaveBeenCalledExactlyOnceWith(
+        journeyContext,
+        "newest-post",
+        result,
+      );
+      expect(notEnded).not.toHaveBeenCalled();
+      expect(onNavigate).toHaveBeenCalledTimes(event === "opened" ? 1 : 0);
+    },
+  );
+
+  it("tracks a Post-join create-post link without public link activity", async () => {
+    const journeys = spyOnJourneys();
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://www.reddit.com/r/ExampleSub/submit/";
+    await renderButton(
+      { type: "link", buttonText: "Create", url, colorTheme: "green" },
+      "en",
+      true,
+      "link",
+      journeyContext,
+    );
+    const clock = vi.spyOn(performance, "now").mockReturnValue(5_000);
+    await act(async () => {
+      container.querySelector("button")?.click();
+      container.querySelector("button")?.click();
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(statisticsTypes(fetchMock)).toEqual(["post_join_click"]);
+    expect(journeys.postJoin[1]).toHaveBeenCalledExactlyOnceWith(
+      journeyContext,
+      "link",
+      "success",
+    );
+    for (const spy of journeys.secondary) expect(spy).not.toHaveBeenCalled();
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(url);
+
+    clock.mockReturnValue(6_000);
+    await act(async () => container.querySelector("button")?.click());
+    expect(statisticsTypes(fetchMock)).toEqual([
+      "post_join_click",
+      "post_join_click",
+    ]);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["create-post", "fallback_create_post"],
+    ["newest-post", "success"],
+  ])(
+    "records a configured button's %s fallback as %s",
+    async (fallbackAction, result) => {
+      const journeys = spyOnJourneys();
+      const fetchMock = vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              target: { url: "https://www.reddit.com/r/ExampleSub/submit/" },
+              fallbackAction,
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      await renderButton(
+        { type: "top-post-day", buttonText: "Top", colorTheme: "blue" },
+        "en",
+        false,
+        undefined,
+        journeyContext,
+      );
+      await act(async () => container.querySelector("button")?.click());
+
+      expect(statisticsTypes(fetchMock)).toEqual(["cta_click"]);
+      expect(journeys.secondary[1]).toHaveBeenCalledExactlyOnceWith(
+        journeyContext,
+        "top-post-day",
+        result,
+      );
+      for (const spy of journeys.postJoin) expect(spy).not.toHaveBeenCalled();
     },
   );
 

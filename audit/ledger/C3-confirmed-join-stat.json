@@ -28,7 +28,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "evidence": "src/server/routes/public/subscribe.ts:238",
       "by": "W3",
       "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
@@ -45,7 +45,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: tracks returning visitors, action families, unique sessions, and nullable rates",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Runs as a subscribe side effect; failure logs subscribe_side_effect_failed.",
       "by": "W3"
     },
@@ -202,7 +202,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining; src/server/routes/public/statisticsRecovery.test.ts: counts nothing when Reddit refuses the join",
-      "evidence": "src/server/routes/public/subscribe.ts:199",
+      "evidence": "src/server/routes/public/subscribe.ts:200",
       "note": "Replayed acceptances skip the stat by design.",
       "by": "W3"
     },
@@ -219,7 +219,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts follow-up CTA exposure for viewers who have not joined",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "by": "W3"
     },
     "4.05": {
@@ -270,7 +270,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -280,7 +280,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -290,7 +290,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s); src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -300,7 +300,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -331,7 +331,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "evidence": "src/server/routes/public/subscribe.ts:238",
       "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once.",
       "by": "S5"
     },
@@ -341,7 +341,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -350,7 +350,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: isolates confirmed join statistics across two distinct posts"
@@ -403,7 +403,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "evidence": "src/server/routes/public/subscribe.ts:238",
       "by": "W3",
       "note": "14A (#461): the claim and every counter commit in one transaction, so a failed event counts nothing and its replay counts once."
     },
@@ -413,7 +413,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "by": "W3"
     },
     "7.01": {
@@ -421,7 +421,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
       "by": "S7"
@@ -432,7 +432,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent delivery deduplication is verified in statisticsAnalytics.test.ts; multi-region Redis partitions are outside unit scope."
@@ -443,7 +443,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent event claims are verified in statisticsAnalytics.test.ts; arbitrary interleavings beyond the fake are outside unit scope."
@@ -461,7 +461,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:235",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "The route test replays one attempt twice after a counter fault. It asserts one Reddit subscription and one confirmed count. It does not overlap deliveries or compare distinct accepted attempts."
@@ -472,7 +472,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "48-hour claim expiry without extension on retry is verified in statisticsAnalytics.test.ts; Redis server clock drift is outside unit scope."
@@ -483,7 +483,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "evidence": "src/server/routes/public/subscribe.ts:238",
       "note": "The 14A route replay verifies a failed counter alongside an accepted Join. Its requests are sequential and do not prove parallel execution.",
       "by": "S7"
     },
@@ -493,7 +493,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:235",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "A failed statistics write warns without undoing Join. Another request with the same attempt repairs the count. The fixture explicitly resubmits and cannot show recovery if no request follows."
@@ -532,7 +532,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -570,7 +570,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "by": "S9"
     },
     "9.02": {
@@ -614,7 +614,7 @@
       "output": "logged",
       "records": ["R-S7-05"],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
-      "evidence": "src/server/routes/public/subscribe.ts:237",
+      "evidence": "src/server/routes/public/subscribe.ts:238",
       "note": "14A checks final counts and Reddit calls after replay. It does not inspect every pending mark or claim immediately after failure.",
       "by": "S9"
     },
@@ -784,7 +784,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/statisticsRecovery.test.ts: counts an accepted join once when its counter failed the first time",
@@ -852,7 +852,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/subscribe.ts:217",
+      "evidence": "src/server/routes/public/subscribe.ts:218",
       "by": "W3"
     },
     "13.07": {

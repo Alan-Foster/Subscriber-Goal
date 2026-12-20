@@ -9,6 +9,7 @@ import {
   type GoalJourneyActionType,
   type GoalJourneyContext,
   type GoalJourneyFailureResult,
+  type GoalJourneyOpenResult,
 } from "../../shared/goalJourneyAnalytics";
 import type { SubGoalState } from "../../shared/types/api";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -21,6 +22,11 @@ export type JourneyClient = Pick<
   | "progress"
   | "endJourney"
   | "getActiveJourneyId"
+>;
+
+type TargetFailureResult = Extract<
+  GoalJourneyFailureResult,
+  "target_unavailable" | "target_error"
 >;
 
 type ReceiptResponse = Awaited<ReturnType<JourneyClient["interaction"]>>;
@@ -124,22 +130,49 @@ export class GoalJourneyAnalytics {
   afterSubscribeCtaOpened(
     context: GoalJourneyContext,
     actionType: GoalJourneyActionType,
+    result: GoalJourneyOpenResult = "success",
   ): void {
     this.interactionAndEnd("after_subscribe_cta_opened", context, true, {
       actionType,
-      result: "success",
+      result,
     });
   }
 
   afterSubscribeCtaFailed(
     context: GoalJourneyContext,
     actionType: GoalJourneyActionType,
-    result: Extract<
-      GoalJourneyFailureResult,
-      "target_unavailable" | "target_error"
-    >,
+    result: TargetFailureResult,
   ): void {
     this.interactionAndEnd("after_subscribe_cta_failed", context, false, {
+      actionType,
+      result,
+    });
+  }
+
+  postJoinCtaActivated(
+    context: GoalJourneyContext,
+    actionType: GoalJourneyActionType,
+  ): void {
+    this.interaction("post_join_cta_activated", context, { actionType });
+  }
+
+  postJoinCtaOpened(
+    context: GoalJourneyContext,
+    actionType: GoalJourneyActionType,
+    result: GoalJourneyOpenResult = "success",
+  ): void {
+    this.interactionAndEnd("post_join_cta_opened", context, true, {
+      actionType,
+      result,
+    });
+  }
+
+  postJoinCtaFailed(
+    context: GoalJourneyContext,
+    actionType: GoalJourneyActionType,
+    result: TargetFailureResult,
+  ): void {
+    this.interactionAndEnd("post_join_cta_failed", context, false, {
       actionType,
       result,
     });

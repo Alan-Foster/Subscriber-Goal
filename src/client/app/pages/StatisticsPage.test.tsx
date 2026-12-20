@@ -81,6 +81,12 @@ const emptyReport: StatisticsResponse = {
       ctr: unavailable,
       byLabel: [],
     },
+    postJoin: {
+      clicks: unavailable,
+      uniqueClickSessions: unavailable,
+      eligibleSessions: unavailable,
+      ctr: unavailable,
+    },
     ctaOnly: {
       clicks: unavailable,
       uniqueClickSessions: unavailable,
@@ -98,6 +104,7 @@ const emptyReport: StatisticsResponse = {
     trafficAndVisitors: coverage,
     sessionsAndInteractions: coverage,
     ctrInvariants: coverage,
+    postJoin: coverage,
   },
   methodology: {
     formulas: {},
@@ -124,6 +131,7 @@ describe("getStatisticsMetricGroups", () => {
           { label: "Read more", clicks: increase, uniqueSessions: unavailable },
         ],
       },
+      postJoin: { ...emptyReport.metrics.postJoin, clicks: increase },
     };
     const groups = getStatisticsMetricGroups(metrics);
     expect(groups.map(({ name }) => name)).toEqual([
@@ -132,6 +140,7 @@ describe("getStatisticsMetricGroups", () => {
       "Membership",
       "Join Performance",
       "Secondary CTAs",
+      "Post-join Button",
       "CTA-only Performance",
       "Overall",
     ]);
@@ -141,6 +150,9 @@ describe("getStatisticsMetricGroups", () => {
       { label: "Read more — clicks", value: increase },
       { label: "Read more — unique sessions", value: unavailable },
     ]);
+    expect(
+      groups.find(({ name }) => name === "Post-join Button")?.rows[0],
+    ).toEqual({ label: "Post-join clicks", value: increase });
     expect(
       groups.find(({ name }) => name === "Overall")?.rows.at(-1),
     ).toMatchObject({
@@ -198,13 +210,22 @@ describe("StatisticsPage", () => {
   });
 
   it("renders unavailable values for a report with no data", async () => {
-    fetchReport.mockResolvedValue(Response.json(emptyReport));
+    const postJoin: StatisticsCoverage = {
+      ...coverage,
+      current: { status: "partial", coveredHours: 3, requestedHours: 24 },
+    };
+    fetchReport.mockResolvedValue(
+      Response.json({
+        ...emptyReport,
+        coverage: { ...emptyReport.coverage, postJoin },
+      }),
+    );
     await renderPage();
 
     expect(metricValues("App impressions")).toEqual(["—", "—", "—"]);
     expect(metricValues("Join CTR")).toEqual(["—", "—", "—"]);
     expect(container.textContent).toContain(
-      "Traffic coverage: unavailable (0/24 hours)",
+      "CTR invariant coverage: unavailable (0/24 hours). Post-join coverage: partial (3/24 hours).",
     );
   });
 
@@ -379,6 +400,14 @@ describe("StatisticsPage", () => {
       [
         "incomplete coverage",
         () => Response.json({ ...emptyReport, coverage: {} }),
+      ],
+      [
+        "missing Post-join coverage",
+        () =>
+          Response.json({
+            ...emptyReport,
+            coverage: { ...emptyReport.coverage, postJoin: undefined },
+          }),
       ],
       [
         "missing traffic",

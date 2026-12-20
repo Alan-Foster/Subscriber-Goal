@@ -10,15 +10,20 @@ export type SessionKind =
   | "subscribed"
   | "join_eligible"
   | "secondary_eligible"
+  | "post_join_eligible"
   | "cta_only_eligible"
   | "interaction_eligible"
   | "interaction"
   | "join_click"
   | "secondary_click"
+  | "post_join_click"
   | "cta_only_click";
 export type StatisticsExposure =
   | "join"
   | "secondary_cta"
+  // A subscriber on an active regular or short goal also sees the Post-join
+  // button, the app's own opposite of the configured CTA.
+  | "secondary_and_post_join_cta"
   // A signed-in viewer who has not joined sees Join and the configured
   // follow-up CTA side by side on active regular and short goals.
   | "join_and_secondary_cta"
@@ -36,7 +41,8 @@ export const sessionKey = (kind: SessionKind, hour: number) =>
   `statistics:v2:sessions:${kind}:${hour}`;
 export const ctaSessionKey = (id: string, hour: number) =>
   `statistics:v2:cta-sessions:${id}:${hour}`;
-export type CoverageFamily = "traffic" | "sessions" | "ctr-invariants";
+export type CoverageFamily =
+  "traffic" | "sessions" | "ctr-invariants" | "post-join";
 export const coverageKey = (family: CoverageFamily) =>
   family === "ctr-invariants"
     ? "statistics:v3:coverage:ctr-invariants"

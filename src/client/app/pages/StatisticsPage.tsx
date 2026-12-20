@@ -18,6 +18,7 @@ function parseReport(body: unknown): StatisticsResponse {
     coverage.trafficAndVisitors,
     coverage.sessionsAndInteractions,
     coverage.ctrInvariants,
+    coverage.postJoin,
   ];
   const validCoverage = periods.every(
     ({ current }) =>
