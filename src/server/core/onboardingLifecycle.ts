@@ -113,15 +113,20 @@ export async function reconcileOnboardingForLifecycle(
   },
 ): Promise<OnboardingLifecycleReconciliation> {
   try {
-    return await withCommunityGoalMutationLease(redis, (mutationLease) =>
-      reconcileOnboardingForLifecycleUnderLease(reddit, redis, {
-        lifecycleSource,
-        nowMs,
-        appSettings,
-        allowOnboardingRearm,
-        mutationLease,
-        repair,
-      }),
+    return await withCommunityGoalMutationLease(
+      redis,
+      (mutationLease) =>
+        reconcileOnboardingForLifecycleUnderLease(reddit, redis, {
+          lifecycleSource,
+          nowMs,
+          appSettings,
+          allowOnboardingRearm,
+          mutationLease,
+          repair,
+        }),
+      undefined,
+      undefined,
+      "onboarding_lifecycle",
     );
   } catch (error) {
     if (error instanceof CommunityGoalMutationInProgressError) {

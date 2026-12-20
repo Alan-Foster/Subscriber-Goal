@@ -383,6 +383,9 @@ export async function processDueOnboardingSubscriberGoal({
           );
         }
       },
+      undefined,
+      undefined,
+      "onboarding_subscriber_goal",
     );
   } catch (error) {
     if (error instanceof CommunityGoalMutationInProgressError) {

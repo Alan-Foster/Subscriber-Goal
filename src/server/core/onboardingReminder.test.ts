@@ -910,6 +910,11 @@ describe("onboarding reminder", () => {
         '"event":"onboarding_skipped","workflow":"onboarding_reminder","phase":"lock","reason":"lock_busy","lock":"community_lease"',
       ),
     );
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"community_lease_busy","workflow":"community_goal_mutation","phase":"acquire","reason":"lock_busy","label":"onboarding_reminder"',
+      ),
+    );
     await expect(readOnboardingWarningFields(redis as never)).resolves.toEqual(
       before,
     );

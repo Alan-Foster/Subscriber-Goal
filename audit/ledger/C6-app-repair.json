@@ -475,7 +475,7 @@
       "test": "src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:14"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "7.05": {
       "tests": "covered",

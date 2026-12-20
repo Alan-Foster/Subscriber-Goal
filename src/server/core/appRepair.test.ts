@@ -511,6 +511,7 @@ describe("scheduled app repair", () => {
   });
 
   it("defers three busy highlight phases at the base delay without counting failures", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
     await redis.set(communityGoalMutationLockKey, "manual-creation");
     await scheduleAppRepair(redis as never, 100, 0);
 
@@ -534,6 +535,14 @@ describe("scheduled app repair", () => {
     ).not.toHaveBeenCalled();
     expect(hoisted.backfillSubscriberGoalPostFlair).toHaveBeenCalledOnce();
     expect(hoisted.checkAppAccountHealth).toHaveBeenCalledTimes(3);
+    expect(
+      info.mock.calls.filter(([line]) =>
+        String(line).includes(
+          '"event":"community_lease_busy","workflow":"community_goal_mutation","phase":"acquire","reason":"lock_busy","label":"app_repair"',
+        ),
+      ),
+    ).toHaveLength(3);
+    info.mockRestore();
     expect(await redis.get(communityGoalMutationLockKey)).toBe(
       "manual-creation",
     );

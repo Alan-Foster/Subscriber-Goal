@@ -39,6 +39,7 @@ import {
   releaseCommunityGoalMutationLease,
   type CommunityGoalMutationLease,
 } from "./communityGoalMutation";
+import { leaseHolderFields } from "./communityGoalLeaseDiagnostics";
 import {
   type AutoCreateNextGoalSummary,
   type AutoGoalRun,
@@ -134,11 +135,20 @@ async function processDueSource(
 
     mutationLease =
       existingMutationLease ??
-      (await acquireCommunityGoalMutationLease(redis, nowMs));
+      (await acquireCommunityGoalMutationLease(
+        redis,
+        nowMs,
+        "auto_create_next_goal",
+        (holder) =>
+          logAutoGoalSkipped(
+            sourcePostId,
+            "community_lease_busy",
+            leaseHolderFields(holder),
+          ),
+      ));
     if (!mutationLease) {
       // Leave scheduler state untouched so the same due work is retried.
       summary.skipped += 1;
-      logAutoGoalSkipped(sourcePostId, "community_lease_busy");
       return "continue";
     }
     acquiredMutationLease = existingMutationLease === undefined;
@@ -198,12 +208,14 @@ async function processDueSource(
 function logAutoGoalSkipped(
   sourcePostId: string,
   reason: "community_lease_busy" | "not_due" | "legacy_source_lock",
+  holderFields?: ReturnType<typeof leaseHolderFields>,
 ): void {
   logDiagnostic("info", "auto_create_goal_skipped", {
     workflow: "auto_create_next_goal",
     phase: "due_check",
     postId: sourcePostId,
     reason,
+    ...holderFields,
   });
 }
 

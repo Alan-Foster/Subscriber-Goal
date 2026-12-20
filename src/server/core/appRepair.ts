@@ -566,17 +566,22 @@ async function reconcileRepairHighlights(
   nowMs: number,
   deadlineMs: number,
 ): Promise<boolean> {
-  const result = await withCommunityGoalMutationLease(redis, (mutationLease) =>
-    ensureExistingSubscriberGoalHighlighted({
-      reddit,
-      redis,
-      nowMs,
-      notifyOnFailure: true,
-      scheduleRepairOnDegraded: false,
-      reconciliationContext: "repair",
-      highlightVerification: { deadlineMs },
-      mutationLease,
-    }),
+  const result = await withCommunityGoalMutationLease(
+    redis,
+    (mutationLease) =>
+      ensureExistingSubscriberGoalHighlighted({
+        reddit,
+        redis,
+        nowMs,
+        notifyOnFailure: true,
+        scheduleRepairOnDegraded: false,
+        reconciliationContext: "repair",
+        highlightVerification: { deadlineMs },
+        mutationLease,
+      }),
+    undefined,
+    undefined,
+    "app_repair",
   );
   logRepairHighlightResult(result, reason, targetPostId);
   const recurringHighlightCheck =

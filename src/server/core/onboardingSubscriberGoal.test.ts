@@ -2018,6 +2018,13 @@ describe("onboarding subscriber goal", () => {
         ),
       ),
     ).toHaveLength(2);
+    expect(
+      infoSpy.mock.calls.filter(([line]) =>
+        String(line).includes(
+          '"event":"community_lease_busy","workflow":"community_goal_mutation","phase":"acquire","reason":"lock_busy","label":"onboarding_subscriber_goal"',
+        ),
+      ),
+    ).toHaveLength(2);
     await expect(
       redis.hGetAll(onboardingSubscriberGoalStateKey),
     ).resolves.toEqual(before);

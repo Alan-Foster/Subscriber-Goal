@@ -420,6 +420,7 @@ describe("lock expiry", () => {
     const first = await acquireCommunityGoalMutationLease(
       world.redis as never,
       T0,
+      "app_repair",
     );
     expect(first).toBeDefined();
 
@@ -427,6 +428,7 @@ describe("lock expiry", () => {
     const second = await acquireCommunityGoalMutationLease(
       world.redis as never,
       T0 + communityGoalMutationLockTtlMs + 1,
+      "goal_creation",
     );
     expect(second).toBeDefined();
 
@@ -471,7 +473,11 @@ describe("lock expiry", () => {
   it("Create succeeds within 60 s of a community lock left by a failed release", async () => {
     vi.setSystemTime(T0);
     expect(
-      await acquireCommunityGoalMutationLease(world.redis as never, T0),
+      await acquireCommunityGoalMutationLease(
+        world.redis as never,
+        T0,
+        "app_repair",
+      ),
     ).toBeDefined();
 
     vi.setSystemTime(T0 + communityGoalMutationLockTtlMs - 1);

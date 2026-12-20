@@ -350,6 +350,50 @@ describe("processDueAutoCreateNextGoals", () => {
     expect(hoisted.redisValues.get(legacyLock)).toBe("old-worker");
   });
 
+  it("names the holder that made a due source wait, and its own long hold", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const run = () =>
+      processDueAutoCreateNextGoals({
+        reddit: hoisted.reddit as never,
+        redis: hoisted.redis as never,
+        appSettings: baseSettings,
+        nowMs: 10_000,
+      });
+    const lines = () => info.mock.calls.map((call) => String(call[0]));
+    try {
+      hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);
+      hoisted.redisValues.set(
+        communityGoalMutationLockKey,
+        `goal_creation|${Date.now() - 3_000}|other`,
+      );
+      await run();
+      expect(
+        lines().filter((line) => line.includes("auto_create_goal_skipped")),
+      ).toEqual([
+        expect.stringContaining(
+          '"reason":"community_lease_busy","holder":"goal_creation","holderHeldMs":3000',
+        ),
+      ]);
+      expect(lines().join()).not.toContain("community_lease_timing");
+
+      hoisted.redisValues.delete(communityGoalMutationLockKey);
+      hoisted.getAutoCreateNextGoalRunAt.mockImplementation(async () => {
+        vi.setSystemTime(Date.now() + 6_000);
+        return 301_000;
+      });
+      await run();
+      expect(
+        lines().filter((line) => line.includes("community_lease_timing")),
+      ).toEqual([
+        expect.stringMatching(/"label":"auto_create_next_goal".*"heldMs":6000/),
+      ]);
+    } finally {
+      info.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     [
       "community_lease_busy",

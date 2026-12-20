@@ -4,6 +4,8 @@ import {
   CommunityGoalMutationInProgressError,
   communityGoalMutationLockKey,
   communityGoalMutationLockTtlMs,
+  acquireCommunityGoalMutationLease,
+  releaseCommunityGoalMutationLease,
   withCommunityGoalMutationLease,
 } from "../core/communityGoalMutation";
 import type { RedisClient } from "../types";
@@ -244,6 +246,110 @@ describe("releaseOwnedRedisLock", () => {
     expect(transaction.del).not.toHaveBeenCalled();
   });
 
+  it("names the running holder and how long it has held the lease when a second caller is refused", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const busyLines = () =>
+      info.mock.calls
+        .map((args) => String(args[0]))
+        .filter((line) => line.includes('"event":"community_lease_busy"'));
+    try {
+      const fake = new FakeRedisImpl();
+      const client = fake as unknown as RedisClient;
+      const refuse = () =>
+        expect(
+          withCommunityGoalMutationLease(
+            client,
+            async () => "never",
+            undefined,
+            undefined,
+            "goal_creation",
+          ),
+        ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
+
+      await withCommunityGoalMutationLease(
+        client,
+        async () => {
+          vi.setSystemTime(Date.now() + 2_500);
+          const get = vi.spyOn(fake, "get");
+          const set = vi.spyOn(fake, "set");
+          await refuse();
+          // Only the lock's own SET NX and ownership read.
+          expect([set.mock.calls.length, get.mock.calls.length]).toEqual([
+            1, 1,
+          ]);
+        },
+        undefined,
+        undefined,
+        "app_repair",
+      );
+      expect(busyLines()).toHaveLength(1);
+      expect(busyLines()[0]).toMatch(
+        /"label":"goal_creation".*"holder":"app_repair","holderHeldMs":2500/,
+      );
+
+      // A lock left by an earlier version has no readable holder.
+      await fake.set(communityGoalMutationLockKey, "earlier-version-token");
+      await refuse();
+      expect(busyLines()[1]).toContain('"holder":"unknown"');
+      expect(busyLines()[1]).not.toContain("holderHeldMs");
+    } finally {
+      info.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["the wrapper", "slow acquire", 6_000, 0, 6_000, 0],
+    ["the wrapper", "slow work", 0, 6_000, 0, 6_000],
+    ["a direct caller", "slow acquire", 6_000, 0, 6_000, 0],
+    ["a direct caller", "slow work", 0, 6_000, 0, 6_000],
+  ])(
+    "counts time once for %s: %s",
+    async (caller, _case, acquireMs, workMs, waitedMs, heldMs) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const pass = (ms: number) => vi.setSystemTime(Date.now() + ms);
+      try {
+        const fake = new FakeRedisImpl();
+        const client = fake as unknown as RedisClient;
+        const set = fake.set.bind(fake);
+        vi.spyOn(fake, "set").mockImplementation(async (...args) => {
+          pass(acquireMs);
+          return set(...args);
+        });
+        if (caller === "the wrapper") {
+          await withCommunityGoalMutationLease(
+            client,
+            async () => pass(workMs),
+            undefined,
+            undefined,
+            "app_repair",
+          );
+        } else {
+          const lease = await acquireCommunityGoalMutationLease(
+            client,
+            Date.now(),
+            "app_repair",
+          );
+          pass(workMs);
+          await releaseCommunityGoalMutationLease(client, lease!);
+        }
+        const timing = info.mock.calls
+          .map((args) => String(args[0]))
+          .filter((line) => line.includes('"event":"community_lease_timing"'));
+        expect(timing).toEqual([
+          expect.stringContaining(
+            `"label":"app_repair","waitedMs":${waitedMs},"heldMs":${heldMs}`,
+          ),
+        ]);
+      } finally {
+        info.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("lets a later caller acquire the community mutation lease after an unreleased lock expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -262,7 +368,7 @@ describe("releaseOwnedRedisLock", () => {
           async () => "never",
           undefined,
           undefined,
-          "recovery_waiter",
+          "app_repair",
         ),
       ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
       expect(
@@ -279,7 +385,7 @@ describe("releaseOwnedRedisLock", () => {
           async () => "acquired",
           undefined,
           undefined,
-          "recovery_waiter",
+          "app_repair",
         ),
       ).resolves.toBe("acquired");
     } finally {

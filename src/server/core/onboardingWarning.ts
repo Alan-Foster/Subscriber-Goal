@@ -320,6 +320,9 @@ export async function processDueOnboardingReminder({
           );
         }
       },
+      undefined,
+      undefined,
+      "onboarding_reminder",
     );
   } catch (error) {
     if (error instanceof CommunityGoalMutationInProgressError) {

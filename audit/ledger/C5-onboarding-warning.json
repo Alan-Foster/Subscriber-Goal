@@ -413,7 +413,7 @@
       "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarning.ts:336"
+      "evidence": "src/server/core/onboardingWarning.ts:339"
     },
     "6.06": {
       "tests": "covered",
@@ -659,7 +659,7 @@
       "output": "logged",
       "records": ["R-S9-18", "R-W5-02", "R-W5-11"],
       "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarning.ts:336",
+      "evidence": "src/server/core/onboardingWarning.ts:339",
       "note": "The busy-lease skip logs since #292.",
       "by": "S9"
     },
@@ -745,7 +745,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps upgrade account recovery paused beyond 48 hours and resumes without an exhaustion notice",
-      "evidence": "src/server/core/onboardingWarning.ts:404"
+      "evidence": "src/server/core/onboardingWarning.ts:407"
     },
     "10.08": {
       "tests": "covered",
@@ -968,7 +968,7 @@
       "records": ["R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: settles a stale dispatching state without resending and keeps the goal scheduled (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarning.ts:336"
+      "evidence": "src/server/core/onboardingWarning.ts:339"
     },
     "13.09": {
       "tests": "covered",

@@ -11,6 +11,7 @@ import {
   postAutomaticSuccessorSuppressionSuffix,
 } from "../data/subGoalData";
 import { autoCreateNextGoalSuccessorsKey } from "./autoCreateNextGoal";
+import { communityGoalMutationLockKey } from "./communityGoalMutation";
 import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
 import {
   markOnboardingSubscriberGoalIneligible,
@@ -813,6 +814,30 @@ describe("onboarding lifecycle reconciliation", () => {
     await expect(readOnboardingWarningFields(redis as never)).resolves.toEqual(
       {},
     );
+  });
+
+  it("leaves onboarding unchanged and names itself while the community lease is busy", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    await redis.set(communityGoalMutationLockKey, "manual-creation");
+
+    await expect(
+      reconcileOnboardingForLifecycle(createReddit() as never, redis as never, {
+        lifecycleSource: "install",
+        nowMs,
+      }),
+    ).resolves.toEqual({
+      status: "unchanged",
+      reason: "community_mutation_in_progress",
+    });
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '"event":"community_lease_busy","workflow":"community_goal_mutation","phase":"acquire","reason":"lock_busy","label":"onboarding_lifecycle"',
+      ),
+    );
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toEqual({});
+    info.mockRestore();
   });
 
   it("records a highlighted goal as existing without arming timers", async () => {
