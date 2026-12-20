@@ -210,13 +210,22 @@ describe("StatisticsPage", () => {
   });
 
   it("renders unavailable values for a report with no data", async () => {
-    fetchReport.mockResolvedValue(Response.json(emptyReport));
+    const postJoin: StatisticsCoverage = {
+      ...coverage,
+      current: { status: "partial", coveredHours: 3, requestedHours: 24 },
+    };
+    fetchReport.mockResolvedValue(
+      Response.json({
+        ...emptyReport,
+        coverage: { ...emptyReport.coverage, postJoin },
+      }),
+    );
     await renderPage();
 
     expect(metricValues("App impressions")).toEqual(["—", "—", "—"]);
     expect(metricValues("Join CTR")).toEqual(["—", "—", "—"]);
     expect(container.textContent).toContain(
-      "Traffic coverage: unavailable (0/24 hours)",
+      "CTR invariant coverage: unavailable (0/24 hours). Post-join coverage: partial (3/24 hours).",
     );
   });
 
@@ -391,6 +400,14 @@ describe("StatisticsPage", () => {
       [
         "incomplete coverage",
         () => Response.json({ ...emptyReport, coverage: {} }),
+      ],
+      [
+        "missing Post-join coverage",
+        () =>
+          Response.json({
+            ...emptyReport,
+            coverage: { ...emptyReport.coverage, postJoin: undefined },
+          }),
       ],
       [
         "missing traffic",

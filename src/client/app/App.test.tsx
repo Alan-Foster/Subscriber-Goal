@@ -180,6 +180,12 @@ describe("App", () => {
         current: { status: "complete", coveredHours: 24, requestedHours: 24 },
         previous: { status: "complete", coveredHours: 24, requestedHours: 24 },
       },
+      postJoin: {
+        firstKnownAt: "2026-10-01T00:00:00.000Z",
+        inferredFromLegacyData: false,
+        current: { status: "complete", coveredHours: 24, requestedHours: 24 },
+        previous: { status: "complete", coveredHours: 24, requestedHours: 24 },
+      },
     },
     methodology: {
       formulas: {},

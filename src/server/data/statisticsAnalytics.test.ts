@@ -622,6 +622,54 @@ describe("statistics analytics", () => {
     expect(after.coverage.postJoin.current.status).toBe("partial");
   });
 
+  it.each([
+    { began: "in the current period", hoursAgo: 1, compared: false },
+    { began: "in the previous period", hoursAgo: 30, compared: false },
+    { began: "before both periods", hoursAgo: 72, compared: true },
+  ])(
+    "compares interactions only when Post-join tracking began before both periods: $began",
+    async ({ hoursAgo, compared }) => {
+      const { redis, strings } = createRedis();
+      const hour = 3_600_000;
+      for (const [eventId, nowMs] of [
+        [id(87), now - 72 * hour],
+        [id(88), now - 24 * hour],
+        [id(89), now],
+      ] as const)
+        await recordStatisticsCtaClick(redis, {
+          eventId,
+          postId: "t3_goal",
+          visitorIdentity: "subscriber",
+          label: "Discord",
+          kind: "secondary",
+          nowMs,
+        });
+      strings.set(
+        "statistics:v2:coverage:post-join",
+        String(hourStart(now) - hoursAgo * hour),
+      );
+      const { metrics } = await getStatisticsReport(
+        redis,
+        "ExampleSub",
+        24,
+        now,
+      );
+      const status = compared ? "unchanged" : "unavailable";
+      for (const metric of [
+        metrics.interactions.uniqueSessions,
+        metrics.interactions.ctr,
+      ]) {
+        expect(metric.value).not.toBeNull();
+        expect(metric.previousValue).not.toBeNull();
+        expect(metric.comparisonStatus).toBe(status);
+      }
+      expect(metrics.interactions.eligibleSessions.comparisonStatus).toBe(
+        "unchanged",
+      );
+      expect(metrics.ctas.ctr.comparisonStatus).toBe("unchanged");
+    },
+  );
+
   it("sums per-label CTA sessions across UTC hours", async () => {
     const store = createRedis();
     for (const [suffix, nowMs] of [

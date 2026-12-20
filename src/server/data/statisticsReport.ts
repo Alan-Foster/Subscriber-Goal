@@ -129,11 +129,16 @@ const comparable = (
   current: number | null,
   previous: number | null,
   info: StatisticsCoverage,
+  // Both periods must be complete here too before they are compared.
+  comparisonInfo: StatisticsCoverage = info,
 ) =>
   compareStatisticsValues(
     info.current.status === "unavailable" ? null : current,
     info.previous.status === "unavailable" ? null : previous,
-    info.current.status === "complete" && info.previous.status === "complete",
+    [info, comparisonInfo].every(
+      ({ current: now, previous: before }) =>
+        now.status === "complete" && before.status === "complete",
+    ),
   );
 
 export async function getStatisticsReport(
@@ -203,7 +208,7 @@ export async function getStatisticsReport(
         ctaOnlyCtr:
           "Unique CTA-only click sessions / eligible CTA-only sessions.",
         overallInteractionCtr:
-          "Unique sessions with any tracked interaction / unique eligible interaction sessions.",
+          "Unique sessions with any tracked interaction / unique eligible interaction sessions. Post-join clicks count as interactions from coverage.postJoin.firstKnownAt, so periods are compared only when both fall after it.",
       },
       uniqueCounting:
         "Approximate 16,384-bit linear-counting bitmaps aggregated into UTC hourly buckets; fully saturated buckets are reported as unavailable rather than capped.",
@@ -603,14 +608,22 @@ function buildPostJoinMetrics(
 function buildInteractionAndLegacyMetrics(
   { secondaryCtaClicks, ctaOnlyClicks, ctaClicks }: StatisticsClickCounts,
   { interactions, interactionEligible }: StatisticsSessions,
-  { sessionCoverage, ctrCoverage, trafficCoverage }: StatisticsReportCoverage,
+  {
+    sessionCoverage,
+    ctrCoverage,
+    trafficCoverage,
+    postJoinCoverage,
+  }: StatisticsReportCoverage,
 ): Pick<StatisticsResponse["metrics"], "interactions" | "legacy"> {
+  // Interactions include Post-join clicks only since that counter began, so an
+  // earlier period would show a false increase.
   return {
     interactions: {
       uniqueSessions: comparable(
         interactions[0],
         interactions[1],
         sessionCoverage,
+        postJoinCoverage,
       ),
       eligibleSessions: comparable(
         interactionEligible[0],
@@ -621,6 +634,7 @@ function buildInteractionAndLegacyMetrics(
         rate(interactions[0], interactionEligible[0]),
         rate(interactions[1], interactionEligible[1]),
         ctrCoverage,
+        postJoinCoverage,
       ),
     },
     legacy: {
