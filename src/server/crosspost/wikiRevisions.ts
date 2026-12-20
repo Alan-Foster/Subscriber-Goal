@@ -12,6 +12,11 @@ import {
   shouldLogUnexpectedRevision,
   isTerminalRevisionMarked,
 } from "./bookkeeping";
+import {
+  checkRevisionAuthor,
+  createAppAccountLookup,
+  type AppAccountLookup,
+} from "./revisionAuthor";
 import { withErrorMessage } from "./summary";
 import {
   readWikiPage,
@@ -34,10 +39,33 @@ export type PostActionEvent = {
 };
 
 type WikiEvents<Event> = Omit<WikiPageRead, "revisions"> & { events: Event[] };
+type RevisionReadOptions = WikiReadOptions & {
+  /** Shared by every page of a run, so the app account is read once. */
+  getAppAccountId?: AppAccountLookup;
+};
+
+/**
+ * Revisions whose author couldn't be checked stay unread: the batch isn't
+ * complete and its Wiki read position doesn't move.
+ */
+function toWikiEvents<Event>(
+  result: WikiPageRead,
+  events: Event[],
+  unverified: string | undefined,
+): WikiEvents<Event> {
+  return {
+    events,
+    revisionsFetched: result.revisionsFetched,
+    // False with events when only an older page failed: the newest ones count.
+    ok: result.ok && unverified === undefined,
+    ...withErrorMessage(result.errorMessage ?? unverified),
+    commit: unverified === undefined ? result.commit : () => Promise.resolve(),
+  };
+}
 
 export async function getNewPosts(
   appSettings: ServerAppSettings,
-  options?: WikiReadOptions,
+  options: RevisionReadOptions = {},
 ): Promise<WikiEvents<NewPostEvent>> {
   const result = await readWikiPage(
     appSettings.promoSubreddit,
@@ -45,6 +73,8 @@ export async function getNewPosts(
     options,
   );
   const newPosts: Set<NewPostEvent> = new Set();
+  const getAppAccountId = options.getAppAccountId ?? createAppAccountLookup();
+  let unverified: string | undefined;
   for (const revision of result.revisions) {
     if (
       (await isProcessedRevision(redis, revision.id)) ||
@@ -88,6 +118,15 @@ export async function getNewPosts(
       continue;
     }
 
+    const author = await checkRevisionAuthor(
+      revision,
+      postId,
+      "post",
+      getAppAccountId,
+    );
+    if (author.status === "unverified") unverified = author.errorMessage;
+    if (author.status !== "app") continue;
+
     const event: NewPostEvent = {
       postId,
       revisionId: revision.id,
@@ -99,20 +138,13 @@ export async function getNewPosts(
     newPosts.add(event);
   }
 
-  return {
-    events: Array.from(newPosts),
-    revisionsFetched: result.revisionsFetched,
-    // False with events when only an older page failed: the newest ones count.
-    ok: result.ok,
-    ...withErrorMessage(result.errorMessage),
-    commit: result.commit,
-  };
+  return toWikiEvents(result, Array.from(newPosts), unverified);
 }
 
 export async function getNewPostActions(
   appSettings: ServerAppSettings,
   actionType: "remove" | "approve" | "delete",
-  options?: WikiReadOptions,
+  options: RevisionReadOptions = {},
 ): Promise<WikiEvents<PostActionEvent>> {
   const result = await readWikiPage(
     appSettings.promoSubreddit,
@@ -120,6 +152,8 @@ export async function getNewPostActions(
     options,
   );
   const newPosts: Set<PostActionEvent> = new Set();
+  const getAppAccountId = options.getAppAccountId ?? createAppAccountLookup();
+  let unverified: string | undefined;
   for (const revision of result.revisions) {
     if (await isProcessedRevision(redis, revision.id)) {
       continue;
@@ -165,6 +199,15 @@ export async function getNewPostActions(
       continue;
     }
 
+    const author = await checkRevisionAuthor(
+      revision,
+      postId,
+      actionType,
+      getAppAccountId,
+    );
+    if (author.status === "unverified") unverified = author.errorMessage;
+    if (author.status !== "app") continue;
+
     newPosts.add({
       postId,
       revisionId: revision.id,
@@ -175,12 +218,5 @@ export async function getNewPostActions(
     });
   }
 
-  return {
-    events: Array.from(newPosts),
-    revisionsFetched: result.revisionsFetched,
-    // False with events when only an older page failed: the newest ones count.
-    ok: result.ok,
-    ...withErrorMessage(result.errorMessage),
-    commit: result.commit,
-  };
+  return toWikiEvents(result, Array.from(newPosts), unverified);
 }

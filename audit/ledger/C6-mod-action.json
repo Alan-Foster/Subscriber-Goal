@@ -66,7 +66,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "by": "W6"
     },
     "2.01": {
@@ -222,7 +222,7 @@
       "output": "logged",
       "records": ["R-S9-10"],
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
-      "evidence": "src/server/triggers/modAction.ts:163",
+      "evidence": "src/server/triggers/modAction.ts:206",
       "by": "W6"
     },
     "4.03": {
@@ -231,7 +231,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "by": "W6"
     },
     "4.04": {
@@ -293,7 +293,7 @@
       "output": "logged",
       "records": ["R-S9-10"],
       "test": "src/server/triggers/modAction.test.ts: logs mod_action_validation_failed and skips when targetPost is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "by": "W6"
     },
     "5.01": {
@@ -302,7 +302,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -319,7 +319,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -329,7 +329,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -360,7 +360,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -377,7 +377,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: #112: a repair forced while another repair is running is not lost",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -454,7 +454,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/server/triggers/modAction.test.ts: routes app-account removemoderator into recovery and propagates Redis errors",
       "by": "S7"
@@ -465,7 +465,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Duplicate unsticky actions are deduplicated in ingestion-guards.test.ts; live concurrent Devvit mod-action deliveries are not simulated."
@@ -500,7 +500,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/raceConditions.test.ts: a holder whose community lease expired cannot release the next holder's lease",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Validation and skip branches are verified in ingestion-guards.test.ts; live 30-second trigger timeout preemption is not simulated."
@@ -518,7 +518,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -690,7 +690,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S9-10"],
-      "evidence": "src/server/triggers/modAction.ts:101",
+      "evidence": "src/server/triggers/modAction.ts:144",
       "note": "An unpin records a displacement check; re-highlighting is done by repair.",
       "by": "W6",
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"
@@ -882,7 +882,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "note": "Filter returns (other actions, the app's own actions, other authors) are deliberately quiet.",
       "by": "W6",
       "rationale": "Filter returns (other actions, app's own actions, other authors) are deliberately quiet; handled skips log at modAction.ts:163.",
@@ -900,7 +900,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/modAction.ts:118",
+      "evidence": "src/server/triggers/modAction.ts:161",
       "by": "W6",
       "rationale": "Validation failures log at warn (modAction.ts:118) and handled skips at info (modAction.ts:163); high-volume ignored actions stay quiet.",
       "test": "src/server/triggers/modAction.test.ts: records a displacement check for a human unsticky and logs a skip when moderator is missing"

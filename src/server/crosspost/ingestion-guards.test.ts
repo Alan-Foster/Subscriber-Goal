@@ -1589,7 +1589,11 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
     ["a damaged marker", { sourcePostId: "t3_late" }, 0],
     [
       "a readable marker",
-      { sourcePostId: "t3_late", firstRevisionId: "rev_d", recordedAtMs: 1 },
+      {
+        sourcePostId: "t3_late",
+        firstRevisionId: "rev_d",
+        recordedAtMs: Date.now(),
+      },
       0,
     ],
   ])(
@@ -1643,9 +1647,16 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
 
       expect(mockReddit.crosspost).toHaveBeenCalledTimes(expectedCreates);
       expect(summary.crosspostsSkipped).toBe(1 - expectedCreates);
-      expect(await redisMock.hGet(crosspostDeletionMarkersKey, "t3_late")).toBe(
-        markerValue,
-      );
+      const kept = await redisMock.hGet(crosspostDeletionMarkersKey, "t3_late");
+      if (storedMarker && typeof storedMarker === "object") {
+        // #205: the cleanup rewrites a damaged marker, so it can age out.
+        expect(JSON.parse(kept!)).toMatchObject({
+          sourcePostId: "t3_late",
+          recordedAtMs: expect.any(Number),
+        });
+      } else {
+        expect(kept === undefined).toBe(storedMarker === undefined);
+      }
     },
   );
 
@@ -2422,6 +2433,9 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       const error = failure
         ? Object.assign(new Error(failure), { status })
         : undefined;
+      // #205: an approve is mirrored only after the app's own removal.
+      if (action === "approve" && mapping === "t3_mirror")
+        await redisMock.set("crosspostMirrorRemovalV1:t3_mirror", "1");
       const mutate = vi.fn(async () => {
         if (error) throw error;
       });
@@ -2514,6 +2528,8 @@ describe("processCrosspostDispatchQueue ingestion guards", () => {
       t3_remove: "t3_remove_mirror",
       t3_approve: "t3_approve_mirror",
     });
+    // #205: the app removed this hub post itself, so its approval is mirrored.
+    await redisMock.set("crosspostMirrorRemovalV1:t3_approve_mirror", "1");
     const remove = vi.fn(async () => undefined);
     const approve = vi.fn(async () => undefined);
     mockReddit.getPostById.mockImplementation(async (postId: string) => ({

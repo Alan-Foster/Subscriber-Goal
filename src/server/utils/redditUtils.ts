@@ -6,6 +6,8 @@ import { logCrosspostEvent, toErrorMessage } from "./crosspostLogs";
 export type WikiPageRevision = {
   id: string;
   reason: string;
+  /** Absent when Reddit doesn't say who wrote the revision. */
+  authorId?: string;
   dateMs?: number;
 };
 
@@ -124,6 +126,7 @@ export async function safeGetWikiPageRevisions(
       return {
         id: revision.id,
         reason: revision.reason ?? "",
+        ...(revision.authorId ? { authorId: revision.authorId } : {}),
         ...(typeof dateMs === "number" ? { dateMs } : {}),
       };
     });

@@ -8,10 +8,13 @@ import {
   storeCrosspostDeletionMarker,
 } from "../data/crosspostData";
 import {
+  clearMirrorRemoval,
   findPendingMirror,
   getActionOrder,
   getRetainedAction,
+  isMirrorRemoval,
   listDueRetainedActions,
+  markMirrorRemoval,
   recordLatestAction,
   removeRetainedAction,
   storeRetainedAction,
@@ -25,6 +28,7 @@ import {
   type CrosspostLogLevel,
   type CrosspostLogPayload,
 } from "../utils/crosspostLogs";
+import { getPostAvailability } from "../utils/postStatus";
 import { isLinkId, type RedditClient } from "../types";
 import { type CrosspostIngestionSummary } from "./summary";
 import { type PostActionEvent } from "./wikiRevisions";
@@ -162,7 +166,26 @@ async function applyAction(
   }
 
   const crosspostId = target.post.id;
+  const hubRemoved = getPostAvailability(target.post).status !== "active";
+  if (action === "approve" && !(await isMirrorRemoval(redis, crosspostId))) {
+    run.summary.crosspostsSkipped += 1;
+    await finishAction(postAction);
+    logAction(
+      run,
+      postAction,
+      "info",
+      hubRemoved ? "skipped_hub_removal" : "skipped_not_removed",
+      { crosspostId },
+    );
+    return;
+  }
+  // A hub post that is already down was removed by someone else, or by an
+  // earlier try that left its mark.
+  if (action === "remove" && !hubRemoved)
+    await markMirrorRemoval(redis, crosspostId);
   const outcome = await applyMirrorModeration(target.post, action);
+  if (action === "approve" && outcome.status === "mirrored")
+    await clearMirrorRemoval(redis, crosspostId);
   await finishAction(postAction);
   if (outcome.status === "terminal_context_error") {
     run.summary.crosspostsSkipped += 1;
@@ -206,6 +229,7 @@ async function findMirror(
   ) {
     return { post: mirror.post };
   }
+  await clearMirrorRemoval(redis, mappedId);
   await removeCorrespondingPost(redis, postAction.postId);
   return mirror.status === "missing"
     ? { reason: "target_missing", errorMessage: mirror.reason }

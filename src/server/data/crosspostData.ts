@@ -464,6 +464,12 @@ export type CrosspostDeletionMarker = {
   firstReplayFailedAtMs?: number;
 };
 
+/**
+ * How long a deletion blocks a delayed mirror. No pending crosspost, hub
+ * mapping or readable Wiki revision is kept for longer (F-14-6).
+ */
+export const crosspostDeletionMarkerRetentionMs = 30 * 24 * 60 * 60 * 1000;
+
 /** Stands in for the revision of a marker whose stored copy was damaged. */
 const unreadableMarkerRevisionId = "unreadable";
 
@@ -476,7 +482,7 @@ export async function getCrosspostDeletionMarker(
   return decodeCrosspostDeletionMarker(raw, sourcePostId);
 }
 
-function decodeCrosspostDeletionMarker(
+export function decodeCrosspostDeletionMarker(
   raw: string,
   sourcePostId: string,
 ): CrosspostDeletionMarker | undefined {
@@ -573,6 +579,16 @@ export async function scheduleCrosspostDeletionMarker(
   }
 }
 
+/** The marker that takes over from a damaged one, so the deletion is kept. */
+export const createReplacementDeletionMarker = (
+  sourcePostId: LinkId,
+  nowMs: number,
+): CrosspostDeletionMarker => ({
+  sourcePostId,
+  firstRevisionId: unreadableMarkerRevisionId,
+  recordedAtMs: nowMs,
+});
+
 /**
  * Counts one failed replay on the marker; undefined when no marker is stored.
  * A damaged marker is rewritten in the current shape so its failures are
@@ -585,11 +601,9 @@ export async function recordCrosspostDeletionReplayFailure(
 ): Promise<{ repeatCount: number; firstFailedAtMs: number } | undefined> {
   const raw = await redis.hGet(crosspostDeletionMarkersKey, sourcePostId);
   if (raw == null) return undefined;
-  const marker = decodeCrosspostDeletionMarker(raw, sourcePostId) ?? {
-    sourcePostId,
-    firstRevisionId: unreadableMarkerRevisionId,
-    recordedAtMs: nowMs,
-  };
+  const marker =
+    decodeCrosspostDeletionMarker(raw, sourcePostId) ??
+    createReplacementDeletionMarker(sourcePostId, nowMs);
   const { replayFailures, firstReplayFailedAtMs } = marker;
   const validReplayFailures =
     replayFailures !== undefined &&
@@ -632,8 +646,9 @@ export async function completeCrosspostDeletionMarkerReplay(
   redis: RedisClient,
   sourcePostId: LinkId,
 ): Promise<void> {
-  // The durable marker intentionally remains; only its active replay entry is
-  // removed. A delayed create still observes the source-scoped tombstone.
+  // Only the replay entry is removed here. The marker stays for another while,
+  // so a delayed create still sees the deletion; cleanupDeletionMarkers drops
+  // it after crosspostDeletionMarkerRetentionMs.
   await redis.zRem(crosspostDeletionDueKey, [sourcePostId]);
 }
 

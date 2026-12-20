@@ -21,6 +21,8 @@ const getRetainedActionKey = (revisionId: string): string =>
   `crosspostRetainedActionV1:${revisionId}`;
 const getLatestActionKey = (sourcePostId: LinkId): string =>
   `crosspostLatestActionV1:${sourcePostId}`;
+const getMirrorRemovalKey = (crosspostId: LinkId): string =>
+  `crosspostMirrorRemovalV1:${crosspostId}`;
 const getPendingMirrorKey = (
   targetSubreddit: string,
   sourcePostId: LinkId,
@@ -155,6 +157,34 @@ export async function recordLatestAction(
   if (latest !== undefined && latest >= order) return latest;
   await redis.set(key, String(order), { expiration: expiration() });
   return order;
+}
+
+/**
+ * F-14-2: says that the app removed this hub post to mirror its source. Only
+ * such a removal may be undone by a source approval. Saved before the removal,
+ * so a run killed in between can't leave an unmarked one.
+ */
+export async function markMirrorRemoval(
+  redis: RedisClient,
+  crosspostId: LinkId,
+): Promise<void> {
+  await redis.set(getMirrorRemovalKey(crosspostId), "1", {
+    expiration: expiration(),
+  });
+}
+
+export async function isMirrorRemoval(
+  redis: RedisClient,
+  crosspostId: LinkId,
+): Promise<boolean> {
+  return (await redis.get(getMirrorRemovalKey(crosspostId))) === "1";
+}
+
+export async function clearMirrorRemoval(
+  redis: RedisClient,
+  crosspostId: LinkId,
+): Promise<void> {
+  await redis.del(getMirrorRemovalKey(crosspostId));
 }
 
 /**

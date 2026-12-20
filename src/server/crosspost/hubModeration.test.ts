@@ -19,7 +19,10 @@ vi.mock("@devvit/web/server", () => ({
   context: { subredditName: "SubGoal" },
 }));
 
-import { getCrosspostCreateInFlightKey } from "./bookkeeping";
+import {
+  crosspostBookkeepingCleanupLastRunKey,
+  getCrosspostCreateInFlightKey,
+} from "./bookkeeping";
 import { processCrosspostDispatchQueue } from "./dispatch";
 import { getWikiReadStateKey } from "./wikiPageReader";
 import {
@@ -761,6 +764,8 @@ describe("hub moderation and Wiki paging (11B)", () => {
     it.each(["", "t1_comment"])(
       "clears an unusable mapping (%j) and says so",
       async (mapping) => {
+        // A recent cleanup leaves checking the mapping to the mirror pass.
+        await redis.set(crosspostBookkeepingCleanupLastRunKey, String(start));
         await redis.hSet("crosspostList", { t3_a: mapping });
         addAction("remove", "a");
         await tick();
@@ -869,7 +874,12 @@ describe("hub moderation and Wiki paging (11B)", () => {
   });
 
   describe("order of actions on one source", () => {
-    beforeEach(() => mapMirror("a"));
+    // The app removed the hub post earlier, so an approval may restore it
+    // (#205). "live" can then only mean that the approval was applied.
+    beforeEach(async () => {
+      await mapMirror("a");
+      await redis.set("crosspostMirrorRemovalV1:t3_amirror", "1");
+    });
 
     it.each([
       ["remove", "approve", "live"],

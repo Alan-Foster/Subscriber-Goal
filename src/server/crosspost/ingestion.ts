@@ -12,7 +12,10 @@ import {
   storeProcessedRevision,
   upsertPendingCrosspost,
 } from "../data/crosspostData";
-import { backfillPendingMirrors } from "../data/crosspostActions";
+import {
+  backfillPendingMirrors,
+  clearMirrorRemoval,
+} from "../data/crosspostActions";
 import { logCrosspostEvent, toErrorMessage } from "../utils/crosspostLogs";
 import { isLinkId, type LinkId } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -32,6 +35,7 @@ import {
   getNewPosts,
   getNewPostActions,
 } from "./wikiRevisions";
+import { createAppAccountLookup } from "./revisionAuthor";
 import { processPendingCrossposts } from "./pending";
 import { mirrorPostActions } from "./moderation";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -106,6 +110,7 @@ export async function updateFromWikis(
   );
   const wikiOptions = {
     nowMs,
+    getAppAccountId: createAppAccountLookup(),
     ...(options.wikiDeadlineMs === undefined
       ? {}
       : { deadlineMs: options.wikiDeadlineMs }),
@@ -250,6 +255,7 @@ async function replayDeletionMarkers(
             mirror.status === "missing" ? "target_missing" : "wrong_subreddit",
         });
       }
+      await clearMirrorRemoval(redis, mappedMirrorId);
       await removeCorrespondingPost(redis, sourcePostId);
       await completeCrosspostDeletionMarkerReplay(redis, sourcePostId);
       if (inHub) summary.actionsMirrored += 1;
