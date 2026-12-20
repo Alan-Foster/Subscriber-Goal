@@ -869,6 +869,218 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(fixture.logs()).toHaveLength(2);
   });
 
+  it("caps general non-edit failures at hourly backoff, exhausts at 30 days once, and clears on recovery (#508)", async () => {
+    const fixture = queuedEditFixture();
+    // 1) Transient propagating non-edit failure (queueUpdate) backs off 2 min, then recovers and clears streak.
+    // Note: applyGoalPostFrameStyle catches style API errors internally as best-effort (src/server/core/post.ts).
+    hoisted.queueUpdate.mockRejectedValueOnce(
+      new Error("redis queue write failed"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(1);
+
+    // 1 minute later: still backed off, skipped.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(1);
+
+    // 2 minutes after failure: retries, succeeds, and clears failure streak.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.queueUpdate).toHaveBeenCalledTimes(2);
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+
+    // 2) Persistent general failure (getPostById 13 INTERNAL) stays at 60-minute backoff
+    // (not daily) and exhausts at 30 days once.
+    hoisted.reddit.getPostById.mockRejectedValue(
+      Object.assign(new Error("13 INTERNAL: upstream unavailable"), {
+        code: 13,
+      }),
+    );
+    await onPostsUpdaterJob();
+    for (const delay of [2 * minute, 5 * minute, 15 * minute, 60 * minute]) {
+      fixture.advance(delay);
+      await onPostsUpdaterJob();
+    }
+    expect(fixture.logs("scheduler_post_update_exhausted")).toHaveLength(1);
+    // Steady-state recheck for general errors is 60 minutes, not 24 hours.
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + 60 * minute),
+    );
+    for (let dayIndex = 0; dayIndex < 30; dayIndex += 1) {
+      fixture.advance(24 * 60 * minute);
+      await onPostsUpdaterJob();
+    }
+    expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
+      1,
+    );
+    // A further recheck after 30-day pause exhaustion does not log pause_exhausted again.
+    fixture.advance(30 * 24 * 60 * minute);
+    await onPostsUpdaterJob();
+    expect(fixture.logs("scheduler_post_update_pause_exhausted")).toHaveLength(
+      1,
+    );
+  });
+
+  it("backs off when confirmed deletion retirement fails and retires immediately when it succeeds (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const deletedPost = {
+      authorName: "[deleted]",
+      removed: false,
+      removedByCategory: "deleted",
+      spam: false,
+      archived: false,
+      locked: false,
+    };
+
+    // Attempt 1: lookup throws S10, confirmation read shows author-deleted,
+    // but retireSubscriberGoalPost throws -> records failure streak and backs off 2m.
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(queuedEditErrors[0][1])
+      .mockResolvedValueOnce(deletedPost);
+    hoisted.retireSubscriberGoalPost.mockRejectedValueOnce(
+      new Error("redis retirement write failed"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+    expect(fixture.values.get(queuedEditRecheckKey)).toBe(
+      String(fixture.now() + 2 * minute),
+    );
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(1);
+
+    // 1 minute later: still backed off.
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(1);
+
+    // 2 minutes after failure: retries, confirms deletion, and retires immediately.
+    hoisted.reddit.getPostById
+      .mockRejectedValueOnce(queuedEditErrors[0][1])
+      .mockResolvedValueOnce(deletedPost);
+    fixture.advance(minute);
+    await onPostsUpdaterJob();
+    expect(hoisted.retireSubscriberGoalPost).toHaveBeenCalledTimes(2);
+    expect(hoisted.queueConfirmedSourceDeletionCleanup).toHaveBeenCalledTimes(
+      2,
+    );
+  });
+
+  it("recovers within 60 minutes after a 90-minute getPostById outage and clears the streak (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const outageError = Object.assign(
+      new Error("13 INTERNAL: upstream unavailable"),
+      { code: 13 },
+    );
+    hoisted.reddit.getPostById.mockRejectedValue(outageError);
+
+    // Run every minute during a 90-minute outage.
+    for (let elapsed = 0; elapsed < 90; elapsed += 1) {
+      await onPostsUpdaterJob();
+      fixture.advance(minute);
+    }
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+
+    // Outage ends at minute 90; restore getPostById.
+    hoisted.reddit.getPostById.mockResolvedValue({
+      authorName: "subscriber-goal",
+      removed: false,
+      spam: false,
+      archived: false,
+      locked: false,
+    });
+    hoisted.applyTextFallback.mockClear();
+
+    // Must update within 60 minutes of recovery and clear the streak.
+    for (let after = 0; after <= 60; after += 1) {
+      await onPostsUpdaterJob();
+      if (hoisted.applyTextFallback.mock.calls.length > 0) break;
+      fixture.advance(minute);
+    }
+    expect(hoisted.applyTextFallback).toHaveBeenCalledOnce();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+  });
+
+  it("does not penalize a busy community lease in checkCompletionStatus (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const { CommunityGoalMutationInProgressError } =
+        await import("../core/communityGoalMutation");
+      hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_test",
+        name: "SubGoal",
+        numberOfSubscribers: 100,
+      });
+      hoisted.getSubGoalData.mockResolvedValue({
+        goal: 10,
+        completedTime: 0,
+        postHeight: "regular",
+      });
+      hoisted.checkCompletionStatus.mockRejectedValueOnce(
+        new CommunityGoalMutationInProgressError(),
+      );
+
+      await onPostsUpdaterJob();
+      expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+      expect(fixture.values.has(queuedEditRecheckKey)).toBe(false);
+      expect(
+        infoSpy.mock.calls.some(
+          ([line]) =>
+            String(line).includes('"event":"scheduler_post_update_deferred"') &&
+            String(line).includes('"reason":"lock_busy"'),
+        ),
+      ).toBe(true);
+
+      // Retries on the very next minute without backoff and completes normally.
+      hoisted.checkCompletionStatus.mockResolvedValueOnce(1_000);
+      fixture.advance(minute);
+      await onPostsUpdaterJob();
+      expect(hoisted.checkCompletionStatus).toHaveBeenCalledTimes(2);
+      expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("caps cleanupCompletedUpdate failures without penalizing busy community leases (#508)", async () => {
+    const fixture = queuedEditFixture();
+    const { CommunityGoalMutationInProgressError } =
+      await import("../core/communityGoalMutation");
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 10,
+      completedTime: 1_000,
+      postHeight: "regular",
+    });
+
+    // Busy community lease must NOT record a failure streak.
+    hoisted.withCommunityGoalMutationLease.mockRejectedValueOnce(
+      new CommunityGoalMutationInProgressError(),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+
+    // Non-lease error during auto_successor_repair DOES record a failure streak.
+    hoisted.withCommunityGoalMutationLease.mockRejectedValueOnce(
+      new Error("redis lease backend unavailable"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(true);
+
+    // After backoff expires, a real cancelUpdates failure increments the streak.
+    fixture.advance(2 * minute);
+    hoisted.cancelUpdates.mockRejectedValueOnce(
+      new Error("redis cancel failed"),
+    );
+    await onPostsUpdaterJob();
+    expect(fixture.values.get(queuedEditFailureKey)).toContain('"count":2');
+
+    // After next backoff expires, successful cleanup clears the failure streak.
+    fixture.advance(5 * minute);
+    await onPostsUpdaterJob();
+    expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
+  });
+
   it("adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)", async () => {
     hoisted.context.subredditName = "SubGoal";
     hoisted.getQueuedUpdates.mockResolvedValue(["t3_gone"]);

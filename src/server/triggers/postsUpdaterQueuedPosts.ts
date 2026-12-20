@@ -138,6 +138,9 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
       });
       return false;
     }
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
@@ -145,6 +148,7 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
         workflow: "post_update",
         phase: "auto_successor_repair",
         postId,
+        ...streak,
       },
       error,
     );
@@ -153,8 +157,12 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
 
   try {
     await cancelUpdates(redis, postId);
+    await clearPostEditFailure(redis, postId);
     return true;
   } catch (error) {
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",
@@ -162,6 +170,7 @@ async function cleanupCompletedUpdate(postId: string): Promise<boolean> {
         workflow: "post_update",
         phase: "completed_update_cleanup",
         postId,
+        ...streak,
       },
       error,
     );
@@ -438,7 +447,6 @@ async function updateQueuedPost(
   // Detection only (R-W6-01): remembers the post as read, so a later failure
   // can report what Reddit said about its removal state.
   let observedPost: QueuedPost | undefined;
-  let editingPost = false;
   try {
     const queued = await loadQueuedPost(postId, subreddit, appSettings, tally);
     if (!queued) return;
@@ -481,7 +489,6 @@ async function updateQueuedPost(
       ))
     )
       return;
-    editingPost = true;
     await applyTextFallback(post, {
       goal: effectiveGoal,
       subscribers: effectiveSubscribers,
@@ -489,8 +496,6 @@ async function updateQueuedPost(
       completedTime,
       language: subGoalData.language,
     });
-    editingPost = false;
-    await clearPostEditFailure(redis, postId);
     await applyGoalPostFrameStyle(post, subGoalData.postHeight);
 
     if (subGoalData.completedTime) {
@@ -499,7 +504,19 @@ async function updateQueuedPost(
     }
 
     await queueUpdate(redis, postId, new Date());
+    await clearPostEditFailure(redis, postId);
   } catch (e) {
+    // #508: a busy community lease in checkCompletionStatus is normal
+    // contention, never a post failure.
+    if (e instanceof CommunityGoalMutationInProgressError) {
+      logDiagnostic("info", "scheduler_post_update_deferred", {
+        workflow: "post_update",
+        phase: "completion_status",
+        postId,
+        reason: "lock_busy",
+      });
+      return;
+    }
     if (isLinkId(postId) && isPostAbsenceCandidate(e, postId)) {
       try {
         await handleQueuedPostAbsence(
@@ -510,19 +527,29 @@ async function updateQueuedPost(
           observedPost,
         );
       } catch (absenceError) {
+        const streak = await recordPostEditFailure(redis, postId, {
+          capAtHourly: true,
+        });
         logDiagnostic(
           "error",
           "scheduler_post_update_failed",
-          { workflow: "post_update", phase: "post_unavailable", postId },
+          {
+            workflow: "post_update",
+            phase: "post_unavailable",
+            postId,
+            ...streak,
+          },
           absenceError,
         );
         fail(`post:${postId}`);
       }
       return;
     }
-    const streak = editingPost
-      ? await recordPostEditFailure(redis, postId)
-      : undefined;
+    // #508: cap general/non-post-specific failures at hourly backoff (with
+    // the 30-day pause cap) so a short outage does not freeze goals for a day.
+    const streak = await recordPostEditFailure(redis, postId, {
+      capAtHourly: true,
+    });
     logDiagnostic(
       "error",
       "scheduler_post_update_failed",

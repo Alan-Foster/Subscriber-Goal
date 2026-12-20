@@ -22,7 +22,7 @@
       "records": ["R-W6-01", "R-S8-03", "R-S9-11"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Each failure logs every minute with no repeat count."
     },
     "1.04": {
@@ -32,7 +32,7 @@
       "records": ["R-S8-03"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: updates and requeues active posts with no removedByCategory",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "1.05": {
       "tests": "covered",
@@ -40,7 +40,7 @@
       "output": "logged",
       "records": ["R-S3-03"],
       "by": "W5",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:213",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:222",
       "note": "Deletions are found only by this poll; onPostDelete isn't registered. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion.",
       "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)"
     },
@@ -51,7 +51,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -67,7 +67,7 @@
       "records": ["R-S9-15", "R-S9-12"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -166,7 +166,7 @@
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:213",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:222",
       "note": "Assessed from audit/reviews/s3-events.md. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion.",
       "by": "S3"
     },
@@ -185,7 +185,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries."
     },
     "3.08": {
@@ -209,7 +209,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:329"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:338"
     },
     "4.02": {
       "tests": "covered",
@@ -219,7 +219,7 @@
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal",
       "note": "The recheck window (:429) and the CTA/Tiny skip (:430) return silently every minute.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320"
     },
     "4.03": {
       "tests": "covered",
@@ -258,7 +258,7 @@
       "records": ["R-S9-12", "R-S9-15"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -274,7 +274,7 @@
       "records": ["R-S9-11"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps a failure about %s retryable (#346)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:356",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:365",
       "note": "04A (#346): S1/S10 naming the post classify as unavailable, never missing; S3/S7/S11 and failures naming another post or key stay retryable."
     },
     "4.10": {
@@ -284,7 +284,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:329",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:338",
       "note": "subredditDisplayName ?? subreddit.name only affects text."
     },
     "5.01": {
@@ -293,7 +293,7 @@
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: skips crosspost dispatch and depth reads on a permission-gated authority tick",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -303,7 +303,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -313,7 +313,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -323,7 +323,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: rechecks %s-removed completed posts hourly while retaining queued work",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -347,7 +347,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -357,7 +357,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -367,7 +367,7 @@
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -377,7 +377,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -418,7 +418,7 @@
       "records": ["R-S8-03"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:209"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:218"
     },
     "6.06": {
       "tests": "covered",
@@ -427,7 +427,7 @@
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: pauses instead of retiring when a 404 lookup is not confirmed (R-S9-19, #346)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:213",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:222",
       "note": "Retirement rests on one getPostById read and its error classification. 04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion."
     },
     "6.07": {
@@ -437,7 +437,7 @@
       "records": ["R-S7-07"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "05C (#350): the run stops at its deadline and logs the deferred count; the remaining posts stay queued (05A)."
     },
     "6.08": {
@@ -447,7 +447,7 @@
       "records": ["R-W6-01", "R-S3-03"],
       "by": "W5",
       "test": "src/server/triggers/postUpdateFailures.test.ts: clears the pause and re-queues the update, even after exhaustion",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "04A (#346): the pause exhausts 30 days after the first failure with one logged line; data kept; approvelink resumes and re-queues."
     },
     "7.01": {
@@ -455,7 +455,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
       "by": "S7"
@@ -466,7 +466,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -476,7 +476,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -486,7 +486,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: continues rendering a locked goal without unlocking it",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -495,7 +495,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/triggers/scheduler.test.ts: coalesces a late edit failure from an overlapping delivery"
@@ -506,7 +506,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): queued updates stop at the run deadline (05A).",
       "by": "S7"
     },
@@ -525,7 +525,7 @@
       "test": "src/server/triggers/postUpdateFailures.test.ts: exhausts the pause 30 days after the first failure and logs it once",
       "note": "#309 adds coverage for the capped S10/S1 edit retry and daily rechecks in scheduler.test.ts. Confirmed retirement remains open under R-W6-01. 04A (#346): the pause exhausts 30 days after the first failure with one logged line; data kept; approvelink resumes and re-queues.",
       "by": "S7",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries."
     },
     "7.09": {
@@ -534,7 +534,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -556,7 +556,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries."
     },
     "8.03": {
@@ -572,7 +572,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -596,7 +596,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -608,7 +608,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries."
     },
     "9.01": {
@@ -617,7 +617,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "by": "S9"
     },
     "9.02": {
@@ -626,7 +626,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/triggers/scheduler.test.ts: card #309 proven fixture pauses on a failed %s edit and keeps the post (D13, #346)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "by": "S9",
       "note": "04A (#346): S1/S10 and unconfirmed misses pause the goal (D13): backoff, then daily rechecks capped 30 days after the first failure, logged with count and first-seen; retirement needs a fresh read showing author deletion."
     },
@@ -636,7 +636,7 @@
       "output": "logged",
       "records": ["R-S9-12", "R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Emergency goal data is shown as the goal; it's never saved, so it's rebuilt every minute.",
       "by": "S9"
     },
@@ -645,7 +645,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "A failed text-fallback write propagates to the per-post catch; no test injects it.",
       "by": "S9",
       "test": "src/server/triggers/scheduler.test.ts: adds the post's removal fields to a failed update log, without changing the outcome (R-W6-01)"
@@ -656,7 +656,7 @@
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-19", "R-S9-20"],
       "test": "src/server/triggers/scheduler.test.ts: keeps a failure about %s retryable (#346)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:213",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:222",
       "note": "Devvit's gRPC 13 'post not found' is treated as retryable. 04A (#346): S1/S10 naming the post classify as unavailable, never missing; S3/S7/S11 and failures naming another post or key stay retryable.",
       "by": "S9"
     },
@@ -668,7 +668,7 @@
       "test": "src/server/triggers/scheduler.test.ts: logs the emergency fallback error once and reports the post as a recurring cron failure (R-S9-12)",
       "note": "Recovery repeats every minute; its error has no repeat count. 07A (#420): the fallback error prints once per post; the run reports goal_unusable:post:<id> through fail(), so the summary carries the repeat count (R-S9-12).",
       "by": "S9",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:458"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:466"
     },
     "9.07": {
       "tests": "covered",
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "A run killed at 30 s leaves work half done. 05C (#350): the run stops before the 30 s limit and leaves the rest queued (05A); a process killed outright cannot be simulated.",
       "by": "S9"
     },
@@ -697,7 +697,7 @@
       "records": ["R-W5-18", "R-S7-07"],
       "by": "W5",
       "note": "getQueuedUpdates reads every member (:52) and each is processed every minute with no bound.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries.",
       "test": "src/server/triggers/scheduler.test.ts: defers runner work when earlier scheduler work spends the budget"
     },
@@ -708,7 +708,7 @@
       "records": ["R-W5-18", "R-S7-07"],
       "by": "W5",
       "note": "No batching or cursor; a large queue runs past the 30 s budget.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries.",
       "test": "src/server/triggers/scheduler.test.ts: defers posting during %s recovery while detecting goal completion"
     },
@@ -735,7 +735,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: skips rendering an archived goal while preserving completion checks",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:329",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:338",
       "note": "Unarchived posts schedule a forced highlight repair."
     },
     "10.06": {
@@ -745,7 +745,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "10.07": {
       "tests": "not_relevant",
@@ -761,7 +761,7 @@
       "records": ["R-S8-03"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: keeps transient post lookup errors queued for retry",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "10.09": {
       "tests": "covered",
@@ -779,7 +779,7 @@
       "records": ["R-S9-11", "R-W6-01", "R-S9-15"],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: cleans up deleted posts without updating or requeueing",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "11.01": {
       "tests": "not_relevant",
@@ -870,7 +870,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -913,7 +913,7 @@
       "records": ["R-W5-18"],
       "by": "W5",
       "note": "The recheck and CTA/Tiny skips return before any log.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:209",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:218",
       "test": "src/server/triggers/scheduler.test.ts: defers runner work when earlier scheduler work spends the budget"
     },
     "13.03": {
@@ -922,7 +922,7 @@
       "output": "logged",
       "records": ["R-W5-18"],
       "by": "W5",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "test": "src/server/triggers/scheduler.test.ts: does not reconcile completion or update a filtered goal before checking removal"
     },
     "13.04": {
@@ -939,7 +939,7 @@
       "records": ["R-W5-18"],
       "by": "W5",
       "note": "Retirement is console.info only (:478, :556). 06A (#413): an archived post logs once when its state changes and is counted every run, instead of logging every minute.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:617",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:644",
       "test": "src/server/triggers/scheduler.test.ts: counts an archived post on every run but logs it once (R-W5-18)"
     },
     "13.06": {
@@ -949,7 +949,7 @@
       "records": ["R-S8-03", "R-S9-12", "R-W5-18"],
       "by": "W5",
       "note": "'Updating N posts' counts skipped and failed posts alike; no per-run outcome tally. 06A (#413): the summary reports per-run counts (attempted, paused, archived, deferred); repeat counts for one failing post are still R-S8-03.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries.",
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)"
     },
@@ -960,7 +960,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: repairs short post frame styles for active queued posts",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302"
     },
     "13.08": {
       "tests": "covered",
@@ -968,7 +968,7 @@
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "by": "W5",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:293",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:302",
       "test": "src/server/triggers/postUpdateFailures.test.ts: clears the pause and re-queues the update, even after exhaustion",
       "note": "04A (#346): the pause exhausts 30 days after the first failure with one logged line; data kept; approvelink resumes and re-queues."
     },
@@ -979,7 +979,7 @@
       "records": ["R-W5-18"],
       "by": "W5",
       "note": "A post skipped every minute (recheck or CTA/Tiny) never shows as stuck.",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:311",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:320",
       "compensation": "postsUpdaterQueuedPosts.ts logs scheduler_post_update_skipped (:308), scheduler_post_update_failed (:381), subscriber_goal_update_paused (:396) and scheduler_post_updates_deferred (:209), while unbounded queue scans and recurring per-minute skips remain only partially surfaced in cron summaries.",
       "test": "src/server/triggers/scheduler.test.ts: backs off a recurring %s edit failure"
     }

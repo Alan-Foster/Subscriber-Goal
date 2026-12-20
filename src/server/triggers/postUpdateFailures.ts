@@ -52,6 +52,7 @@ function parseFailureStreak(raw: string): FailureStreak {
 export async function recordPostEditFailure(
   redis: RedisClient,
   postId: string,
+  options?: { capAtHourly?: boolean },
 ): Promise<FailureStreak | undefined> {
   const nowMs = Date.now();
   const key = failureKey(postId);
@@ -73,12 +74,13 @@ export async function recordPostEditFailure(
     }
     streak = nextFailureStreak(previous, nowMs);
     const retry = getJobRetry(retryPolicy, streak.count);
+    const steadyDelayMs = options?.capAtHourly ? 60 * minuteMs : dayMs;
     const nextRunAt =
       nowMs +
       (streak.exhaustedMs !== undefined
         ? postUpdatePauseWindowMs
         : retry.exhausted
-          ? dayMs
+          ? steadyDelayMs
           : retry.delayMs);
     await redis.set(key, JSON.stringify(streak), {
       expiration: new Date(nextRunAt + streakTtlMs),
