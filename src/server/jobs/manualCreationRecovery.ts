@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { subGoalPostHeights } from "../../shared/subGoalPostHeight";
+import { subGoalLanguages } from "../../shared/subGoalPostI18n";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   createSubscriberGoal,
@@ -872,6 +874,25 @@ async function readOperationFieldsForPendingCheck(
   return fields;
 }
 
+// A partially decoded recovery record cannot establish that a fresh post
+// is different. Tiny Join and Action Button posts have no subscriber target.
+function hasComparableOptions(
+  options: RecoverableManualCreationOptions,
+): boolean {
+  const { postHeight, title, goal, subredditDisplayName, language } = options;
+  return (
+    subGoalPostHeights.includes(postHeight) &&
+    subGoalLanguages.includes(language) &&
+    typeof title === "string" &&
+    title.trim().length > 0 &&
+    typeof subredditDisplayName === "string" &&
+    subredditDisplayName.trim().length > 0 &&
+    (postHeight === "tiny" || postHeight === "cta"
+      ? goal === undefined
+      : typeof goal === "number" && Number.isFinite(goal) && goal > 0)
+  );
+}
+
 export async function getActivePendingManualCreation(
   redis: RedisClient,
   {
@@ -908,7 +929,12 @@ export async function getActivePendingManualCreation(
     manualGoalCreationRecoveryPayloadKey(operationId),
   );
   const payload = parseRecoveryPayload(rawPayload, operationId);
-  if (!payload || payload.userId !== userId) {
+  if (
+    !payload ||
+    payload.operationId !== operationId ||
+    payload.userId !== userId ||
+    !hasComparableOptions(payload.options)
+  ) {
     return { status: "unreadable_payload" };
   }
   return {
@@ -1008,11 +1034,12 @@ export async function findMatchingPendingManualCreation(
       ...scope,
       operationId: directOperationId,
     });
-    if (
-      direct.status === "pending" &&
-      manualCreationOptionsMatch(direct.payload.options, params.options)
-    ) {
-      return { status: "matched", payload: direct.payload };
+    if (direct.status === "pending") {
+      // The key was derived from these exact options. A disagreement means
+      // the index and payload cannot both be trusted.
+      return manualCreationOptionsMatch(direct.payload.options, params.options)
+        ? { status: "matched", payload: direct.payload }
+        : { status: "uncertain", reason: "payload_unreadable" };
     }
     if (direct.status === "unreadable_payload") {
       return { status: "uncertain", reason: "payload_unreadable" };

@@ -1902,6 +1902,63 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
     ).toEqual({ status: "uncertain", reason: "due_queue_truncated" });
   });
 
+  it("defers incomplete due-only matches and contradictory direct matches but accepts goal-free posts (#444)", async () => {
+    const { redis, rawRedis } = setupHarness();
+    const operationId = "manual-v2:t5_test:t2_mod:attempt-incomplete";
+    const payload = makePayload(operationId, "attempt-incomplete");
+    const scope = {
+      userId: "t2_mod",
+      subredditId: "t5_test",
+      subredditName: "TestSub",
+    };
+    const lookup = (options = payload.options) =>
+      findMatchingPendingManualCreation(redis as never, { ...scope, options });
+    const save = (options: Partial<typeof payload.options>) =>
+      rawRedis.set(
+        manualGoalCreationRecoveryPayloadKey(operationId),
+        JSON.stringify({ ...payload, options }),
+      );
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${operationId}`, {
+      status: "submission_unknown",
+      actorUserId: scope.userId,
+      subredditId: scope.subredditId,
+      subredditName: scope.subredditName,
+    });
+    await rawRedis.zAdd(manualGoalCreationRecoveryDueKey, {
+      member: operationId,
+      score: Date.now(),
+    });
+    for (const field of [
+      "postHeight",
+      "title",
+      "goal",
+      "subredditDisplayName",
+      "language",
+    ] as const) {
+      const incomplete: Partial<typeof payload.options> = {
+        ...payload.options,
+      };
+      delete incomplete[field];
+      await save(incomplete);
+      expect((await lookup()).status).toBe("uncertain");
+    }
+    const { goal: _goal, ...noGoal } = payload.options;
+    for (const postHeight of ["cta", "tiny"] as const) {
+      const options = { ...noGoal, postHeight };
+      await save(options);
+      expect((await lookup(options)).status).toBe("matched");
+    }
+    await save({ ...payload.options, goal: 3000 });
+    expect((await lookup()).status).toBe("none");
+    await rawRedis.set(
+      manualGoalCreationPendingMatchKey(scope, payload.options),
+      operationId,
+    );
+    expect((await lookup()).status).toBe("uncertain");
+    await save(payload.options);
+    expect((await lookup()).status).toBe("matched");
+  });
+
   it("repairs a missing due-queue entry under preserveExisting without overwriting an existing deadline, and uses atomic watched cleanup for the match key (#444 F7/F8)", async () => {
     vi.useFakeTimers();
     const t0 = Date.parse("2026-09-01T12:00:00.000Z");

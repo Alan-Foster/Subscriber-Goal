@@ -4816,6 +4816,27 @@ describe("internalUi color theme create goal routes", () => {
         }),
       );
 
+      // Valid JSON can still lack the fields needed to rule out a duplicate.
+      const incomplete = JSON.parse(savedPayload) as {
+        options: { postHeight?: string };
+      };
+      delete incomplete.options.postHeight;
+      hoisted.redisValues.set(payloadKey, JSON.stringify(incomplete));
+      const incompleteJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: incompleteJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(incompleteJson).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("Try again"),
+      });
+
       // 3. Restore payload -> fresh Step 3 now offers Resume.
       hoisted.redisValues.set(payloadKey, savedPayload);
       const restoredJson = vi.fn();
