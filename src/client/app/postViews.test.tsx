@@ -143,7 +143,7 @@ it.each(["regular", "tiny"])(
       Response.json({ type: "init", state: {} }),
     );
     await mount(height);
-    await act(async () => vi.advanceTimersByTimeAsync(8500));
+    await act(async () => vi.advanceTimersByTimeAsync(10_500));
     expect(container.textContent).toContain(
       getSubGoalPostMessages("en").loadError,
     );
@@ -350,7 +350,7 @@ it.each(["regular", "tiny", "cta"])(
     );
     await mount(height);
     // Flush the initial request so React starts the separate recovery effect.
-    await act(async () => vi.advanceTimersByTimeAsync(8500));
+    await act(async () => vi.advanceTimersByTimeAsync(10_500));
     expect(container.textContent).toContain(
       getSubGoalPostMessages("en").loadError,
     );
@@ -1058,4 +1058,84 @@ it("prevents overlapping refresh polls from regressing validated state", async (
     await vi.advanceTimersByTimeAsync(30_000);
   });
   expectCount("regular", 130);
+});
+
+// Use the real retry loop and simulate a server that finishes after cancellation.
+function delayedInit(
+  height: string,
+  delayMs: number,
+  count = 123,
+): typeof fetch {
+  return (_, init) =>
+    new Promise<Response>((resolve, reject) => {
+      init?.signal?.addEventListener(
+        "abort",
+        () => reject(new DOMException("Aborted", "AbortError")),
+        { once: true },
+      );
+      setTimeout(() => resolve(reply(height, count)), delayMs);
+    });
+}
+
+it.each(["regular", "tiny", "cta"])(
+  "loads a two-second %s init in one request",
+  async (height) => {
+    request.mockImplementation(delayedInit(height, 2_000));
+    await mount(height);
+    await act(async () => vi.advanceTimersByTimeAsync(2_000));
+    expectCount(height, 123);
+    expect(request).toHaveBeenCalledOnce();
+  },
+);
+
+it.each(["startup", "recovery"])(
+  "gives a slow retry time to finish during %s",
+  async (phase) => {
+    if (phase === "recovery") {
+      request.mockResolvedValueOnce(
+        Response.json(
+          { status: "error", message: "bad request" },
+          { status: 400 },
+        ),
+      );
+    }
+    request
+      .mockImplementationOnce(delayedInit("tiny", 12_000, 99))
+      .mockImplementation(delayedInit("tiny", 4_900, 154));
+    await mount("tiny");
+    if (phase === "recovery")
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    const first = request.mock.calls.at(-1)?.[1]?.signal;
+    await act(async () => vi.advanceTimersByTimeAsync(4_999));
+    expect(first?.aborted).toBe(false);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(first?.aborted).toBe(true);
+    await act(async () => vi.advanceTimersByTimeAsync(5_200));
+    expectCount("tiny", 154);
+    await act(async () => vi.advanceTimersByTimeAsync(2_000));
+    expectCount("tiny", 154);
+    expect(request).toHaveBeenCalledTimes(phase === "recovery" ? 3 : 2);
+    const ids = request.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get("X-SG-Event-ID"),
+    );
+    expect(ids[0]).toBeTruthy();
+    expect(new Set(ids).size).toBe(1);
+  },
+);
+
+it("ends a hanging init and bounded recovery with a manual retry", async () => {
+  request.mockImplementation(delayedInit("tiny", 120_000));
+  await mount("tiny");
+  await act(async () => vi.advanceTimersByTimeAsync(10_500));
+  expect(container.textContent).toContain(
+    getSubGoalPostMessages("en").loadError,
+  );
+  expect(request).toHaveBeenCalledTimes(2);
+  await act(async () => vi.advanceTimersByTimeAsync(35_000));
+  expect(container.querySelector("button")?.textContent).toBe("Try again");
+  const attempts = request.mock.calls.length;
+  expect(attempts).toBeGreaterThan(2);
+  await act(async () => vi.advanceTimersByTimeAsync(120_000));
+  expect(request).toHaveBeenCalledTimes(attempts);
+  expect(container.querySelector("button")?.textContent).toBe("Try again");
 });

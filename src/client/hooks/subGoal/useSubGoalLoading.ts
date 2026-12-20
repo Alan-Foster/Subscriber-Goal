@@ -18,11 +18,11 @@ import {
 import { isInitResponse } from "./stateValidation";
 
 const initRetryOptions = {
-  maxDurationMs: 8000,
+  maxDurationMs: 10_000,
   initialDelayMs: 200,
   delayMultiplier: 2,
   maxDelayMs: 1500,
-  attemptTimeoutMs: 1500,
+  attemptTimeoutMs: 5_000,
 } as const;
 
 const recoveryWindowMs = 30000;
@@ -134,11 +134,7 @@ export function useSubGoalLoading({
             loadEventIdRef.current ?? undefined,
           ),
         },
-        {
-          ...initRetryOptions,
-          maxDurationMs: 3000,
-          validate: isInitResponse,
-        },
+        { ...initRetryOptions, validate: isInitResponse },
       );
       if (controller.signal.aborted || result.aborted) {
         return;
