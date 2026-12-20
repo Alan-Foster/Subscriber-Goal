@@ -4369,5 +4369,77 @@ describe("internalUi color theme create goal routes", () => {
         ),
       ).toBe(false);
     });
+
+    it("does not allow another moderator's resume request to clear the original moderator's pending recovery", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // Another moderator tries to submit resume:<firstOpId>.
+      hoisted.context.userId = "t2_other_mod";
+      hoisted.reddit.getCurrentUser.mockResolvedValue({
+        id: "t2_other_mod",
+        username: "OtherMod",
+      });
+      hoisted.reddit.getModerators.mockReturnValue({
+        all: vi.fn(async () => [
+          {
+            id: "t2_other_mod",
+            username: "OtherMod",
+            moderatorInfo: { modPermissions: ["all"] },
+          },
+        ]),
+      });
+      const otherAttemptId = "create-goal-other999";
+      hoisted.redisValues.set(
+        `create_goal_draft_v5:t2_other_mod:${otherAttemptId}`,
+        JSON.stringify({
+          version: 5,
+          stage: "follow-up",
+          creationAttemptId: otherAttemptId,
+          language: "en",
+          postHeight: "regular",
+          subredditDisplayName: "ExampleSub",
+          customDeveloperField: "",
+          details: {
+            kind: "subscriber-goal",
+            postTitle: "Welcome!",
+            subscriberGoal: 1000,
+            colorTheme: "red",
+            crosspost: true,
+            afterSubscribePreset: "top-post-day",
+          },
+        }),
+      );
+      const otherJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${otherAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: otherJson } as unknown as Response,
+      );
+
+      // Zero new submissions, and the original moderator's recovery payload
+      // and due-queue entry remain intact.
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(
+        hoisted.redisValues.has(
+          `manual_goal_creation_recovery_v1:${firstOpId}`,
+        ),
+      ).toBe(true);
+      expect(
+        hoisted.redisSortedSets
+          .get("manual_goal_creation_recovery_due_v1")
+          ?.has(firstOpId),
+      ).toBe(true);
+      expect(
+        hoisted.redisSortedSets
+          .get("manual_goal_creation_pending_by_user_v1:t2_mod")
+          ?.has(firstOpId),
+      ).toBe(true);
+    });
   });
 });

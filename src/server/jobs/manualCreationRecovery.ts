@@ -699,12 +699,7 @@ export function createManualCreationRecoveryJob(
   });
 }
 
-export type ActivePendingManualCreation = {
-  operationId: string;
-  userId: string;
-  creationAttemptId: string;
-  options: RecoverableManualCreationOptions;
-};
+export type ActivePendingManualCreation = ManualCreationRecoveryPayload;
 
 export type PendingManualCreationScope = {
   userId: string;
@@ -788,7 +783,9 @@ export async function getActivePendingManualCreation(
   if (status === "complete") return { status: "complete" };
   if (status === "superseded") return { status: "superseded" };
   if (status === "retired") return { status: "retired" };
-  if (fields.reconciliationStatus === "exhausted") {
+  const needsMarkerScan =
+    status === "submitting" || status === "submission_unknown";
+  if (needsMarkerScan && fields.reconciliationStatus === "exhausted") {
     return { status: "exhausted" };
   }
   if (!isRecoverableOperation(status, fields.postId)) {
@@ -803,12 +800,7 @@ export async function getActivePendingManualCreation(
   }
   return {
     status: "pending",
-    payload: {
-      operationId: payload.operationId,
-      userId: payload.userId,
-      creationAttemptId: payload.creationAttemptId,
-      options: payload.options,
-    },
+    payload,
   };
 }
 

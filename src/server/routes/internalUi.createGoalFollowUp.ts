@@ -610,8 +610,6 @@ async function createFromFollowUpDraft(
     appSettings,
     operationId,
     creationOptions,
-    crosspost,
-    crosspostBecameIneligible,
     requestDeadlineMs,
     onResumedPendingOperation,
     res,
@@ -829,8 +827,6 @@ async function maybeHandlePendingManualCreation({
   appSettings,
   operationId,
   creationOptions,
-  crosspost,
-  crosspostBecameIneligible,
   requestDeadlineMs,
   onResumedPendingOperation,
   res,
@@ -842,8 +838,6 @@ async function maybeHandlePendingManualCreation({
   appSettings: ReturnType<typeof getAppSettings>;
   operationId: string;
   creationOptions: RecoverableManualCreationOptions;
-  crosspost: boolean;
-  crosspostBecameIneligible: boolean;
   requestDeadlineMs: number;
   onResumedPendingOperation: (operationId: string) => void;
   res: Response<UiResponse>;
@@ -865,8 +859,6 @@ async function maybeHandlePendingManualCreation({
       userId,
       subreddit,
       appSettings,
-      crosspost,
-      crosspostBecameIneligible,
       requestDeadlineMs,
       onResumedPendingOperation,
       res,
@@ -918,8 +910,6 @@ async function resumePendingManualCreation({
   userId,
   subreddit,
   appSettings,
-  crosspost,
-  crosspostBecameIneligible,
   requestDeadlineMs,
   onResumedPendingOperation,
   res,
@@ -930,8 +920,6 @@ async function resumePendingManualCreation({
   userId: NonNullable<typeof context.userId>;
   subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
   appSettings: ReturnType<typeof getAppSettings>;
-  crosspost: boolean;
-  crosspostBecameIneligible: boolean;
   requestDeadlineMs: number;
   onResumedPendingOperation: (operationId: string) => void;
   res: Response<UiResponse>;
@@ -962,9 +950,25 @@ async function resumePendingManualCreation({
       });
       return;
     }
+    if (recovery.status === "unknown") {
+      logDiagnostic("warn", "create_goal_pending_resume_completion_uncertain", {
+        workflow: "create_goal",
+        phase: "post_creation",
+        existingOperationId,
+      });
+      res.json({
+        showToast: translate(
+          draft.language,
+          "errors.create.outcomeUnknownExpired",
+        ),
+      });
+      return;
+    }
   }
   if (lookup.status !== "pending") {
-    await clearManualCreationRecovery(redis, existingOperationId, userId);
+    if (lookup.status !== "missing") {
+      await clearManualCreationRecovery(redis, existingOperationId, userId);
+    }
     logDiagnostic("info", "create_goal_pending_attempt_unavailable", {
       workflow: "create_goal",
       phase: "post_creation",
@@ -1013,8 +1017,8 @@ async function resumePendingManualCreation({
     subreddit,
     draft,
     userId,
-    crosspost,
-    crosspostBecameIneligible,
+    crosspost: lookup.payload.options.crosspost,
+    crosspostBecameIneligible: false,
     res,
   });
 }

@@ -1719,8 +1719,25 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
       await rawRedis.zScore(manualGoalCreationPendingByUserKey("t2_mod"), op1),
     ).toBe(t0);
 
-    // Exhausted attempt is excluded and pruned from the per-user index.
+    // A post found on the 6th scan (status=post_submitted with
+    // reconciliationStatus=exhausted) is still active pending recovery, not exhausted.
     await rawRedis.hSet(`subscriber_goal_creation_v1:${op1}`, {
+      status: "post_submitted",
+      postId: "t3_found_on_6th",
+      reconciliationStatus: "exhausted",
+    });
+    expect(
+      await getActivePendingManualCreation(redisClient, {
+        operationId: op1,
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+      }),
+    ).toEqual(expect.objectContaining({ status: "pending" }));
+
+    // Exhausted submission_unknown attempt is excluded and pruned from the per-user index.
+    await rawRedis.hSet(`subscriber_goal_creation_v1:${op1}`, {
+      status: "submission_unknown",
       reconciliationStatus: "exhausted",
     });
     expect(

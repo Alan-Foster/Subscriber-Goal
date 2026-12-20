@@ -13,7 +13,10 @@ import type {
 } from "../../shared/types/api";
 import { resolveSubGoalColorTheme } from "../../shared/subGoalColorTheme";
 import { subGoalPostHeights } from "../../shared/subGoalPostHeight";
-import { subGoalLanguages } from "../../shared/subGoalPostI18n";
+import {
+  resolveSubGoalLanguage,
+  subGoalLanguages,
+} from "../../shared/subGoalPostI18n";
 import { internalRoutes } from "../../shared/routes";
 import {
   CreateGoalDraftLeaseInProgressError,
@@ -528,7 +531,7 @@ async function resolvePendingManualCreationWarning(
     });
     if (!hasPending) return undefined;
     return translate(
-      await resolveCurrentSubredditLanguage(),
+      resolveSubGoalLanguage(subreddit.language),
       "moderator.setup.pendingWarning",
     );
   } catch (error) {
