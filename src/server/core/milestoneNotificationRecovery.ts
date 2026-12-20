@@ -78,61 +78,70 @@ export async function recoverMilestoneNotificationContinuations(
       summary.left += due.length - index;
       break;
     }
-    let state: MilestoneNotificationPageState | undefined;
-    try {
-      const raw = await client.get(key);
-      state = parseState(raw);
-      if (!state?.child || state.continuation !== "pending") {
-        const outcome = await removeStaleRecovery(client, key, raw);
-        if (outcome !== "settled_elsewhere") summary[outcome] += 1;
-        if (outcome === "stale" && !state) logLostCampaign(key, raw);
-        continue;
-      }
-      if ((state.nextRecoveryAt ?? 0) > now) {
-        summary.left += 1;
-        continue;
-      }
-      const outcome = await recoverMilestoneContinuation(
-        client,
-        key,
-        state,
-        state.child,
-        now,
-        options,
-      );
-      if (outcome !== "settled_elsewhere") summary[outcome] += 1;
-    } catch (error) {
-      summary.failed += 1;
-      logDiagnostic(
-        "warn",
-        "milestone_notification_recovery_failed",
-        {
-          workflow: "milestone_notification",
-          phase: "continuation_recovery",
-          postId: postIdFromPageKey(key),
-          // Unknown when the saved page itself couldn't be read.
-          attempts: state && (state.recoveryAttempts ?? 0) + 1,
-        },
-        error,
-      );
-      try {
-        if (state?.child && state.continuation === "pending")
-          await retryMilestoneContinuation(client, key, state, now);
-      } catch (persistenceError) {
-        logDiagnostic(
-          "error",
-          "milestone_notification_recovery_persistence_failed",
-          {
-            workflow: "milestone_notification",
-            phase: "recovery_backoff",
-            postId: postIdFromPageKey(key),
-          },
-          persistenceError,
-        );
-      }
-    }
+    await recoverDuePage(client, key, now, options, summary);
   }
   return summary;
+}
+async function recoverDuePage(
+  client: StateRedis,
+  key: string,
+  now: number,
+  options: MilestoneRecoveryOptions,
+  summary: MilestoneRecoverySummary,
+): Promise<void> {
+  let state: MilestoneNotificationPageState | undefined;
+  try {
+    const raw = await client.get(key);
+    state = parseState(raw);
+    if (!state?.child || state.continuation !== "pending") {
+      const outcome = await removeStaleRecovery(client, key, raw);
+      if (outcome !== "settled_elsewhere") summary[outcome] += 1;
+      if (outcome === "stale" && !state) logLostCampaign(key, raw);
+      return;
+    }
+    if ((state.nextRecoveryAt ?? 0) > now) {
+      summary.left += 1;
+      return;
+    }
+    const outcome = await recoverMilestoneContinuation(
+      client,
+      key,
+      state,
+      state.child,
+      now,
+      options,
+    );
+    if (outcome !== "settled_elsewhere") summary[outcome] += 1;
+  } catch (error) {
+    summary.failed += 1;
+    logDiagnostic(
+      "warn",
+      "milestone_notification_recovery_failed",
+      {
+        workflow: "milestone_notification",
+        phase: "continuation_recovery",
+        postId: postIdFromPageKey(key),
+        // Unknown when the saved page itself couldn't be read.
+        attempts: state && (state.recoveryAttempts ?? 0) + 1,
+      },
+      error,
+    );
+    try {
+      if (state?.child && state.continuation === "pending")
+        await retryMilestoneContinuation(client, key, state, now);
+    } catch (persistenceError) {
+      logDiagnostic(
+        "error",
+        "milestone_notification_recovery_persistence_failed",
+        {
+          workflow: "milestone_notification",
+          phase: "recovery_backoff",
+          postId: postIdFromPageKey(key),
+        },
+        persistenceError,
+      );
+    }
+  }
 }
 
 async function recoverMilestoneContinuation(

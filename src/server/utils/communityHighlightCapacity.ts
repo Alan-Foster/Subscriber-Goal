@@ -43,6 +43,50 @@ function sameHighlightMetadata(
   );
 }
 
+async function restoreHighlight(
+  subreddit: HighlightableSubreddit,
+  { info, post }: RemovedHighlight,
+  options: TimedHighlightOptions,
+): Promise<"restored" | "expired" | "failed"> {
+  requireTime(options);
+  const current = await readSnapshot(subreddit, options);
+  if (!current.some(({ postId }) => postId === info.postId)) {
+    if (
+      info.highlightedUntil &&
+      info.highlightedUntil.getTime() <= Date.now()
+    ) {
+      return "expired";
+    }
+    if (current.length >= communityHighlightLimit) return "failed";
+    if (typeof post.isHighlighted !== "function") return "failed";
+    requireTime(options);
+    await post.highlight({
+      ...(info.highlightedUntil
+        ? { highlightUntil: info.highlightedUntil }
+        : {}),
+      ...(info.highlightLabel
+        ? { highlightLabelType: info.highlightLabel }
+        : {}),
+    });
+  }
+  const verification = await pollForState(subreddit, post, true, options);
+  if (!verification.matches) return "failed";
+  const restored = (await readSnapshot(subreddit, options)).find(
+    ({ postId }) => postId === info.postId,
+  );
+  if (!restored || !sameHighlightMetadata(info, restored)) {
+    logDiagnostic("warn", "highlight_metadata_changed", {
+      workflow: "community_highlights",
+      phase: "rollback_verification",
+      postId: info.postId,
+      expected: JSON.stringify(highlightMetadata(info)),
+      actual: JSON.stringify(highlightMetadata(restored)),
+    });
+    return "failed";
+  }
+  return "restored";
+}
+
 export async function restoreRemovedHighlights(
   subreddit: HighlightableSubreddit,
   removed: RemovedHighlight[],
@@ -51,44 +95,10 @@ export async function restoreRemovedHighlights(
   if (removed.length === 0) return "not_needed";
   let expired = false;
   try {
-    for (const { info, post } of removed) {
-      requireTime(options);
-      const current = await readSnapshot(subreddit, options);
-      if (!current.some(({ postId }) => postId === info.postId)) {
-        if (
-          info.highlightedUntil &&
-          info.highlightedUntil.getTime() <= Date.now()
-        ) {
-          expired = true;
-          continue;
-        }
-        if (current.length >= communityHighlightLimit) return "failed";
-        if (typeof post.isHighlighted !== "function") return "failed";
-        requireTime(options);
-        await post.highlight({
-          ...(info.highlightedUntil
-            ? { highlightUntil: info.highlightedUntil }
-            : {}),
-          ...(info.highlightLabel
-            ? { highlightLabelType: info.highlightLabel }
-            : {}),
-        });
-      }
-      const verification = await pollForState(subreddit, post, true, options);
-      if (!verification.matches) return "failed";
-      const restored = (await readSnapshot(subreddit, options)).find(
-        ({ postId }) => postId === info.postId,
-      );
-      if (!restored || !sameHighlightMetadata(info, restored)) {
-        logDiagnostic("warn", "highlight_metadata_changed", {
-          workflow: "community_highlights",
-          phase: "rollback_verification",
-          postId: info.postId,
-          expected: JSON.stringify(highlightMetadata(info)),
-          actual: JSON.stringify(highlightMetadata(restored)),
-        });
-        return "failed";
-      }
+    for (const entry of removed) {
+      const outcome = await restoreHighlight(subreddit, entry, options);
+      if (outcome === "failed") return "failed";
+      if (outcome === "expired") expired = true;
     }
     return expired ? "expired" : "restored";
   } catch (error) {

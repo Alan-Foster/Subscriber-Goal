@@ -468,9 +468,10 @@ async function scanListingPage({
     }
     const budgetExhausted =
       Date.now() >= scanDeadlineMs || (canStart !== undefined && !canStart());
+    // If we already found a match, recheck the page to detect ambiguity.
+    const resumeAfter =
+      matches.length > 0 ? (after ?? "") : lastInspectedPostId;
     if (markersReadRef.count > 0 && budgetExhausted) {
-      const resumeAfter =
-        matches.length > 0 ? (after ?? "") : lastInspectedPostId;
       logDiagnostic("info", "goal_creation_submission_scan_deferred", {
         workflow: "create_subscriber_goal",
         phase: "submission_reconciliation",
@@ -499,8 +500,7 @@ async function scanListingPage({
       continue;
     }
     markersReadRef.count += 1;
-    const resumeAfter =
-      matches.length > 0 ? (after ?? "") : lastInspectedPostId;
+
     const read = await readPostMarker(
       reddit,
       post.id,

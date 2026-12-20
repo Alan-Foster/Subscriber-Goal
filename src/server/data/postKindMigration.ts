@@ -7,7 +7,7 @@ import {
 } from "../../shared/postKind";
 import { shortSubGoalPostHeightPixels } from "../../shared/subGoalPostHeight";
 import { logDiagnostic } from "../../shared/diagnostics";
-import type { RedditClient, RedisClient } from "../types";
+import type { LinkId, RedditClient, RedisClient } from "../types";
 import { isLinkId } from "../types";
 import { backgroundLockTtlMs, boundedLockTtlMs } from "../utils/lockTtl";
 import { isArchivedPostMutationError } from "../utils/communityHighlights";
@@ -218,6 +218,88 @@ async function schedulePostKindMigrationRetry(
   );
 }
 
+async function migratePostKind(
+  reddit: RedditClient,
+  redis: RedisClient,
+  postId: LinkId,
+  summary: PostKindMigrationSummary,
+): Promise<void> {
+  const [rawKind, rawHeight] = await redis.hMGet(subscriberGoalsKey, [
+    `${postId}${postKindSuffix}`,
+    `${postId}${postHeightSuffix}`,
+  ]);
+  const data = await getSubGoalData(redis, postId);
+  const post = await reddit.getPostById(postId);
+  const availability = getPostAvailability(post);
+  if (availability.status === "terminal") {
+    await markTerminalPost(redis, postId, "post_deleted", "post_lookup");
+    summary.failed += 1;
+    return;
+  }
+
+  const kindHeightConflict =
+    (rawKind === subscriberGoalPostKind &&
+      (rawHeight === "tiny" || rawHeight === "cta")) ||
+    (rawKind === subscribeOnlyPostKind && rawHeight !== "tiny") ||
+    (rawKind === ctaOnlyPostKind && rawHeight !== "cta") ||
+    (rawHeight === "tiny" && rawKind !== subscribeOnlyPostKind) ||
+    (rawHeight === "cta" && rawKind !== ctaOnlyPostKind);
+  if (kindHeightConflict) {
+    summary.conflicting += 1;
+    await redis.hSet(postKindMigrationTerminalKey, {
+      [postId]: JSON.stringify({ rawKind, rawHeight }),
+    });
+    await removePendingPost(redis, postId);
+    logDiagnostic("warn", "post_kind_metadata_conflict_preserved", {
+      workflow: "post_kind_migration",
+      phase: "classification",
+      postId,
+      rawKind: rawKind ?? "missing",
+      rawHeight: rawHeight ?? "missing",
+    });
+    return;
+  }
+  await persistPostKind(redis, postId, post, data, summary);
+}
+
+async function persistPostKind(
+  redis: RedisClient,
+  postId: LinkId,
+  post: Awaited<ReturnType<RedditClient["getPostById"]>>,
+  data: Awaited<ReturnType<typeof getSubGoalData>>,
+  summary: PostKindMigrationSummary,
+): Promise<void> {
+  const isCompactPost =
+    data.postKind === subscribeOnlyPostKind ||
+    data.postKind === ctaOnlyPostKind;
+  const postKind = isCompactPost ? data.postKind : subscriberGoalPostKind;
+  const postHeight = isCompactPost
+    ? data.postHeight
+    : data.postHeight === "short"
+      ? "short"
+      : "regular";
+  if (!post.archived) {
+    try {
+      await post.mergePostData({ postKind });
+      if (postHeight === "short") {
+        await post.setCustomPostStyles({
+          height: EntrypointHeight.HEIGHT_UNSPECIFIED,
+          heightPixels: shortSubGoalPostHeightPixels,
+        });
+      }
+    } catch (error) {
+      if (!isArchivedPostMutationError(error)) throw error;
+    }
+  }
+  await redis.hSet(subscriberGoalsKey, {
+    [`${postId}${postKindSuffix}`]: postKind,
+    [`${postId}${postHeightSuffix}`]: postHeight,
+  });
+  await removePendingPost(redis, postId);
+  if (isCompactPost) summary.recognizedTiny += 1;
+  if (postHeight === "short") summary.preservedShort += 1;
+}
+
 async function migratePendingPostKinds(
   reddit: RedditClient,
   redis: RedisClient,
@@ -260,71 +342,7 @@ async function migratePendingPostKinds(
       continue;
     }
     try {
-      const [rawKind, rawHeight] = await redis.hMGet(subscriberGoalsKey, [
-        `${postId}${postKindSuffix}`,
-        `${postId}${postHeightSuffix}`,
-      ]);
-      const data = await getSubGoalData(redis, postId);
-      const post = await reddit.getPostById(postId);
-      const availability = getPostAvailability(post);
-      if (availability.status === "terminal") {
-        await markTerminalPost(redis, postId, "post_deleted", "post_lookup");
-        summary.failed += 1;
-        continue;
-      }
-
-      const kindHeightConflict =
-        (rawKind === subscriberGoalPostKind &&
-          (rawHeight === "tiny" || rawHeight === "cta")) ||
-        (rawKind === subscribeOnlyPostKind && rawHeight !== "tiny") ||
-        (rawKind === ctaOnlyPostKind && rawHeight !== "cta") ||
-        (rawHeight === "tiny" && rawKind !== subscribeOnlyPostKind) ||
-        (rawHeight === "cta" && rawKind !== ctaOnlyPostKind);
-      if (kindHeightConflict) {
-        summary.conflicting += 1;
-        await redis.hSet(postKindMigrationTerminalKey, {
-          [postId]: JSON.stringify({ rawKind, rawHeight }),
-        });
-        await removePendingPost(redis, postId);
-        logDiagnostic("warn", "post_kind_metadata_conflict_preserved", {
-          workflow: "post_kind_migration",
-          phase: "classification",
-          postId,
-          rawKind: rawKind ?? "missing",
-          rawHeight: rawHeight ?? "missing",
-        });
-        continue;
-      }
-
-      const isCompactPost =
-        data.postKind === subscribeOnlyPostKind ||
-        data.postKind === ctaOnlyPostKind;
-      const postKind = isCompactPost ? data.postKind : subscriberGoalPostKind;
-      const postHeight = isCompactPost
-        ? data.postHeight
-        : data.postHeight === "short"
-          ? "short"
-          : "regular";
-      if (!post.archived) {
-        try {
-          await post.mergePostData({ postKind });
-          if (postHeight === "short") {
-            await post.setCustomPostStyles({
-              height: EntrypointHeight.HEIGHT_UNSPECIFIED,
-              heightPixels: shortSubGoalPostHeightPixels,
-            });
-          }
-        } catch (error) {
-          if (!isArchivedPostMutationError(error)) throw error;
-        }
-      }
-      await redis.hSet(subscriberGoalsKey, {
-        [`${postId}${postKindSuffix}`]: postKind,
-        [`${postId}${postHeightSuffix}`]: postHeight,
-      });
-      await removePendingPost(redis, postId);
-      if (isCompactPost) summary.recognizedTiny += 1;
-      if (postHeight === "short") summary.preservedShort += 1;
+      await migratePostKind(reddit, redis, postId, summary);
     } catch (error) {
       // A terminal write can succeed even when queue cleanup fails.
       if (await redis.hGet(postKindMigrationTerminalKey, postId)) throw error;

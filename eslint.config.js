@@ -1,4 +1,5 @@
 import { defineConfig } from "eslint/config";
+import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
@@ -111,7 +112,9 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}", "src/server/testing/**"],
+    plugins: { sonarjs },
     rules: {
+      "sonarjs/cognitive-complexity": ["error", 25],
       complexity: ["error", 25],
       "max-lines-per-function": [
         "error",

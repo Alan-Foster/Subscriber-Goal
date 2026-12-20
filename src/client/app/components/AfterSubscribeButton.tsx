@@ -129,6 +129,33 @@ export const AfterSubscribeButton = ({
   const resolvingRef = useRef(false);
   const messages = getAfterSubscribePresetMessages(language);
 
+  const reportTargetFailure = (
+    result: Awaited<ReturnType<typeof requestDynamicTarget>>,
+    actionType: ReturnType<typeof recordCtaActivation>,
+  ) => {
+    logDiagnostic("warn", "dynamic_target_request_failed", {
+      workflow: "after_subscribe_cta",
+      phase: result.errorResponse ? "http_error" : "invalid_payload",
+      status: result.status,
+    });
+    showToast(
+      localizeError(
+        language,
+        result.errorResponse,
+        result.status === 404
+          ? messages.dynamicPostUnavailable
+          : messages.dynamicPostError,
+      ),
+    );
+    if (analyticsContext && !automaticAction) {
+      goalJourneyAnalytics.afterSubscribeCtaFailed(
+        analyticsContext,
+        actionType,
+        result.status === 404 ? "target_unavailable" : "target_error",
+      );
+    }
+  };
+
   const handleClick = async () => {
     if (resolvingRef.current) {
       return;
@@ -157,27 +184,7 @@ export const AfterSubscribeButton = ({
     try {
       const result = await requestDynamicTarget(automaticAction);
       if (result.error || !result.data) {
-        logDiagnostic("warn", "dynamic_target_request_failed", {
-          workflow: "after_subscribe_cta",
-          phase: result.errorResponse ? "http_error" : "invalid_payload",
-          status: result.status,
-        });
-        showToast(
-          localizeError(
-            language,
-            result.errorResponse,
-            result.status === 404
-              ? messages.dynamicPostUnavailable
-              : messages.dynamicPostError,
-          ),
-        );
-        if (analyticsContext && !automaticAction) {
-          goalJourneyAnalytics.afterSubscribeCtaFailed(
-            analyticsContext,
-            actionType,
-            result.status === 404 ? "target_unavailable" : "target_error",
-          );
-        }
+        reportTargetFailure(result, actionType);
         return;
       }
       if (analyticsContext && !automaticAction) {
