@@ -690,7 +690,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps the next intent at its due time when the current intent spends the budget",
-      "evidence": "src/server/core/sourcePostDeletion.ts:441",
+      "evidence": "src/server/core/sourcePostDeletion.ts:467",
       "by": "W6"
     },
     "10.03": {

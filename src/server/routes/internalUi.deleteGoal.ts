@@ -28,6 +28,7 @@ import {
   recordSourceDeletionConfirmed,
   requiresLookupOnlyRecovery,
   reverifySourceDeletion,
+  checkSourceAfterFailedDelete,
 } from "../core/sourcePostDeletion";
 import type { LinkId } from "../types";
 import { getSubscriberGoalCandidatePostIds } from "../data/subscriberGoalCandidates";
@@ -173,6 +174,8 @@ type DeleteGoalOutcome = {
   internalRecordsPending: boolean;
   concurrentDeleteUncertain: boolean;
   crosspostCleanupExpected: boolean;
+  /** Set when post.delete() threw: what a fresh lookup showed. */
+  failedDeleteCheck?: "still_live" | "unknown";
 };
 
 async function executeGoalDeletion(request: DeleteGoalRequest): Promise<void> {
@@ -379,7 +382,13 @@ async function deleteGoalUnderLease(
     leaseToken: mutationLease.token,
   });
   progress.phase = "reddit_post_delete";
-  await post.delete();
+  try {
+    await post.delete();
+  } catch (error) {
+    // diagnostic-allow-silent: settleFailedDelete logs delete_goal_failed with this error first.
+    await settleFailedDelete(request, appSettings, intent, outcome, error);
+    return;
+  }
   outcome.sourceDeletionConfirmed = true;
   logDiagnostic("info", "delete_goal_phase_complete", {
     operationId,
@@ -425,6 +434,52 @@ async function deleteGoalUnderLease(
   await dispatchGoalCleanup(request, appSettings, intent, outcome);
 }
 
+/**
+ * Reddit can fail a delete it never applied, such as a quick 504. Look the
+ * post up before answering, so the moderator hears "deleted" or "not deleted"
+ * and only an inconclusive lookup leaves the outcome unknown.
+ */
+async function settleFailedDelete(
+  request: DeleteGoalRequest,
+  appSettings: ServerAppSettings,
+  intent: SourcePostDeletionIntent,
+  outcome: DeleteGoalOutcome,
+  error: unknown,
+): Promise<void> {
+  const { operationId, postId, progress } = request;
+  const context = { operationId, workflow: "delete_goal", postId };
+  logDiagnostic(
+    "error",
+    "delete_goal_failed",
+    { ...context, phase: progress.phase },
+    error,
+  );
+  progress.phase = "failed_delete_check";
+  let check: Awaited<ReturnType<typeof checkSourceAfterFailedDelete>>;
+  try {
+    check = await checkSourceAfterFailedDelete(reddit, redis, intent);
+  } catch (checkError) {
+    logDiagnostic(
+      "warn",
+      "delete_goal_failed_delete_check_failed",
+      { ...context, phase: progress.phase },
+      checkError,
+    );
+    check = { status: "unknown" };
+  }
+  logDiagnostic("info", "delete_goal_failed_delete_checked", {
+    ...context,
+    phase: progress.phase,
+    result: check.status,
+  });
+  if (check.status !== "deleted") {
+    outcome.failedDeleteCheck = check.status;
+    return;
+  }
+  outcome.sourceDeletionConfirmed = true;
+  await dispatchGoalCleanup(request, appSettings, check.intent, outcome);
+}
+
 async function dispatchGoalCleanup(
   { operationId, postId, progress }: DeleteGoalRequest,
   appSettings: ServerAppSettings,
@@ -455,7 +510,15 @@ async function finishGoalDeletion(
   subredditName: string,
   outcome: DeleteGoalOutcome,
 ): Promise<void> {
-  if (outcome.concurrentDeleteUncertain) {
+  if (outcome.failedDeleteCheck === "still_live") {
+    res.json({
+      showToast: translate(language, "moderator.delete.notDeleted", {
+        operationId,
+      }),
+    });
+    return;
+  }
+  if (outcome.concurrentDeleteUncertain || outcome.failedDeleteCheck) {
     logDiagnostic("warn", "delete_goal_verification_pending", {
       operationId,
       workflow: "delete_goal",

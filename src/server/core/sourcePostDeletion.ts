@@ -347,7 +347,7 @@ async function confirmSourceDeleted(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
   nowMs: number,
-): Promise<SourceDeletionEvidence | undefined> {
+): Promise<SourceDeletionEvidence | "still_live" | undefined> {
   const lookup = await lookUpSourcePost(reddit, intent.postId);
   if (lookup.found) {
     const { post } = lookup;
@@ -359,7 +359,7 @@ async function confirmSourceDeleted(
     await reschedule(redis, intent, "source_still_live", nowMs, {
       context: describePostRemovalEvidence(post),
     });
-    return undefined;
+    return "still_live";
   }
   const outcome = classifyPostLookupError(lookup.error, intent.postId);
   if (outcome.status !== "missing") {
@@ -423,8 +423,34 @@ export async function reverifySourceDeletion(
   nowMs = Date.now(),
 ): Promise<SourcePostDeletionIntent | undefined> {
   const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
-  if (!evidence) return undefined;
+  if (!evidence || evidence === "still_live") return undefined;
   return recordSourceDeletionConfirmed(redis, intent, evidence, nowMs);
+}
+
+export type FailedDeleteCheck =
+  | { status: "deleted"; intent: SourcePostDeletionIntent }
+  | { status: "still_live" }
+  | { status: "unknown" };
+
+/**
+ * After post.delete() threw, a fresh lookup tells the moderator what
+ * happened. Never another delete. A live post means Reddit did not delete it;
+ * a deleted one is confirmed with saved evidence. Anything else stays due for
+ * the updater, as before.
+ */
+export async function checkSourceAfterFailedDelete(
+  reddit: RedditClient,
+  redis: RedisClient,
+  intent: SourcePostDeletionIntent,
+  nowMs = Date.now(),
+): Promise<FailedDeleteCheck> {
+  const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
+  if (evidence === "still_live") return { status: "still_live" };
+  if (!evidence) return { status: "unknown" };
+  return {
+    status: "deleted",
+    intent: await recordSourceDeletionConfirmed(redis, intent, evidence, nowMs),
+  };
 }
 
 async function processOneDueIntent(
