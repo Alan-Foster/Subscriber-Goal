@@ -72,47 +72,49 @@ export async function highlightExistingGoal({
     notify: false,
     nowMs,
   });
-  const highlightResult =
-    !health.healthy || health.status !== "healthy"
-      ? createFailedHighlightResult(
-          selected.postId,
-          "permission",
-          "Manage Posts permission could not be verified, so no Community Highlight changes were attempted.",
-        )
-      : typeof selected.post.highlight !== "function"
-        ? createFailedHighlightResult(
-            selected.postId,
-            "write",
-            "Unable to highlight the existing goal because post.highlight is unavailable.",
-          )
-        : await highlightAndVerifyPost(
-            reddit,
-            subreddit,
-            {
-              id: selected.postId,
-              ...(selected.post.archived === undefined
-                ? {}
-                : { archived: selected.post.archived }),
-              ...(selected.post.locked === undefined
-                ? {}
-                : { locked: selected.post.locked }),
-              highlight: (options) => {
-                if (highlightWrite) highlightWrite.attempted = true;
-                return selected.post.highlight!(options);
-              },
-              ...(selected.post.unhighlight
-                ? { unhighlight: () => selected.post.unhighlight!() }
-                : {}),
-              ...(selected.post.isHighlighted
-                ? { isHighlighted: () => selected.post.isHighlighted!() }
-                : {}),
-            },
-            {
-              ...highlightVerification,
-              ...(removableManagedPostIds ? { removableManagedPostIds } : {}),
-              rollbackUnverifiedReplacement: true,
-            },
-          );
+  let highlightResult: HighlightResult;
+  if (!health.healthy || health.status !== "healthy") {
+    highlightResult = createFailedHighlightResult(
+      selected.postId,
+      "permission",
+      "Manage Posts permission could not be verified, so no Community Highlight changes were attempted.",
+    );
+  } else if (typeof selected.post.highlight !== "function") {
+    highlightResult = createFailedHighlightResult(
+      selected.postId,
+      "write",
+      "Unable to highlight the existing goal because post.highlight is unavailable.",
+    );
+  } else {
+    highlightResult = await highlightAndVerifyPost(
+      reddit,
+      subreddit,
+      {
+        id: selected.postId,
+        ...(selected.post.archived === undefined
+          ? {}
+          : { archived: selected.post.archived }),
+        ...(selected.post.locked === undefined
+          ? {}
+          : { locked: selected.post.locked }),
+        highlight: (options) => {
+          if (highlightWrite) highlightWrite.attempted = true;
+          return selected.post.highlight!(options);
+        },
+        ...(selected.post.unhighlight
+          ? { unhighlight: () => selected.post.unhighlight!() }
+          : {}),
+        ...(selected.post.isHighlighted
+          ? { isHighlighted: () => selected.post.isHighlighted!() }
+          : {}),
+      },
+      {
+        ...highlightVerification,
+        ...(removableManagedPostIds ? { removableManagedPostIds } : {}),
+        rollbackUnverifiedReplacement: true,
+      },
+    );
+  }
   if (
     selected.post.archived &&
     highlightResult.issues.some(({ category }) => category === "post_state")

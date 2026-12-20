@@ -214,6 +214,63 @@ function readAttempt(
   };
 }
 
+function collectCancellationCandidates(
+  jobs: InventoryJob[],
+  history: Record<string, string>,
+  summary: Summary,
+) {
+  const candidates: { item: InventoryJob; prior?: Attempt }[] = [];
+
+  for (const item of jobs) {
+    if (!mayCancel(item)) {
+      summary.kept += 1;
+      // Poll was configured in devvit.json at 32c29d7. Never cancel it.
+      if (
+        item.manager === "unknown" ||
+        item.job.name === "invite-new-subs-poll-job"
+      ) {
+        logDiagnostic("info", "scheduler_job_cleanup_kept", {
+          ...jobContext(item),
+          reason:
+            item.manager === "unknown" ? "unknown_manager" : "manifest_managed",
+        });
+      }
+      continue;
+    }
+    let prior: Attempt | undefined;
+    try {
+      prior = readAttempt(history[item.job.id], item.job.name);
+    } catch (error) {
+      // Never cancel on unreadable history, and let other jobs proceed (#344).
+      summary.kept += 1;
+      logDiagnostic(
+        "warn",
+        "scheduler_job_cleanup_kept",
+        { ...jobContext(item), reason: "attempt_history_unreadable" },
+        error,
+      );
+      continue;
+    }
+    if (prior && getJobRetry(attemptPolicy, prior.attempts).exhausted) {
+      summary.exhausted += 1;
+      summary.exhaustedAttempts = attemptPolicy.maxAttempts;
+      summary.oldestExhaustedFirstSeenMs = Math.min(
+        summary.oldestExhaustedFirstSeenMs ?? prior.firstSeenMs,
+        prior.firstSeenMs,
+      );
+      logDiagnostic("info", "scheduler_job_cleanup_kept", {
+        ...jobContext(item),
+        outcome: "exhausted",
+        attempts: prior.attempts,
+        firstSeenMs: prior.firstSeenMs,
+      });
+    } else {
+      candidates.push(prior ? { item, prior } : { item });
+    }
+  }
+  return candidates;
+}
+
 async function cleanupInventory(
   redis: RedisClient,
   { jobs, observedIds }: Inventory,
@@ -225,54 +282,7 @@ async function cleanupInventory(
   const history = await call(() => redis.hGetAll(cleanupStateKey));
   const absent = Object.keys(history).filter((id) => !observedIds.has(id));
   if (absent.length) await call(() => redis.hDel(cleanupStateKey, absent));
-  const candidates: { item: InventoryJob; prior?: Attempt }[] = [];
-  for (const item of jobs) {
-    if (mayCancel(item)) {
-      let prior: Attempt | undefined;
-      try {
-        prior = readAttempt(history[item.job.id], item.job.name);
-      } catch (error) {
-        // Never cancel on unreadable history, and let other jobs proceed (#344).
-        summary.kept += 1;
-        logDiagnostic(
-          "warn",
-          "scheduler_job_cleanup_kept",
-          { ...jobContext(item), reason: "attempt_history_unreadable" },
-          error,
-        );
-        continue;
-      }
-      if (prior && getJobRetry(attemptPolicy, prior.attempts).exhausted) {
-        summary.exhausted += 1;
-        summary.exhaustedAttempts = attemptPolicy.maxAttempts;
-        summary.oldestExhaustedFirstSeenMs = Math.min(
-          summary.oldestExhaustedFirstSeenMs ?? prior.firstSeenMs,
-          prior.firstSeenMs,
-        );
-        logDiagnostic("info", "scheduler_job_cleanup_kept", {
-          ...jobContext(item),
-          outcome: "exhausted",
-          attempts: prior.attempts,
-          firstSeenMs: prior.firstSeenMs,
-        });
-      } else {
-        candidates.push(prior ? { item, prior } : { item });
-      }
-      continue;
-    }
-    summary.kept += 1;
-    // Poll was configured in devvit.json at 32c29d7. Never cancel it.
-    if (
-      item.manager === "unknown" ||
-      item.job.name === "invite-new-subs-poll-job"
-    ) {
-      logDiagnostic("info", "scheduler_job_cleanup_kept", {
-        ...jobContext(item),
-        reason:
-          item.manager === "unknown" ? "unknown_manager" : "manifest_managed",
-      });
-    }
-  }
+  const candidates = collectCancellationCandidates(jobs, history, summary);
 
   if (!candidates.length) return "nothing_to_cancel";
   // Prefer unattempted jobs so a partial repair cannot starve later candidates.

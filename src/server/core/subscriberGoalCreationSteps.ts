@@ -475,10 +475,10 @@ async function updateOlderGoalPosts(
     }
   }
 
+  if (recovery?.recoveredPost) return;
   // #396: the inventory reads are optional work too; skip them when the
   // finishing reserve no longer fits.
   if (
-    !recovery?.recoveredPost &&
     deferBudgetedCreationStep(options, "goal_backfill_deferred", {
       phase: "display_name_backfill",
       postId: post.id,
@@ -486,12 +486,8 @@ async function updateOlderGoalPosts(
     })
   )
     return;
-  const trackedPosts = recovery?.recoveredPost
-    ? []
-    : await getTrackedPosts(redis);
-  const queuedPosts = recovery?.recoveredPost
-    ? []
-    : await getQueuedUpdates(redis);
+  const trackedPosts = await getTrackedPosts(redis);
+  const queuedPosts = await getQueuedUpdates(redis);
   const activePostIds = [...new Set([...trackedPosts, ...queuedPosts])];
   const backfillDeadlineMs = Date.now() + displayNameBackfillBudgetMs;
   for (const [index, activePostId] of activePostIds.entries()) {

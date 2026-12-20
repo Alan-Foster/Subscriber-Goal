@@ -143,6 +143,41 @@ function hasUsableNavigationUrl(value: unknown): value is string {
   }
 }
 
+async function findListedPostDestination(
+  type: "top-post-day" | "newest-post",
+  goalPostId: string,
+  subreddit: CurrentSubreddit,
+  allowAppAccountPosts: boolean,
+): Promise<AfterSubscribeTargetResponse | undefined> {
+  const options = {
+    subredditName: subreddit.name,
+    limit: dynamicPostCandidateLimit,
+    pageSize: dynamicPostCandidateLimit,
+  };
+  const timeframes =
+    type === "top-post-day"
+      ? (["day", "week", undefined] as const)
+      : ([undefined] as const);
+  for (const timeframe of timeframes) {
+    const posts = await (
+      timeframe
+        ? reddit.getTopPosts({ ...options, timeframe })
+        : reddit.getNewPosts(options)
+    ).all();
+    for (const post of posts) {
+      const target = createPostNavigationTarget(
+        post,
+        goalPostId,
+        allowAppAccountPosts,
+      );
+      if (target)
+        return timeframe || type === "newest-post"
+          ? { target }
+          : { target, fallbackAction: "newest-post" };
+    }
+  }
+}
+
 async function resolveDynamicPostDestination(
   type: "top-post-day" | "newest-post",
   goalPostId: string,
@@ -152,35 +187,18 @@ async function resolveDynamicPostDestination(
   const allowAppAccountPosts =
     subreddit.name.toLowerCase() ===
     getPublicAppSettings().promoSubreddit.toLowerCase();
-  const options = {
-    subredditName: subreddit.name,
-    limit: dynamicPostCandidateLimit,
-    pageSize: dynamicPostCandidateLimit,
-  };
+
   const newestFallback =
     type === "top-post-day" ? { fallbackAction: "newest-post" as const } : {};
   let uncertainty: { error: unknown } | undefined;
   try {
-    const timeframes =
-      type === "top-post-day"
-        ? (["day", "week", undefined] as const)
-        : ([undefined] as const);
-    for (const timeframe of timeframes) {
-      const posts = await (
-        timeframe
-          ? reddit.getTopPosts({ ...options, timeframe })
-          : reddit.getNewPosts(options)
-      ).all();
-      for (const post of posts) {
-        const target = createPostNavigationTarget(
-          post,
-          goalPostId,
-          allowAppAccountPosts,
-        );
-        if (target)
-          return timeframe ? { target } : { target, ...newestFallback };
-      }
-    }
+    const listed = await findListedPostDestination(
+      type,
+      goalPostId,
+      subreddit,
+      allowAppAccountPosts,
+    );
+    if (listed) return listed;
   } catch (error) {
     logDiagnostic(
       "warn",

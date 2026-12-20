@@ -2,7 +2,7 @@ import { createDefaultAfterSubscribeAction } from "../../shared/afterSubscribeAc
 import { logDiagnostic } from "../../shared/diagnostics";
 import { subscriberGoalPostKind } from "../../shared/postKind";
 import { getAfterSubscribePresetMessages } from "../../shared/subGoalPostI18n";
-import { isLinkId, type RedisClient } from "../types";
+import { isLinkId, type LinkId, type RedisClient } from "../types";
 import {
   getSubGoalData,
   postAfterSubscribeActionSuffix,
@@ -113,6 +113,75 @@ export async function initializeLegacyAfterSubscribeActionMigration(
   );
 }
 
+// Return true only when the item can leave the queue.
+async function migrateLockedAction(
+  redis: RedisClient,
+  subreddit: LegacyAfterSubscribeActionMigrationSubreddit,
+  postId: LinkId,
+  summary: LegacyAfterSubscribeActionMigrationSummary,
+): Promise<boolean> {
+  // Reload every field used for eligibility only after holding the lock.
+  const [rawFields, data] = await Promise.all([
+    redis.hMGet(subscriberGoalsKey, getRawActionFields(postId)),
+    getSubGoalData(redis, postId),
+  ]);
+  const [rawActionType, rawButtonText, rawUrl, rawColorTheme, rawPreset] =
+    rawFields;
+  const actionType = rawActionType?.trim() ?? "";
+  const preset = rawPreset?.trim() ?? "";
+  const url = rawUrl?.trim() ?? "";
+  const buttonText = rawButtonText ?? "";
+  const hasAnyActionMetadata = rawFields.some(
+    (value) => (value?.trim() ?? "").length > 0,
+  );
+
+  if (data.postKind !== subscriberGoalPostKind || data.goal <= 0) {
+    summary.ineligible += 1;
+    return true;
+  }
+  const presetMessages = getAfterSubscribePresetMessages(data.language);
+  const isCanonicalTopPostDefault =
+    actionType === "top-post-day" &&
+    (preset.length === 0 || preset === "top-post-day") &&
+    buttonText === presetMessages.viewTopPostToday &&
+    url.length === 0;
+  const isCanonicalCreatePostDefault =
+    actionType === "link" &&
+    preset === "create-post" &&
+    buttonText === presetMessages.createNewPost &&
+    url === `https://www.reddit.com/r/${subreddit.name}/submit/` &&
+    rawColorTheme?.trim() === "blue";
+
+  if (hasAnyActionMetadata && !isCanonicalCreatePostDefault) {
+    if (isCanonicalTopPostDefault) summary.alreadyTopPostDefaults += 1;
+    else summary.preservedExplicit += 1;
+    return true;
+  }
+  const latest = await redis.hMGet(
+    subscriberGoalsKey,
+    getRawActionFields(postId),
+  );
+  if (!latest.every((value, index) => value === rawFields[index])) {
+    summary.raced += 1;
+    return false;
+  }
+  const action = createDefaultAfterSubscribeAction({
+    language: data.language,
+    subredditName: subreddit.name,
+    subredditType: subreddit.type,
+  });
+  await setAfterSubscribeActionForPost(
+    redis,
+    postId,
+    action,
+    data.colorTheme,
+    "top-post-day",
+  );
+  if (hasAnyActionMetadata) summary.convertedCanonicalCreatePostDefaults += 1;
+  else summary.convertedActionless += 1;
+  return true;
+}
+
 export async function processLegacyAfterSubscribeActionMigrationBatch(
   redis: RedisClient,
   subreddit: LegacyAfterSubscribeActionMigrationSubreddit,
@@ -161,89 +230,12 @@ export async function processLegacyAfterSubscribeActionMigrationBatch(
         continue;
       }
 
-      // Reload every field used for eligibility only after holding the lock.
-      const [rawFields, data] = await Promise.all([
-        redis.hMGet(subscriberGoalsKey, getRawActionFields(postId)),
-        getSubGoalData(redis, postId),
-      ]);
-      const [rawActionType, rawButtonText, rawUrl, rawColorTheme, rawPreset] =
-        rawFields;
-      const actionType = rawActionType?.trim() ?? "";
-      const preset = rawPreset?.trim() ?? "";
-      const hasAnyActionMetadata = rawFields.some(
-        (value) => (value?.trim() ?? "").length > 0,
+      removeFromQueue = await migrateLockedAction(
+        redis,
+        subreddit,
+        postId,
+        summary,
       );
-
-      if (data.postKind !== subscriberGoalPostKind || data.goal <= 0) {
-        summary.ineligible += 1;
-        removeFromQueue = true;
-        continue;
-      }
-
-      const presetMessages = getAfterSubscribePresetMessages(data.language);
-      const isCanonicalTopPostDefault =
-        actionType === "top-post-day" &&
-        (preset.length === 0 || preset === "top-post-day") &&
-        (rawButtonText ?? "") === presetMessages.viewTopPostToday &&
-        (rawUrl?.trim() ?? "").length === 0;
-      const isCanonicalCreatePostDefault =
-        actionType === "link" &&
-        preset === "create-post" &&
-        (rawButtonText ?? "") === presetMessages.createNewPost &&
-        (rawUrl?.trim() ?? "") ===
-          `https://www.reddit.com/r/${subreddit.name}/submit/` &&
-        rawColorTheme?.trim() === "blue";
-
-      const stillEligible = async (): Promise<boolean> => {
-        const latest = await redis.hMGet(
-          subscriberGoalsKey,
-          getRawActionFields(postId),
-        );
-        return latest.every((value, index) => value === rawFields[index]);
-      };
-
-      if (!hasAnyActionMetadata) {
-        if (!(await stillEligible())) {
-          summary.raced += 1;
-          continue;
-        }
-        const action = createDefaultAfterSubscribeAction({
-          language: data.language,
-          subredditName: subreddit.name,
-          subredditType: subreddit.type,
-        });
-        await setAfterSubscribeActionForPost(
-          redis,
-          postId,
-          action,
-          data.colorTheme,
-          "top-post-day",
-        );
-        summary.convertedActionless += 1;
-      } else if (isCanonicalCreatePostDefault) {
-        if (!(await stillEligible())) {
-          summary.raced += 1;
-          continue;
-        }
-        const action = createDefaultAfterSubscribeAction({
-          language: data.language,
-          subredditName: subreddit.name,
-          subredditType: subreddit.type,
-        });
-        await setAfterSubscribeActionForPost(
-          redis,
-          postId,
-          action,
-          data.colorTheme,
-          "top-post-day",
-        );
-        summary.convertedCanonicalCreatePostDefaults += 1;
-      } else if (isCanonicalTopPostDefault) {
-        summary.alreadyTopPostDefaults += 1;
-      } else {
-        summary.preservedExplicit += 1;
-      }
-      removeFromQueue = true;
     } catch (error) {
       // diagnostic-allow-silent: recordLegacyMigrationFailure logs migration_record_failed with the repeat count and first-seen time.
       summary.failed += 1;

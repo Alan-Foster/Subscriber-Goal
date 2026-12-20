@@ -371,30 +371,27 @@ function createGoalInspector({
     if (availability.status === "temporarily_removed") {
       // Historical removals must not block unrelated work. Only an unfinished
       // classic goal prevents a replacement; none of these posts are pruned.
-      if (candidate.status === "goal") {
-        const metadata = getGoalCandidateMetadata(post, candidate.data);
-        if (metadata.classification === "classic") {
-          const goalData = await getSubGoalData(
-            redis,
-            postId,
-            candidate.data.postData,
-          );
-          if (!goalData.completedTime) {
-            const createdAtMs = getCreatedAtMs(post.createdAt);
-            removedActiveGoals.push({
-              postId,
-              post,
-              source,
-              ...(createdAtMs === undefined ? {} : { createdAtMs }),
-              isHighlighted: false,
-              ...metadata,
-              goal: goalData.goal,
-              completedTime: goalData.completedTime,
-              discoveryOrder: discoveryOrder++,
-            });
-          }
-        }
-      }
+      if (candidate.status !== "goal") return;
+      const metadata = getGoalCandidateMetadata(post, candidate.data);
+      if (metadata.classification !== "classic") return;
+      const goalData = await getSubGoalData(
+        redis,
+        postId,
+        candidate.data.postData,
+      );
+      if (goalData.completedTime) return;
+      const createdAtMs = getCreatedAtMs(post.createdAt);
+      removedActiveGoals.push({
+        postId,
+        post,
+        source,
+        ...(createdAtMs === undefined ? {} : { createdAtMs }),
+        isHighlighted: false,
+        ...metadata,
+        goal: goalData.goal,
+        completedTime: goalData.completedTime,
+        discoveryOrder: discoveryOrder++,
+      });
       return;
     }
     if (candidate.status !== "goal") {

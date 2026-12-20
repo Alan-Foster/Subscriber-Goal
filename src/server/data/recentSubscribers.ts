@@ -174,78 +174,96 @@ export async function eraseFromRecentSubscribers(
     return;
   }
   for (const postId of indexedPostIds) {
-    for (let retry = 0; retry < 3; retry += 1) {
-      // Each post is its own transaction, and the index keeps the posts not
-      // yet reached, so a stop here is finished by the next submission. Every
-      // attempt, including a retry after a WATCH conflict, needs a whole
-      // step's time before the deadline (#382).
-      if (deadlineMs !== undefined)
-        assertSubscriberErasureTime(
-          deadlineMs,
-          "recent_subscribers",
-          recentPostStepReserveMs,
-        );
-      const tx = await redis.watch(
-        subscriberGoalsKey,
-        recentSubscriberPostsByUsernameKey,
-        recentSubscriberOrderPostsByUserIdKey,
+    await eraseRecentSubscriberFromPost(
+      redis,
+      postId,
+      normalized,
+      userId,
+      legacyOnly,
+      deadlineMs,
+    );
+  }
+}
+
+async function eraseRecentSubscriberFromPost(
+  redis: RedisClient,
+  postId: string,
+  normalized: string,
+  userId: string | undefined,
+  legacyOnly: boolean,
+  deadlineMs: number | undefined,
+): Promise<void> {
+  for (let retry = 0; retry < 3; retry += 1) {
+    // Each post is its own transaction, and the index keeps the posts not
+    // yet reached, so a stop here is finished by the next submission. Every
+    // attempt, including a retry after a WATCH conflict, needs a whole
+    // step's time before the deadline (#382).
+    if (deadlineMs !== undefined)
+      assertSubscriberErasureTime(
+        deadlineMs,
+        "recent_subscribers",
+        recentPostStepReserveMs,
       );
-      const subscriberField = `${postId}${postRecentSubscriberSuffix}`;
-      const orderField = `${postId}${postRecentSubscriberOrderSuffix}`;
-      const [value, orderRaw, currentIndexRaw] = await Promise.all([
-        redis.hGet(subscriberGoalsKey, subscriberField),
-        redis.hGet(subscriberGoalsKey, orderField),
-        redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
-      ]);
-      const order = parseRecentSubscriberOrder(orderRaw);
-      const currentGeneration = order?.userId
-        ? ((await redis.get(subscriberTrackingGenerationKey(order.userId))) ??
-          "")
-        : undefined;
-      if (
-        shouldPreserveRecentSubscriberEntry(
-          value,
-          normalized,
-          order,
-          userId,
-          currentGeneration,
-          legacyOnly,
-        )
-      ) {
-        await tx.unwatch();
-        break;
-      }
-      const nextIndex = parsePostIdList(currentIndexRaw).filter(
-        (indexedPostId) => indexedPostId !== postId,
-      );
-      const scrubbed = value?.toLowerCase() === normalized;
-      // A scrubbed entry no longer names its user, so the post also leaves
-      // that user's order index (#382).
-      const orderIndex =
-        scrubbed && order?.userId
-          ? await planOrderIndexMove(redis, postId, undefined, order.userId)
-          : new Map<string, string[]>();
-      await tx.multi();
-      if (scrubbed) {
-        await tx.hSet(subscriberGoalsKey, {
-          [subscriberField]: "",
-          ...(order?.userId
-            ? { [orderField]: scrubRecentSubscriberOrder(order) }
-            : {}),
-        });
-      }
-      await writeOrderIndexUpdates(tx, orderIndex);
-      if (nextIndex.length > 0) {
-        await tx.hSet(recentSubscriberPostsByUsernameKey, {
-          [normalized]: stringifyPostIdList(nextIndex),
-        });
-      } else {
-        await tx.hDel(recentSubscriberPostsByUsernameKey, [normalized]);
-      }
-      const result = await execWatchedTransaction(tx);
-      if (result.length > 0) break;
-      if (retry === 2) throw new Error("recent_subscriber_erasure_conflict");
+    const tx = await redis.watch(
+      subscriberGoalsKey,
+      recentSubscriberPostsByUsernameKey,
+      recentSubscriberOrderPostsByUserIdKey,
+    );
+    const subscriberField = `${postId}${postRecentSubscriberSuffix}`;
+    const orderField = `${postId}${postRecentSubscriberOrderSuffix}`;
+    const [value, orderRaw, currentIndexRaw] = await Promise.all([
+      redis.hGet(subscriberGoalsKey, subscriberField),
+      redis.hGet(subscriberGoalsKey, orderField),
+      redis.hGet(recentSubscriberPostsByUsernameKey, normalized),
+    ]);
+    const order = parseRecentSubscriberOrder(orderRaw);
+    const currentGeneration = order?.userId
+      ? // diagnostic-allow-silent: an absent generation uses the same empty token as getSubscriberTrackingGeneration. Redis errors still propagate.
+        ((await redis.get(subscriberTrackingGenerationKey(order.userId))) ?? "")
+      : undefined;
+    if (
+      shouldPreserveRecentSubscriberEntry(
+        value,
+        normalized,
+        order,
+        userId,
+        currentGeneration,
+        legacyOnly,
+      )
+    ) {
+      await tx.unwatch();
+      break;
     }
+    const nextIndex = parsePostIdList(currentIndexRaw).filter(
+      (indexedPostId) => indexedPostId !== postId,
+    );
+    const scrubbed = value?.toLowerCase() === normalized;
+    // A scrubbed entry no longer names its user, so the post also leaves
+    // that user's order index (#382).
+    const orderIndex =
+      scrubbed && order?.userId
+        ? await planOrderIndexMove(redis, postId, undefined, order.userId)
+        : new Map<string, string[]>();
+    await tx.multi();
+    if (scrubbed) {
+      await tx.hSet(subscriberGoalsKey, {
+        [subscriberField]: "",
+        ...(order?.userId
+          ? { [orderField]: scrubRecentSubscriberOrder(order) }
+          : {}),
+      });
+    }
+    await writeOrderIndexUpdates(tx, orderIndex);
+    if (nextIndex.length > 0) {
+      await tx.hSet(recentSubscriberPostsByUsernameKey, {
+        [normalized]: stringifyPostIdList(nextIndex),
+      });
+    } else {
+      await tx.hDel(recentSubscriberPostsByUsernameKey, [normalized]);
+    }
+    const result = await execWatchedTransaction(tx);
+    if (result.length > 0) break;
+    if (retry === 2) throw new Error("recent_subscriber_erasure_conflict");
   }
 }
 

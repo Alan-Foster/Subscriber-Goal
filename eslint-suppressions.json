@@ -1,15 +1,2 @@
 {
-  "src/server/data/legacyAfterSubscribeActionMigration.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/server/data/postKindMigration.ts": {
-    "complexity": {
-      "count": 1
-    }
-  }
 }
