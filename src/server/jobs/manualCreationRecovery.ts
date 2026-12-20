@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { subGoalPostHeights } from "../../shared/subGoalPostHeight";
+import { subGoalLanguages } from "../../shared/subGoalPostI18n";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   createSubscriberGoal,
@@ -5,6 +8,7 @@ import {
   SubscriberGoalCreationOutcomeUnknownError,
   subscriberGoalCreationOperationRetentionSeconds,
 } from "../core/createSubscriberGoal";
+import { operationScopeMatches } from "../core/createSubscriberGoalRecovery";
 import {
   goalCreationFinishReserveMs,
   submissionReconciliationDelayMs,
@@ -19,6 +23,7 @@ import {
   temporarilyRemovedPostRecheckDelayMs,
 } from "../utils/postStatus";
 import { parseStoredJson } from "../utils/runtimeValidation";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 import { getJobRetry } from "./backoff";
 import { dueJobsKey, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields } from "./record";
@@ -26,9 +31,15 @@ import { defineDueJob, jobRunnerLockTtlMs } from "./runner";
 
 export const manualGoalCreationRecoveryDueKey =
   "manual_goal_creation_recovery_due_v1";
+export const manualGoalCreationPendingByUserPrefix =
+  "manual_goal_creation_pending_by_user_v1:";
+export const manualGoalCreationPendingMatchPrefix =
+  "manual_goal_creation_pending_match_v1:";
 const manualGoalCreationRecoveryPayloadPrefix =
   "manual_goal_creation_recovery_v1:";
 const creationOperationKeyPrefix = "subscriber_goal_creation_v1:";
+const maxPendingManualCreationsPerUserLookup = 10;
+const maxDueQueueRolloutCheck = 10;
 
 const manualCreationRecoveryJob = {
   id: "manual_goal_creation_recovery",
@@ -86,6 +97,33 @@ export function manualGoalCreationRecoveryPayloadKey(
   return `${manualGoalCreationRecoveryPayloadPrefix}${operationId}`;
 }
 
+export function manualGoalCreationPendingByUserKey(userId: string): string {
+  return `${manualGoalCreationPendingByUserPrefix}${userId}`;
+}
+
+export function manualGoalCreationPendingMatchKey(
+  scope: { userId: string; subredditId: string },
+  options: Pick<
+    RecoverableManualCreationOptions,
+    "postHeight" | "title" | "goal" | "subredditDisplayName" | "language"
+  >,
+): string {
+  const fingerprint = createHash("sha256")
+    .update(
+      JSON.stringify([
+        scope.subredditId,
+        options.postHeight,
+        options.title.trim(),
+        options.goal ?? null,
+        options.subredditDisplayName.trim(),
+        options.language,
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 32);
+  return `${manualGoalCreationPendingMatchPrefix}${scope.userId}:${fingerprint}`;
+}
+
 function isRecoveryPayload(
   value: unknown,
 ): value is ManualCreationRecoveryPayload {
@@ -117,28 +155,45 @@ export async function enqueueManualCreationRecovery(
   payload: ManualCreationRecoveryPayload,
   nextAtMs: number,
   nowMs = Date.now(),
-  options: { preserveExisting?: boolean } = {},
+  options: { preserveExisting?: boolean; strict?: boolean } = {},
 ): Promise<void> {
   try {
+    let payloadToIndex = payload;
+    let shouldWritePayload = true;
     if (options.preserveExisting) {
       const existingPayload = await redis.get(
         manualGoalCreationRecoveryPayloadKey(payload.operationId),
       );
-      if (existingPayload !== undefined) return;
+      if (existingPayload !== undefined) {
+        shouldWritePayload = false;
+        payloadToIndex =
+          parseRecoveryPayload(existingPayload, payload.operationId) ?? payload;
+      }
     }
-    await redis.set(
-      manualGoalCreationRecoveryPayloadKey(payload.operationId),
-      JSON.stringify(payload),
-      {
-        expiration: new Date(
-          nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
-        ),
-      },
-    );
-    await redis.zAdd(manualGoalCreationRecoveryDueKey, {
-      member: payload.operationId,
-      score: nextAtMs,
-    });
+    if (shouldWritePayload) {
+      await redis.set(
+        manualGoalCreationRecoveryPayloadKey(payload.operationId),
+        JSON.stringify(payload),
+        {
+          expiration: new Date(
+            nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
+          ),
+        },
+      );
+    }
+    const existingDueScore = options.preserveExisting
+      ? await redis.zScore(
+          manualGoalCreationRecoveryDueKey,
+          payload.operationId,
+        )
+      : undefined;
+    if (existingDueScore === undefined) {
+      await redis.zAdd(manualGoalCreationRecoveryDueKey, {
+        member: payload.operationId,
+        score: nextAtMs,
+      });
+    }
+    await indexPendingManualCreation(redis, payloadToIndex, nowMs);
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -150,16 +205,40 @@ export async function enqueueManualCreationRecovery(
       },
       error,
     );
+    if (options.strict) throw error;
   }
 }
 
 export async function clearManualCreationRecovery(
   redis: RedisClient,
   operationId: string,
+  userId?: string,
 ): Promise<void> {
   try {
+    const rawPayload = await redis.get(
+      manualGoalCreationRecoveryPayloadKey(operationId),
+    );
+    const parsedPayload = parseRecoveryPayload(rawPayload, operationId);
+    const parsedOp = parseManualOperationId(operationId);
+    const ownerUserId = userId ?? parsedPayload?.userId ?? parsedOp?.userId;
     await redis.zRem(manualGoalCreationRecoveryDueKey, [operationId]);
     await redis.del(manualGoalCreationRecoveryPayloadKey(operationId));
+    if (ownerUserId) {
+      await redis.zRem(manualGoalCreationPendingByUserKey(ownerUserId), [
+        operationId,
+      ]);
+      const subredditId = parsedOp?.subredditId;
+      if (subredditId && parsedPayload) {
+        await clearPendingMatchKeyIfOwned(
+          redis,
+          manualGoalCreationPendingMatchKey(
+            { userId: ownerUserId, subredditId },
+            parsedPayload.options,
+          ),
+          operationId,
+        );
+      }
+    }
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -672,4 +751,339 @@ export function createManualCreationRecoveryJob(
         : { status: "complete", fields: { recurring: true, nextRunAt } };
     },
   });
+}
+
+export type ActivePendingManualCreation = ManualCreationRecoveryPayload;
+
+export type PendingManualCreationScope = {
+  userId: string;
+  subredditId: string;
+  subredditName: string;
+};
+
+export type PendingManualCreationLookupResult =
+  | { status: "pending"; payload: ActivePendingManualCreation }
+  | {
+      status:
+        | "complete"
+        | "superseded"
+        | "retired"
+        | "exhausted"
+        | "unreadable_payload"
+        | "missing";
+    };
+
+export type MatchingPendingManualCreationResult =
+  | { status: "matched"; payload: ActivePendingManualCreation }
+  | { status: "none" }
+  | {
+      status: "uncertain";
+      reason: "due_queue_truncated" | "payload_unreadable";
+    };
+
+function parseManualOperationId(
+  operationId: string,
+): { subredditId: string; userId: string } | undefined {
+  if (!operationId.startsWith("manual-v2:")) return undefined;
+  const parts = operationId.split(":");
+  if (parts.length < 4 || !parts[1] || !parts[2]) return undefined;
+  return { subredditId: parts[1], userId: parts[2] };
+}
+
+async function indexPendingManualCreation(
+  redis: RedisClient,
+  payload: ManualCreationRecoveryPayload,
+  nowMs: number,
+): Promise<void> {
+  const userIndexKey = manualGoalCreationPendingByUserKey(payload.userId);
+  await redis.zAdd(userIndexKey, {
+    member: payload.operationId,
+    score: nowMs,
+  });
+  await redis.expire(
+    userIndexKey,
+    subscriberGoalCreationOperationRetentionSeconds,
+  );
+  const parsedOp = parseManualOperationId(payload.operationId);
+  if (parsedOp) {
+    const matchKey = manualGoalCreationPendingMatchKey(
+      { userId: payload.userId, subredditId: parsedOp.subredditId },
+      payload.options,
+    );
+    await redis.set(matchKey, payload.operationId, {
+      expiration: new Date(
+        nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
+      ),
+    });
+  }
+}
+
+async function clearPendingMatchKeyIfOwned(
+  redis: RedisClient,
+  matchKey: string,
+  operationId: string,
+): Promise<void> {
+  await runWatchedTransaction<boolean>({
+    redis,
+    keys: [matchKey],
+    attempts: 3,
+    prepare: async () => {
+      const current = await redis.get(matchKey);
+      if (current !== operationId) {
+        return { result: false };
+      }
+      return {
+        result: true,
+        write: async (tx) => {
+          await tx.del(matchKey);
+        },
+      };
+    },
+    exhaustedError: () =>
+      new Error("Pending match key cleanup conflicted on retries."),
+  });
+}
+
+async function readOperationFieldsForPendingCheck(
+  redis: RedisClient,
+  operationId: string,
+): Promise<Record<string, string>> {
+  const operationKey = `${creationOperationKeyPrefix}${operationId}`;
+  const [
+    status,
+    postId,
+    reconciliationStatus,
+    actorUserId,
+    subredditId,
+    subredditName,
+  ] = await Promise.all([
+    redis.hGet(operationKey, "status"),
+    redis.hGet(operationKey, "postId"),
+    redis.hGet(operationKey, "reconciliationStatus"),
+    redis.hGet(operationKey, "actorUserId"),
+    redis.hGet(operationKey, "subredditId"),
+    redis.hGet(operationKey, "subredditName"),
+  ]);
+  const fields: Record<string, string> = {};
+  if (status) fields.status = status;
+  if (postId) fields.postId = postId;
+  if (reconciliationStatus) fields.reconciliationStatus = reconciliationStatus;
+  if (actorUserId) fields.actorUserId = actorUserId;
+  if (subredditId) fields.subredditId = subredditId;
+  if (subredditName) fields.subredditName = subredditName;
+  return fields;
+}
+
+// A partially decoded recovery record cannot establish that a fresh post
+// is different. Tiny Join and Action Button posts have no subscriber target.
+function hasComparableOptions(
+  options: RecoverableManualCreationOptions,
+): boolean {
+  const { postHeight, title, goal, subredditDisplayName, language } = options;
+  return (
+    subGoalPostHeights.includes(postHeight) &&
+    subGoalLanguages.includes(language) &&
+    typeof title === "string" &&
+    title.trim().length > 0 &&
+    typeof subredditDisplayName === "string" &&
+    subredditDisplayName.trim().length > 0 &&
+    (postHeight === "tiny" || postHeight === "cta"
+      ? goal === undefined
+      : typeof goal === "number" && Number.isFinite(goal) && goal > 0)
+  );
+}
+
+export async function getActivePendingManualCreation(
+  redis: RedisClient,
+  {
+    operationId,
+    userId,
+    subredditId,
+    subredditName,
+  }: PendingManualCreationScope & { operationId: string },
+): Promise<PendingManualCreationLookupResult> {
+  const fields = await readOperationFieldsForPendingCheck(redis, operationId);
+  const status = fields.status ?? "";
+  if (
+    !status ||
+    !operationScopeMatches(fields, {
+      actorUserId: userId,
+      subredditId,
+      subredditName,
+    })
+  ) {
+    return { status: "missing" };
+  }
+  if (status === "complete") return { status: "complete" };
+  if (status === "superseded") return { status: "superseded" };
+  if (status === "retired") return { status: "retired" };
+  const needsMarkerScan =
+    status === "submitting" || status === "submission_unknown";
+  if (needsMarkerScan && fields.reconciliationStatus === "exhausted") {
+    return { status: "exhausted" };
+  }
+  if (!isRecoverableOperation(status, fields.postId)) {
+    return { status: "missing" };
+  }
+  const rawPayload = await redis.get(
+    manualGoalCreationRecoveryPayloadKey(operationId),
+  );
+  const payload = parseRecoveryPayload(rawPayload, operationId);
+  if (
+    !payload ||
+    payload.operationId !== operationId ||
+    payload.userId !== userId ||
+    !hasComparableOptions(payload.options)
+  ) {
+    return { status: "unreadable_payload" };
+  }
+  return {
+    status: "pending",
+    payload,
+  };
+}
+
+export async function listActivePendingManualCreations(
+  redis: RedisClient,
+  scope: PendingManualCreationScope,
+): Promise<ActivePendingManualCreation[]> {
+  const userIndexKey = manualGoalCreationPendingByUserKey(scope.userId);
+  const entries = await redis.zRange(
+    userIndexKey,
+    0,
+    maxPendingManualCreationsPerUserLookup - 1,
+    { by: "rank", reverse: true },
+  );
+  const active: ActivePendingManualCreation[] = [];
+  const staleOperationIds: string[] = [];
+  for (const entry of entries) {
+    const result = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: entry.member,
+    });
+    if (result.status === "pending") {
+      active.push(result.payload);
+    } else if (
+      result.status === "complete" ||
+      result.status === "superseded" ||
+      result.status === "retired" ||
+      result.status === "exhausted"
+    ) {
+      staleOperationIds.push(entry.member);
+    }
+  }
+  if (staleOperationIds.length > 0) {
+    await redis.zRem(userIndexKey, staleOperationIds);
+  }
+  return active;
+}
+
+export async function hasActivePendingManualCreation(
+  redis: RedisClient,
+  scope: PendingManualCreationScope,
+): Promise<boolean> {
+  const active = await listActivePendingManualCreations(redis, scope);
+  if (active.length > 0) return true;
+  const dueEntries = await redis.zRange(
+    manualGoalCreationRecoveryDueKey,
+    0,
+    maxDueQueueRolloutCheck - 1,
+  );
+  for (const entry of dueEntries) {
+    const result = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: entry.member,
+    });
+    if (result.status === "pending") return true;
+  }
+  return false;
+}
+
+export function manualCreationOptionsMatch(
+  a: RecoverableManualCreationOptions,
+  b: RecoverableManualCreationOptions,
+): boolean {
+  return (
+    a.postHeight === b.postHeight &&
+    a.title.trim() === b.title.trim() &&
+    a.goal === b.goal &&
+    a.subredditDisplayName.trim() === b.subredditDisplayName.trim() &&
+    a.language === b.language
+  );
+}
+
+export async function findMatchingPendingManualCreation(
+  redis: RedisClient,
+  params: PendingManualCreationScope & {
+    options: RecoverableManualCreationOptions;
+    excludeOperationId?: string;
+  },
+): Promise<MatchingPendingManualCreationResult> {
+  const scope = {
+    userId: params.userId,
+    subredditId: params.subredditId,
+    subredditName: params.subredditName,
+  };
+  const matchKey = manualGoalCreationPendingMatchKey(
+    { userId: params.userId, subredditId: params.subredditId },
+    params.options,
+  );
+  const directOperationId = await redis.get(matchKey);
+  if (directOperationId && directOperationId !== params.excludeOperationId) {
+    const direct = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: directOperationId,
+    });
+    if (direct.status === "pending") {
+      // The key was derived from these exact options. A disagreement means
+      // the index and payload cannot both be trusted.
+      return manualCreationOptionsMatch(direct.payload.options, params.options)
+        ? { status: "matched", payload: direct.payload }
+        : { status: "uncertain", reason: "payload_unreadable" };
+    }
+    if (direct.status === "unreadable_payload") {
+      return { status: "uncertain", reason: "payload_unreadable" };
+    }
+    if (
+      direct.status === "complete" ||
+      direct.status === "superseded" ||
+      direct.status === "retired" ||
+      direct.status === "exhausted"
+    ) {
+      await clearPendingMatchKeyIfOwned(redis, matchKey, directOperationId);
+      await redis.zRem(manualGoalCreationPendingByUserKey(params.userId), [
+        directOperationId,
+      ]);
+    }
+  }
+  const dueEntries = await redis.zRange(
+    manualGoalCreationRecoveryDueKey,
+    0,
+    maxDueQueueRolloutCheck - 1,
+  );
+  for (const entry of dueEntries) {
+    if (
+      entry.member === directOperationId ||
+      entry.member === params.excludeOperationId
+    ) {
+      continue;
+    }
+    const candidate = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: entry.member,
+    });
+    if (
+      candidate.status === "pending" &&
+      manualCreationOptionsMatch(candidate.payload.options, params.options)
+    ) {
+      return { status: "matched", payload: candidate.payload };
+    }
+    if (candidate.status === "unreadable_payload") {
+      return { status: "uncertain", reason: "payload_unreadable" };
+    }
+  }
+  if (dueEntries.length >= maxDueQueueRolloutCheck) {
+    return { status: "uncertain", reason: "due_queue_truncated" };
+  }
+  return { status: "none" };
 }

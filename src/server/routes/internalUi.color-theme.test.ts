@@ -55,6 +55,8 @@ const hoisted = vi.hoisted(() => ({
     hScan: vi.fn(),
     zRem: vi.fn(),
     zAdd: vi.fn(),
+    zRange: vi.fn(),
+    zScore: vi.fn(),
     expire: vi.fn(),
     watch: vi.fn(),
   },
@@ -439,13 +441,45 @@ describe("internalUi color theme create goal routes", () => {
       for (const field of fields as string[]) hash?.delete(field);
     });
     hoisted.redis.hScan.mockResolvedValue({ cursor: 0, fieldValues: [] });
-    hoisted.redis.zRem.mockResolvedValue(undefined);
+    hoisted.redis.zRem.mockImplementation(
+      async (key: string, members: string[]) => {
+        const sortedSet = hoisted.redisSortedSets.get(key);
+        if (!sortedSet) return 0;
+        let removed = 0;
+        for (const member of members) {
+          if (sortedSet.delete(member)) removed += 1;
+        }
+        return removed;
+      },
+    );
     hoisted.redis.zAdd.mockImplementation(async (key, entry) => {
       const sortedSet =
         hoisted.redisSortedSets.get(key) ?? new Map<string, number>();
       sortedSet.set(entry.member, entry.score);
       hoisted.redisSortedSets.set(key, sortedSet);
     });
+    hoisted.redis.zRange.mockImplementation(
+      async (
+        key: string,
+        start: number,
+        stop: number,
+        options?: { reverse?: boolean },
+      ) => {
+        const sortedSet = hoisted.redisSortedSets.get(key);
+        if (!sortedSet) return [];
+        const entries = [...sortedSet.entries()]
+          .map(([member, score]) => ({ member, score }))
+          .sort((a, b) =>
+            options?.reverse ? b.score - a.score : a.score - b.score,
+          );
+        const end = stop < 0 ? entries.length + stop + 1 : stop + 1;
+        return entries.slice(Math.max(0, start), Math.max(0, end));
+      },
+    );
+    hoisted.redis.zScore.mockImplementation(
+      async (key: string, member: string) =>
+        hoisted.redisSortedSets.get(key)?.get(member),
+    );
     hoisted.redis.expire.mockResolvedValue(undefined);
     hoisted.redis.watch.mockImplementation(async () => {
       let queuedDelete: string | undefined;
@@ -2771,7 +2805,7 @@ describe("internalUi color theme create goal routes", () => {
 
     expect(json).toHaveBeenCalledWith({
       showToast:
-        "Your post may already be live. Submit this same form again to check.",
+        "Your post may already be live. Background checks are running automatically—avoid starting over so you don't create a duplicate. You can also submit this form again within 10 minutes to check now.",
       showForm: expect.objectContaining({
         name: formNames.createSubscriberGoalFollowUp,
       }),
@@ -4008,5 +4042,884 @@ describe("internalUi color theme create goal routes", () => {
     } finally {
       error.mockRestore();
     }
+  });
+
+  describe("fresh-menu retry protection for pending manual creations (#444)", () => {
+    const firstAttemptId = "create-goal-first111";
+    const secondAttemptId = "create-goal-second222";
+    const firstOpId = `manual-v2:t5_example:t2_mod:${firstAttemptId}`;
+
+    async function createLostSubmissionAttempt(
+      routes: Map<string, RouteHandler>,
+    ): Promise<void> {
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: firstAttemptId,
+      });
+      hoisted.createGoalPost.mockRejectedValueOnce(
+        new Error("submission response lost"),
+      );
+      const json = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${firstAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining(
+            "Background checks are running automatically",
+          ),
+        }),
+      );
+    }
+
+    it("warns the same moderator on fresh menu open while a submission is pending, and does not warn other moderators or after exhaustion", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // Same moderator opening a fresh menu gets a warning toast + setup form.
+      const modRes = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        modRes,
+      );
+      expect(modRes.json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("checked in the background"),
+        showForm: expect.objectContaining({
+          name: formNames.createGoalSetup,
+        }),
+      });
+
+      // Another moderator does not receive the warning.
+      hoisted.context.userId = "t2_other_mod";
+      const otherRes = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        otherRes,
+      );
+      const otherPayload = (otherRes.json as ReturnType<typeof vi.fn>).mock
+        .calls[0]?.[0] as Record<string, unknown>;
+      expect(otherPayload.showToast).toBeUndefined();
+      expect(otherPayload.showForm).toBeDefined();
+
+      // Exhausted attempt no longer warns the original moderator.
+      hoisted.context.userId = "t2_mod";
+      const opHash = hoisted.redisHashes.get(
+        `subscriber_goal_creation_v1:${firstOpId}`,
+      );
+      expect(opHash).toBeDefined();
+      opHash!.set("reconciliationStatus", "exhausted");
+      const afterExhaustRes = { json: vi.fn() } as unknown as Response;
+      await routes.get(internalRoutes.menu.createGoal)?.(
+        { body: {} } as Request,
+        afterExhaustRes,
+      );
+      const afterExhaustPayload = (
+        afterExhaustRes.json as ReturnType<typeof vi.fn>
+      ).mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(afterExhaustPayload.showToast).toBeUndefined();
+      expect(afterExhaustPayload.showForm).toBeDefined();
+    });
+
+    it("offers to resume a matching pending attempt on fresh-menu retry and adopts the original post with only one outgoing submission", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(Date.parse("2026-12-20T01:00:00.000Z"));
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // Simulate 11 minutes passing (past Reddit's 10-minute form grant).
+      // Moderator opens a fresh menu and reaches Step 3 with identical details.
+      vi.advanceTimersByTime(11 * 60 * 1000);
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+
+      // Step 3 submit with fresh attempt ID does NOT submit a second post;
+      // it offers to resume the matching pending attempt by default.
+      const promptJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: promptJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const promptResponse = promptJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        showForm: {
+          name: string;
+          form: {
+            fields: Array<{
+              name: string;
+              defaultValue?: string[];
+              options?: Array<{ value: string }>;
+            }>;
+          };
+        };
+      };
+      expect(promptResponse.showToast).toContain("matching post submission");
+      const resolutionField = promptResponse.showForm.form.fields.find(
+        (field) => field.name === "pendingAttemptResolution",
+      );
+      expect(resolutionField?.defaultValue).toEqual([`resume:${firstOpId}`]);
+      expect(resolutionField?.options?.map((o) => o.value)).toEqual([
+        `resume:${firstOpId}`,
+        `new:${firstOpId}`,
+      ]);
+
+      // First resume check while original post is still not visible:
+      // still only 1 outgoing submission, and the form keeps the resume option.
+      hoisted.reddit.getNewPosts.mockReturnValue({
+        all: vi.fn(async () => []),
+      });
+      const stillPendingJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: stillPendingJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const stillPendingResponse = stillPendingJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        showForm: {
+          form: {
+            fields: Array<{ name: string; defaultValue?: string[] }>;
+          };
+        };
+      };
+      expect(stillPendingResponse.showToast).toContain(
+        "Background checks are running automatically",
+      );
+      expect(
+        stillPendingResponse.showForm.form.fields.find(
+          (field) => field.name === "pendingAttemptResolution",
+        )?.defaultValue,
+      ).toEqual([`resume:${firstOpId}`]);
+
+      // Advance past the next reconciliation window (5 minutes) and make the
+      // original post visible with its stored submissionMarker.
+      vi.advanceTimersByTime(6 * 60 * 1000);
+      const marker = hoisted.redisHashes
+        .get(`subscriber_goal_creation_v1:${firstOpId}`)
+        ?.get("submissionMarker");
+      expect(marker).toBeTruthy();
+      hoisted.reddit.getNewPosts.mockReturnValue({
+        all: vi.fn(async () => [
+          {
+            id: "t3_original_adopted",
+            title: "Welcome!",
+            subredditId: "t5_example",
+            subredditName: "ExampleSub",
+            createdAt: new Date(Date.parse("2026-12-20T01:00:05.000Z")),
+            permalink: "/r/ExampleSub/comments/original_adopted/",
+            approve: vi.fn(),
+            highlight: vi.fn(async () => {
+              hoisted.highlightedPostIds.push("t3_original_adopted");
+            }),
+            isHighlighted: vi.fn(async () => true),
+          },
+        ]),
+      });
+      hoisted.reddit.getPostData.mockResolvedValue({
+        submissionMarker: marker,
+      });
+
+      const resumeSuccessJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: resumeSuccessJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(resumeSuccessJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("created"),
+          navigateTo:
+            "https://reddit.com/r/ExampleSub/comments/t3_original_adopted",
+        }),
+      );
+      // Both the fresh draft and the original draft are cleaned up.
+      expect(
+        hoisted.redisValues.has(
+          `create_goal_draft_v5:t2_mod:${firstAttemptId}`,
+        ),
+      ).toBe(false);
+      expect(
+        hoisted.redisValues.has(
+          `create_goal_draft_v5:t2_mod:${secondAttemptId}`,
+        ),
+      ).toBe(false);
+    });
+
+    it("preserves deliberate new goals when details differ, when the moderator explicitly chooses new, or when the earlier attempt is exhausted", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // 1. Different goal target proceeds immediately without a pending prompt.
+      const diffGoalAttempt = "create-goal-diffgoal3";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: diffGoalAttempt,
+        postTitle: "Help us reach 2,500 subscribers!",
+        subscriberGoal: 2500,
+      });
+      const diffGoalJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${diffGoalAttempt}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: diffGoalJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(2);
+      expect(diffGoalJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+
+      // 2. Matching details with explicit "new:<opId>" override proceeds to submit.
+      const overrideAttempt = "create-goal-override4";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: overrideAttempt,
+      });
+      const overrideJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${overrideAttempt}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`new:${firstOpId}`],
+          },
+        } as Request,
+        { json: overrideJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(3);
+      expect(overrideJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+
+      // 3. Exhausted pending attempt is excluded and proceeds immediately.
+      hoisted.redisHashes
+        .get(`subscriber_goal_creation_v1:${firstOpId}`)!
+        .set("reconciliationStatus", "exhausted");
+      const afterExhaustAttempt = "create-goal-exhausted5";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: afterExhaustAttempt,
+      });
+      const afterExhaustJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${afterExhaustAttempt}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: afterExhaustJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(4);
+      expect(afterExhaustJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+    });
+
+    it("never claims absence or invites another submit when a pending attempt exhausts or goes missing before clicking Resume (#444 F4)", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // 1. Mark the pending attempt exhausted (e.g. after ambiguous or unsuccessful scans).
+      hoisted.redisHashes
+        .get(`subscriber_goal_creation_v1:${firstOpId}`)!
+        .set("reconciliationStatus", "exhausted");
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+      const exhaustedJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: exhaustedJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const exhaustedResponse = exhaustedJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        showForm?: unknown;
+      };
+      expect(exhaustedResponse.showToast).toContain("may already be live");
+      expect(exhaustedResponse.showToast).toContain("recent posts");
+      expect(exhaustedResponse.showToast).not.toContain("without a live post");
+      expect(exhaustedResponse.showForm).toBeUndefined();
+
+      // 2. Missing operation state also returns uncertainty guidance without re-opening the form.
+      const missingJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [
+              "resume:manual-v2:t5_example:t2_mod:create-goal-missing",
+            ],
+          },
+        } as Request,
+        { json: missingJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const missingResponse = missingJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        showForm?: unknown;
+      };
+      expect(missingResponse.showToast).toContain("may already be live");
+      expect(missingResponse.showToast).not.toContain("without a live post");
+      expect(missingResponse.showForm).toBeUndefined();
+    });
+
+    it("navigates to the original post when background recovery completes while the selector is open, and refuses unverifiable completions (#444 F5)", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // Fresh menu reaches Step 3 and receives the pending selector.
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+      const promptJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: promptJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+
+      // Background recovery completes op1 before the moderator clicks Resume.
+      const opHash = hoisted.redisHashes.get(
+        `subscriber_goal_creation_v1:${firstOpId}`,
+      )!;
+      opHash.set("status", "complete");
+      opHash.set("postId", "t3_bg_completed");
+      opHash.set(
+        "crosspostDispatchResult",
+        JSON.stringify({ status: "skipped" }),
+      );
+      opHash.set(
+        "highlightResult",
+        JSON.stringify({
+          outcome: "highlighted",
+          issues: [],
+          capacityOutcome: "not_needed",
+          cleanupOutcome: "not_needed",
+          rollbackOutcome: "not_needed",
+        }),
+      );
+      hoisted.reddit.getPostById.mockResolvedValueOnce({
+        id: "t3_bg_completed",
+        subredditId: "t5_example",
+        subredditName: "ExampleSub",
+        title: "Welcome!",
+        removed: false,
+        spam: false,
+      });
+
+      const resumeCompletedJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: resumeCompletedJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const completedResponse = resumeCompletedJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        navigateTo?: string;
+        showForm?: unknown;
+      };
+      expect(completedResponse.navigateTo).toBe(
+        "https://reddit.com/r/ExampleSub/comments/t3_bg_completed",
+      );
+      expect(completedResponse.showToast).toContain("created");
+      expect(completedResponse.showForm).toBeUndefined();
+      expect(
+        hoisted.redisValues.has(
+          `create_goal_draft_v5:t2_mod:${secondAttemptId}`,
+        ),
+      ).toBe(false);
+
+      // Negative control: an unverifiable completion (missing crosspost metadata)
+      // must NOT report success or submit a new post.
+      opHash.set("crosspostDispatchResult", "not-valid-json");
+      const thirdAttemptId = "create-goal-third333";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: thirdAttemptId,
+      });
+      hoisted.reddit.getPostById.mockResolvedValueOnce({
+        id: "t3_bg_completed",
+        subredditId: "t5_example",
+        subredditName: "ExampleSub",
+        title: "Welcome!",
+        removed: false,
+        spam: false,
+      });
+      const uncertainJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${thirdAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: uncertainJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const uncertainResponse = uncertainJson.mock.calls[0]?.[0] as {
+        showToast: string;
+        navigateTo?: string;
+        showForm?: unknown;
+      };
+      expect(uncertainResponse.navigateTo).toBeUndefined();
+      expect(uncertainResponse.showForm).toBeUndefined();
+      expect(uncertainResponse.showToast).toContain("may already be live");
+    });
+
+    it("serializes two simultaneously started matching fresh drafts under the community lease so only one outgoing submission runs, while a different goal proceeds (#444 F1/F9)", async () => {
+      const routes = createRouteHarness();
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: firstAttemptId,
+      });
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+
+      let enteredFirstSubmit!: () => void;
+      const firstEntered = new Promise<void>((resolve) => {
+        enteredFirstSubmit = resolve;
+      });
+      let releaseFirstSubmit!: () => void;
+      const firstGate = new Promise<void>((resolve) => {
+        releaseFirstSubmit = resolve;
+      });
+      hoisted.createGoalPost.mockImplementationOnce(async () => {
+        enteredFirstSubmit();
+        await firstGate;
+        throw new Error("submission response lost");
+      });
+
+      const firstJson = vi.fn();
+      const secondJson = vi.fn();
+      // Start BOTH matching Step 3 callbacks simultaneously before either registers.
+      const both = Promise.all([
+        routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+          {
+            body: {
+              [`afterSubscribeButtonText__creation_attempt__${firstAttemptId}`]:
+                "View the Top Post Today",
+            },
+          } as Request,
+          { json: firstJson } as unknown as Response,
+        ),
+        routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+          {
+            body: {
+              [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+                "View the Top Post Today",
+            },
+          } as Request,
+          { json: secondJson } as unknown as Response,
+        ),
+      ]);
+      await firstEntered;
+      releaseFirstSubmit();
+      await both;
+
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      const responses = [
+        firstJson.mock.calls[0]?.[0] as { showToast: string },
+        secondJson.mock.calls[0]?.[0] as { showToast: string },
+      ];
+      expect(
+        responses.some((r) =>
+          r.showToast.includes("Background checks are running automatically"),
+        ),
+      ).toBe(true);
+      expect(
+        responses.some((r) => r.showToast.includes("matching post submission")),
+      ).toBe(true);
+
+      // A different goal still proceeds cleanly.
+      const diffAttemptId = "create-goal-diff-f1";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: diffAttemptId,
+        postTitle: "Reach 5,000 subscribers!",
+        subscriberGoal: 5000,
+      });
+      const diffJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${diffAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: diffJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(2);
+      expect(diffJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+    });
+
+    it("fails closed on Redis pending-lookup errors and failed recovery registration, then recovers on retry (#444 F2)", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // 1. Reject the pending-match lookup on a matching retry -> must NOT submit.
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+      const origZRange = hoisted.redis.zRange.getMockImplementation()!;
+      const origGet = hoisted.redis.get.getMockImplementation()!;
+      hoisted.redis.get.mockImplementation(async (key: string) => {
+        if (key.startsWith("manual_goal_creation_pending_match_v1:")) {
+          throw new Error("redis read failed");
+        }
+        return origGet(key);
+      });
+      const failedLookupJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: failedLookupJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(failedLookupJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("Try again"),
+        }),
+      );
+
+      // Restore Redis -> retry now detects the pending match and offers Resume.
+      hoisted.redis.get.mockImplementation(origGet);
+      const recoveredLookupJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: recoveredLookupJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(recoveredLookupJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("matching post submission"),
+        }),
+      );
+
+      // 2. Reject per-user index zAdd during fresh registration -> must NOT submit.
+      const freshAttemptId = "create-goal-f2-reg";
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: freshAttemptId,
+        postTitle: "Distinct Goal",
+        subscriberGoal: 3000,
+      });
+      const origZAdd = hoisted.redis.zAdd.getMockImplementation()!;
+      hoisted.redis.zAdd.mockImplementation(async (key, entry) => {
+        if (key.startsWith("manual_goal_creation_pending_by_user_v1:")) {
+          throw new Error("redis zAdd failed");
+        }
+        return origZAdd(key, entry);
+      });
+      const failedRegJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${freshAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: failedRegJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+
+      // Restore zAdd -> retry succeeds cleanly with confirmed empty match lookup.
+      hoisted.redis.zAdd.mockImplementation(origZAdd);
+      hoisted.redis.zRange.mockImplementation(origZRange);
+      const recoveredRegJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${freshAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: recoveredRegJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(2);
+      expect(recoveredRegJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+    });
+
+    it("does not allow another moderator's resume request to clear the original moderator's pending recovery", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      // Another moderator tries to submit resume:<firstOpId>.
+      hoisted.context.userId = "t2_other_mod";
+      hoisted.reddit.getCurrentUser.mockResolvedValue({
+        id: "t2_other_mod",
+        username: "OtherMod",
+      });
+      hoisted.reddit.getModerators.mockReturnValue({
+        all: vi.fn(async () => [
+          {
+            id: "t2_other_mod",
+            username: "OtherMod",
+            moderatorInfo: { modPermissions: ["all"] },
+          },
+        ]),
+      });
+      const otherAttemptId = "create-goal-other999";
+      hoisted.redisValues.set(
+        `create_goal_draft_v5:t2_other_mod:${otherAttemptId}`,
+        JSON.stringify({
+          version: 5,
+          stage: "follow-up",
+          creationAttemptId: otherAttemptId,
+          language: "en",
+          postHeight: "regular",
+          subredditDisplayName: "ExampleSub",
+          customDeveloperField: "",
+          details: {
+            kind: "subscriber-goal",
+            postTitle: "Welcome!",
+            subscriberGoal: 1000,
+            colorTheme: "red",
+            crosspost: true,
+            afterSubscribePreset: "top-post-day",
+          },
+        }),
+      );
+      const otherJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${otherAttemptId}`]:
+              "View the Top Post Today",
+            pendingAttemptResolution: [`resume:${firstOpId}`],
+          },
+        } as Request,
+        { json: otherJson } as unknown as Response,
+      );
+
+      // Zero new submissions, and the original moderator's recovery payload
+      // and due-queue entry remain intact.
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(
+        hoisted.redisValues.has(
+          `manual_goal_creation_recovery_v1:${firstOpId}`,
+        ),
+      ).toBe(true);
+      expect(
+        hoisted.redisSortedSets
+          .get("manual_goal_creation_recovery_due_v1")
+          ?.has(firstOpId),
+      ).toBe(true);
+      expect(
+        hoisted.redisSortedSets
+          .get("manual_goal_creation_pending_by_user_v1:t2_mod")
+          ?.has(firstOpId),
+      ).toBe(true);
+    });
+
+    it("fails closed when a pending submission has a missing or malformed payload, then offers Resume once restored (#444 F6)", async () => {
+      const routes = createRouteHarness();
+      await createLostSubmissionAttempt(routes);
+
+      const payloadKey = `manual_goal_creation_recovery_v1:${firstOpId}`;
+      const savedPayload = hoisted.redisValues.get(payloadKey)!;
+      expect(savedPayload).toBeTruthy();
+
+      seedCreateGoalDraft("regular", "en", {
+        creationAttemptId: secondAttemptId,
+      });
+
+      // 1. Missing payload -> must NOT submit a second post.
+      hoisted.redisValues.delete(payloadKey);
+      const missingPayloadJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: missingPayloadJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(missingPayloadJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("Try again"),
+        }),
+      );
+
+      // 2. Malformed JSON payload -> must NOT submit a second post.
+      hoisted.redisValues.set(payloadKey, "{not-valid-json");
+      const malformedPayloadJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: malformedPayloadJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(malformedPayloadJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("Try again"),
+        }),
+      );
+
+      // Valid JSON can still lack the fields needed to rule out a duplicate.
+      const incomplete = JSON.parse(savedPayload) as {
+        options: { postHeight?: string };
+      };
+      delete incomplete.options.postHeight;
+      hoisted.redisValues.set(payloadKey, JSON.stringify(incomplete));
+      const incompleteJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: incompleteJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(incompleteJson).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("Try again"),
+      });
+
+      // 3. Restore payload -> fresh Step 3 now offers Resume.
+      hoisted.redisValues.set(payloadKey, savedPayload);
+      const restoredJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${secondAttemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: restoredJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(restoredJson).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showToast: expect.stringContaining("matching post submission"),
+        }),
+      );
+    });
+
+    it("repairs a missing due-queue entry before submitting on retry after a partial enqueue failure (#444 F7)", async () => {
+      const routes = createRouteHarness();
+      const attemptId = "create-goal-f7-retry";
+      const opId = `manual-v2:t5_example:t2_mod:${attemptId}`;
+      seedCreateGoalDraft("regular", "en", { creationAttemptId: attemptId });
+
+      // Fail only the due-queue zAdd after the payload write.
+      const origZAdd = hoisted.redis.zAdd.getMockImplementation()!;
+      hoisted.redis.zAdd.mockImplementation(async (key, entry) => {
+        if (key === "manual_goal_creation_recovery_due_v1") {
+          throw new Error("due queue zAdd failed");
+        }
+        return origZAdd(key, entry);
+      });
+      const firstJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${attemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: firstJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(0);
+      expect(
+        hoisted.redisValues.has(`manual_goal_creation_recovery_v1:${opId}`),
+      ).toBe(true);
+      expect(
+        hoisted.redisSortedSets
+          .get("manual_goal_creation_recovery_due_v1")
+          ?.has(opId) ?? false,
+      ).toBe(false);
+
+      // Restore Redis and retry the same attempt: verify the due-queue entry
+      // ALREADY exists inside createGoalPost before the post is submitted.
+      hoisted.redis.zAdd.mockImplementation(origZAdd);
+      let duePresentAtSubmit = false;
+      const origCreateGoalPost =
+        hoisted.createGoalPost.getMockImplementation()!;
+      hoisted.createGoalPost.mockImplementationOnce(async (...args) => {
+        duePresentAtSubmit = Boolean(
+          hoisted.redisSortedSets
+            .get("manual_goal_creation_recovery_due_v1")
+            ?.has(opId),
+        );
+        return origCreateGoalPost(...args);
+      });
+      const retryJson = vi.fn();
+      await routes.get(internalRoutes.forms.createSubscriberGoalFollowUp)?.(
+        {
+          body: {
+            [`afterSubscribeButtonText__creation_attempt__${attemptId}`]:
+              "View the Top Post Today",
+          },
+        } as Request,
+        { json: retryJson } as unknown as Response,
+      );
+      expect(hoisted.createGoalPost).toHaveBeenCalledTimes(1);
+      expect(duePresentAtSubmit).toBe(true);
+      expect(retryJson).toHaveBeenCalledWith(
+        expect.objectContaining({ navigateTo: expect.any(String) }),
+      );
+    });
   });
 });

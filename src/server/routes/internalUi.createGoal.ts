@@ -13,7 +13,10 @@ import type {
 } from "../../shared/types/api";
 import { resolveSubGoalColorTheme } from "../../shared/subGoalColorTheme";
 import { subGoalPostHeights } from "../../shared/subGoalPostHeight";
-import { subGoalLanguages } from "../../shared/subGoalPostI18n";
+import {
+  resolveSubGoalLanguage,
+  subGoalLanguages,
+} from "../../shared/subGoalPostI18n";
 import { internalRoutes } from "../../shared/routes";
 import {
   CreateGoalDraftLeaseInProgressError,
@@ -38,6 +41,11 @@ import {
   buildCreateGoalFollowUpForm,
 } from "./internalUi.createGoalForms";
 import { readCreationAttemptCallback } from "./internalUi.createGoalFields";
+import {
+  hasActivePendingManualCreation,
+  manualGoalCreationPendingByUserKey,
+  manualGoalCreationRecoveryDueKey,
+} from "../jobs/manualCreationRecovery";
 import {
   submitCreateGoalFollowUp,
   logCreateGoalBusy,
@@ -151,12 +159,13 @@ function registerCreateGoalMenuRoute(
         stage: "setup",
         creationAttemptId,
       });
-      res.json({
-        showForm: await buildCreateGoalSetupForm(
+      res.json(
+        await buildCreateGoalMenuResponse(
           defaultPostHeight,
           creationAttemptId,
+          context.userId,
         ),
-      });
+      );
     } catch (error) {
       logDiagnostic(
         "error",
@@ -488,4 +497,52 @@ function resolveDraftDetails(
     };
   }
   return details;
+}
+
+async function buildCreateGoalMenuResponse(
+  defaultPostHeight: "regular" | "cta",
+  creationAttemptId: string,
+  userId: string,
+): Promise<UiResponse> {
+  const showForm = await buildCreateGoalSetupForm(
+    defaultPostHeight,
+    creationAttemptId,
+  );
+  const pendingWarning = await resolvePendingManualCreationWarning(userId);
+  return pendingWarning
+    ? { showToast: pendingWarning, showForm }
+    : { showForm };
+}
+
+async function resolvePendingManualCreationWarning(
+  userId: string,
+): Promise<string | undefined> {
+  try {
+    const [userCandidates, dueCandidates] = await Promise.all([
+      redis.zRange(manualGoalCreationPendingByUserKey(userId), 0, 0),
+      redis.zRange(manualGoalCreationRecoveryDueKey, 0, 0),
+    ]);
+    if (userCandidates.length === 0 && dueCandidates.length === 0) {
+      return undefined;
+    }
+    const subreddit = await reddit.getCurrentSubreddit();
+    const hasPending = await hasActivePendingManualCreation(redis, {
+      userId,
+      subredditId: subreddit.id,
+      subredditName: subreddit.name,
+    });
+    if (!hasPending) return undefined;
+    return translate(
+      resolveSubGoalLanguage(subreddit.language),
+      "moderator.setup.pendingWarning",
+    );
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "create_goal_pending_lookup_failed",
+      { workflow: "create_goal", phase: "setup_form" },
+      error,
+    );
+    return undefined;
+  }
 }

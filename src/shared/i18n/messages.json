@@ -1145,6 +1145,48 @@
       "placeholders": {},
       "protectedTokens": []
     },
+    "moderator.setup.pendingWarning": {
+      "description": "Moderator workflow: warning when opening create menu while a prior submission is still being checked in the background",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingFoundToast": {
+      "description": "Moderator workflow: toast when a matching pending submission is detected before creating a duplicate",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingAction": {
+      "description": "Moderator workflow: label for choosing whether to resume a matching pending submission or start a new post",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingActionHelp": {
+      "description": "Moderator workflow: help text for choosing whether to resume a matching pending submission",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingResume": {
+      "description": "Moderator workflow: option to resume checking the matching pending submission",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingStartNew": {
+      "description": "Moderator workflow: option to override and submit a new post anyway",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "moderator.followUp.pendingNoLongerActive": {
+      "description": "Moderator workflow: toast when a selected pending submission finished or expired before resuming",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
     "moderator.color.red": {
       "description": "Moderator workflow: Color red",
       "policy": "fallback",
@@ -2453,6 +2495,13 @@
         "moderator.followUp.discord": "Link to a Discord Server",
         "moderator.followUp.web": "Link to a Webpage URL",
         "moderator.followUp.wiki": "Link to the Subreddit Wiki",
+        "moderator.setup.pendingWarning": "A recent post submission is still being checked in the background. Avoid starting over for the same goal so you don't create a duplicate.",
+        "moderator.followUp.pendingFoundToast": "A matching post submission is still being checked in the background. Resume that check to avoid a duplicate, or choose to start a new post anyway.",
+        "moderator.followUp.pendingAction": "Pending submission found",
+        "moderator.followUp.pendingActionHelp": "Background checks are still looking for your earlier matching post. Resuming checks that attempt without posting a duplicate.",
+        "moderator.followUp.pendingResume": "Check existing pending submission (Recommended)",
+        "moderator.followUp.pendingStartNew": "Start a new post anyway",
+        "moderator.followUp.pendingNoLongerActive": "That pending check is no longer active, and your post may already be live. Check the community’s recent posts before creating another.",
         "moderator.color.red": "Red",
         "moderator.color.green": "Green",
         "moderator.color.purple": "Purple",
@@ -2568,7 +2617,7 @@
         "errors.network.failed": "Request failed",
         "errors.create.moderatorPermission": "Give {appAccount} Manage Posts permission in r/{subredditName}, then try again.",
         "errors.create.inProgress": "This Subscriber Goal creation is already in progress. Please wait a moment and try again.",
-        "errors.create.outcomeUnknown": "Your post may already be live. Submit this same form again to check.",
+        "errors.create.outcomeUnknown": "Your post may already be live. Background checks are running automatically—avoid starting over so you don't create a duplicate. You can also submit this form again within 10 minutes to check now.",
         "errors.create.outcomeUnknownExpired": "Your post may already be live. This form has expired. Check the community’s recent posts before creating another.",
         "errors.create.permissionVerification": "Reddit could not verify Subscriber Goal's moderator permissions in r/{subredditName}.",
         "errors.create.permissionVerificationRetry": "Reddit could not verify Subscriber Goal's moderator permissions in r/{subredditName}. Please try again shortly.",
