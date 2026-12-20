@@ -6,6 +6,7 @@ import {
 } from "../data/appAccountHealthRetry";
 import {
   appAccountRecoveryStateKey,
+  isRemovalNoticeDelivered,
   isTerminalRecoveryStatus,
   updateRecoveryState,
 } from "./appAccountRecoveryState";
@@ -34,6 +35,8 @@ export {
   appAccountHealthMaxRetryAttempts,
 } from "../data/appAccountHealthRetry";
 export const subscriberGoalAppUsername = "subscriber-goal";
+/** On the health retry's own schedule, ten tries span about four hours. */
+export const appAccountHealthMaxNoticeAttempts = 10;
 
 export type AppAccountHealthStatus = "healthy" | "unhealthy" | "unknown";
 
@@ -47,7 +50,9 @@ export type AppAccountHealthResult = {
     | "deduplicated"
     | "modmail"
     | "installer_dm"
+    | "removal_pm"
     | "failed"
+    | "exhausted"
     | "busy";
 };
 
@@ -87,6 +92,8 @@ type HealthCheck = {
   nowMs: number;
 };
 
+type HealthNotification = AppAccountHealthResult["notification"];
+
 type ModeratorPermissions = {
   appUsername: string | undefined;
   permissions: string[];
@@ -98,6 +105,7 @@ export async function checkAppAccountHealth({
   subredditName,
   subredditId,
   notify = true,
+  accountIsModerator = false,
   scheduleUnknownRetry = true,
   language,
   nowMs = Date.now(),
@@ -107,6 +115,8 @@ export async function checkAppAccountHealth({
   subredditName: string;
   subredditId?: string;
   notify?: boolean;
+  /** The caller saw the account in the moderator list. */
+  accountIsModerator?: boolean;
   scheduleUnknownRetry?: boolean;
   language?: unknown;
   nowMs?: number;
@@ -130,7 +140,14 @@ export async function checkAppAccountHealth({
   }
   const healthy = permissions.includes("all") || permissions.includes("posts");
   if (healthy) return recordHealthyAppAccount(check, inspection, recovery);
-  return recordUnhealthyAppAccount(check, inspection, notify);
+  return recordUnhealthyAppAccount(check, inspection, {
+    notify,
+    // The removal PM doesn't cover an account that is back without Manage Posts.
+    coveredByRemovalPm:
+      !accountIsModerator &&
+      permissions.length === 0 &&
+      isRemovalNoticeDelivered(currentRecovery),
+  });
 }
 
 async function inspectAppAccountPermissions(
@@ -310,10 +327,16 @@ async function saveHealthyState(
   });
 }
 
+type NoticeRequest = {
+  notify: boolean;
+  /** The account is still missing after a removal that a PM announced. */
+  coveredByRemovalPm: boolean;
+};
+
 async function recordUnhealthyAppAccount(
   check: HealthCheck,
   inspection: ModeratorPermissions,
-  notify: boolean,
+  request: NoticeRequest,
 ): Promise<AppAccountHealthResult> {
   const { redis, subredditName, subredditId, nowMs } = check;
   const { appUsername, permissions } = inspection;
@@ -324,7 +347,7 @@ async function recordUnhealthyAppAccount(
   });
 
   let notificationLockToken: string | undefined;
-  if (notify) {
+  if (request.notify) {
     notificationLockToken = await acquireRedisLock(
       redis,
       appAccountHealthNotificationLockKey,
@@ -351,7 +374,7 @@ async function recordUnhealthyAppAccount(
     return await recordHealthIncident(
       check,
       inspection,
-      notify,
+      request,
       notificationLockToken,
     );
   } finally {
@@ -365,10 +388,22 @@ async function recordUnhealthyAppAccount(
   }
 }
 
+/** Whether moderators were already told about this incident. */
+function wasNoticeDelivered(
+  previous: Record<string, string>,
+  coveredByRemovalPm: boolean,
+): boolean {
+  if (previous.status !== "unhealthy") return false;
+  if (previous.notification === "removal_pm") return coveredByRemovalPm;
+  return !["not_needed", "notifying", "failed", "exhausted"].includes(
+    previous.notification ?? "",
+  );
+}
+
 async function recordHealthIncident(
   check: HealthCheck,
   { appUsername, permissions }: ModeratorPermissions,
-  notify: boolean,
+  { notify, coveredByRemovalPm }: NoticeRequest,
   notificationLockToken: string | undefined,
 ): Promise<AppAccountHealthResult> {
   const { redis, subredditName, nowMs } = check;
@@ -376,43 +411,41 @@ async function recordHealthIncident(
   const previous = await redis.hGetAll(appAccountHealthStateKey);
   const existingIncident =
     previous.status === "unhealthy" && previous.notification !== "not_needed";
-  const shouldNotify =
-    notify && (!existingIncident || previous.notification === "notifying");
-  let notification: AppAccountHealthResult["notification"] = notify
-    ? "failed"
-    : "not_needed";
-
-  if (shouldNotify) {
-    const incidentToken = notificationLockToken ?? String(nowMs);
+  const incident = {
+    status: "unhealthy",
+    checkedAt: String(nowMs),
+    appUsername: appUsername ?? "",
+    permissions: permissions.join(","),
+    incidentFingerprint: fingerprint,
+    ...(existingIncident ? {} : { incidentStartedAt: String(nowMs) }),
+  };
+  let notification: HealthNotification;
+  if (wasNoticeDelivered(previous, coveredByRemovalPm)) {
+    await redis.hSet(appAccountHealthStateKey, incident);
+    notification = notify ? "deduplicated" : "not_needed";
+  } else if (coveredByRemovalPm) {
+    notification = "removal_pm";
+    // Without its token, a general notice still being sent can't replace this.
     await redis.hSet(appAccountHealthStateKey, {
-      status: "unhealthy",
-      checkedAt: String(nowMs),
-      appUsername: appUsername ?? "",
-      permissions: permissions.join(","),
-      incidentFingerprint: fingerprint,
-      incidentToken,
-      ...(existingIncident ? {} : { incidentStartedAt: String(nowMs) }),
-      notification: "notifying",
+      ...incident,
+      incidentToken: "",
+      notification,
+      notificationAttempts: "0",
     });
-    notification = await sendHealthIncidentNotification(check);
   } else if (notify) {
-    notification = "deduplicated";
-  }
-
-  const current = await redis.hGetAll(appAccountHealthStateKey);
-  const mayFinalize =
-    !shouldNotify || current.incidentToken === notificationLockToken;
-  // Leave the existing notifying state for the next health retry on contention.
-  if (mayFinalize && notification !== "busy")
+    notification = await tryHealthNotice(
+      check,
+      previous,
+      incident,
+      notificationLockToken ?? String(nowMs),
+    );
+  } else {
+    notification = "not_needed";
     await redis.hSet(appAccountHealthStateKey, {
-      status: "unhealthy",
-      checkedAt: String(nowMs),
-      appUsername: appUsername ?? "",
-      permissions: permissions.join(","),
-      incidentFingerprint: fingerprint,
-      ...(notify || !existingIncident ? { notification } : {}),
-      ...(existingIncident ? {} : { incidentStartedAt: String(nowMs) }),
+      ...incident,
+      ...(existingIncident ? {} : { notification }),
     });
+  }
   logDiagnostic("warn", "app_account_unhealthy", {
     workflow: "app_account_health",
     phase: "permission_check",
@@ -430,6 +463,67 @@ async function recordHealthIncident(
   };
 }
 
+/**
+ * Sends the general notice and stores how it went. A failed or interrupted
+ * try stays open for the next check, up to the cap (F-12-1).
+ */
+async function tryHealthNotice(
+  check: HealthCheck,
+  previous: Record<string, string>,
+  incident: Record<string, string>,
+  incidentToken: string,
+): Promise<HealthNotification> {
+  const { redis, subredditName } = check;
+  const previousAttempts =
+    previous.status === "unhealthy"
+      ? Number(previous.notificationAttempts) || 0
+      : 0;
+  if (previousAttempts >= appAccountHealthMaxNoticeAttempts) {
+    // Reached without a log line only when the last try was interrupted.
+    if (previous.notification !== "exhausted")
+      logNoticeExhausted(subredditName, previousAttempts);
+    await redis.hSet(appAccountHealthStateKey, {
+      ...incident,
+      notification: "exhausted",
+    });
+    return "exhausted";
+  }
+
+  // Saved before sending, so an interrupted try counts too.
+  const attempts = previousAttempts + 1;
+  await redis.hSet(appAccountHealthStateKey, {
+    ...incident,
+    incidentToken,
+    notification: "notifying",
+    notificationAttempts: String(attempts),
+  });
+  const outcome = await sendHealthIncidentNotification(check);
+  const notification =
+    outcome === "failed" && attempts >= appAccountHealthMaxNoticeAttempts
+      ? "exhausted"
+      : outcome;
+  const current = await redis.hGetAll(appAccountHealthStateKey);
+  if (current.incidentToken !== incidentToken) return notification;
+  await redis.hSet(
+    appAccountHealthStateKey,
+    notification === "busy"
+      ? // Nothing was tried: leave the notice open for the next check.
+        { notificationAttempts: String(previousAttempts) }
+      : { ...incident, notification },
+  );
+  if (notification === "exhausted") logNoticeExhausted(subredditName, attempts);
+  return notification;
+}
+
+function logNoticeExhausted(subredditName: string, attempts: number): void {
+  logDiagnostic("warn", "app_account_health_notification_exhausted", {
+    workflow: "app_account_health",
+    phase: "notification",
+    subredditName,
+    attempts,
+  });
+}
+
 async function sendHealthIncidentNotification({
   reddit,
   redis,
@@ -437,8 +531,8 @@ async function sendHealthIncidentNotification({
   subredditId,
   language,
   nowMs,
-}: HealthCheck): Promise<AppAccountHealthResult["notification"]> {
-  let notification: AppAccountHealthResult["notification"] = "failed";
+}: HealthCheck): Promise<HealthNotification> {
+  let notification: HealthNotification = "failed";
   const message = buildAppAccountRecoveryMessage(subredditName, language);
   if (subredditId) {
     try {

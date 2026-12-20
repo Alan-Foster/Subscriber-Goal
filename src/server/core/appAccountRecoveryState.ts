@@ -41,6 +41,26 @@ export function isTerminalRecoveryStatus(status: string | undefined): boolean {
   ].includes(status ?? "");
 }
 
+/**
+ * Whether moderators were told by PM that the app account was removed, and it
+ * hasn't been a moderator since. A later upgrade or reinvite carries that
+ * forward; a reinstall starts over (F-12-2).
+ */
+export function isRemovalNoticeDelivered(
+  recovery: Record<string, string>,
+): boolean {
+  const delivered =
+    recovery.reason === "removal"
+      ? recovery.notification === "sent"
+      : recovery.removalNotice === "sent";
+  return (
+    delivered &&
+    recovery.status !== "healthy" &&
+    recovery.status !== "insufficient_permissions" &&
+    !(Number(recovery.recoveredAt || 0) >= Number(recovery.createdAt))
+  );
+}
+
 /** Update only the incident and verification generation that was inspected. */
 export async function updateRecoveryState(
   redis: RedisClient,
