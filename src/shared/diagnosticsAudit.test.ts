@@ -714,6 +714,7 @@ describe("production error diagnostics", () => {
       "src/server/core/scheduledPostDisplacement.ts": 1,
       "src/server/core/schedulerJobCleanup.ts": 1,
       "src/server/crosspost/bookkeeping.ts": 3,
+      "src/server/crosspost/deletionMarkerCleanup.ts": 1,
       "src/server/crosspost/mappingCleanup.ts": 2,
       "src/server/crosspost/mappingRebuild.ts": 2,
       "src/server/data/appAccountHealthRetry.ts": 1,

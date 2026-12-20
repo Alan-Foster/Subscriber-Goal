@@ -12,6 +12,7 @@ import {
   updateCrosspostMappings,
   writeCrosspostMapping,
 } from "../data/crosspostMappings";
+import { cleanupDeletionMarkers } from "./deletionMarkerCleanup";
 import { cleanupCrosspostMappings } from "./mappingCleanup";
 
 export const crosspostBookkeepingCleanupLastRunKey =
@@ -205,10 +206,12 @@ export async function cleanupCrosspostBookkeeping(
     nowMs - lastRunMs < minIntervalMs
   ) {
     await cleanupCrosspostMappings(redisClient, nowMs, false);
+    await cleanupDeletionMarkers(redisClient, nowMs, false);
     return;
   }
   await cleanProcessedRevisionIndex(redisClient, nowMs, cutoffMs, maxEntries);
   await cleanupCrosspostMappings(redisClient, nowMs, true);
+  await cleanupDeletionMarkers(redisClient, nowMs, true);
   await redisClient.set(
     crosspostBookkeepingCleanupLastRunKey,
     nowMs.toString(),

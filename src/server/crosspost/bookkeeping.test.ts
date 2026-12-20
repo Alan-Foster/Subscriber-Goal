@@ -12,6 +12,7 @@ import {
   finalizeCrosspostPersistenceAtomic,
 } from "./bookkeeping";
 import {
+  crosspostDeletionMarkersKey,
   crosspostListKey,
   processedRevisionsByTimeKey,
   processedRevisionsKey,
@@ -31,11 +32,7 @@ import {
   rebuildCrosspostMappings,
 } from "./mappingRebuild";
 
-class InMemoryRedis extends FakeRedisImpl {
-  async zScan(key: string) {
-    return { cursor: 0, members: await this.zRange(key, 0, -1) };
-  }
-}
+class InMemoryRedis extends FakeRedisImpl {}
 
 describe("cleanupCrosspostBookkeeping", () => {
   let redis: InMemoryRedis;
@@ -181,6 +178,8 @@ describe("cleanupCrosspostBookkeeping", () => {
         cursor: 42,
         fieldValues: [{ field: "t3_first", value: "t3_a" }],
       })
+      // The same run's deletion marker scan finds nothing.
+      .mockResolvedValueOnce({ cursor: 0, fieldValues: [] })
       .mockResolvedValueOnce({
         cursor: 0,
         fieldValues: [{ field: "t3_second", value: "t3_b" }],
@@ -189,7 +188,11 @@ describe("cleanupCrosspostBookkeeping", () => {
     await cleanupCrosspostBookkeeping(client, { nowMs: 1000 });
     await cleanupCrosspostBookkeeping(client, { nowMs: 2000 });
     await cleanupCrosspostBookkeeping(client, { nowMs: 3000 });
-    expect(scan).toHaveBeenCalledTimes(2);
+    expect(scan.mock.calls.map(([key]) => key)).toEqual([
+      crosspostListKey,
+      crosspostDeletionMarkersKey,
+      crosspostListKey,
+    ]);
     expect(scan).toHaveBeenLastCalledWith(crosspostListKey, 42, undefined, 25);
     expect(await redis.zScore(crosspostListByTimeKey, "t3_second")).toBe(2000);
     expect(await redis.get(crosspostBookkeepingCleanupLastRunKey)).toBe("1000");

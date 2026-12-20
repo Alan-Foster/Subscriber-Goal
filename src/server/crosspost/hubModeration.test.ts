@@ -19,7 +19,10 @@ vi.mock("@devvit/web/server", () => ({
   context: { subredditName: "SubGoal" },
 }));
 
-import { getCrosspostCreateInFlightKey } from "./bookkeeping";
+import {
+  crosspostBookkeepingCleanupLastRunKey,
+  getCrosspostCreateInFlightKey,
+} from "./bookkeeping";
 import { processCrosspostDispatchQueue } from "./dispatch";
 import { getWikiReadStateKey } from "./wikiPageReader";
 import {
@@ -120,6 +123,7 @@ describe("hub moderation and Wiki paging (11B)", () => {
       subredditName: id.endsWith("mirror") ? "SubGoal" : "Source",
       createdAt: new Date(start - minute),
       nsfw: false,
+      removed: mirrorState[id] === "removed",
       remove: moderate(id, "removed"),
       approve: moderate(id, "live"),
     }));
@@ -761,6 +765,8 @@ describe("hub moderation and Wiki paging (11B)", () => {
     it.each(["", "t1_comment"])(
       "clears an unusable mapping (%j) and says so",
       async (mapping) => {
+        // A recent cleanup leaves checking the mapping to the mirror pass.
+        await redis.set(crosspostBookkeepingCleanupLastRunKey, String(start));
         await redis.hSet("crosspostList", { t3_a: mapping });
         addAction("remove", "a");
         await tick();
@@ -870,11 +876,18 @@ describe("hub moderation and Wiki paging (11B)", () => {
 
   describe("order of actions on one source", () => {
     beforeEach(() => mapMirror("a"));
+    // The app removed the hub post earlier, so an approval may restore it
+    // (#205). "live" can then only mean that the approval was applied.
+    const removedByApp = async () => {
+      mirrorState.t3_amirror = "removed";
+      await redis.set("crosspostMirrorRemovalV1:t3_amirror", "confirmed:1");
+    };
 
     it.each([
       ["remove", "approve", "live"],
       ["approve", "remove", "removed"],
     ] as const)("ends %s then %s as %s", async (first, then, state) => {
+      if (state === "live") await removedByApp();
       addAction(first, "a", "first", start - 2 * minute);
       addAction(then, "a", "then", start - minute);
       await tick();
@@ -889,6 +902,7 @@ describe("hub moderation and Wiki paging (11B)", () => {
     ] as const)(
       "doesn't let an older %s undo a newer %s when its page loads late",
       async (older, newer, state) => {
+        if (state === "live") await removedByApp();
         addAction(older, "a", "older", start - 2 * minute);
         addAction(newer, "a", "newer", start - minute);
         beforeRead = ({ page }) => {
@@ -908,6 +922,7 @@ describe("hub moderation and Wiki paging (11B)", () => {
     );
 
     it("keeps an approve over a remove of the same second that failed first", async () => {
+      await removedByApp();
       addAction("remove", "a", "first", start - minute);
       addAction("approve", "a", "then", start - minute);
       const getPost = hoisted.reddit.getPostById.getMockImplementation()!;

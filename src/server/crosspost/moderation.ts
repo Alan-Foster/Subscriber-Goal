@@ -8,6 +8,8 @@ import {
   storeCrosspostDeletionMarker,
 } from "../data/crosspostData";
 import {
+  clearMirrorRemoval,
+  confirmMirrorRemoval,
   findPendingMirror,
   getActionOrder,
   getRetainedAction,
@@ -25,7 +27,12 @@ import {
   type CrosspostLogLevel,
   type CrosspostLogPayload,
 } from "../utils/crosspostLogs";
-import { isLinkId, type RedditClient } from "../types";
+import { isLinkId } from "../types";
+import {
+  getRestoreRefusal,
+  prepareMirrorRemoval,
+  type MirrorPost,
+} from "./mirrorRemoval";
 import { type CrosspostIngestionSummary } from "./summary";
 import { type PostActionEvent } from "./wikiRevisions";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -41,8 +48,6 @@ export type ModerationRun = {
   /** False while an old pending entry may still own an unmapped hub post. */
   pendingMirrorsKnown: boolean;
 };
-
-type MirrorPost = Awaited<ReturnType<RedditClient["getPostById"]>>;
 
 /**
  * Applies the Wiki's actions plus stored ones that are due, oldest first.
@@ -162,7 +167,21 @@ async function applyAction(
   }
 
   const crosspostId = target.post.id;
+  if (action === "approve") {
+    const refusal = await getRestoreRefusal(redis, target.post);
+    if (refusal) {
+      run.summary.crosspostsSkipped += 1;
+      await finishAction(postAction);
+      const level = refusal === "skipped_unconfirmed_removal" ? "warn" : "info";
+      logAction(run, postAction, level, refusal, { crosspostId });
+      return;
+    }
+  } else await prepareMirrorRemoval(redis, target.post);
   const outcome = await applyMirrorModeration(target.post, action);
+  if (outcome.status === "mirrored") {
+    if (action === "approve") await clearMirrorRemoval(redis, crosspostId);
+    else await confirmMirrorRemoval(redis, crosspostId);
+  }
   await finishAction(postAction);
   if (outcome.status === "terminal_context_error") {
     run.summary.crosspostsSkipped += 1;
@@ -206,6 +225,7 @@ async function findMirror(
   ) {
     return { post: mirror.post };
   }
+  await clearMirrorRemoval(redis, mappedId);
   await removeCorrespondingPost(redis, postAction.postId);
   return mirror.status === "missing"
     ? { reason: "target_missing", errorMessage: mirror.reason }

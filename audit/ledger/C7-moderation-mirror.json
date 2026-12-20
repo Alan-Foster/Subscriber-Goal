@@ -21,7 +21,7 @@
       "output": "logged",
       "records": ["R-S7-06", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label; src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "A transient failure leaves the revision unprocessed and retries every run with no cap. 11B (#451): remove and approve failures are now counted, back off and stop after the retry window.",
       "by": "W7"
     },
@@ -31,7 +31,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/crosspost/hubModeration.test.ts: clears an unusable mapping (%j) and says so; src/server/crosspost/hubModeration.test.ts: keeps the action when its mapping can't be read; src/server/crosspost/hubModeration.test.ts: reads the action again when its retry couldn't be saved",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "An empty or wrong-shape mapping is cleared with a warning; a failed read keeps the action.",
       "by": "W7"
     },
@@ -41,7 +41,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "by": "W7"
     },
     "1.06": {
@@ -50,7 +50,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "by": "W7"
     },
     "1.07": {
@@ -66,7 +66,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label; src/server/crosspost/hubModeration.test.ts: treats a damaged retry record (%s) as a first attempt",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "note": "A mapping that isn't a post id is dropped with a warn.",
       "by": "W7"
     },
@@ -167,7 +167,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror; src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: uses one replay deletion for duplicate revisions and preserves the marker for a later mirror",
-      "evidence": "src/server/crosspost/moderation.ts:136",
+      "evidence": "src/server/crosspost/moderation.ts:141",
       "note": "A deleted source is handed to the deletion marker; a deleted hub post ends the action with a warning.",
       "by": "S3"
     },
@@ -177,7 +177,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring",
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "by": "W7"
     },
     "4.02": {
@@ -217,7 +217,7 @@
       "output": "logged",
       "records": ["R-W7-06", "R-S9-16"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7",
       "note": "Fixed in 11B (#451): a missing mapping ends an action only when no pending entry can own a hub post."
     },
@@ -227,7 +227,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7"
     },
     "4.04": {
@@ -236,7 +236,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7"
     },
     "4.05": {
@@ -277,7 +277,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "note": "Not-found text in the error ends the action and drops the mapping. 04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping.",
       "by": "W7"
     },
@@ -296,7 +296,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: keeps the action when its mapping can't be read; src/server/crosspost/hubModeration.test.ts: clears an unusable mapping (%j) and says so; src/server/crosspost/hubModeration.test.ts: treats a damaged retry record (%s) as a first attempt",
       "note": "A failed mapping read is a failure, not a missing mapping.",
       "by": "S5",
-      "evidence": "src/server/crosspost/moderation.ts:274"
+      "evidence": "src/server/crosspost/moderation.ts:294"
     },
     "5.02": {
       "tests": "covered",
@@ -304,7 +304,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save; src/server/crosspost/hubModeration.test.ts: reads the action again when its retry couldn't be saved",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "If neither the mark nor the retry record can be saved, the read position stays and the action is read again.",
       "by": "S5"
     },
@@ -314,7 +314,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: treats a damaged retry record (%s) as a first attempt",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "Tests use the literal key strings.",
       "by": "S5"
     },
@@ -345,7 +345,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window; src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "note": "A finished or exhausted action leaves no retry record.",
       "by": "S5"
     },
@@ -364,7 +364,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: clears an unusable mapping (%j) and says so; src/server/crosspost/hubModeration.test.ts: treats a damaged retry record (%s) as a first attempt",
       "note": "Malformed mappings and retry records are each tested.",
       "by": "S5",
-      "evidence": "src/server/crosspost/moderation.ts:156"
+      "evidence": "src/server/crosspost/moderation.ts:161"
     },
     "5.10": {
       "tests": "covered",
@@ -372,7 +372,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: skips ingestion when lock is held by another worker; src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "note": "Redis is per installation; records carry the revision or source ID, and a hub post in another subreddit is refused.",
       "by": "S5"
     },
@@ -412,7 +412,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
-      "evidence": "src/server/crosspost/ingestion.ts:309",
+      "evidence": "src/server/crosspost/ingestion.ts:335",
       "by": "W7"
     },
     "6.06": {
@@ -421,7 +421,7 @@
       "output": "logged",
       "records": ["R-W7-06", "R-S9-11"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7",
       "note": "Fixed in 11B (#451): an action ends only when mirrored, superseded, exhausted or without any possible hub post."
     },
@@ -430,7 +430,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "A failed processed mark repeats the harmless remove.",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save"
@@ -441,7 +441,7 @@
       "output": "logged",
       "records": ["R-W7-06"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: waits for one that is %s; src/server/crosspost/hubModeration.test.ts: doesn't end an action before every old entry was looked at; src/server/crosspost/hubModeration.test.ts: continues a long backfill where the last run stopped; src/server/crosspost/hubModeration.test.ts: waits for a create that was killed before it saved anything",
-      "evidence": "src/server/crosspost/moderation.ts:252",
+      "evidence": "src/server/crosspost/moderation.ts:272",
       "by": "W7",
       "note": "Fixed in 11B (#451): the action waits for the pending entry and runs once the mapping is saved."
     },
@@ -450,7 +450,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save",
       "by": "S7"
@@ -461,7 +461,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: doesn't let an older %s undo a newer %s when its page loads late; src/server/crosspost/hubModeration.test.ts: ends %s then %s as %s; src/server/crosspost/hubModeration.test.ts: mirrors an action once when two runs overlap",
-      "evidence": "src/server/crosspost/moderation.ts:112",
+      "evidence": "src/server/crosspost/moderation.ts:117",
       "note": "An older action read late no longer undoes a newer one (#451).",
       "by": "S7"
     },
@@ -471,7 +471,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: mirrors an action once when two runs overlap",
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "note": "Only the ingestion lock holder writes.",
       "by": "S7"
     },
@@ -488,7 +488,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: mirrors an action once when two runs overlap; src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "A repeated action is harmless and ends processed.",
       "by": "S7"
     },
@@ -498,7 +498,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349); src/server/crosspost/hubModeration.test.ts: keeps retrying an action that left the Wiki page",
-      "evidence": "src/server/crosspost/ingestion.ts:309",
+      "evidence": "src/server/crosspost/ingestion.ts:335",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): failed mirror deletions are counted and stop after the retry window (05B).",
       "by": "S7"
     },
@@ -515,7 +515,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
-      "evidence": "src/server/crosspost/ingestion.ts:309",
+      "evidence": "src/server/crosspost/ingestion.ts:335",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -553,7 +553,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: ends %s then %s as %s; src/server/crosspost/hubModeration.test.ts: keeps an approve over a remove of the same second that failed first; src/server/crosspost/hubModeration.test.ts: applies undated actions instead of judging their order; src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds",
-      "evidence": "src/server/crosspost/moderation.ts:112",
+      "evidence": "src/server/crosspost/moderation.ts:117",
       "note": "Actions run by revision date, and an approve wins a tie in every run; undated ones are never judged older.",
       "by": "S8"
     },
@@ -594,7 +594,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/crosspost/hubModeration.test.ts: reads the action again when its retry couldn't be saved",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "by": "S9"
     },
     "9.02": {
@@ -603,7 +603,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "by": "S9",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -615,7 +615,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: clears an unusable mapping (%j) and says so; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped",
       "note": "Fixed in 11B (#451): a wrong-shape mapping and an unread range are both reported.",
       "by": "S9",
-      "evidence": "src/server/crosspost/moderation.ts:156"
+      "evidence": "src/server/crosspost/moderation.ts:161"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -630,7 +630,7 @@
       "output": "logged",
       "records": ["R-W7-06", "R-S9-11", "R-S9-20"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:252",
+      "evidence": "src/server/crosspost/moderation.ts:272",
       "note": "Fixed in 11B (#451): not mapped yet is told apart from never mapped.",
       "by": "S9"
     },
@@ -642,7 +642,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window; src/server/crosspost/hubModeration.test.ts: keeps retrying an action that left the Wiki page",
       "note": "Fixed in 11B (#451): retries are counted, capped and no longer depend on the Wiki page.",
       "by": "S9",
-      "evidence": "src/server/crosspost/moderation.ts:274"
+      "evidence": "src/server/crosspost/moderation.ts:294"
     },
     "9.07": {
       "tests": "covered",
@@ -650,7 +650,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "The retry record is removed when the action ends.",
       "by": "S9"
     },
@@ -662,7 +662,7 @@
       "test": "src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post; src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds",
       "note": "A missing mapping warns, and a failed action counts as failed.",
       "by": "S9",
-      "evidence": "src/server/crosspost/moderation.ts:156"
+      "evidence": "src/server/crosspost/moderation.ts:161"
     },
     "10.01": {
       "tests": "not_relevant",
@@ -694,7 +694,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label; src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7"
     },
     "10.05": {
@@ -710,7 +710,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:169",
+      "evidence": "src/server/crosspost/moderation.ts:188",
       "note": "A context error on the hub ends the action as terminal_context_error.",
       "by": "W7"
     },
@@ -726,7 +726,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S7-06"],
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "A rate-limited remove retries next run with no backoff. 05C (#350): a rate-limited remove is counted and stops after the retry window (05B); there is still no backoff between runs inside the window. 11B (#451): remove and approve failures are now counted, back off and stop after the retry window.",
       "by": "W7",
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349); src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window"
@@ -744,7 +744,7 @@
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "by": "W7",
       "note": "04A (#346): only an answer naming the post as missing counts as absence; S1/S10 and generic not-found text retry and keep the mapping."
     },
@@ -837,7 +837,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/moderation.ts:274",
+      "evidence": "src/server/crosspost/moderation.ts:294",
       "note": "Limitation: unit tests mock the Devvit clients, so a behavior change inside @devvit/* can't fail them. Versions are pinned exactly, and type-check fails on a changed signature. Only a playtest can cover the rest.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
@@ -880,7 +880,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: preserves ordinary remove and approve mirroring; src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7"
     },
     "13.03": {
@@ -889,7 +889,7 @@
       "output": "logged",
       "records": ["R-S9-16"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "by": "W7"
     },
     "13.04": {
@@ -904,7 +904,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W7-07"],
-      "evidence": "src/server/crosspost/moderation.ts:156",
+      "evidence": "src/server/crosspost/moderation.ts:161",
       "note": "A missing mapping is a warning, not an info line (#451).",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped"
@@ -917,14 +917,14 @@
       "note": "The failure line carries the attempt count and first-seen time (#451).",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds",
-      "evidence": "src/server/crosspost/moderation.ts:274"
+      "evidence": "src/server/crosspost/moderation.ts:294"
     },
     "13.07": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/crosspost/moderation.ts:177",
+      "evidence": "src/server/crosspost/moderation.ts:196",
       "note": "The hub post isn't read again after a remove or approve: Reddit's accepted call is the confirmation, and a failed or lost answer repeats the harmless call.",
       "by": "W7",
       "test": "src/server/crosspost/hubModeration.test.ts: repeats a harmless remove when its processed mark fails to save; src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds"
@@ -935,7 +935,7 @@
       "output": "logged",
       "records": ["R-W7-06", "R-W7-04", "R-W7-05", "R-S7-06"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: doesn't let an older %s undo a newer %s when its page loads late; src/server/crosspost/hubModeration.test.ts: finishes the action after it left the Wiki page; src/server/crosspost/hubModeration.test.ts: waits for one that is %s",
-      "evidence": "src/server/crosspost/moderation.ts:252",
+      "evidence": "src/server/crosspost/moderation.ts:272",
       "by": "W7",
       "note": "Fixed in 11B (#451): the first test removes a hub post that stayed live on the baseline."
     },

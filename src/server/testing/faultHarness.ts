@@ -397,6 +397,15 @@ export class FakeRedisImpl {
     return this.hashes.get(key)?.size ?? 0;
   }
 
+  async zScan(
+    key: string,
+    _cursor: number,
+    _pattern?: string,
+    _count?: number,
+  ): Promise<{ cursor: number; members: ZEntry[] }> {
+    return { cursor: 0, members: await this.zRange(key, 0, -1) };
+  }
+
   async hScan(
     key: string,
     _cursor: number,
