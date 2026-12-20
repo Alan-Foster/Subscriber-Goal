@@ -2,7 +2,10 @@ import type { markOnboardingReminderIneligible } from "./onboardingWarning";
 import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
 import { readOnboardingWarningFields } from "./onboardingState";
 import type { CommunityGoalMutationLease } from "./communityGoalMutation";
-import { logOnboardingPaused } from "./onboardingDecisionLogs";
+import {
+  logOnboardingPaused,
+  unknownSubscriberCountReason,
+} from "./onboardingDecisionLogs";
 import { isAutomaticGoalEligibilityUncertain } from "./automaticGoalEligibility";
 import type { RedditClient, RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
@@ -217,7 +220,7 @@ async function checkWarningEligibility(
         work,
         progress,
         attempt,
-        "eligibility_subscriber_count_unknown",
+        unknownSubscriberCountReason(eligibility.subscriberCount),
       );
     if (
       eligibility.reason !== "subscriber_count" &&

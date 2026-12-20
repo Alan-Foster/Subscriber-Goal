@@ -67,21 +67,24 @@ describe("recoverEmergencySubscriberGoal", () => {
     );
   });
 
-  it("uses the last-known count when the current count is invalid", async () => {
-    await expect(
-      recoverEmergencySubscriberGoal({
-        redis: createRedis({ latestSubscribers: "74" }),
-        postId: "t3_missing",
-        workflow: "refresh",
-        currentSubscribers: Number.NaN,
-        completed: false,
-      }),
-    ).resolves.toEqual({
-      goal: 75,
-      subscribers: 74,
-      subscriberCountSource: "last_known",
-    });
-  });
+  it.each([Number.NaN, 0])(
+    "uses the last-known count when the current count is %s",
+    async (currentSubscribers) => {
+      await expect(
+        recoverEmergencySubscriberGoal({
+          redis: createRedis({ latestSubscribers: "74" }),
+          postId: "t3_missing",
+          workflow: "refresh",
+          currentSubscribers,
+          completed: false,
+        }),
+      ).resolves.toEqual({
+        goal: 75,
+        subscribers: 74,
+        subscriberCountSource: "last_known",
+      });
+    },
+  );
 
   it("falls back to zero and the first milestone when no count exists", async () => {
     await expect(

@@ -22,7 +22,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "getCurrentSubreddit failures propagate to the caller's side-effect or per-post log."
     },
     "1.04": {
@@ -48,7 +48,7 @@
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
       "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "A busy community lease makes the subscribe request wait about 5 s before failing. 05A (#348): the busy-lease wait (up to 5.25 s) is logged with waitedMs and outcome; stored completion is unchanged when it gives up (R-W5-16, confirmed)."
     },
     "1.07": {
@@ -538,7 +538,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/autoGoalState.integration.test.ts: writes every AutoGoal state change for a source (positive control)",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -621,7 +621,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "S9"
     },
     "9.03": {
@@ -733,7 +733,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/autoGoalState.integration.test.ts: never completes a goal that is unusable when re-read under the lease (R-S9-12)",
-      "evidence": "src/server/routes/public/subscribe.ts:218"
+      "evidence": "src/server/routes/public/subscribe.ts:236"
     },
     "10.09": {
       "tests": "covered",
@@ -751,7 +751,7 @@
       "output": "logged",
       "records": ["R-S7-03", "R-S9-15"],
       "by": "W5",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "A missing numberOfSubscribers (typed as number) would pass the < comparison; callers guard with >=.",
       "test": "src/server/data/autoGoalState.integration.test.ts: counts a corrupt failure counter (%s) as the last retry instead of restarting or throwing (R-S9-15)"
     },
@@ -877,7 +877,7 @@
       "output": "logged",
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "test": "src/server/data/subGoalData.display-name.test.ts: logs goal_completed once when two callers race to complete (#348)",
       "note": "05A (#348): a completion logs goal_completed once, even when two callers race."
     },
@@ -942,7 +942,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/data/autoGoalState.integration.test.ts: a failed ordinary re-arm changes nothing and replays once",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:84"
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:85"
     },
     "13.09": {
       "tests": "covered",

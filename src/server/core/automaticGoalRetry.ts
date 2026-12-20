@@ -11,13 +11,23 @@ export const automaticGoalRetryGenerationsKey =
   "automatic_goal_retry_generations_v1";
 const prerequisiteBackoff = { baseMs: 5 * 60_000, maxMs: 60 * 60_000 };
 
+const causeField = (operationId: string): string => operationId + ":cause";
+const mixedCause = "mixed";
+
 // Uncertain prerequisites have capped backoff, separate from submission attempts.
+// With a `cause`, the window also records whether every deferral had that cause.
+// A window that started before causes were recorded counts as mixed.
 export async function nextAutomaticGoalPrerequisiteRetry(
   redis: RedisClient,
   operationId: string,
   nowMs: number,
   scheduledAt?: number,
-): Promise<{ attempts: number; retryAt: number | null }> {
+  cause?: string,
+): Promise<{
+  attempts: number;
+  retryAt: number | null;
+  singleCause?: boolean;
+}> {
   const firstField = operationId + ":firstDeferredAt";
   const previous = Number(
     await redis.hGet(automaticGoalPrerequisiteRetriesKey, operationId),
@@ -39,13 +49,25 @@ export async function nextAutomaticGoalPrerequisiteRetry(
   const attempts =
     (followedWait || !Number.isFinite(previous) ? 0 : Math.max(0, previous)) +
     1;
+  const startsWindow = rawFirst === undefined || followedWait;
+  const singleCause =
+    cause !== undefined &&
+    (startsWindow ||
+      (await redis.hGet(
+        automaticGoalPrerequisiteRetriesKey,
+        causeField(operationId),
+      )) === cause);
   await redis.hSet(automaticGoalPrerequisiteRetriesKey, {
     [operationId]: String(attempts),
     [firstField]: String(first),
+    ...(cause === undefined
+      ? {}
+      : { [causeField(operationId)]: singleCause ? cause : mixedCause }),
   });
   const deadline = first + automaticGoalPrerequisiteMaxAgeMs;
   return {
     attempts,
+    ...(cause === undefined ? {} : { singleCause }),
     retryAt:
       nowMs >= deadline
         ? null
@@ -59,7 +81,11 @@ export async function nextAutomaticGoalPrerequisiteRetry(
 /** The prerequisite-retry fields one operation owns. */
 export const automaticGoalPrerequisiteRetryFields = (
   operationId: string,
-): string[] => [operationId, operationId + ":firstDeferredAt"];
+): string[] => [
+  operationId,
+  operationId + ":firstDeferredAt",
+  causeField(operationId),
+];
 
 export async function resetAutomaticGoalPrerequisiteRetry(
   redis: RedisClient,

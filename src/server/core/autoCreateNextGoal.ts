@@ -7,7 +7,7 @@ import {
   resetAutomaticGoalPrerequisiteRetry,
   AutomaticGoalPrerequisiteError,
 } from "./automaticGoalRetry";
-import { isKnownSubscriberCount } from "./onboardingEligibility";
+import { isKnownSubscriberCount } from "../utils/subscriberCount";
 import type { ServerAppSettings } from "../settings";
 import type { LinkId, RedditClient, RedisClient } from "../types";
 import {

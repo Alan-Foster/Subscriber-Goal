@@ -1001,6 +1001,42 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(fixture.values.has(queuedEditFailureKey)).toBe(false);
   });
 
+  it("skips the daily count and uses the last-known one for posts when Reddit returns 0 (#541)", async () => {
+    const fixture = queuedEditFixture();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_test",
+        name: "SubGoal",
+        numberOfSubscribers: 0,
+      });
+      hoisted.getLastKnownSubscriberCount.mockResolvedValue(74);
+      hoisted.getSubGoalData.mockResolvedValue({
+        goal: 100,
+        completedTime: 0,
+        postHeight: "regular",
+      });
+
+      await onPostsUpdaterJob();
+      fixture.advance(minute);
+      await onPostsUpdaterJob();
+
+      expect(hoisted.observeDailySubscriberCount).not.toHaveBeenCalled();
+      expect(hoisted.applyTextFallback).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ goal: 100, subscribers: 74 }),
+      );
+      expect(hoisted.checkCompletionStatus).not.toHaveBeenCalled();
+      const summaries = warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes('"cron_run_summary"'));
+      expect(summaries).toHaveLength(2);
+      expect(summaries[1]).toContain(`"a_community_activity":"failed(`);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("does not penalize a busy community lease in checkCompletionStatus (#508)", async () => {
     const fixture = queuedEditFixture();
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});

@@ -8,6 +8,10 @@ import { processLegacyAfterSubscribeActionMigrationBatch } from "../data/legacyA
 import { dispatchAutomaticGoalRetryJob } from "../jobs/automaticGoalRetry";
 import { dispatchOnboardingJob } from "../jobs/onboarding";
 import { observeDailySubscriberCount } from "../data/subscriberDailyStats";
+import {
+  isKnownSubscriberCount,
+  logUnknownSubscriberCount,
+} from "../utils/subscriberCount";
 import { ensureCommunityPostActivityBackfill } from "../data/ctaActivity";
 import { logDiagnostic } from "../../shared/diagnostics";
 import { resolveAppAccountHealthGate } from "../jobs/appAccountHealth";
@@ -127,10 +131,16 @@ async function observeCommunityActivity(
     return null;
   }
   try {
-    await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
-    console.info(
-      `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
-    );
+    if (isKnownSubscriberCount(subreddit.numberOfSubscribers)) {
+      await observeDailySubscriberCount(redis, subreddit.numberOfSubscribers);
+      console.info(
+        `[posts-updater] step=daily_subscriber_stats ms=${Date.now() - stepStartedAt} subscribers=${subreddit.numberOfSubscribers}`,
+      );
+    } else {
+      // The run summary carries the repeat count (cron rule).
+      logUnknownSubscriberCount("subscriber_daily_stats", "skipped");
+      fail("subscriber_count_unknown");
+    }
   } catch (error) {
     logDiagnostic(
       "error",

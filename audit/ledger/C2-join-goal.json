@@ -27,7 +27,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "by": "W2"
     },
     "1.04": {
@@ -36,7 +36,7 @@
       "output": "logged",
       "records": ["R-S7-03", "R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "A tracking transaction conflict is not retried and returns 503 after Reddit accepted.",
       "by": "W2"
     },
@@ -46,7 +46,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "1.06": {
@@ -55,7 +55,7 @@
       "output": "logged",
       "records": ["R-W2-01", "R-S7-08"],
       "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "W2"
     },
     "1.07": {
@@ -92,8 +92,8 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "2.03": {
       "tests": "not_relevant",
@@ -109,8 +109,8 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: does not confirm from historical subscribed state alone",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "2.05": {
       "tests": "not_relevant",
@@ -140,8 +140,8 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "2.09": {
       "tests": "covered",
@@ -150,8 +150,8 @@
       "records": ["R-W2-01"],
       "by": "W2",
       "test": "src/client/app/App.test.tsx: navigates to the persisted HTTPS CTA after subscription; src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -187,7 +187,7 @@
       "output": "logged",
       "records": ["R-S3-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -220,8 +220,8 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "4.01": {
       "tests": "covered",
@@ -248,7 +248,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "4.04": {
@@ -269,8 +269,8 @@
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
       "note": "rejectSubscribe records login_required or username_unavailable via api_request_rejected (public/request.ts:49). The route cannot detect a viewer who never submits.",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "4.06": {
       "tests": "not_relevant",
@@ -285,7 +285,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: does not share a Tiny subscriber username when safety metadata is missing",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "4.08": {
@@ -301,7 +301,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "4.10": {
@@ -310,7 +310,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "5.01": {
@@ -321,8 +321,8 @@
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "5.02": {
       "tests": "covered",
@@ -330,7 +330,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -340,7 +340,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves the stored Tiny sharing decision on replay without a new announcement (stored=%s)",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -350,7 +350,7 @@
       "output": "logged",
       "records": ["R-S3-02", "R-S5-01"],
       "test": "src/server/routes/publicApi.test.ts: retains the retry response when an indexed post lookup is inconclusive",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -366,7 +366,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-03"],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining"
@@ -377,7 +377,7 @@
       "output": "logged",
       "records": ["R-S5-01"],
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -387,7 +387,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: uses a last-known count when the live count is invalid",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -399,8 +399,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: reconciles a malformed successful subscribe payload",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "5.10": {
       "tests": "covered",
@@ -408,7 +408,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: retries display transaction conflicts and preserves another ID with the same name",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -418,7 +418,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "6.02": {
@@ -434,7 +434,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "W2"
     },
     "6.04": {
@@ -450,7 +450,7 @@
       "output": "logged",
       "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "6.06": {
@@ -466,7 +466,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "by": "W2"
     },
     "6.08": {
@@ -477,8 +477,8 @@
       "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests",
       "note": "A corrupt recent-subscriber order decodes as missing. recentSubscriberOrder.ts:48 reports the invalid record once per reason. The overlapping Join control does not inject corruption.",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "7.01": {
       "tests": "covered",
@@ -496,7 +496,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: keeps the winning join inputs across overlapping accepted requests; src/server/data/subscriberTracking.test.ts: accepts one join when two requests from the same attempt land at once (#436)",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -506,7 +506,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 02A (#336): the subscriber-tracking fake now throws the Devvit 0.15.7 WATCH conflict (S2) instead of returning []; this test and the retired-post prune test fail on 1ae48fa and pass with execWatchedTransaction.",
       "by": "S7"
     },
@@ -515,7 +515,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining"
@@ -537,7 +537,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): 05B added the 27-attempt repair cap with a repeat count and one exhausted log.",
       "by": "S7"
     },
@@ -547,7 +547,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
@@ -558,7 +558,7 @@
       "output": "logged",
       "records": ["R-S7-03", "R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05B (#349): pending tracking is retried by the repair cron under a 27-attempt cap (R-S7-06).",
       "by": "S7"
     },
@@ -599,7 +599,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns a safe runtime message from %s",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -609,7 +609,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberTracking.test.ts: refreshes a live erasure fence and applies a pending join after it expires",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -653,7 +653,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "A Reddit failure and a tracking failure after Reddit accepted get different responses.",
       "by": "S9"
     },
@@ -673,7 +673,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "S9"
     },
     "9.05": {
@@ -682,7 +682,7 @@
       "output": "logged",
       "records": ["R-S7-03", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "A transaction conflict is a temporary failure but is never retried; the request returns 503. 04B (#347): a lookup miss naming the goal (S1/S6/S10) refuses Join as not available right now, like a removed goal; nothing stored (publicApi.test.ts: refuses Join as not available right now on a %s miss, storing nothing (D13, #347)).",
       "by": "S9"
     },
@@ -692,7 +692,7 @@
       "output": "logged",
       "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "S9"
     },
     "9.07": {
@@ -701,7 +701,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Pending tracking is left for the repair cron (C2-tracking-repair).",
       "by": "S9"
     },
@@ -711,7 +711,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "S9"
     },
     "10.01": {
@@ -734,7 +734,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "10.04": {
@@ -743,7 +743,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/subscribe.ts:240",
+      "evidence": "src/server/routes/public/subscribe.ts:258",
       "by": "W2"
     },
     "10.05": {
@@ -773,7 +773,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "by": "W2"
     },
     "10.09": {
@@ -782,7 +782,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps regular subscription success when completion checking fails",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "note": "The displayed count is numberOfSubscribers + 1.",
       "by": "W2"
     },
@@ -792,7 +792,7 @@
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "by": "W2"
     },
     "11.01": {
@@ -896,8 +896,8 @@
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -911,7 +911,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-02"],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
       "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
@@ -922,7 +922,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/publicApi.test.ts: replays durable acceptance after a receipt write fails without rejoining",
@@ -933,7 +933,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
       "test": "src/client/app/postViews.test.tsx: 16H confirms Join through a real button and subscribe response",
@@ -951,7 +951,7 @@
       "problem": "suspected",
       "output": "logged",
       "records": ["R-S5-01"],
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
       "limitation": "Caller tests verify subscriber tracking and erasure flows; live Reddit API behavior for deleted/suspended account identifiers is platform-dependent and tracked in #458.",
@@ -974,7 +974,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: returns JSON service unavailable when Reddit subscription fails",
-      "evidence": "src/server/routes/public/subscribe.ts:167",
+      "evidence": "src/server/routes/public/subscribe.ts:172",
       "by": "W2"
     },
     "13.03": {
@@ -984,8 +984,8 @@
       "records": ["R-W2-02", "R-S9-02", "R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: does not subscribe a Tiny viewer when their username cannot be resolved",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:185",
-      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:185 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
+      "evidence": "src/server/routes/public/subscribe.ts:191",
+      "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
     "13.04": {
       "tests": "covered",
@@ -1003,7 +1003,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: classifies the bounded mutation timeout without an error-level log",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "13.06": {
@@ -1012,7 +1012,7 @@
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "W2"
     },
     "13.07": {
@@ -1021,7 +1021,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: stores an exact-attempt receipt immediately after Reddit succeeds",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "13.08": {

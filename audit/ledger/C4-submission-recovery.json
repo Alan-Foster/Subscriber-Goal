@@ -544,7 +544,7 @@
       "test": "src/server/core/faultInjection.test.ts: reconciles a lost submission response on the next scheduled tick without reposting; src/server/core/faultInjection.test.ts: stops after six inconclusive scans without resubmitting",
       "note": "#445: each scheduled run that leaves the submission unresolved logs one line with the reconciliation state.",
       "by": "S8",
-      "evidence": "src/server/core/onboardingGoalFailure.ts:230"
+      "evidence": "src/server/core/onboardingGoalFailure.ts:245"
     },
     "8.03": {
       "tests": "not_relevant",

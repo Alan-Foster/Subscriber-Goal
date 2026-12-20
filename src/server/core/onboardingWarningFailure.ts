@@ -1,5 +1,8 @@
 import { readOnboardingWarningFields } from "./onboardingState";
-import { logOnboardingPrerequisiteDecision } from "./onboardingDecisionLogs";
+import {
+  logOnboardingPrerequisiteDecision,
+  subscriberCountZeroReason,
+} from "./onboardingDecisionLogs";
 import { logGoalScheduledAfterUnknownWarning } from "./onboardingUnknownWarning";
 import {
   PostTemporarilyUnavailableError,
@@ -111,6 +114,8 @@ export async function deferWarningPrerequisite(
     redis,
     operationId,
     nowMs,
+    undefined,
+    reason,
   );
   logOnboardingPrerequisiteDecision(
     "onboarding_reminder",
@@ -118,11 +123,21 @@ export async function deferWarningPrerequisite(
     operationId,
     retry,
   );
+  // A count that was 0 for the whole window is treated as an empty community,
+  // so onboarding ends as ineligible, without the failure notice (#541).
+  const emptyCommunity =
+    reason === subscriberCountZeroReason && retry.singleCause;
+  const ending = emptyCommunity
+    ? {
+        result: "ineligible" as const,
+        ineligibilityReason: "subscriber_count" as const,
+      }
+    : { result: "retry_exhausted" as const };
   const warning: OnboardingReminderState = {
     ...reloaded,
     status: retry.retryAt === null ? "complete" : "pending",
     ...(retry.retryAt === null
-      ? { completedAt: nowMs, result: "retry_exhausted" as const }
+      ? { completedAt: nowMs, ...ending }
       : { nextRunAt: retry.retryAt }),
   };
   if (activeGoalState && activeGoalState.status !== "complete") {
@@ -133,7 +148,10 @@ export async function deferWarningPrerequisite(
             ...activeGoalState,
             status: "complete",
             completedAt: nowMs,
-            resultStatus: "retry_exhausted",
+            resultStatus: ending.result,
+            ...(emptyCommunity
+              ? { ineligibilityReason: "subscriber_count" as const }
+              : {}),
           }
         : activeGoalState,
       serializeOnboardingReminderState(warning),
@@ -142,13 +160,14 @@ export async function deferWarningPrerequisite(
     await saveOnboardingReminderState(redis, warning);
   }
   if (retry.retryAt === null) {
-    await notifyAutomaticGoalExhausted({
-      reddit,
-      redis,
-      operationId,
-      unresolved: false,
-      language: subreddit.language,
-    });
+    if (!emptyCommunity)
+      await notifyAutomaticGoalExhausted({
+        reddit,
+        redis,
+        operationId,
+        unresolved: false,
+        language: subreddit.language,
+      });
     await resetAutomaticGoalPrerequisiteRetry(redis, operationId);
   }
   return {

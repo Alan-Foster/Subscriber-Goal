@@ -20,7 +20,10 @@ import {
 import { SubscriberGoalCreationOutcomeUnknownError } from "./createSubscriberGoal";
 import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { getDetectionDiagnosticsFromError } from "./goalDiscovery";
-import { logOnboardingPrerequisiteDecision } from "./onboardingDecisionLogs";
+import {
+  logOnboardingPrerequisiteDecision,
+  subscriberCountZeroReason,
+} from "./onboardingDecisionLogs";
 import type {
   OnboardingCreationWork,
   OnboardingCreationProgress,
@@ -49,6 +52,8 @@ export async function deferOnboardingCreationPrerequisite(
     redis,
     progress.activeState.operationId,
     nowMs,
+    undefined,
+    reason ?? "unspecified",
   );
   if (reason) {
     const { operationId } = progress.activeState;
@@ -59,15 +64,25 @@ export async function deferOnboardingCreationPrerequisite(
       retry,
     );
   }
+  // A count that was 0 for the whole window is treated as an empty community,
+  // so onboarding ends as ineligible, without the failure notice (#541).
+  const emptyCommunity =
+    reason === subscriberCountZeroReason && retry.singleCause;
   await saveOnboardingState(redis, {
     ...progress.activeState,
     status: retry.retryAt === null ? "complete" : "pending",
-    ...(retry.retryAt === null
-      ? { completedAt: nowMs, resultStatus: "retry_exhausted" as const }
-      : { nextRunAt: retry.retryAt }),
+    ...(retry.retryAt !== null
+      ? { nextRunAt: retry.retryAt }
+      : emptyCommunity
+        ? {
+            completedAt: nowMs,
+            resultStatus: "ineligible" as const,
+            ineligibilityReason: "subscriber_count" as const,
+          }
+        : { completedAt: nowMs, resultStatus: "retry_exhausted" as const }),
     ...(errorMessage ? { errorMessage } : {}),
   });
-  if (retry.retryAt === null)
+  if (retry.retryAt === null && !emptyCommunity)
     await notifyAutomaticGoalExhausted({
       reddit,
       redis,

@@ -8,6 +8,9 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../../testing/faultHarness";
+import { resetDiagnosticOnceKeys } from "../../../shared/diagnostics";
+import { diagnosticLines } from "../../testing/diagnosticLines";
+import { subscriberDailyStatsKey } from "../../data/subscriberDailyStats";
 import {
   ensureSavedSubredditDisplayName,
   subredditDisplayNameKey,
@@ -596,3 +599,106 @@ it("warns on malformed subscription receipt and handles concurrent refresh recon
     "persisted_record_shape_invalid",
   );
 });
+
+it.each([
+  ["regular", "50000", 50_000],
+  ["tiny", "50000", 50_000],
+  ["cta", "50000", 50_000],
+  ["regular", undefined, 0],
+  ["tiny", undefined, 0],
+  ["cta", undefined, 0],
+] as const)(
+  "shows the last-known count on a %s post when Reddit returns 0 (stored: %s, #541)",
+  async (height, stored, shown) => {
+    const warn = vi.spyOn(console, "warn");
+    resetDiagnosticOnceKeys();
+    if (height !== "regular")
+      await store.hSet("subscriber_goals", {
+        t3_view_goal: "0",
+        t3_view_post_height: height,
+        t3_view_post_kind:
+          height === "tiny" ? "subscribe-only-v1" : "cta-only-v1",
+      });
+    if (stored)
+      await store.hSet(subscriberDailyStatsKey, { latestSubscribers: stored });
+    const before = await store.hGetAll(subscriberDailyStatsKey);
+    sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: 0,
+      nsfw: false,
+    });
+
+    const result = await read("init");
+
+    expect(result).toMatchObject({
+      status: 200,
+      body: { state: { subreddit: { subscribers: shown } } },
+    });
+    expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual(before);
+    expect(diagnosticLines(warn, "subscriber_count_unknown")).toEqual([
+      expect.objectContaining({
+        workflow: "post_view",
+        fallback: stored ? "last_known" : "none",
+      }),
+    ]);
+  },
+);
+
+it.each([
+  ["regular", "subscriber-goal"],
+  ["tiny", "subscribe-only-v1"],
+  ["cta", "cta-only-v1"],
+  ["unusable goal", "subscriber-goal"],
+] as const)(
+  "loads a %s post when Reddit returns 0 and the stored counts can't be read (#541)",
+  async (view, postKind) => {
+    const warn = vi.spyOn(console, "warn");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const compact = view === "tiny" || view === "cta";
+    if (view !== "regular")
+      await store.hSet("subscriber_goals", {
+        t3_view_goal: "0",
+        ...(compact
+          ? { t3_view_post_height: view, t3_view_post_kind: postKind }
+          : {}),
+      });
+    sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: 0,
+      nsfw: false,
+    });
+    const readHash = store.hGetAll.bind(store);
+    const failing = vi
+      .spyOn(store, "hGetAll")
+      .mockImplementation((key) =>
+        key === subscriberDailyStatsKey
+          ? Promise.reject(new Error("stats read failed"))
+          : readHash(key),
+      );
+
+    expect(await read("init")).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          subreddit: {
+            subscribers: 0,
+            ...(compact ? { growth: { count: 1, period: "week" } } : {}),
+          },
+        },
+      },
+    });
+    expect(
+      diagnosticLines(warn, "last_known_subscriber_count_failed"),
+    ).toHaveLength(1);
+    expect(diagnosticLines(warn, "subscriber_growth_read_failed")).toHaveLength(
+      compact ? 1 : 0,
+    );
+    // A refresh fails instead, so an open compact post keeps what it shows.
+    expect((await read("refresh")).status).toBe(compact ? 503 : 200);
+
+    failing.mockRestore();
+    expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual({});
+  },
+);

@@ -7,6 +7,18 @@ import { logDiagnostic } from "../../shared/diagnostics";
 export type OnboardingLogWorkflow =
   "onboarding_subscriber_goal" | "onboarding_reminder";
 
+/**
+ * A count of exactly 0 is what an empty community and a missing count both look
+ * like. Only a whole window of it ends onboarding without the notice (#541).
+ */
+export const subscriberCountZeroReason = "eligibility_subscriber_count_zero";
+
+/** The prerequisite reason when Reddit returned no usable subscriber count. */
+export const unknownSubscriberCountReason = (count: unknown): string =>
+  count === 0
+    ? subscriberCountZeroReason
+    : "eligibility_subscriber_count_unknown";
+
 /** Event names per workflow. The goal exhaustion name already existed for the thrown-error path. */
 const prerequisiteEvents: Record<
   OnboardingLogWorkflow,
@@ -25,7 +37,7 @@ const prerequisiteEvents: Record<
 /**
  * A prerequisite (app-account health, an uncertain subreddit type) was not
  * confirmed. Deferred within the 48 h window: info with the reason (a
- * deliberate wait). Window spent and onboarding ended as retry_exhausted: error.
+ * deliberate wait). Window spent and onboarding ended: error.
  */
 export function logOnboardingPrerequisiteDecision(
   workflow: OnboardingLogWorkflow,

@@ -3,6 +3,7 @@ import {
   type AutomaticGoalIneligibilityReason,
 } from "./automaticGoalEligibility";
 import { onboardingMinimumSubscriberCount } from "./onboardingConfig";
+import { isKnownSubscriberCount } from "../utils/subscriberCount";
 
 // "subreddit_not_sfw" is legacy only: older versions stored it, and onboarding
 // now creates goals in NSFW subreddits on purpose (maintainer decision on audit
@@ -26,10 +27,6 @@ export type OnboardingEligibility = {
    */
   subscriberCountKnown: boolean;
 };
-
-export function isKnownSubscriberCount(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
 
 export function getOnboardingEligibility(subreddit: {
   numberOfSubscribers: number;

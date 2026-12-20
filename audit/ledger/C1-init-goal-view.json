@@ -250,7 +250,7 @@
       "output": "logged",
       "records": ["R-S5-02", "R-W2-02", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded",
-      "evidence": "src/server/routes/public/state.ts:135",
+      "evidence": "src/server/routes/public/state.ts:143",
       "by": "W1"
     },
     "4.05": {
@@ -737,7 +737,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded",
-      "evidence": "src/server/routes/public/state.ts:135",
+      "evidence": "src/server/routes/public/state.ts:143",
       "by": "W1"
     },
     "10.07": {

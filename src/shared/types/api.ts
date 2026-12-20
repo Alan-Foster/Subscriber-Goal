@@ -257,7 +257,8 @@ export type MilestoneNotificationJob = {
 export type RealtimeMessage = {
   type: "sub";
   newSubscriberCount: number;
-  subscriberCountReadAtMs: number;
+  /** Absent when the count is a last-known one, not read from Reddit now. */
+  subscriberCountReadAtMs?: number;
   recentSubscriber?: string | null;
 };
 

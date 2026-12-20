@@ -565,15 +565,20 @@ describe("onAppChanged", () => {
     },
   );
 
-  it.each(["install", "upgrade"] as const)(
-    "keeps %s onboarding pending when Reddit returns no usable subscriber count (R-W5-12)",
-    async (lifecycleSource) => {
+  it.each([
+    ["install", NaN],
+    ["upgrade", NaN],
+    ["install", 0],
+    ["upgrade", 0],
+  ] as const)(
+    "keeps %s onboarding pending when Reddit returns no usable subscriber count: %s (R-W5-12, #541)",
+    async (lifecycleSource, numberOfSubscribers) => {
       hoisted.context.subredditName = "SubGoal";
       hoisted.getCurrentSubreddit.mockResolvedValue({
         id: "t5_subgoal",
         name: "SubGoal",
         type: "public",
-        numberOfSubscribers: NaN,
+        numberOfSubscribers,
         nsfw: false,
       });
 
