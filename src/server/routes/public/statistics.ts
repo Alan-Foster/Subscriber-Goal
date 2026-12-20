@@ -1,4 +1,4 @@
-import type { Router } from "express";
+import type { Request, Router } from "express";
 import { context, reddit, redis } from "@devvit/web/server";
 import type {
   StatisticsEventRequest,
@@ -18,15 +18,51 @@ import {
   getStatisticsReport,
   recordStatisticsCtaClick,
   recordStatisticsJoinClick,
+  recordStatisticsPostJoinClick,
 } from "../../data/statisticsAnalytics";
 import { localizedError, uuidPattern, visitorIdentity } from "./request";
+import { canUseAutomaticAction, type SubGoalData } from "./state";
+
+const statisticsEventTypes: readonly StatisticsEventRequest["type"][] = [
+  "join_click",
+  "cta_click",
+  "post_join_click",
+];
+
+/** Returns false when the post doesn't offer the clicked button. */
+async function recordActionClick(
+  req: Request,
+  { type, eventId }: StatisticsEventRequest,
+  postId: NonNullable<typeof context.postId>,
+  data: SubGoalData,
+): Promise<boolean> {
+  if (data.afterSubscribeAction.type === "disabled") return false;
+  const identity = visitorIdentity(req);
+  const event = {
+    eventId,
+    postId,
+    ...(identity ? { visitorIdentity: identity } : {}),
+  };
+  if (type === "post_join_click") {
+    // Only signed-in subscribers see this button, on active full goals.
+    if (!context.userId || !canUseAutomaticAction(data)) return false;
+    await recordStatisticsPostJoinClick(redis, event);
+    return true;
+  }
+  await recordStatisticsCtaClick(redis, {
+    ...event,
+    label: data.afterSubscribeAction.buttonText,
+    kind: data.postKind === ctaOnlyPostKind ? "cta_only" : "secondary",
+  });
+  return true;
+}
 
 export function registerStatisticsRoutes(router: Router): void {
   router.post(apiRoutes.statisticsEvent, async (req, res): Promise<void> => {
     const body = req.body as StatisticsEventRequest | undefined;
     if (
       !body ||
-      (body.type !== "join_click" && body.type !== "cta_click") ||
+      !statisticsEventTypes.includes(body.type) ||
       !uuidPattern.test(body.eventId)
     ) {
       res.status(400).json(localizedError("errors.api.invalidRequest"));
@@ -64,21 +100,12 @@ export function registerStatisticsRoutes(router: Router): void {
           return;
         }
         const data = await getSubGoalData(redis, postId, context.postData);
-        if (data.afterSubscribeAction.type === "disabled") {
+        if (!(await recordActionClick(req, body, postId, data))) {
           res
             .status(400)
             .json(localizedError("errors.api.ctaActivityUnsupported"));
           return;
         }
-        const ctaOnly = data.postKind === ctaOnlyPostKind;
-        const identity = visitorIdentity(req);
-        await recordStatisticsCtaClick(redis, {
-          eventId: body.eventId,
-          postId,
-          label: data.afterSubscribeAction.buttonText,
-          kind: ctaOnly ? "cta_only" : "secondary",
-          ...(identity ? { visitorIdentity: identity } : {}),
-        });
       }
       res.json({ status: "ok" } satisfies StatisticsEventResponse);
     } catch (error) {

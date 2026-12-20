@@ -59,6 +59,7 @@ const hoisted = vi.hoisted(() => ({
   recordStatisticsLoad: vi.fn(),
   recordStatisticsJoinClick: vi.fn(),
   recordStatisticsConfirmedJoin: vi.fn(),
+  recordStatisticsPostJoinClick: vi.fn(),
   recordStatisticsCtaClick: vi.fn(),
   notifications: {
     isOptedIn: vi.fn(),
@@ -143,6 +144,7 @@ vi.mock("../data/statisticsAnalytics", () => ({
   recordStatisticsLoad: hoisted.recordStatisticsLoad,
   recordStatisticsJoinClick: hoisted.recordStatisticsJoinClick,
   recordStatisticsConfirmedJoin: hoisted.recordStatisticsConfirmedJoin,
+  recordStatisticsPostJoinClick: hoisted.recordStatisticsPostJoinClick,
   recordStatisticsCtaClick: hoisted.recordStatisticsCtaClick,
 }));
 
@@ -608,6 +610,58 @@ describe("publicApi routes", () => {
     expect(json).toHaveBeenCalledWith({ status: "ok" });
   });
 
+  it.each([
+    { name: "an active regular goal", recorded: true },
+    { name: "an active short goal", postHeight: "short", recorded: true },
+    { name: "a logged-out viewer", userId: null, recorded: false },
+    { name: "a completed goal", completedTime: 5, recorded: false },
+    {
+      name: "a Tiny post",
+      postKind: "subscribe-only-v1",
+      postHeight: "tiny",
+      recorded: false,
+    },
+    {
+      name: "a goal without a configured button",
+      afterSubscribeAction: { type: "disabled" },
+      recorded: false,
+    },
+  ])(
+    "counts a Post-join click only where the button shows: $name",
+    async ({ recorded, name: _name, userId = "t2_subscriber", ...goal }) => {
+      hoisted.context.userId = userId;
+      hoisted.getSubGoalData.mockResolvedValue({
+        ...(await hoisted.getSubGoalData()),
+        postKind: "subscriber-goal-v1",
+        postHeight: "regular",
+        completedTime: 0,
+        ...goal,
+      });
+      const json = vi.fn();
+      const status = vi.fn(() => ({ json }));
+      const eventId = "11111111-1111-4111-8111-111111111111";
+      await createRouteHarness().get(apiRoutes.statisticsEvent)?.(
+        { body: { type: "post_join_click", eventId } } as unknown as Request,
+        { json, status } as unknown as Response,
+      );
+
+      expect(hoisted.recordStatisticsCtaClick).not.toHaveBeenCalled();
+      if (recorded) {
+        expect(
+          hoisted.recordStatisticsPostJoinClick,
+        ).toHaveBeenCalledExactlyOnceWith(hoisted.redis, {
+          eventId,
+          postId: "t3_post",
+          visitorIdentity: userId,
+        });
+        expect(json).toHaveBeenCalledWith({ status: "ok" });
+      } else {
+        expect(status).toHaveBeenCalledWith(400);
+        expect(hoisted.recordStatisticsPostJoinClick).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("rejects Join statistics events for ineligible tracked subscribers", async () => {
     hoisted.context.userId = "t2_subscriber";
     hoisted.isTrackedSubscriber.mockResolvedValue(true);
@@ -850,6 +904,22 @@ describe("publicApi routes", () => {
       {
         postKind: "subscriber-goal-v1",
         postHeight: "short",
+        enabled: true,
+        tracked: true,
+        completedTime: 0,
+        exposure: "secondary_and_post_join_cta",
+      },
+      {
+        postKind: "subscriber-goal-v1",
+        postHeight: "regular",
+        enabled: true,
+        tracked: true,
+        completedTime: 1_789_000_000_000,
+        exposure: "secondary_cta",
+      },
+      {
+        postKind: "subscribe-only-v1",
+        postHeight: "tiny",
         enabled: true,
         tracked: true,
         completedTime: 0,
@@ -1651,6 +1721,33 @@ describe("publicApi routes", () => {
       expect(hoisted.storeSubscriptionAttemptReceipt).toHaveBeenCalledOnce();
       expect(json).toHaveBeenCalledWith(
         expect.objectContaining({ type: "subscribe" }),
+      );
+    },
+  );
+
+  it.each([
+    { postKind: "subscriber-goal-v1", postHeight: "regular", offered: true },
+    { postKind: "subscribe-only-v1", postHeight: "tiny", offered: false },
+  ])(
+    "marks a confirmed $postHeight join as Post-join eligible: $offered",
+    async ({ offered, ...goal }) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.getSubGoalData.mockResolvedValue({
+        ...(await hoisted.getSubGoalData()),
+        completedTime: 0,
+        ...goal,
+      });
+      await createRouteHarness().get(apiRoutes.subscribe)?.(
+        { body: { attemptId } } as Request,
+        { json: vi.fn() } as unknown as Response,
+      );
+      expect(hoisted.recordStatisticsConfirmedJoin).toHaveBeenCalledWith(
+        hoisted.redis,
+        expect.objectContaining({
+          attemptId,
+          secondaryCtaEligible: true,
+          postJoinCtaEligible: offered,
+        }),
       );
     },
   );

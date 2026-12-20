@@ -81,6 +81,12 @@ const emptyReport: StatisticsResponse = {
       ctr: unavailable,
       byLabel: [],
     },
+    postJoin: {
+      clicks: unavailable,
+      uniqueClickSessions: unavailable,
+      eligibleSessions: unavailable,
+      ctr: unavailable,
+    },
     ctaOnly: {
       clicks: unavailable,
       uniqueClickSessions: unavailable,
@@ -98,6 +104,7 @@ const emptyReport: StatisticsResponse = {
     trafficAndVisitors: coverage,
     sessionsAndInteractions: coverage,
     ctrInvariants: coverage,
+    postJoin: coverage,
   },
   methodology: {
     formulas: {},
@@ -124,6 +131,7 @@ describe("getStatisticsMetricGroups", () => {
           { label: "Read more", clicks: increase, uniqueSessions: unavailable },
         ],
       },
+      postJoin: { ...emptyReport.metrics.postJoin, clicks: increase },
     };
     const groups = getStatisticsMetricGroups(metrics);
     expect(groups.map(({ name }) => name)).toEqual([
@@ -132,6 +140,7 @@ describe("getStatisticsMetricGroups", () => {
       "Membership",
       "Join Performance",
       "Secondary CTAs",
+      "Post-join Button",
       "CTA-only Performance",
       "Overall",
     ]);
@@ -141,6 +150,9 @@ describe("getStatisticsMetricGroups", () => {
       { label: "Read more — clicks", value: increase },
       { label: "Read more — unique sessions", value: unavailable },
     ]);
+    expect(
+      groups.find(({ name }) => name === "Post-join Button")?.rows[0],
+    ).toEqual({ label: "Post-join clicks", value: increase });
     expect(
       groups.find(({ name }) => name === "Overall")?.rows.at(-1),
     ).toMatchObject({

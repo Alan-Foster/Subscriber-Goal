@@ -147,6 +147,7 @@ const GoalActionArea = ({
       {automaticAction && automaticAction.type !== "disabled" ? (
         <AfterSubscribeButton
           action={automaticAction}
+          analyticsContext={getGoalJourneyContext(state)}
           automaticAction={automaticAction.type}
           language={state.language}
           onNavigate={onAfterSubscribeNavigate}

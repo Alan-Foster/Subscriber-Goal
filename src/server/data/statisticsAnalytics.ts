@@ -112,6 +112,7 @@ async function countEventOnce(
           if (event.type === "load") await ensureCoverage(tx, "traffic", now);
           await ensureCoverage(tx, "sessions", now);
           await ensureCoverage(tx, "ctr-invariants", now);
+          await ensureCoverage(tx, "post-join", now);
         },
       };
     },
@@ -154,9 +155,12 @@ export async function recordStatisticsLoad(
     kinds.push("join_eligible");
   if (
     options.exposure === "secondary_cta" ||
+    options.exposure === "secondary_and_post_join_cta" ||
     options.exposure === "join_and_secondary_cta"
   )
     kinds.push("secondary_eligible");
+  if (options.exposure === "secondary_and_post_join_cta")
+    kinds.push("post_join_eligible");
   if (options.exposure === "cta_only") kinds.push("cta_only_eligible");
   if (options.exposure !== "none") kinds.push("interaction_eligible");
   return countEventOnce(
@@ -221,6 +225,8 @@ export async function recordStatisticsConfirmedJoin(
     postId: string;
     visitorIdentity?: string | undefined;
     secondaryCtaEligible?: boolean;
+    /** The Post-join button replaces Join, beside the configured CTA. */
+    postJoinCtaEligible?: boolean;
     nowMs?: number;
   },
 ): Promise<boolean> {
@@ -246,6 +252,9 @@ export async function recordStatisticsConfirmedJoin(
       ? sessionMarks(hour, options.visitorIdentity, options.postId, [
           "subscribed",
           "secondary_eligible",
+          ...(options.postJoinCtaEligible
+            ? ["post_join_eligible" as const]
+            : []),
           "interaction_eligible",
         ])
       : [],
@@ -297,5 +306,36 @@ export async function recordStatisticsCtaClick(
         "interaction",
       ]),
     ],
+  );
+}
+
+/**
+ * Counts a click on the Post-join button. It stays out of `cta_clicks` and the
+ * CTA labels, which describe only buttons a moderator configured.
+ */
+export async function recordStatisticsPostJoinClick(
+  redis: RedisClient,
+  options: {
+    eventId: string;
+    postId: string;
+    visitorIdentity?: string;
+    nowMs?: number;
+  },
+): Promise<boolean> {
+  const now = options.nowMs ?? Date.now();
+  return countEventOnce(
+    redis,
+    {
+      type: "cta",
+      eventId: options.eventId,
+      now,
+      fields: ["post_join_clicks"],
+    },
+    sessionMarks(hourStart(now), options.visitorIdentity, options.postId, [
+      "post_join_eligible",
+      "interaction_eligible",
+      "post_join_click",
+      "interaction",
+    ]),
   );
 }

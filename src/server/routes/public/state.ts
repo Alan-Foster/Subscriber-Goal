@@ -17,6 +17,7 @@ import { getSubredditIcon } from "../../utils/redditUtils";
 import {
   ctaOnlyPostKind,
   subscribeOnlyPostKind,
+  subscriberGoalPostKind,
 } from "../../../shared/postKind";
 import {
   getCtaActivityMetric,
@@ -167,6 +168,16 @@ export const loadCurrentUser = async (
     };
   });
 };
+
+/** Active regular and short goals offer a Post-join button to subscribers. */
+export function canUseAutomaticAction(subGoalData: SubGoalData): boolean {
+  return (
+    subGoalData.postKind === subscriberGoalPostKind &&
+    (subGoalData.postHeight === "regular" ||
+      subGoalData.postHeight === "short") &&
+    !subGoalData.completedTime
+  );
+}
 
 export const buildState = async (
   postId: string,

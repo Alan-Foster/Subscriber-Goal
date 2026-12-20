@@ -7,6 +7,7 @@ import {
   recordStatisticsCtaClick,
   recordStatisticsJoinClick,
   recordStatisticsLoad,
+  recordStatisticsPostJoinClick,
 } from "./statisticsAnalytics";
 import { countsKey, hourStart } from "./statisticsKeys";
 
@@ -510,6 +511,115 @@ describe("statistics analytics", () => {
     expect(report.methodology.formulas.secondaryCtaCtr).toContain(
       "signed-in viewers who have not joined",
     );
+  });
+
+  it("counts Post-join clicks apart from configured CTA clicks", async () => {
+    const store = createRedis();
+    const load = {
+      postId: "t3_goal",
+      appTrackedSubscribed: true,
+      nowMs: now,
+    };
+    await recordStatisticsLoad(store.redis, {
+      ...load,
+      eventId: id(80),
+      visitorIdentity: "active-goal",
+      exposure: "secondary_and_post_join_cta",
+    });
+    await recordStatisticsLoad(store.redis, {
+      ...load,
+      eventId: id(81),
+      visitorIdentity: "active-goal-no-click",
+      exposure: "secondary_and_post_join_cta",
+    });
+    await recordStatisticsLoad(store.redis, {
+      ...load,
+      eventId: id(82),
+      visitorIdentity: "completed-goal",
+      exposure: "secondary_cta",
+    });
+    const click = {
+      eventId: id(83),
+      postId: "t3_goal",
+      visitorIdentity: "active-goal",
+      nowMs: now,
+    };
+    expect(await recordStatisticsPostJoinClick(store.redis, click)).toBe(true);
+    expect(await recordStatisticsPostJoinClick(store.redis, click)).toBe(false);
+
+    const { metrics } = await getStatisticsReport(
+      store.redis,
+      "ExampleSub",
+      24,
+      now,
+    );
+    expect(metrics.postJoin.clicks.value).toBe(1);
+    expect(metrics.postJoin.uniqueClickSessions.value).toBe(1);
+    expect(metrics.postJoin.eligibleSessions.value).toBe(2);
+    expect(metrics.postJoin.ctr.value).toBe(50);
+    expect(metrics.ctas.clicks.value).toBe(0);
+    expect(metrics.ctas.uniqueClickSessions.value).toBe(0);
+    expect(metrics.ctas.eligibleSessions.value).toBe(3);
+    expect(metrics.ctas.byLabel).toEqual([]);
+    expect(metrics.ctaOnly.clicks.value).toBe(0);
+    expect(metrics.legacy.unclassifiedCtaClicks.value).toBe(0);
+    expect(metrics.interactions.uniqueSessions.value).toBe(1);
+    expect(metrics.interactions.eligibleSessions.value).toBe(3);
+    expect(store.expirations.get(countsKey(hourStart(now)))).toBe(2_592_000);
+  });
+
+  it.each([true, false])(
+    "marks a confirmed join as Post-join eligible only when offered: %s",
+    async (postJoinCtaEligible) => {
+      const { redis } = createRedis();
+      await recordStatisticsConfirmedJoin(redis, {
+        attemptId: id(84),
+        postId: "t3_goal",
+        visitorIdentity: "joiner",
+        secondaryCtaEligible: true,
+        postJoinCtaEligible,
+        nowMs: now,
+      });
+      const { metrics } = await getStatisticsReport(
+        redis,
+        "ExampleSub",
+        24,
+        now,
+      );
+      expect(metrics.postJoin.eligibleSessions.value).toBe(
+        postJoinCtaEligible ? 1 : 0,
+      );
+      expect(metrics.ctas.eligibleSessions.value).toBe(1);
+    },
+  );
+
+  it("reports Post-join history from before the counter as unavailable", async () => {
+    const { redis, strings } = createRedis();
+    await recordStatisticsCtaClick(redis, {
+      eventId: id(85),
+      postId: "t3_goal",
+      label: "Discord",
+      kind: "secondary",
+      nowMs: now - 24 * 3_600_000,
+    });
+    // An install upgraded today has older events but no Post-join coverage yet.
+    strings.delete("statistics:v2:coverage:post-join");
+    const before = await getStatisticsReport(redis, "ExampleSub", 24, now);
+    expect(before.metrics.postJoin.clicks.value).toBeNull();
+    expect(before.metrics.ctas.clicks.previousValue).toBe(1);
+
+    await recordStatisticsPostJoinClick(redis, {
+      eventId: id(86),
+      postId: "t3_goal",
+      nowMs: now,
+    });
+    const after = await getStatisticsReport(redis, "ExampleSub", 24, now);
+    expect(after.metrics.postJoin.clicks).toMatchObject({
+      value: 1,
+      previousValue: null,
+      comparisonStatus: "unavailable",
+    });
+    expect(after.coverage.postJoin.current.status).toBe("partial");
   });
 
   it("sums per-label CTA sessions across UTC hours", async () => {

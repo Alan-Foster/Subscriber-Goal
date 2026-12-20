@@ -9,8 +9,8 @@
       "by": "W3",
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: exposes only an existing journey id to application routes; src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
       "note": "Events go to Devvit Journeys; a dropped event is not tested.",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "1.02": {
       "tests": "not_relevant",
@@ -200,8 +200,8 @@
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts only after a committed background celebration",
       "by": "W3",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "4.02": {
       "tests": "not_relevant",
@@ -224,8 +224,8 @@
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: starts for committed controls that do not have a named event",
       "by": "W3",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "4.05": {
       "tests": "not_relevant",
@@ -346,7 +346,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: reports App.Ready without starting a journey",
       "by": "W3",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
       "compensation": "A rejected queued appReady call warns with the app_ready phase. The SDK double only proves invocation. A resolved negative receipt takes a separate console.info path."
     },
     "6.02": {
@@ -384,7 +384,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: ends a successful subscription when there is no follow-up CTA",
       "by": "W3",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
       "compensation": "The queue catches a rejected endJourney operation as journey_event_failed. Calling endJourney does not establish acceptance of the receipt."
     },
     "6.07": {
@@ -450,8 +450,8 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "7.07": {
       "tests": "not_relevant",
@@ -468,8 +468,8 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: recovers cleanly when telemetry calls reject or overlap without leaking state",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed."
     },
     "7.09": {
       "tests": "covered",
@@ -764,8 +764,8 @@
       "records": ["R-W2-01"],
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
-      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:223 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed.",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
+      "compensation": "Client journey telemetry failures log journey_event_failed at goalJourneyAnalytics.ts:256 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent SDK drops after a resolved call cannot be observed.",
       "limitation": "Client analytics tests verify event emission and build/bundle checks verify packaging; live Reddit journey telemetry ingestion is outside unit tests.",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
     },
@@ -811,7 +811,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/analytics/goalJourneyAnalytics.test.ts: records dedicated moderator install promotion events",
       "by": "W3",
-      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:223",
+      "evidence": "src/client/analytics/goalJourneyAnalytics.ts:256",
       "compensation": "Rejected operations can reach the client diagnostic reporter. Resolved nonduplicate denials use console.info at logReceipt and do not enter that catch. Removing the final receipt check survived the client suite."
     },
     "13.05": {

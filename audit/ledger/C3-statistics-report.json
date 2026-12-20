@@ -27,7 +27,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: allows an exact current-subreddit moderator",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "1.04": {
@@ -36,7 +36,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: sums per-label CTA sessions across UTC hours",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "1.05": {
@@ -45,7 +45,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "1.06": {
@@ -72,7 +72,7 @@
       "output": "logged",
       "records": ["R-W2-01", "R-W2-02"],
       "test": "src/server/data/statisticsAnalytics.test.ts: reports saturated bitmap buckets as unavailable",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "2.01": {
@@ -214,8 +214,8 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: sends no report to %s",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "4.01": {
       "tests": "covered",
@@ -223,7 +223,7 @@
       "output": "logged",
       "records": ["R-W2-02", "R-W2-01"],
       "test": "src/server/data/statisticsAnalytics.test.ts: represents unavailable comparisons and zero denominators explicitly",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "4.02": {
@@ -234,8 +234,8 @@
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects anonymous and ordinary users",
       "note": "401, 400 and 403 returns (:96, :101, :113) log nothing.",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "4.03": {
       "tests": "not_relevant",
@@ -258,8 +258,8 @@
       "records": ["R-W2-02"],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "4.06": {
       "tests": "not_relevant",
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: allows Alan-Foster case-insensitively without a moderator lookup",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "4.10": {
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: represents unavailable comparisons and zero denominators explicitly",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "5.01": {
@@ -306,7 +306,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not add Redis reads that silently fall back to a default; src/server/routes/public/statisticsRecovery.test.ts: answers unavailable instead of zero when a %s read fails",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -316,7 +316,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: repairs eligible denominators with validated interaction writes",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -326,7 +326,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: answers unavailable instead of zero when a %s read fails; src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "The inherited reference is an expression, not a test title. A 503 after an injected statistics read failure does not prove selection of the correct Redis keys.",
       "by": "S5"
     },
@@ -336,7 +336,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -352,7 +352,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: handles corrupted non-numeric counter fields without throwing on report read"
@@ -370,7 +370,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -380,7 +380,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/statisticsRecovery.test.ts: sends no report to %s",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -389,7 +389,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: isolates confirmed join statistics across two distinct posts"
@@ -455,7 +455,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/public/statisticsRecovery.test.ts: answers unavailable instead of zero when a %s read fails",
       "by": "S7"
@@ -466,7 +466,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent delivery deduplication is verified in statisticsAnalytics.test.ts; multi-region Redis partitions are outside unit scope."
@@ -477,7 +477,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts concurrent deliveries once per event type",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Concurrent event claims are verified in statisticsAnalytics.test.ts; arbitrary interleavings beyond the fake are outside unit scope."
@@ -495,7 +495,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: deduplicates retries and same-post sessions without storing raw identities",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Deduplication without storing raw identities is verified in statisticsAnalytics.test.ts; browser storage eviction timing is outside unit scope."
@@ -506,7 +506,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows loading while the request is pending and aborts on unmount",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Pending report abort on unmount is verified in StatisticsPage.test.tsx; OS-level socket teardown is outside jsdom."
@@ -524,7 +524,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Error display and same-period retry are verified in StatisticsPage.test.tsx; live network jitter is outside jsdom."
@@ -563,7 +563,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts the same visitor and post once per UTC hour",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -573,7 +573,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: expires at 48 hours from the accepted event without extending on retries",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -583,7 +583,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -617,7 +617,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Authorization rejection is kept apart from a read failure.",
       "by": "S9"
     },
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Falls back to a one-row moderator listing.",
       "by": "W3"
     },
@@ -686,7 +686,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: counts every distinct load over three days at 10,000 events per day",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Reads 24 or 168 hourly buckets.",
       "by": "W3"
     },
@@ -717,7 +717,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/statisticsAuthorization.test.ts: allows an exact current-subreddit moderator",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "10.07": {
@@ -747,7 +747,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/statisticsAnalytics.test.ts: reports saturated bitmap buckets as unavailable",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "11.01": {
@@ -852,8 +852,8 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/statisticsRecovery.test.ts: sends no report to %s",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "12.02": {
       "tests": "not_relevant",
@@ -867,7 +867,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
       "test": "src/server/routes/public/statisticsRecovery.test.ts: answers unavailable instead of zero when a %s read fails"
@@ -877,7 +877,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/statisticsRecovery.test.ts: sends no report to %s",
@@ -888,7 +888,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: renders populated metrics, CTA label breakdowns, and the matching JSON",
@@ -915,8 +915,8 @@
       "records": ["R-W2-02"],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects anonymous and ordinary users",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "13.02": {
       "tests": "not_relevant",
@@ -932,8 +932,8 @@
       "records": ["R-W2-02"],
       "test": "src/server/utils/statisticsAuthorization.test.ts: rejects moderators who do not moderate the current subreddit",
       "by": "W3",
-      "evidence": "src/server/routes/public/statistics.ts:124",
-      "compensation": "Server-side report errors log api_request_failed at statistics.ts:124; 400/401/403 authorization rejections return localized errors without a server log line."
+      "evidence": "src/server/routes/public/statistics.ts:151",
+      "compensation": "Server-side report errors log api_request_failed at statistics.ts:151; 400/401/403 authorization rejections return localized errors without a server log line."
     },
     "13.04": {
       "tests": "covered",
@@ -958,7 +958,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/app/pages/StatisticsPage.test.tsx: renders populated metrics, CTA label breakdowns, and the matching JSON",
-      "evidence": "src/server/routes/public/statistics.ts:124",
+      "evidence": "src/server/routes/public/statistics.ts:151",
       "by": "W3"
     },
     "13.07": {

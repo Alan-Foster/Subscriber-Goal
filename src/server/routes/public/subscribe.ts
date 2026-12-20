@@ -37,6 +37,7 @@ import { recordStatisticsConfirmedJoin } from "../../data/statisticsAnalytics";
 import {
   buildState,
   buildSubscribeOnlyState,
+  canUseAutomaticAction,
   type CurrentSubreddit,
   type SubGoalData,
 } from "./state";
@@ -329,6 +330,7 @@ async function completeSubscribeTracking({
             : {}),
           secondaryCtaEligible:
             subGoalData.afterSubscribeAction.type !== "disabled",
+          postJoinCtaEligible: canUseAutomaticAction(subGoalData),
         }),
     );
   }

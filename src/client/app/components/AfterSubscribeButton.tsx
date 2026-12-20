@@ -17,7 +17,10 @@ import {
   getAfterSubscribeAnalyticsActionType,
   goalJourneyAnalytics,
 } from "../../analytics/goalJourneyAnalytics";
-import type { GoalJourneyContext } from "../../../shared/goalJourneyAnalytics";
+import type {
+  GoalJourneyContext,
+  GoalJourneyOpenResult,
+} from "../../../shared/goalJourneyAnalytics";
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { requestJsonWithRetry } from "../../utils/fetchWithRetry";
 import { localizeError } from "../../../shared/i18n/errors";
@@ -37,6 +40,7 @@ type AfterSubscribeButtonProps = {
   onNavigate: (target: string | NavigationTarget) => void;
   analyticsContext?: GoalJourneyContext;
   trackClicks?: boolean;
+  /** Set only for the Post-join button, which is tracked separately. */
   automaticAction?: DynamicAfterSubscribeActionType | "link";
 };
 
@@ -47,27 +51,29 @@ function recordCtaActivation(
   analyticsContext: GoalJourneyContext | undefined,
   automaticAction: AutomaticAction,
 ) {
-  if (!automaticAction) {
-    try {
-      recordStatisticsEvent("cta_click");
-    } catch (error) {
-      logDiagnostic(
-        "warn",
-        "statistics_event_failed",
-        {
-          workflow: "after_subscribe_cta",
-          phase: "cta_click",
-        },
-        error,
-      );
-    }
+  const statisticsEvent = automaticAction ? "post_join_click" : "cta_click";
+  try {
+    recordStatisticsEvent(statisticsEvent);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "statistics_event_failed",
+      {
+        workflow: "after_subscribe_cta",
+        phase: statisticsEvent,
+      },
+      error,
+    );
   }
   const actionType = getAfterSubscribeAnalyticsActionType(action);
-  if (analyticsContext && !automaticAction) {
-    goalJourneyAnalytics.afterSubscribeCtaActivated(
-      analyticsContext,
-      actionType,
-    );
+  if (analyticsContext) {
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaActivated(analyticsContext, actionType);
+    else
+      goalJourneyAnalytics.afterSubscribeCtaActivated(
+        analyticsContext,
+        actionType,
+      );
   }
   return actionType;
 }
@@ -129,6 +135,44 @@ export const AfterSubscribeButton = ({
   const resolvingRef = useRef(false);
   const messages = getAfterSubscribePresetMessages(language);
 
+  const reportOpened = (
+    actionType: ReturnType<typeof recordCtaActivation>,
+    result: GoalJourneyOpenResult = "success",
+  ) => {
+    if (!analyticsContext) return;
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaOpened(
+        analyticsContext,
+        actionType,
+        result,
+      );
+    else
+      goalJourneyAnalytics.afterSubscribeCtaOpened(
+        analyticsContext,
+        actionType,
+        result,
+      );
+  };
+
+  const reportFailed = (
+    actionType: ReturnType<typeof recordCtaActivation>,
+    result: "target_unavailable" | "target_error",
+  ) => {
+    if (!analyticsContext) return;
+    if (automaticAction)
+      goalJourneyAnalytics.postJoinCtaFailed(
+        analyticsContext,
+        actionType,
+        result,
+      );
+    else
+      goalJourneyAnalytics.afterSubscribeCtaFailed(
+        analyticsContext,
+        actionType,
+        result,
+      );
+  };
+
   const reportTargetFailure = (
     result: Awaited<ReturnType<typeof requestDynamicTarget>>,
     actionType: ReturnType<typeof recordCtaActivation>,
@@ -147,13 +191,10 @@ export const AfterSubscribeButton = ({
           : messages.dynamicPostError,
       ),
     );
-    if (analyticsContext && !automaticAction) {
-      goalJourneyAnalytics.afterSubscribeCtaFailed(
-        analyticsContext,
-        actionType,
-        result.status === 404 ? "target_unavailable" : "target_error",
-      );
-    }
+    reportFailed(
+      actionType,
+      result.status === 404 ? "target_unavailable" : "target_error",
+    );
   };
 
   const handleClick = async () => {
@@ -170,12 +211,7 @@ export const AfterSubscribeButton = ({
       if (trackClicks && !automaticAction) {
         trackLinkClick();
       }
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaOpened(
-          analyticsContext,
-          actionType,
-        );
-      }
+      reportOpened(actionType);
       resolvingRef.current = false;
       onNavigate(action.url);
       return;
@@ -187,12 +223,12 @@ export const AfterSubscribeButton = ({
         reportTargetFailure(result, actionType);
         return;
       }
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaOpened(
-          analyticsContext,
-          actionType,
-        );
-      }
+      reportOpened(
+        actionType,
+        result.data.fallbackAction === "create-post"
+          ? "fallback_create_post"
+          : "success",
+      );
       if (result.data.fallbackAction) {
         showToast(
           result.data.fallbackAction === "create-post"
@@ -209,13 +245,7 @@ export const AfterSubscribeButton = ({
         error,
       );
       showToast(messages.dynamicPostError);
-      if (analyticsContext && !automaticAction) {
-        goalJourneyAnalytics.afterSubscribeCtaFailed(
-          analyticsContext,
-          actionType,
-          "target_error",
-        );
-      }
+      reportFailed(actionType, "target_error");
     } finally {
       resolvingRef.current = false;
       setResolving(false);

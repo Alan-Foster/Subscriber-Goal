@@ -142,6 +142,12 @@ describe("App", () => {
         appTrackedSubscribedSessions: statisticsMetric,
         joinEligibleSessions: statisticsMetric,
       },
+      postJoin: {
+        clicks: statisticsMetric,
+        uniqueClickSessions: statisticsMetric,
+        eligibleSessions: statisticsMetric,
+        ctr: statisticsMetric,
+      },
       ctaOnly: {
         clicks: statisticsMetric,
         uniqueClickSessions: statisticsMetric,

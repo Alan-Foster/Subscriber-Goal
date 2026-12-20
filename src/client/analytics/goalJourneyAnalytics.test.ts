@@ -146,6 +146,83 @@ describe("GoalJourneyAnalytics", () => {
     expect(client.endJourney).toHaveBeenCalledWith({ complete: true });
   });
 
+  it("ends the open join journey when the Post-join button opens", async () => {
+    const regular: GoalJourneyContext = { ...context, goalSize: "regular" };
+    const joined: GoalJourneyContext = { ...regular, entryState: "subscribed" };
+    analytics.subscribeActivated(regular);
+    analytics.subscribeSucceeded(regular);
+    await analytics.settled();
+    expect(client.endJourney).not.toHaveBeenCalled();
+
+    analytics.postJoinCtaActivated(joined, "newest-post");
+    analytics.postJoinCtaOpened(joined, "newest-post");
+    await analytics.settled();
+
+    expect(client.progress).toHaveBeenCalledOnce();
+    expect(client.interaction.mock.calls.map(([{ action }]) => action)).toEqual(
+      [
+        "subscribe_activated",
+        "post_join_cta_activated",
+        "post_join_cta_opened",
+      ],
+    );
+    expect(client.endJourney).toHaveBeenCalledExactlyOnceWith({
+      complete: true,
+    });
+  });
+
+  it.each([
+    ["opened", "success", true],
+    ["opened", "fallback_create_post", true],
+    ["failed", "target_unavailable", false],
+    ["failed", "target_error", false],
+  ] as const)(
+    "records a repeat-visit Post-join click as its own journey: %s with %s",
+    async (outcome, result, complete) => {
+      const joined: GoalJourneyContext = {
+        goalSize: "short",
+        entryState: "subscribed",
+        hasFollowupCta: true,
+      };
+      analytics.postJoinCtaActivated(joined, "top-post-day");
+      if (outcome === "opened")
+        analytics.postJoinCtaOpened(joined, "top-post-day", result);
+      else analytics.postJoinCtaFailed(joined, "top-post-day", result);
+      await analytics.settled();
+
+      expect(client.startJourney.mock.invocationCallOrder[0]).toBeLessThan(
+        client.interaction.mock.invocationCallOrder[0]!,
+      );
+      expect(
+        client.interaction.mock.calls.map(([{ action, actionDetails }]) => [
+          action,
+          JSON.parse(actionDetails!),
+        ]),
+      ).toEqual([
+        [
+          "post_join_cta_activated",
+          {
+            goal_size: "short",
+            entry_state: "subscribed",
+            has_followup_cta: true,
+            action_type: "top-post-day",
+          },
+        ],
+        [
+          `post_join_cta_${outcome}`,
+          {
+            goal_size: "short",
+            entry_state: "subscribed",
+            has_followup_cta: true,
+            action_type: "top-post-day",
+            result,
+          },
+        ],
+      ]);
+      expect(client.endJourney).toHaveBeenCalledExactlyOnceWith({ complete });
+    },
+  );
+
   it("records r/SubGoal as a completed promo action", async () => {
     analytics.promoSubgoalActivated({
       ...context,

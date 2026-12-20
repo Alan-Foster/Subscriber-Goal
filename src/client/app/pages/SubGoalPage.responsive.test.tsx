@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -14,6 +16,7 @@ vi.mock("../../hooks/useWideViewport", () => ({
   useWideViewport: () => hoisted.isWide,
 }));
 
+import { goalJourneyAnalytics } from "../../analytics/goalJourneyAnalytics";
 import { SubGoalPage } from "./SubGoalPage";
 
 const createState = (
@@ -191,6 +194,40 @@ describe("subscribed classic action layouts", () => {
         (button) => button.textContent,
       ),
     ).toEqual(["Featured pick", "View the Most Recent Post"]);
+  });
+  it("sends the goal's journey context with a Post-join click", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    const postJoin = vi
+      .spyOn(goalJourneyAnalytics, "postJoinCtaActivated")
+      .mockImplementation(() => {});
+    const secondary = vi
+      .spyOn(goalJourneyAnalytics, "afterSubscribeCtaActivated")
+      .mockImplementation(() => {});
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () =>
+        root.render(<SubGoalPage {...commonProps} state={state} />),
+      );
+      const button = Array.from(container.querySelectorAll("button")).find(
+        ({ textContent }) => textContent === "View the Most Recent Post",
+      );
+      await act(async () => button!.click());
+      expect(postJoin).toHaveBeenCalledExactlyOnceWith(
+        {
+          goalSize: "regular",
+          entryState: "subscribed",
+          hasFollowupCta: true,
+        },
+        "newest-post",
+      );
+      expect(secondary).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
   it("keeps short mobile configured-only while exposing the pair in its desktop branch", () => {
     const container = document.createElement("div");

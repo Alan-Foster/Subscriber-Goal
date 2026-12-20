@@ -212,7 +212,8 @@ async function recordInitStatistics(
  * Which tracked buttons this load shows, mirroring the client layouts.
  * Signed-in viewers who have not joined see the follow-up CTA beside Join on
  * active regular and short goals; logged-out viewers see sign-in buttons
- * instead, and Tiny posts show Join alone until the viewer joins.
+ * instead, and Tiny posts show Join alone until the viewer joins. Subscribers
+ * on active regular and short goals see the Post-join button too.
  */
 function statisticsExposure(
   state: InitResponse["state"],
@@ -221,9 +222,15 @@ function statisticsExposure(
 ): StatisticsExposure {
   const ctaConfigured = state.afterSubscribeAction.type !== "disabled";
   if (state.postHeight === "cta") return ctaConfigured ? "cta_only" : "none";
-  if (appTrackedSubscribed) return ctaConfigured ? "secondary_cta" : "none";
-  if (state.postHeight !== "tiny" && state.completedTime !== null)
-    return "none";
+  const activeGoal =
+    state.postHeight !== "tiny" && state.completedTime === null;
+  if (appTrackedSubscribed) {
+    if (!ctaConfigured) return "none";
+    return activeGoal && signedIn
+      ? "secondary_and_post_join_cta"
+      : "secondary_cta";
+  }
+  if (state.postHeight !== "tiny" && !activeGoal) return "none";
   return ctaConfigured && signedIn && state.postHeight !== "tiny"
     ? "join_and_secondary_cta"
     : "join";

@@ -22,19 +22,24 @@ export type GoalJourneyFailureResult =
   | "target_unavailable"
   | "target_error";
 
+/** How a follow-up button opened. The fallback sends the viewer to create a post. */
+export type GoalJourneyOpenResult = "success" | "fallback_create_post";
+
+type GoalJourneyResult = GoalJourneyOpenResult | GoalJourneyFailureResult;
+
 type GoalJourneyDetails = {
   goal_size: SubGoalPostHeight;
   entry_state: GoalJourneyEntryState;
   has_followup_cta: boolean;
   action_type?: GoalJourneyActionType;
-  result?: "success" | GoalJourneyFailureResult;
+  result?: GoalJourneyResult;
 };
 
 export function createGoalJourneyDetails(
   context: GoalJourneyContext,
   options: {
     actionType?: GoalJourneyActionType;
-    result?: "success" | GoalJourneyFailureResult;
+    result?: GoalJourneyResult;
   } = {},
 ): string {
   const details: GoalJourneyDetails = {
