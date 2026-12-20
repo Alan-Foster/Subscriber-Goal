@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 type AllowlistEntry = {
   name: string;
@@ -482,6 +482,9 @@ function auditCronJobHandler(
   }
   return errors;
 }
+
+// The scans parse every source file, which can pass 5 seconds on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe("scheduled-job allowlist and cron-rule guards (#252)", () => {
   it("matches devvit.json scheduler.tasks and all runJob calls against audit/scheduled-jobs.md", () => {

@@ -40,20 +40,25 @@ The Devvit 0.15.x CLI has no command for this. `scheduler.listJobs()` only runs
 inside app code on the installation. `src/server/core/schedulerJobCleanup.ts`
 calls it at the end of an app repair and logs `scheduler_job_cleanup_summary`.
 
-**The summary is not a list of names.** `DEVVIT_JSON`, `USER`,
-`MANAGER_UNSPECIFIED` and `unknown` count jobs by **manager**, before any are
-cancelled. `unknown` means that the manager could not be determined, not that
-the name is unfamiliar. A recurring job with an unfamiliar name and the `USER`
-manager only adds to `USER` and `kept`; no line names it.
+In the summary, `DEVVIT_JSON`, `USER`, `MANAGER_UNSPECIFIED` and `unknown` count
+jobs by **manager**, before any are cancelled. `unknown` means that the manager
+could not be determined, not that the name is unfamiliar.
+
+Each job left after the cleanup is named by a `scheduler_job_remaining` line, one
+per name, schedule and manager, with a `count`. The line is `info` for a job on
+the allowlist above and `warn` for any other, including a second copy of
+`posts-updater-job`. At most 20 lines print, unexpected jobs first. The summary
+adds `remaining`, `unexpected` and `unnamed` (jobs past that limit). When the jobs
+can't be listed, the summary has none of the three.
 
 Judge the inventory separately from the cleanup, by comparing each job's name
 and schedule with the allowlist above:
 
-| Result         | When                                                                                                                                                                                                                                                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pass**       | Every remaining job is on the allowlist. The logs show this only when the summary's `reason` is `completed` or `nothing_to_cancel`, `DEVVIT_JSON` is 1, `USER` + `MANAGER_UNSPECIFIED` + `unknown` equals `cancelled`, and `cron_run_summary` shows that `posts-updater-job` runs. Then the one job left is `posts-updater-job`. |
-| **Fail**       | Any remaining job has a name or schedule that isn't on the allowlist, whatever its manager.                                                                                                                                                                                                                                      |
-| **Unverified** | Anything else, such as a `USER` job that no line names. Naming it needs a code change that logs each job's name and schedule.                                                                                                                                                                                                    |
+| Result         | When                                                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Pass**       | Every remaining job is on the allowlist: the summary has `unexpected` 0 and `unnamed` 0, the schedules on the `scheduler_job_remaining` lines match the allowlist, and `cron_run_summary` shows that `posts-updater-job` runs. |
+| **Fail**       | Any remaining job has a name or schedule that isn't on the allowlist, whatever its manager.                                                                                                                                    |
+| **Unverified** | Anything else, such as a summary without `remaining`, or with `unnamed` above 0.                                                                                                                                               |
 
 Live evidence comes from r/SubGoal and r/ReuseOrRecycle, and covers jobs of the
 current version only. No installation from before 2026-01-26 is available (D10),
@@ -68,7 +73,7 @@ installation upgrades later, add its logs as evidence.
 | `postsUpdaterJob` with cron `* * * * *`, or a one-off `invite-new-subs-delivery-job`, with manager `USER` or `MANAGER_UNSPECIFIED` | `cancelJob(id)`, then confirm that it is gone           | `info` `scheduler_job_cleanup_cancelled` with name and schedule                                                        |
 | Job whose manager is unknown                                                                                                       | Keep                                                    | `info` `scheduler_job_cleanup_kept` with name and schedule                                                             |
 | `invite-new-subs-poll-job`                                                                                                         | Keep                                                    | `info` `scheduler_job_cleanup_kept` with name and schedule                                                             |
-| Any other job with a known manager, including an unfamiliar name or an extra `posts-updater-job`                                   | Keep                                                    | Counted in the summary only; **not named**                                                                             |
+| Any other job with a known manager, including an unfamiliar name or an extra `posts-updater-job`                                   | Keep                                                    | `warn` `scheduler_job_remaining` with name, schedule and count                                                         |
 | A cancel that fails or can't be confirmed                                                                                          | Retry on the next repair, at most 5 times, then keep it | `warn` `scheduler_job_cleanup_uncertain` with attempt count; then `info` `scheduler_job_cleanup_kept` with `exhausted` |
 
 **Requirements:**
@@ -81,5 +86,5 @@ installation upgrades later, add its logs as evidence.
 
 `src/server/core/schedulerJobCleanup.integration.test.ts` covers cancelling only
 the verified old jobs, replay, failed and unconfirmed cancels, the five-attempt
-cap, and two repairs at once. Not covered: an unfamiliar recurring job with a
-known manager, which is kept without being named.
+cap, two repairs at once, and naming every remaining job. It also checks that the
+jobs the code expects match the allowlist above.

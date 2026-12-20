@@ -10,7 +10,10 @@ import {
   type FlairTemplate,
 } from "@devvit/web/server";
 import { afterEach, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { diagnosticLines } from "../testing/diagnosticLines";
 import { processDueAppRepair, scheduleAppRepair } from "./appRepair";
+import { expectedScheduledJobs } from "./schedulerJobCleanup";
 
 const test = createDevvitTest();
 type SchedulerMock = DevvitFixtures["mocks"]["scheduler"];
@@ -369,4 +372,150 @@ test("one repair lease prevents a concurrent cancellation of an in-flight ID", a
   }
   expect(await first).toBe("complete");
   expect(fixture.snapshot()).toEqual(fixture.protectedJobs);
+});
+
+const remainingLines = (level: Parameters<typeof diagnosticLines>[0]) =>
+  diagnosticLines(level, "scheduler_job_remaining").map(
+    ({ name, manager, schedule, count }) => [name, manager, schedule, count],
+  );
+
+test("names every remaining job and warns about unexpected ones (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  await mocks.scheduler.plugin.Schedule({
+    action: { type: "milestone-notification-job" },
+    when: new Date(Date.now() + 120_000),
+    manager: Manager.USER,
+  });
+  await mocks.scheduler.plugin.Schedule({
+    action: { type: "milestone-notification-job" },
+    cron: "0 * * * *",
+    manager: Manager.USER,
+  });
+  const info = vi.spyOn(console, "info");
+  const warn = vi.spyOn(console, "warn");
+
+  expect(await fixture.run()).toBe("complete");
+
+  expect(remainingLines(info)).toEqual([
+    ["posts-updater-job", "DEVVIT_JSON", "*/1 * * * *", 1],
+    ["milestone-notification-job", "USER", "one-off", 2],
+  ]);
+  expect(remainingLines(warn).sort()).toEqual([
+    ["invite-new-subs-poll-job", "DEVVIT_JSON", "*/5 * * * *", 1],
+    ["milestone-notification-job", "USER", "0 * * * *", 1],
+    ["mystery-job", "unknown", "* * * * *", 1],
+    ["some-unknown-job", "USER", "one-off", 1],
+  ]);
+  expect(diagnosticLines(info, "scheduler_job_cleanup_summary")).toEqual([
+    expect.objectContaining({
+      cancelled: 2,
+      remaining: 7,
+      unexpected: 4,
+      unnamed: 0,
+    }),
+  ]);
+});
+
+test("names a second copy of a recurring job as unexpected (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  await mocks.scheduler.plugin.Schedule({
+    action: { type: "posts-updater-job" },
+    cron: "*/1 * * * *",
+    manager: Manager.DEVVIT_JSON,
+  });
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  expect(remainingLines(warn)).toContainEqual([
+    "posts-updater-job",
+    "DEVVIT_JSON",
+    "*/1 * * * *",
+    2,
+  ]);
+});
+
+test("names an expected job with the wrong manager as unexpected (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  await mocks.scheduler.plugin.Schedule({
+    action: { type: "posts-updater-job" },
+    cron: "*/1 * * * *",
+    manager: Manager.USER,
+  });
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  expect(remainingLines(warn)).toContainEqual([
+    "posts-updater-job",
+    "USER",
+    "*/1 * * * *",
+    1,
+  ]);
+});
+
+test("still names an obsolete job that could not be cancelled (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  vi.spyOn(scheduler, "cancelJob").mockRejectedValue(unavailable());
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  expect(remainingLines(warn)).toContainEqual([
+    "postsUpdaterJob",
+    "MANAGER_UNSPECIFIED",
+    "* * * * *",
+    1,
+  ]);
+});
+
+test("caps the named jobs, puts unexpected ones first and counts the rest (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  for (let index = 0; index < 20; index += 1)
+    await mocks.scheduler.plugin.Schedule({
+      action: { type: `stray-job-${index}` },
+      when: new Date(Date.now() + 60_000),
+      manager: Manager.USER,
+    });
+  const info = vi.spyOn(console, "info");
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  expect(remainingLines(warn)).toHaveLength(20);
+  expect(remainingLines(info)).toEqual([]);
+  expect(diagnosticLines(info, "scheduler_job_cleanup_summary")).toEqual([
+    expect.objectContaining({ remaining: 25, unexpected: 23, unnamed: 5 }),
+  ]);
+});
+
+test("reports no remaining jobs when they could not be listed (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  vi.spyOn(scheduler, "listJobs").mockRejectedValue(unavailable());
+  const info = vi.spyOn(console, "info");
+  expect(await fixture.run()).toBe("complete");
+  expect(remainingLines(info)).toEqual([]);
+  const [summary] = diagnosticLines(info, "scheduler_job_cleanup_summary");
+  expect(summary).toMatchObject({ reason: "inventory_unavailable" });
+  expect(summary).not.toHaveProperty("remaining");
+});
+
+test("expects exactly the jobs on the audit allowlist (R-S8-01)", () => {
+  const section = readFileSync("audit/scheduled-jobs.md", "utf8")
+    .split("## Allowlist")[1]!
+    .split("\n## ")[0]!;
+  const listed = [
+    ...section.matchAll(
+      /^\| `([^`]+)`\s*\|[^\n]*?\| `(DEVVIT_JSON|USER)`\s*\| (recurring|one-off)/gm,
+    ),
+  ].map(([, name, manager, kind]) => [
+    name,
+    { manager, recurring: kind === "recurring" },
+  ]);
+  expect(listed).toHaveLength(3);
+  expect(expectedScheduledJobs).toEqual(Object.fromEntries(listed));
 });

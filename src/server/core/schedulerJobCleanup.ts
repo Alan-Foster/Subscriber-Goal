@@ -13,6 +13,7 @@ const cleanupStateKey = "scheduler_job_cleanup_v1";
 const retentionSeconds = 30 * 24 * 60 * 60;
 const attemptPolicy = { baseMs: 0, maxMs: 0, maxAttempts: 5 };
 const maxCancelsPerRepair = 10;
+const maxNamedJobGroups = 20;
 const repairCompletionReserveMs = 1_000;
 const context = { workflow: "app_repair", phase: "scheduler_job_cleanup" };
 
@@ -24,6 +25,16 @@ const managers = [
 ] as const;
 type Manager = (typeof managers)[number][0] | "unknown";
 type InventoryJob = { job: Job; manager: Manager };
+
+/** The jobs the current code creates. Keep in step with audit/scheduled-jobs.md. */
+export const expectedScheduledJobs: Record<
+  string,
+  { manager: Manager; recurring: boolean }
+> = {
+  "posts-updater-job": { manager: "DEVVIT_JSON", recurring: true },
+  "app-account-recovery-job": { manager: "USER", recurring: false },
+  "milestone-notification-job": { manager: "USER", recurring: false },
+};
 type Inventory = { jobs: InventoryJob[]; observedIds: Set<string> };
 type Attempt = {
   name: string;
@@ -44,6 +55,10 @@ type Summary = {
   exhaustedAttempts?: number;
   oldestExhaustedFirstSeenMs?: number;
   deferred: number;
+  /** Jobs left after the cleanup, how many weren't expected, and how many weren't named. */
+  remaining?: number;
+  unexpected?: number;
+  unnamed?: number;
 };
 
 function mayCancel({ job, manager }: InventoryJob): boolean {
@@ -81,11 +96,13 @@ export async function cleanupScheduledJobs(
     return withTimeout(action(), timeout, "Scheduler cleanup deadline");
   };
   let reason = "completed";
+  let inventory: Inventory | undefined;
+  const cancelledIds = new Set<string>();
   try {
     if (!hasBudget()) {
       reason = "budget";
     } else {
-      const inventory = await listInventory(call, summary);
+      inventory = await listInventory(call, summary);
       reason = inventory
         ? await cleanupInventory(
             redis,
@@ -94,6 +111,7 @@ export async function cleanupScheduledJobs(
             call,
             hasBudget,
             summary,
+            cancelledIds,
           )
         : "inventory_unavailable";
     }
@@ -107,12 +125,73 @@ export async function cleanupScheduledJobs(
     reason = "cleanup_failed";
     logDiagnostic("warn", "scheduler_job_cleanup_failed", context, error);
   } finally {
+    if (inventory) reportRemainingJobs(inventory, cancelledIds, summary);
     logDiagnostic("info", "scheduler_job_cleanup_summary", {
       ...context,
       ...summary,
       reason,
     });
   }
+}
+
+/**
+ * Names every job left after the cleanup (R-S8-01), one line per name, schedule
+ * and manager, so a log check can compare them with audit/scheduled-jobs.md. A
+ * job the code doesn't expect is a warning, and is listed first.
+ */
+function reportRemainingJobs(
+  { jobs }: Inventory,
+  cancelledIds: ReadonlySet<string>,
+  summary: Summary,
+): void {
+  const groups = new Map<
+    string,
+    { name: string; manager: Manager; schedule: string; count: number }
+  >();
+  const remaining = jobs.filter(({ job }) => !cancelledIds.has(job.id));
+  for (const { job, manager } of remaining) {
+    const schedule = "cron" in job ? job.cron : "one-off";
+    const key = JSON.stringify([job.name, manager, schedule]);
+    const group = groups.get(key) ?? {
+      name: job.name,
+      manager,
+      schedule,
+      count: 0,
+    };
+    group.count += 1;
+    groups.set(key, group);
+  }
+  const named = [...groups.values()]
+    .map((group) => ({ ...group, expected: isExpectedJobGroup(group) }))
+    .sort((a, b) => Number(a.expected) - Number(b.expected));
+  const countJobs = (list: typeof named) =>
+    list.reduce((total, { count }) => total + count, 0);
+  summary.remaining = remaining.length;
+  summary.unexpected = countJobs(named.filter(({ expected }) => !expected));
+  summary.unnamed = countJobs(named.slice(maxNamedJobGroups));
+  for (const group of named.slice(0, maxNamedJobGroups)) {
+    logDiagnostic(group.expected ? "info" : "warn", "scheduler_job_remaining", {
+      ...context,
+      ...group,
+    });
+  }
+}
+
+function isExpectedJobGroup(group: {
+  name: string;
+  manager: Manager;
+  schedule: string;
+  count: number;
+}): boolean {
+  if (!Object.hasOwn(expectedScheduledJobs, group.name)) return false;
+  const expected = expectedScheduledJobs[group.name];
+  const recurring = group.schedule !== "one-off";
+  return (
+    expected?.manager === group.manager &&
+    expected.recurring === recurring &&
+    // A second copy of a recurring job runs its work twice.
+    (!recurring || group.count === 1)
+  );
 }
 
 async function listInventory(
@@ -278,6 +357,7 @@ async function cleanupInventory(
   call: BoundedCall,
   hasBudget: () => boolean,
   summary: Summary,
+  cancelledIds: Set<string>,
 ): Promise<string> {
   const history = await call(() => redis.hGetAll(cleanupStateKey));
   const absent = Object.keys(history).filter((id) => !observedIds.has(id));
@@ -305,7 +385,13 @@ async function cleanupInventory(
   summary.deferred =
     candidates.length - awaitingConfirmation.length - summary.uncertain;
   if (awaitingConfirmation.length) {
-    await confirmCancellations(redis, awaitingConfirmation, call, summary);
+    await confirmCancellations(
+      redis,
+      awaitingConfirmation,
+      call,
+      summary,
+      cancelledIds,
+    );
   }
   return summary.deferred > 0 ? "budget_or_batch" : "completed";
 }
@@ -390,6 +476,7 @@ async function confirmCancellations(
   pending: { item: InventoryJob; attempt: Attempt }[],
   call: BoundedCall,
   summary: Summary,
+  cancelledIds: Set<string>,
 ) {
   const fresh = await listJobs(call, "confirmation");
   const present = new Set(fresh?.map(({ id }) => id));
@@ -405,6 +492,7 @@ async function confirmCancellations(
       continue;
     }
     confirmed.push(item.job.id);
+    cancelledIds.add(item.job.id);
     summary.cancelled += 1;
     logDiagnostic("info", "scheduler_job_cleanup_cancelled", {
       ...jobContext(item),
