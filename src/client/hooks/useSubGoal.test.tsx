@@ -220,7 +220,7 @@ describe("useSubGoal tiny behavior", () => {
       expect(container.textContent).toBe("tiny");
       expect(hoisted.requestJsonWithRetry).toHaveBeenCalledTimes(3);
       expect(hoisted.requestJsonWithRetry.mock.calls[2]?.[2]).toMatchObject({
-        maxDurationMs: 3_000,
+        maxDurationMs: 10_000,
       });
       await act(async () => vi.advanceTimersByTimeAsync(30_000));
       expect(hoisted.requestJsonWithRetry).toHaveBeenCalledTimes(3);
