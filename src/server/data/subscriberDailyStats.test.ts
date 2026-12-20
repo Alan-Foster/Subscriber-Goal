@@ -3,6 +3,7 @@ import {
   getLastKnownSubscriberCount,
   getUtcDayStartMs,
   observeDailySubscriberCount,
+  readDailySubscriberGrowth,
   subscriberDailyStatsKey,
   subscriberDailyStatsVersion,
 } from "./subscriberDailyStats";
@@ -83,6 +84,60 @@ describe("subscriberDailyStats", () => {
     await expect(
       getLastKnownSubscriberCount(asRedis(redis)),
     ).resolves.toBeNull();
+  });
+
+  it("never stores a 0 count (#541)", async () => {
+    const redis = new InMemoryRedis();
+    const nowMs = Date.UTC(2026, 7, 31, 12);
+
+    await expect(
+      observeDailySubscriberCount(asRedis(redis), 0, { nowMs }),
+    ).rejects.toThrow("Invalid subscriber count: 0");
+    await expect(redis.hGetAll(subscriberDailyStatsKey)).resolves.toEqual({});
+  });
+
+  it("ignores a 0 stored by an older version instead of reporting it as growth (#541)", async () => {
+    const today = Date.UTC(2026, 7, 31);
+    const yesterday = Date.UTC(2026, 7, 30);
+    const redis = new InMemoryRedis();
+    await redis.hSet(subscriberDailyStatsKey, {
+      latestSubscribers: "0",
+      baselineSubscribers: "0",
+      [`baseline:${yesterday}`]: "0",
+      [`latest:${yesterday}`]: "49990",
+      [`baseline:${today}`]: "0",
+    });
+
+    await expect(getLastKnownSubscriberCount(asRedis(redis))).resolves.toBe(
+      49_990,
+    );
+    await expect(
+      observeDailySubscriberCount(asRedis(redis), 50_000, { nowMs: today + 1 }),
+    ).resolves.toMatchObject({
+      newSubscribersToday: 0,
+      newSubscribersThisWeek: 0,
+    });
+    await expect(
+      observeDailySubscriberCount(asRedis(redis), 50_010, { nowMs: today + 2 }),
+    ).resolves.toMatchObject({ newSubscribersToday: 10 });
+  });
+
+  it("reads growth without changing the stored readings (#541)", async () => {
+    const redis = new InMemoryRedis();
+    const nowMs = Date.UTC(2026, 7, 31, 12);
+    await observeDailySubscriberCount(asRedis(redis), 1_000, { nowMs });
+    await observeDailySubscriberCount(asRedis(redis), 1_020, { nowMs });
+    const before = await redis.hGetAll(subscriberDailyStatsKey);
+
+    await expect(
+      readDailySubscriberGrowth(asRedis(redis), 1_020, nowMs + 1),
+    ).resolves.toEqual({ count: 20, period: "today" });
+    await expect(
+      readDailySubscriberGrowth(asRedis(new InMemoryRedis()), 0, nowMs),
+    ).resolves.toEqual({ count: 1, period: "week" });
+    await expect(redis.hGetAll(subscriberDailyStatsKey)).resolves.toEqual(
+      before,
+    );
   });
 
   it("uses the first observation as the UTC-day baseline", async () => {

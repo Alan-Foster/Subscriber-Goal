@@ -32,6 +32,10 @@ import { isLinkId } from "../../types";
 import { createOperationId, logDiagnostic } from "../../../shared/diagnostics";
 import { isPostAbsenceCandidate } from "../../core/postDeletionConfirmation";
 import { getPostAvailability } from "../../utils/postStatus";
+import {
+  resolveSubscriberCount,
+  type ResolvedSubscriberCount,
+} from "../../utils/subscriberCount";
 import { getCurrentSubredditNsfw } from "../../utils/subredditSafety";
 import { recordStatisticsConfirmedJoin } from "../../data/statisticsAnalytics";
 import {
@@ -112,7 +116,8 @@ export function registerSubscribeRoutes(router: Router): void {
               body?.shareUsername === true,
               sourceSubredditNsfw !== false,
             );
-      const newSubscriberCount = subreddit.numberOfSubscribers + 1;
+      const { countBeforeJoin, newSubscriberCount } =
+        await readJoinCounts(subreddit);
       const acceptance = attemptId
         ? await getSubscriptionAcceptanceEvidence(
             redis,
@@ -177,6 +182,7 @@ export function registerSubscribeRoutes(router: Router): void {
         username,
         shareUsername,
         newSubscriberCount,
+        countBeforeJoin,
         subscriberCountReadAtMs,
         subscriberCreated,
         journeyId,
@@ -207,6 +213,18 @@ export function registerSubscribeRoutes(router: Router): void {
       );
     }
   });
+}
+
+async function readJoinCounts(subreddit: CurrentSubreddit) {
+  const countBeforeJoin = await resolveSubscriberCount(
+    redis,
+    subreddit.numberOfSubscribers,
+    "subscribe",
+  );
+  // Without any known count, 0 is stored and shown, and no count is sent.
+  const newSubscriberCount =
+    countBeforeJoin.source === "none" ? 0 : countBeforeJoin.subscribers + 1;
+  return { countBeforeJoin, newSubscriberCount };
 }
 
 const logSubscribePhase = (
@@ -372,6 +390,7 @@ async function sendSubscribeResponse({
   username,
   shareUsername,
   newSubscriberCount,
+  countBeforeJoin,
   subscriberCountReadAtMs,
   subscriberCreated,
   journeyId,
@@ -384,13 +403,14 @@ async function sendSubscribeResponse({
   username: string;
   shareUsername: boolean;
   newSubscriberCount: number;
+  countBeforeJoin: ResolvedSubscriberCount;
   subscriberCountReadAtMs: number;
   subscriberCreated: boolean;
   journeyId: ReturnType<typeof getRequestJourneyId>;
 }): Promise<void> {
   const displayedSubscriberCount = subscriberCreated
     ? newSubscriberCount
-    : subreddit.numberOfSubscribers;
+    : countBeforeJoin.subscribers;
 
   if (
     subscriberCreated &&
@@ -403,11 +423,23 @@ async function sendSubscribeResponse({
     );
   }
 
-  if (subscriberCreated) {
+  if (subscriberCreated && countBeforeJoin.source === "none") {
+    logDiagnostic("info", "subscribe_realtime_skipped", {
+      operationId,
+      workflow: "subscribe",
+      postId,
+      phase: "realtime_publish",
+      reason: "subscriber_count_unknown",
+    });
+  } else if (subscriberCreated) {
     const realtimeMessage: RealtimeMessage = {
       type: "sub",
       newSubscriberCount,
-      subscriberCountReadAtMs,
+      // A last-known count was not read now. Without a read time, open posts
+      // announce the join and keep the count they have.
+      ...(countBeforeJoin.source === "current"
+        ? { subscriberCountReadAtMs }
+        : {}),
       ...(shareUsername ? { recentSubscriber: username } : {}),
     };
     await runSubscribeSideEffect(operationId, postId, "realtime_publish", () =>

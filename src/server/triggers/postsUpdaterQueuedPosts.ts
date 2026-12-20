@@ -44,6 +44,7 @@ import {
   isUsableSubscriberGoal,
   recoverEmergencySubscriberGoal,
 } from "../utils/emergencyGoalRecovery";
+import { resolveSubscriberCount } from "../utils/subscriberCount";
 import { ctaOnlyPostKind, subscribeOnlyPostKind } from "../../shared/postKind";
 import {
   CommunityGoalMutationInProgressError,
@@ -467,6 +468,10 @@ async function updateQueuedPost(
       // The post still renders; the run counts the unusable goal every
       // minute, with a repeat count and first-seen time (cron rule).
       fail(`goal_unusable:post:${postId}`);
+    } else {
+      effectiveSubscribers = (
+        await resolveSubscriberCount(redis, effectiveSubscribers, "post_update")
+      ).subscribers;
     }
 
     if (effectiveSubscribers >= effectiveGoal && !subGoalData.completedTime) {

@@ -15,12 +15,13 @@ const utcDayMs = 24 * 60 * 60 * 1000;
 const rollingWindowDays = 7;
 const retainedDayBuckets = 8;
 
+// A stored 0 came from a missing count (#541), so it reads as no count.
 const parseSubscriberCount = (value: string | undefined): number | null => {
   if (value === undefined || value.trim() === "") {
     return null;
   }
   const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
 /**
@@ -141,6 +142,28 @@ const getExpiredDayFields = (
   });
 };
 
+const summarizeGrowth = (
+  rolling: ReturnType<typeof getRollingGrowth>,
+): DailySubscriberObservation["growth"] =>
+  rolling.week >= rollingWindowDays
+    ? { count: Math.max(1, rolling.today), period: "today" }
+    : { count: Math.max(1, rolling.week), period: "week" };
+
+/** Growth from the stored readings, for when Reddit returned no count. */
+export async function readDailySubscriberGrowth(
+  redis: RedisClient,
+  displayedSubscribers: number,
+  nowMs = Date.now(),
+): Promise<DailySubscriberObservation["growth"]> {
+  return summarizeGrowth(
+    getRollingGrowth(
+      await redis.hGetAll(subscriberDailyStatsKey),
+      getUtcDayStartMs(nowMs),
+      displayedSubscribers,
+    ),
+  );
+}
+
 /**
  * Atomically establishes one baseline per UTC day, records the latest Reddit
  * total, and returns non-negative net growth from that baseline.
@@ -159,6 +182,8 @@ export async function observeDailySubscriberCount(
 ): Promise<DailySubscriberObservation> {
   const nowMs = options.nowMs ?? Date.now();
   const latestSubscribers = normalizeSubscriberCount(currentSubscribers);
+  // Callers skip an unknown count. This keeps a 0 out of the store regardless.
+  if (latestSubscribers === 0) throw new Error("Invalid subscriber count: 0");
   const displayedSubscribers = normalizeSubscriberCount(
     options.displayedSubscribers ?? currentSubscribers,
   );
@@ -223,11 +248,6 @@ export async function observeDailySubscriberCount(
     await redis.hDel(subscriberDailyStatsKey, expiredFields);
   }
 
-  const growth =
-    rollingGrowth.week >= rollingWindowDays
-      ? { count: Math.max(1, rollingGrowth.today), period: "today" as const }
-      : { count: Math.max(1, rollingGrowth.week), period: "week" as const };
-
   return {
     utcDayStartMs,
     baselineSubscribers,
@@ -235,6 +255,6 @@ export async function observeDailySubscriberCount(
     observedAtMs: nowMs,
     newSubscribersToday: rollingGrowth.today,
     newSubscribersThisWeek: rollingGrowth.week,
-    growth,
+    growth: summarizeGrowth(rollingGrowth),
   };
 }

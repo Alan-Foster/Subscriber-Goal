@@ -12,8 +12,9 @@ export type EmergencyGoalRecovery = {
   subscriberCountSource: EmergencySubscriberCountSource;
 };
 
+// 0 is the SDK's value for a missing count (#541).
 const isSubscriberCount = (value: unknown): value is number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
 export const isUsableSubscriberGoal = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;

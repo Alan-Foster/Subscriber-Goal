@@ -694,7 +694,7 @@ describe("processDueAutoCreateNextGoals", () => {
     );
   });
 
-  it.each([Number.NaN, undefined, -1])(
+  it.each([Number.NaN, undefined, -1, 0])(
     "defers the successor instead of guessing a target from a %s subscriber count",
     async (numberOfSubscribers) => {
       hoisted.getDueAutoCreateNextGoalPostIds.mockResolvedValue(["t3_source"]);

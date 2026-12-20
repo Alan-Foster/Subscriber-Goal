@@ -1018,7 +1018,73 @@ describe("onboarding subscriber goal", () => {
     expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
   });
 
-  it.each([0, 3, onboardingMinimumSubscriberCount - 1])(
+  it("waits through a 0 count, then creates one goal from the real count (#541)", async () => {
+    await initializeOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    const count = (numberOfSubscribers: number) =>
+      reddit.getCurrentSubreddit.mockResolvedValue({
+        ...highlightSubredditMethods,
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers,
+        type: "public",
+        nsfw: false,
+      });
+    const run = (at: number) =>
+      processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: at,
+      });
+    count(0);
+    await run(nowMs + onboardingGoalBaseDelayMs);
+    const waiting = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(waiting.status).toBe("pending");
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+
+    count(onboardingMinimumSubscriberCount);
+    await run(Number(waiting.nextRunAt));
+    expect(hoisted.createSubscriberGoal).toHaveBeenCalledOnce();
+  });
+
+  it("ends quietly as ineligible when the count is still 0 after the retry window (#541)", async () => {
+    const { automaticGoalPrerequisiteMaxAgeMs } =
+      await import("./automaticGoalRetry");
+    await initializeOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    reddit.getCurrentSubreddit.mockResolvedValue({
+      ...highlightSubredditMethods,
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: 0,
+      type: "public",
+      nsfw: false,
+    });
+    const start = nowMs + onboardingGoalBaseDelayMs;
+    for (const at of [start, start + automaticGoalPrerequisiteMaxAgeMs])
+      await processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: at,
+      });
+    await expect(
+      redis.hGetAll(onboardingSubscriberGoalStateKey),
+    ).resolves.toMatchObject({
+      status: "complete",
+      resultStatus: "ineligible",
+      ineligibilityReason: "subscriber_count",
+    });
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 3, onboardingMinimumSubscriberCount - 1])(
     "does not automatically create an onboarding goal at %i subscribers",
     async (numberOfSubscribers) => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

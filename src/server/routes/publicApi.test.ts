@@ -1334,6 +1334,44 @@ describe("publicApi routes", () => {
   });
 
   it.each([
+    { lastKnown: 74, shown: 75, sent: { type: "sub", newSubscriberCount: 75 } },
+    { lastKnown: null, shown: 0, sent: undefined },
+  ])(
+    "a join without a live count never sends a count of 1 (last known: $lastKnown, #541)",
+    async ({ lastKnown, shown, sent }) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers: 0,
+        nsfw: false,
+      });
+      hoisted.getLastKnownSubscriberCount.mockResolvedValue(lastKnown);
+      const routes = createRouteHarness();
+      const json = vi.fn();
+
+      await routes.get(apiRoutes.subscribe)?.(
+        { body: { shareUsername: false } } as Request,
+        { json } as unknown as Response,
+      );
+
+      expect(hoisted.reddit.subscribeToCurrentSubreddit).toHaveBeenCalledOnce();
+      expect(hoisted.persistAcceptedSubscriberTracking).toHaveBeenCalledWith(
+        hoisted.redis,
+        expect.objectContaining({ subscribers: shown }),
+      );
+      // No read time: open posts announce the join but keep their own count.
+      expect(hoisted.realtime.send.mock.calls).toEqual(
+        sent ? [["subscriber_updates", sent]] : [],
+      );
+      const { state } = json.mock.calls[0]?.[0] as SubscribeResponse;
+      expect(state.subreddit.subscribers).toBe(shown);
+      expect(state.subreddit).not.toHaveProperty("subscriberCountReadAtMs");
+      expect(hoisted.observeDailySubscriberCount).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
     { postHeight: "regular", shareUsername: true },
     { postHeight: "regular", shareUsername: false },
     { postHeight: "short", shareUsername: true },

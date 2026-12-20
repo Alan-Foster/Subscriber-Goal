@@ -12,7 +12,14 @@ import type {
 import { getPublicAppSettings } from "../../settings";
 import { getSubGoalData } from "../../data/subGoalData";
 import { isTrackedSubscriber } from "../../data/subscriberStats";
-import { observeDailySubscriberCount } from "../../data/subscriberDailyStats";
+import {
+  observeDailySubscriberCount,
+  readDailySubscriberGrowth,
+} from "../../data/subscriberDailyStats";
+import {
+  isKnownSubscriberCount,
+  resolveSubscriberCount,
+} from "../../utils/subscriberCount";
 import { getSubredditIcon } from "../../utils/redditUtils";
 import {
   ctaOnlyPostKind,
@@ -235,10 +242,12 @@ export const buildState = async (
   );
   const { goal, subscribers, subscriberCountReadAtMs } =
     await resolveGoalAndCount(postId, subGoalData, dependencies, {
-      subscribers:
-        options?.subscribersOverride ?? subreddit.numberOfSubscribers,
-      readAtMs:
-        dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs,
+      live: subreddit.numberOfSubscribers,
+      override: options?.subscribersOverride,
+      // An unknown count was not read now, so it gets no read time.
+      readAtMs: isKnownSubscriberCount(subreddit.numberOfSubscribers)
+        ? (dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs)
+        : undefined,
     });
   const appSettings = getPublicAppSettings();
   const canViewStatistics =
@@ -297,7 +306,11 @@ async function resolveGoalAndCount(
   postId: string,
   subGoalData: SubGoalData,
   dependencies: BuildStateDependencies,
-  count: { subscribers: number; readAtMs: number },
+  count: {
+    live: number;
+    override: number | undefined;
+    readAtMs: number | undefined;
+  },
 ): Promise<{
   goal: number;
   subscribers: number;
@@ -306,7 +319,10 @@ async function resolveGoalAndCount(
   if (isUsableSubscriberGoal(subGoalData.goal)) {
     return {
       goal: subGoalData.goal,
-      subscribers: count.subscribers,
+      subscribers:
+        count.override ??
+        (await resolveSubscriberCount(redis, count.live, "post_view"))
+          .subscribers,
       subscriberCountReadAtMs: count.readAtMs,
     };
   }
@@ -317,7 +333,7 @@ async function resolveGoalAndCount(
     ...(dependencies.recoveryRoute
       ? { route: dependencies.recoveryRoute }
       : {}),
-    currentSubscribers: count.subscribers,
+    currentSubscribers: count.override ?? count.live,
     completed: subGoalData.completedTime > 0,
   });
   return {
@@ -353,13 +369,14 @@ export const buildSubscribeOnlyState = async (
     subredditPromise,
   ]);
   const { requireCompleteRefresh } = dependencies;
-  const currentSubscribers =
-    options?.observedSubscribers ?? subreddit?.numberOfSubscribers ?? 0;
-  const subscribers = options?.subscribersOverride ?? currentSubscribers;
-  const [dailySubscribers, ctaActivity] = await Promise.all([
-    observeDailySubscriberCount(redis, currentSubscribers, {
-      displayedSubscribers: subscribers,
-    }),
+  const liveSubscribers =
+    options?.observedSubscribers ?? subreddit?.numberOfSubscribers;
+  const subscribers =
+    options?.subscribersOverride ??
+    (await resolveSubscriberCount(redis, liveSubscribers, "post_view"))
+      .subscribers;
+  const [growth, ctaActivity] = await Promise.all([
+    observeViewGrowth(liveSubscribers, subscribers),
     readViewActivity(
       postId,
       subGoalData.afterSubscribePreset,
@@ -380,10 +397,25 @@ export const buildSubscribeOnlyState = async (
       name:
         subGoalData.subredditDisplayName ?? context.subredditName ?? "unknown",
       subscribers,
-      growth: dailySubscribers.growth,
+      growth,
     },
   };
 };
+
+/** Records a known count and returns the growth. An unknown one only reads. */
+async function observeViewGrowth(
+  liveSubscribers: number | undefined,
+  displayedSubscribers: number,
+) {
+  if (!isKnownSubscriberCount(liveSubscribers))
+    return await readDailySubscriberGrowth(redis, displayedSubscribers);
+  const observation = await observeDailySubscriberCount(
+    redis,
+    liveSubscribers,
+    { displayedSubscribers },
+  );
+  return observation.growth;
+}
 
 async function readViewActivity(
   postId: string,
@@ -411,10 +443,13 @@ export const buildCtaOnlyState = async (
   requireCompleteRefresh = false,
 ): Promise<CtaOnlyState> => {
   const subreddit = await subredditPromise;
-  const [dailySubscribers, ctaActivity] = await Promise.all([
-    observeDailySubscriberCount(redis, subreddit.numberOfSubscribers, {
-      displayedSubscribers: subreddit.numberOfSubscribers,
-    }),
+  const { subscribers } = await resolveSubscriberCount(
+    redis,
+    subreddit.numberOfSubscribers,
+    "post_view",
+  );
+  const [growth, ctaActivity] = await Promise.all([
+    observeViewGrowth(subreddit.numberOfSubscribers, subscribers),
     readViewActivity(
       postId,
       subGoalData.afterSubscribePreset,
@@ -431,8 +466,8 @@ export const buildCtaOnlyState = async (
     language: subGoalData.language,
     subreddit: {
       name: subGoalData.subredditDisplayName ?? subreddit.name,
-      subscribers: subreddit.numberOfSubscribers,
-      growth: dailySubscribers.growth,
+      subscribers,
+      growth,
     },
   };
 };

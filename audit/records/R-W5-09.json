@@ -3,12 +3,12 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "AutoGoal successor target comes from a single subscriber-count read",
-  "current": "The successor's goal target comes from one numberOfSubscribers read; a stale or zero count produces a wrong target with no warning.",
+  "current": "As found, before the fix: The successor's goal target comes from one numberOfSubscribers read; a stale or zero count produces a wrong target with no warning.",
   "location": "src/server/core/autoCreateNextGoalPrerequisites.ts:241",
   "areas": ["10.09", "4.07"],
   "paths": ["C5-autogoal-successor"],
   "evidence": "createSuccessor passes getDefaultSubscriberGoal(subreddit.numberOfSubscribers) directly.",
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). Tracked in #541. The installed SDK turns a missing subscriber count into 0, and isKnownSubscriberCount accepts 0. Reproduced locally: the existing unknown-count test covers NaN, undefined and -1, and with 0 AutoGoal created a successor, whose target would be 5. Whether Reddit ever omits the count in production is not known.",
+  "outcome": "Cleared by the fix for #541. AutoGoal defers when the count is 0, missing or invalid (src/server/core/autoCreateNextGoal.ts), so no target is computed from it.",
   "investigate": [
     "What does getDefaultSubscriberGoal(0) return?",
     "Should an implausible count defer creation?"

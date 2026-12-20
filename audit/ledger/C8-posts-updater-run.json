@@ -48,7 +48,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "Gate results are passed to later actions; the test covers the paused case only. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:578"
+      "evidence": "src/server/triggers/scheduler.ts:588"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -205,7 +205,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.02": {
@@ -222,7 +222,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.04": {
@@ -239,7 +239,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.06": {
@@ -258,7 +258,7 @@
       "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
@@ -277,7 +277,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "recoveryAllows && healthAllows; only the recovery-paused case is tested. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:578"
+      "evidence": "src/server/triggers/scheduler.ts:588"
     },
     "4.10": {
       "tests": "covered",
@@ -285,7 +285,7 @@
       "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
@@ -398,7 +398,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "A recovery incident keeps permission work paused; on main the paused state isn't logged per run. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:578"
+      "evidence": "src/server/triggers/scheduler.ts:588"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -607,7 +607,7 @@
       "records": ["R-W8-03", "R-W8-02"],
       "note": "The health gate treats 'no result this minute' as healthy. 06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status.",
       "by": "S9",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)"
     },
     "9.04": {
@@ -870,7 +870,7 @@
       "output": "logged",
       "records": [],
       "by": "W8",
-      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:326",
+      "evidence": "src/server/triggers/postsUpdaterQueuedPosts.ts:327",
       "note": "The first statement prints 'postsUpdaterJob ran at …' (info), so there's no path that exits before logging. No test asserts it.",
       "test": "src/server/triggers/scheduler.test.ts: prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary"
     },
@@ -880,7 +880,7 @@
       "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:578",
+      "evidence": "src/server/triggers/scheduler.ts:588",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },

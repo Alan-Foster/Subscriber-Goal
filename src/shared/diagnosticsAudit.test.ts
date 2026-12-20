@@ -732,7 +732,8 @@ describe("production error diagnostics", () => {
       "src/server/data/sourcePostDeletionPrune.ts": 2,
       "src/server/data/statisticsMarks.ts": 1,
       "src/server/data/statisticsReport.ts": 1,
-      "src/server/data/subscriberDailyStats.ts": 2,
+      // #541: one hash, pruned to 8 days of daily counts. Growth needs every day in it.
+      "src/server/data/subscriberDailyStats.ts": 3,
       "src/server/data/subscriberGoalCandidates.ts": 1,
       "src/server/data/subscriberGoalPostRegistry.ts": 1,
       "src/server/data/subscriberGoalRegistryBackfill.ts": 1,

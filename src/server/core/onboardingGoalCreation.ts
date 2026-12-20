@@ -47,7 +47,10 @@ import {
   ensureExistingSubscriberGoalHighlighted,
 } from "./highlightReconciliation";
 import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
-import { logOnboardingPaused } from "./onboardingDecisionLogs";
+import {
+  logOnboardingPaused,
+  subscriberCountUnknownReason,
+} from "./onboardingDecisionLogs";
 import { deferOnboardingCreationPrerequisite } from "./onboardingGoalFailure";
 
 export const onboardingTinySubscriberThreshold = 1_000_000;
@@ -254,7 +257,7 @@ async function checkOnboardingCreationEligibility(
         undefined,
         eligibility.subscriberCountKnown
           ? `eligibility_${eligibility.reason ?? "uncertain"}`
-          : "eligibility_subscriber_count_unknown",
+          : subscriberCountUnknownReason,
       );
       return {
         status: exhausted ? "complete" : "failed",

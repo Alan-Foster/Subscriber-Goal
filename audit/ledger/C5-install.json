@@ -242,7 +242,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
       "by": "W5",
@@ -287,7 +287,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -446,14 +446,14 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
       "note": "markOnboardingSubscriberGoalIneligible prints only console.info (onboardingGoalMarks.ts:92).",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:107",
-      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:107 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet."
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:111",
+      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:111 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet."
     },
     "6.07": {
       "tests": "covered",
@@ -655,7 +655,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-01", "R-W5-11"],
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
@@ -720,7 +720,7 @@
     },
     "10.04": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
@@ -762,7 +762,7 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -772,13 +772,13 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "evidence": "src/server/triggers/appChanged.ts:216",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility.",
-      "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when Reddit returns no usable subscriber count (R-W5-12)"
+      "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when Reddit returns no usable subscriber count: %s (R-W5-12, #541)"
     },
     "11.01": {
       "tests": "not_relevant",
@@ -927,8 +927,8 @@
       "records": ["R-W5-12", "R-W5-11"],
       "by": "W5",
       "note": "The ineligible terminal is console.info only.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:107",
-      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:107 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:111",
+      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:111 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet.",
       "test": "src/server/triggers/appChanged.test.ts: skips both ineligible marks on a busy workflow lock with a log, and still finishes setup (#209 B2)"
     },
     "13.04": {
@@ -940,13 +940,13 @@
     },
     "13.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "note": "A permanent ineligible outcome is info-level only. 07C (#426): the ineligible mark now saves through the shared onboarding save helper, which prints warn onboarding_ended; no install or upgrade caller test asserts it yet.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:107",
-      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:107 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet.",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:111",
+      "compensation": "Permanent ineligible outcomes now save through the shared helper and log warn onboarding_ended at onboardingDecisionLogs.ts:111 alongside info onboarding_eligibility_checked (appChanged.ts:216); no install/upgrade caller test asserts onboarding_ended yet.",
       "test": "src/server/triggers/appChanged.test.ts: marks %s onboarding terminally ineligible for a %s subreddit"
     },
     "13.06": {

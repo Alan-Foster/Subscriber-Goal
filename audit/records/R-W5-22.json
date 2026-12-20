@@ -2,7 +2,7 @@
   "id": "R-W5-22",
   "type": "test_gap",
   "title": "No test feeds onboarding eligibility a zero, missing or stale subscriber count",
-  "current": "getOnboardingEligibility treats !(numberOfSubscribers >= 1000) as ineligible, and checkOnboardingCreationEligibility saves that as the terminal complete / ineligible. The eligibility tests use real counts above and below the threshold. None passes 0, undefined or NaN, so nothing pins down what a bad platform read does to onboarding.",
+  "current": "As found, before the fix: getOnboardingEligibility treats !(numberOfSubscribers >= 1000) as ineligible, and checkOnboardingCreationEligibility saves that as the terminal complete / ineligible. The eligibility tests use real counts above and below the threshold. None passes 0, undefined or NaN, so nothing pins down what a bad platform read does to onboarding.",
   "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingGoalCreation.ts:192",
   "areas": ["4.04"],
   "paths": ["C5-onboarding-goal"],
@@ -13,5 +13,5 @@
     "why": "The data being validated decides whether a community ever gets its first goal."
   },
   "related": ["R-W5-01", "#245", "#541"],
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). Tracked in #541. The 03A test uses NaN. No test uses 0, the value the SDK reports for a missing count."
+  "outcome": "Fixed with #541. src/server/core/onboardingSubscriberGoal.integration.test.ts and onboardingSubscriberGoal.test.ts cover a count of 0: wait, retry with a real count, and the end of the retry window."
 }

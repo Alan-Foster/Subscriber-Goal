@@ -46,7 +46,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "W2"
     },
     "1.07": {
@@ -212,7 +212,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: does not duplicate Tiny tracking or realtime for an existing subscriber",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "4.04": {
@@ -256,7 +256,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: records NSFW Tiny subscriptions without publicly sharing the username",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "note": "The username is sent only when sharing is on.",
       "by": "W2"
     },
@@ -322,7 +322,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: does not start another request once wall-clock time reaches the deadline",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -347,8 +347,8 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps one active realtime connection after a StrictMode remount",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
     },
     "6.02": {
       "tests": "not_relevant",
@@ -402,15 +402,15 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps one request and connection through a subscribe, realtime notice, and unmount",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
     },
     "7.01": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
       "by": "S7"
@@ -423,8 +423,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: orders realtime counts by when they were read and ignores invalid payloads (#436)",
       "note": "Sweep 09B (#436): Devvit does not document realtime delivery order, and a late message with a lower count used to lower the display. The client orders counts by the server time at the start of the subreddit read. It accepts a fresh lower count and rejects an older higher count. A slow refresh keeps a newer realtime count while applying the rest of the response. Legacy events can still announce joins; the regular refresh supplies the count. The ignored count prints no line.",
       "by": "S7",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
     },
     "7.03": {
       "tests": "not_relevant",
@@ -446,7 +446,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: does not start another request once wall-clock time reaches the deadline",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
@@ -457,7 +457,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
@@ -468,7 +468,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
@@ -479,7 +479,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md."
@@ -518,7 +518,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: retries failed initialization on a timer and clears the error after recovery",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -582,8 +582,8 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
       "note": "Refresh is the fallback when realtime fails.",
       "by": "S9",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
     },
     "9.05": {
       "tests": "not_relevant",
@@ -599,8 +599,8 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: logs synchronous realtime connection errors and can connect on the next effect run",
       "by": "S9",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace."
     },
     "9.07": {
       "tests": "not_relevant",
@@ -678,7 +678,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: keeps the latest initial update and announces later realtime events immediately",
-      "evidence": "src/server/routes/public/subscribe.ts:200",
+      "evidence": "src/server/routes/public/subscribe.ts:206",
       "by": "W2"
     },
     "10.10": {
@@ -795,7 +795,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success",
@@ -866,7 +866,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscription success when realtime publication fails",
-      "evidence": "src/server/routes/public/subscribe.ts:218",
+      "evidence": "src/server/routes/public/subscribe.ts:236",
       "by": "W2"
     },
     "13.07": {
@@ -890,8 +890,8 @@
       "records": ["R-W2-01"],
       "note": "A client that never connects leaves no server-side trace. The connection-error test reaches connectRealtime. It cannot prove detection when the call never runs.",
       "by": "W2",
-      "evidence": "src/server/routes/public/subscribe.ts:236",
-      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:236 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace.",
+      "evidence": "src/server/routes/public/subscribe.ts:254",
+      "compensation": "Server realtime send failures log subscribe_side_effect_failed at subscribe.ts:254 and client errors forward via POST /api/client-diagnostic; a client that never connects leaves no server trace.",
       "test": "src/client/hooks/useSubGoal.test.tsx: backs off failed refresh cycles and resets after success"
     }
   }

@@ -390,36 +390,82 @@ describe("onboarding reminder", () => {
     expect(Number(fields.nextRunAt)).toBeGreaterThan(dueAt);
   });
 
-  it("defers the warning instead of cancelling when the subscriber count is unusable (R-W5-12)", async () => {
+  it("ends quietly as ineligible when the count is still 0 after the retry window (#541)", async () => {
+    const { automaticGoalPrerequisiteMaxAgeMs } =
+      await import("./automaticGoalRetry");
+    hoisted.getOnboardingSubscriberGoalState.mockResolvedValue({
+      version: "onboarding_subscriber_goal_v4",
+      status: "awaiting_warning",
+      lifecycleSource: "install",
+      armedAt: nowMs,
+      creationStaggerMinutes: 1,
+      operationId: "onboarding:zero-count",
+    });
     reddit.getCurrentSubreddit.mockResolvedValue({
       id: "t5_example",
       name: "ExampleSub",
-      numberOfSubscribers: NaN,
+      numberOfSubscribers: 0,
       type: "public",
     });
-    await scheduleOnboardingReminder(redis as never, {
-      lifecycleSource: "upgrade",
-      nowMs,
-    });
-    const dueAt = nowMs + onboardingReminderDelayMs;
+    await scheduleOnboardingReminder(redis as never, { nowMs });
+    const start = nowMs + onboardingReminderDelayMs;
+    for (const at of [start, start + automaticGoalPrerequisiteMaxAgeMs])
+      await processDueOnboardingReminder({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: at,
+      });
 
-    const summary = await processDueOnboardingReminder({
-      reddit: reddit as never,
-      redis: redis as never,
-      nowMs: dueAt,
+    expect(await readOnboardingWarningFields(redis as never)).toMatchObject({
+      status: "complete",
+      result: "ineligible",
+      ineligibilityReason: "subscriber_count",
     });
-
-    expect(summary.status).not.toBe("ineligible");
-    expect(
-      hoisted.markOnboardingSubscriberGoalIneligible,
-    ).not.toHaveBeenCalled();
+    expect(hoisted.saveOnboardingState).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        status: "complete",
+        resultStatus: "ineligible",
+        ineligibilityReason: "subscriber_count",
+      }),
+      expect.objectContaining({ result: "ineligible" }),
+    );
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
-    const fields = await readOnboardingWarningFields(redis as never);
-    expect(fields.status).toBe("pending");
-    expect(Number(fields.nextRunAt)).toBeGreaterThan(dueAt);
   });
 
-  it.each([0, 39])(
+  it.each([NaN, 0])(
+    "defers the warning instead of cancelling when the subscriber count is unusable: %s (R-W5-12, #541)",
+    async (numberOfSubscribers) => {
+      reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers,
+        type: "public",
+      });
+      await scheduleOnboardingReminder(redis as never, {
+        lifecycleSource: "upgrade",
+        nowMs,
+      });
+      const dueAt = nowMs + onboardingReminderDelayMs;
+
+      const summary = await processDueOnboardingReminder({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: dueAt,
+      });
+
+      expect(summary.status).not.toBe("ineligible");
+      expect(
+        hoisted.markOnboardingSubscriberGoalIneligible,
+      ).not.toHaveBeenCalled();
+      expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
+      const fields = await readOnboardingWarningFields(redis as never);
+      expect(fields.status).toBe("pending");
+      expect(Number(fields.nextRunAt)).toBeGreaterThan(dueAt);
+    },
+  );
+
+  it.each([1, 39])(
     "sends no warning and cancels automatic creation at %i subscribers",
     async (numberOfSubscribers) => {
       reddit.getCurrentSubreddit.mockResolvedValue({
