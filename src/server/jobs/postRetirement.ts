@@ -66,10 +66,11 @@ async function enqueueRetirement(
 ): Promise<RetirementRecord["status"] | undefined> {
   let existingStatus: RetirementRecord["status"] | undefined;
   // Read first instead of SET NX in the transaction, which Devvit 0.15.8
-  // rejects when the key exists (S12 in audit/error-shapes.md). A new
-  // tombstone is only written with the watched job record, so two runs can't race.
+  // rejects when the key exists (S12 in audit/error-shapes.md). If
+  // another run creates it after this read, that run also wrote the watched job
+  // record, so nothing is written here.
   const tombstoneKey = retirementTombstoneKey(postId);
-  const hasTombstone = (await redis.get(tombstoneKey)) !== undefined;
+  const hasTombstone = (await redis.get(tombstoneKey)) != null;
   await updateJobRecord(
     redis,
     retirementStorage(postId),

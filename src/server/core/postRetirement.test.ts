@@ -551,6 +551,32 @@ describe("subscriber goal post retirement", () => {
     ).toBeUndefined();
   });
 
+  it("keeps the first tombstone when two requests both found none", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_raced";
+    const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+    const get = redis.get.bind(redis);
+    const slowRedis = Object.create(redis) as FakeRedisImpl;
+    let raced = false;
+    slowRedis.get = async (key: string) => {
+      const value = await get(key);
+      if (key === tombstoneKey && !raced) {
+        raced = true;
+        expect(value).toBeUndefined();
+        await retireSubscriberGoalPost(redis as never, postId, "first", 500);
+      }
+      return value;
+    };
+
+    await retireSubscriberGoalPost(slowRedis as never, postId, "second", 900);
+
+    expect(raced).toBe(true);
+    expect(JSON.parse((await get(tombstoneKey)) ?? "")).toEqual({
+      reason: "first",
+      retiredAt: 500,
+    });
+  });
+
   it("skips a mapping if its successor is retired before the transaction commits", async () => {
     const redis = new FakeRedisImpl();
     const watch = redis.watch.bind(redis);
