@@ -12,7 +12,10 @@ import { ProgressBar } from "../components/ProgressBar";
 import { SubscriptionButton } from "../components/SubscriptionButton";
 import { SubredditIcon } from "../components/SubredditIcon";
 import { TopButtons } from "../components/TopButtons";
-import { AfterSubscribeButton } from "../components/AfterSubscribeButton";
+import {
+  AfterSubscribeButton,
+  usePendingClick,
+} from "../components/AfterSubscribeButton";
 import type { NavigationTarget } from "../../../shared/types/api";
 import { TinyActionLayout } from "../components/TinyActionLayout";
 import { getGoalJourneyContext } from "../../analytics/goalJourneyAnalytics";
@@ -102,6 +105,7 @@ const GoalActionArea = ({
   state: Exclude<SubGoalPageProps["state"], { postHeight: "tiny" }>;
   isSubmitting: boolean;
 }) => {
+  const pendingClick = usePendingClick();
   const {
     afterSubscribeAction,
     buttonMode,
@@ -125,6 +129,7 @@ const GoalActionArea = ({
   const configuredActionButton = afterSubscribeAction ? (
     <AfterSubscribeButton
       action={afterSubscribeAction}
+      pendingClick={pendingClick}
       analyticsContext={getGoalJourneyContext(state)}
       language={state.language}
       onNavigate={onAfterSubscribeNavigate}
@@ -139,6 +144,7 @@ const GoalActionArea = ({
     >
       <AfterSubscribeButton
         action={secondaryAction}
+        pendingClick={pendingClick}
         analyticsContext={getGoalJourneyContext(state)}
         language={state.language}
         onNavigate={onAfterSubscribeNavigate}
@@ -147,6 +153,7 @@ const GoalActionArea = ({
       {automaticAction && automaticAction.type !== "disabled" ? (
         <AfterSubscribeButton
           action={automaticAction}
+          pendingClick={pendingClick}
           analyticsContext={getGoalJourneyContext(state)}
           automaticAction={automaticAction.type}
           language={state.language}

@@ -463,7 +463,11 @@ describe("AfterSubscribeButton", () => {
       "link",
       journeyContext,
     );
-    await act(async () => container.querySelector("button")?.click());
+    const clock = vi.spyOn(performance, "now").mockReturnValue(5_000);
+    await act(async () => {
+      container.querySelector("button")?.click();
+      container.querySelector("button")?.click();
+    });
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(statisticsTypes(fetchMock)).toEqual(["post_join_click"]);
@@ -474,6 +478,14 @@ describe("AfterSubscribeButton", () => {
     );
     for (const spy of journeys.secondary) expect(spy).not.toHaveBeenCalled();
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith(url);
+
+    clock.mockReturnValue(6_000);
+    await act(async () => container.querySelector("button")?.click());
+    expect(statisticsTypes(fetchMock)).toEqual([
+      "post_join_click",
+      "post_join_click",
+    ]);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
   });
 
   it.each([

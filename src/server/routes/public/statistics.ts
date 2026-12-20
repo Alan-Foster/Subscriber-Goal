@@ -44,8 +44,13 @@ async function recordActionClick(
     ...(identity ? { visitorIdentity: identity } : {}),
   };
   if (type === "post_join_click") {
-    // Only signed-in subscribers see this button, on active full goals.
-    if (!context.userId || !canUseAutomaticAction(data)) return false;
+    // Only tracked subscribers see this button, on active full goals.
+    if (
+      !context.userId ||
+      !canUseAutomaticAction(data) ||
+      !(await isTrackedSubscriber(redis, context.userId))
+    )
+      return false;
     await recordStatisticsPostJoinClick(redis, event);
     return true;
   }

@@ -614,6 +614,11 @@ describe("publicApi routes", () => {
     { name: "an active regular goal", recorded: true },
     { name: "an active short goal", postHeight: "short", recorded: true },
     { name: "a logged-out viewer", userId: null, recorded: false },
+    {
+      name: "a signed-in viewer who hasn't joined",
+      tracked: false,
+      recorded: false,
+    },
     { name: "a completed goal", completedTime: 5, recorded: false },
     {
       name: "a Tiny post",
@@ -628,8 +633,15 @@ describe("publicApi routes", () => {
     },
   ])(
     "counts a Post-join click only where the button shows: $name",
-    async ({ recorded, name: _name, userId = "t2_subscriber", ...goal }) => {
+    async ({
+      recorded,
+      name: _name,
+      userId = "t2_subscriber",
+      tracked = true,
+      ...goal
+    }) => {
       hoisted.context.userId = userId;
+      hoisted.isTrackedSubscriber.mockResolvedValue(tracked);
       hoisted.getSubGoalData.mockResolvedValue({
         ...(await hoisted.getSubGoalData()),
         postKind: "subscriber-goal-v1",
@@ -661,6 +673,30 @@ describe("publicApi routes", () => {
       }
     },
   );
+
+  it("still counts a configured button click before joining", async () => {
+    hoisted.context.userId = "t2_visitor";
+    hoisted.isTrackedSubscriber.mockResolvedValue(false);
+    hoisted.getSubGoalData.mockResolvedValue({
+      ...(await hoisted.getSubGoalData()),
+      postKind: "subscriber-goal-v1",
+      postHeight: "regular",
+      completedTime: 0,
+    });
+    const json = vi.fn();
+    await createRouteHarness().get(apiRoutes.statisticsEvent)?.(
+      {
+        body: {
+          type: "cta_click",
+          eventId: "11111111-1111-4111-8111-111111111111",
+        },
+      } as unknown as Request,
+      { json } as unknown as Response,
+    );
+    expect(json).toHaveBeenCalledWith({ status: "ok" });
+    expect(hoisted.recordStatisticsCtaClick).toHaveBeenCalledOnce();
+    expect(hoisted.recordStatisticsPostJoinClick).not.toHaveBeenCalled();
+  });
 
   it("rejects Join statistics events for ineligible tracked subscribers", async () => {
     hoisted.context.userId = "t2_subscriber";

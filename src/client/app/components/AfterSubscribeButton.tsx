@@ -34,6 +34,19 @@ type ActionableAfterSubscribeAction = Exclude<
   { type: "disabled" }
 >;
 
+/** Two taps on the Post-join link this close together count as one. */
+const repeatTapWindowMs = 1000;
+
+/**
+ * Tracks one pending click. Buttons shown together share it, so a second click
+ * can't end the first one's journey or open a second page.
+ */
+export function usePendingClick() {
+  const ref = useRef(false);
+  const [pending, setPending] = useState(false);
+  return { ref, pending, setPending };
+}
+
 type AfterSubscribeButtonProps = {
   action: ActionableAfterSubscribeAction;
   language: SubGoalLanguage;
@@ -42,6 +55,8 @@ type AfterSubscribeButtonProps = {
   trackClicks?: boolean;
   /** Set only for the Post-join button, which is tracked separately. */
   automaticAction?: DynamicAfterSubscribeActionType | "link";
+  /** Shared by buttons shown side by side. */
+  pendingClick?: ReturnType<typeof usePendingClick>;
 };
 
 type AutomaticAction = AfterSubscribeButtonProps["automaticAction"];
@@ -123,18 +138,10 @@ function requestDynamicTarget(automaticAction: AutomaticAction) {
   );
 }
 
-export const AfterSubscribeButton = ({
-  action,
-  language,
-  onNavigate,
-  analyticsContext,
-  trackClicks = false,
-  automaticAction,
-}: AfterSubscribeButtonProps) => {
-  const [resolving, setResolving] = useState(false);
-  const resolvingRef = useRef(false);
-  const messages = getAfterSubscribePresetMessages(language);
-
+function createOutcomeReporter(
+  analyticsContext: GoalJourneyContext | undefined,
+  automaticAction: AutomaticAction,
+) {
   const reportOpened = (
     actionType: ReturnType<typeof recordCtaActivation>,
     result: GoalJourneyOpenResult = "success",
@@ -173,6 +180,32 @@ export const AfterSubscribeButton = ({
       );
   };
 
+  return { reportOpened, reportFailed };
+}
+
+export const AfterSubscribeButton = ({
+  action,
+  language,
+  onNavigate,
+  analyticsContext,
+  trackClicks = false,
+  automaticAction,
+  pendingClick,
+}: AfterSubscribeButtonProps) => {
+  const ownPendingClick = usePendingClick();
+  const {
+    ref: resolvingRef,
+    pending: resolving,
+    setPending: setResolving,
+  } = pendingClick ?? ownPendingClick;
+  const lastLinkTapRef = useRef(-Infinity);
+  const messages = getAfterSubscribePresetMessages(language);
+
+  const { reportOpened, reportFailed } = createOutcomeReporter(
+    analyticsContext,
+    automaticAction,
+  );
+
   const reportTargetFailure = (
     result: Awaited<ReturnType<typeof requestDynamicTarget>>,
     actionType: ReturnType<typeof recordCtaActivation>,
@@ -200,6 +233,11 @@ export const AfterSubscribeButton = ({
   const handleClick = async () => {
     if (resolvingRef.current) {
       return;
+    }
+    if (automaticAction && action.type === "link") {
+      const now = performance.now();
+      if (now - lastLinkTapRef.current < repeatTapWindowMs) return;
+      lastLinkTapRef.current = now;
     }
     resolvingRef.current = true;
     const actionType = recordCtaActivation(

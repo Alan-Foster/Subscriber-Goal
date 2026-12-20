@@ -9,7 +9,7 @@
       "by": "W2",
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: navigates even when tracking fails during %s",
       "note": "Navigation proceeds independently of tracking. A warning reports a rejected request or non-OK response without proving whether the server recorded the click.",
-      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:94",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:109",
       "compensation": "cta_click_tracking_failed reports a non-OK HTTP response. A keepalive request lost on page exit may never settle in the client."
     },
     "1.02": {
@@ -50,7 +50,7 @@
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: records every tracked direct-link activation without delaying navigation; src/client/app/components/AfterSubscribeButton.test.tsx: reports a failed click record to the server once, without the destination (R-W2-01)",
       "note": "The click request runs asynchronously. Client warnings can reach /api/client-diagnostic subject to the page budget and duplicate suppression (#415).",
       "by": "W2",
-      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:102"
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:117"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -912,7 +912,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/app/components/AfterSubscribeButton.test.tsx: reuses the Statistics visitor identifier for public activity without waiting for recording; src/client/app/components/AfterSubscribeButton.test.tsx: reports a failed click record to the server once, without the destination (R-W2-01)",
       "by": "W2",
-      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:102",
+      "evidence": "src/client/app/components/AfterSubscribeButton.tsx:117",
       "compensation": "A rejected tracking promise emits cta_click_tracking_failed without the destination. Duplicate suppression and page exit can hide subsequent attempts."
     },
     "13.05": {
