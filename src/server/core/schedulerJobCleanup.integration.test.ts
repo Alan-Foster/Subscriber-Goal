@@ -456,6 +456,25 @@ test("names an expected job with the wrong manager as unexpected (R-S8-01)", asy
   ]);
 });
 
+test("names an expected job on the wrong schedule as unexpected (R-S8-01)", async ({
+  mocks,
+}) => {
+  const fixture = await cleanupFixture(mocks.scheduler);
+  await mocks.scheduler.plugin.Schedule({
+    action: { type: "posts-updater-job" },
+    cron: "*/5 * * * *",
+    manager: Manager.DEVVIT_JSON,
+  });
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  const lines = remainingLines(warn).filter(
+    ([name]) => name === "posts-updater-job",
+  );
+  expect(lines).toEqual([
+    ["posts-updater-job", "DEVVIT_JSON", "*/5 * * * *", 1],
+  ]);
+});
+
 test("still names an obsolete job that could not be cancelled (R-S8-01)", async ({
   mocks,
 }) => {
@@ -510,11 +529,15 @@ test("expects exactly the jobs on the audit allowlist (R-S8-01)", () => {
     .split("\n## ")[0]!;
   const listed = [
     ...section.matchAll(
-      /^\| `([^`]+)`\s*\|[^\n]*?\| `(DEVVIT_JSON|USER)`\s*\| (recurring|one-off)/gm,
+      /^\| `([^`]+)`\s*\|([^\n]*?)\| `(DEVVIT_JSON|USER)`\s*\| (recurring|one-off)/gm,
     ),
-  ].map(([, name, manager, kind]) => [
+  ].map(([, name, createdBy, manager, kind]) => [
     name,
-    { manager, recurring: kind === "recurring" },
+    {
+      manager,
+      schedule:
+        kind === "one-off" ? kind : /cron: ([^`]+)`/.exec(createdBy!)?.[1],
+    },
   ]);
   expect(listed).toHaveLength(3);
   expect(expectedScheduledJobs).toEqual(Object.fromEntries(listed));

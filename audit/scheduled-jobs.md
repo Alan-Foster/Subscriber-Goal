@@ -46,19 +46,20 @@ could not be determined, not that the name is unfamiliar.
 
 Each job left after the cleanup is named by a `scheduler_job_remaining` line, one
 per name, schedule and manager, with a `count`. The line is `info` for a job on
-the allowlist above and `warn` for any other, including a second copy of
-`posts-updater-job`. At most 20 lines print, unexpected jobs first. The summary
+the allowlist above and `warn` for any other, including `posts-updater-job` with
+another schedule or manager, or a second copy of it. A job whose cancel could not
+be confirmed is still listed. At most 20 lines print, unexpected jobs first. The summary
 adds `remaining`, `unexpected` and `unnamed` (jobs past that limit). When the jobs
 can't be listed, the summary has none of the three.
 
 Judge the inventory separately from the cleanup, by comparing each job's name
 and schedule with the allowlist above:
 
-| Result         | When                                                                                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Pass**       | Every remaining job is on the allowlist: the summary has `unexpected` 0 and `unnamed` 0, the schedules on the `scheduler_job_remaining` lines match the allowlist, and `cron_run_summary` shows that `posts-updater-job` runs. |
-| **Fail**       | Any remaining job has a name or schedule that isn't on the allowlist, whatever its manager.                                                                                                                                    |
-| **Unverified** | Anything else, such as a summary without `remaining`, or with `unnamed` above 0.                                                                                                                                               |
+| Result         | When                                                                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pass**       | Every remaining job is on the allowlist: the summary has `unexpected` 0 and `unnamed` 0, and `cron_run_summary` shows that `posts-updater-job` runs.                          |
+| **Fail**       | Any remaining job has a name or schedule that isn't on the allowlist, whatever its manager, unless its cancel is still `uncertain`.                                           |
+| **Unverified** | Anything else, such as a summary without `remaining`, or with `unnamed` above 0. Also a job listed only because its cancel is `uncertain`: check again after the next repair. |
 
 Live evidence comes from r/SubGoal and r/ReuseOrRecycle, and covers jobs of the
 current version only. No installation from before 2026-01-26 is available (D10),

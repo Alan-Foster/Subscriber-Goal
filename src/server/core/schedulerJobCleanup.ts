@@ -26,14 +26,16 @@ const managers = [
 type Manager = (typeof managers)[number][0] | "unknown";
 type InventoryJob = { job: Job; manager: Manager };
 
+const oneOffSchedule = "one-off";
+
 /** The jobs the current code creates. Keep in step with audit/scheduled-jobs.md. */
 export const expectedScheduledJobs: Record<
   string,
-  { manager: Manager; recurring: boolean }
+  { manager: Manager; schedule: string }
 > = {
-  "posts-updater-job": { manager: "DEVVIT_JSON", recurring: true },
-  "app-account-recovery-job": { manager: "USER", recurring: false },
-  "milestone-notification-job": { manager: "USER", recurring: false },
+  "posts-updater-job": { manager: "DEVVIT_JSON", schedule: "*/1 * * * *" },
+  "app-account-recovery-job": { manager: "USER", schedule: oneOffSchedule },
+  "milestone-notification-job": { manager: "USER", schedule: oneOffSchedule },
 };
 type Inventory = { jobs: InventoryJob[]; observedIds: Set<string> };
 type Attempt = {
@@ -150,7 +152,7 @@ function reportRemainingJobs(
   >();
   const remaining = jobs.filter(({ job }) => !cancelledIds.has(job.id));
   for (const { job, manager } of remaining) {
-    const schedule = "cron" in job ? job.cron : "one-off";
+    const schedule = "cron" in job ? job.cron : oneOffSchedule;
     const key = JSON.stringify([job.name, manager, schedule]);
     const group = groups.get(key) ?? {
       name: job.name,
@@ -185,12 +187,11 @@ function isExpectedJobGroup(group: {
 }): boolean {
   if (!Object.hasOwn(expectedScheduledJobs, group.name)) return false;
   const expected = expectedScheduledJobs[group.name];
-  const recurring = group.schedule !== "one-off";
   return (
     expected?.manager === group.manager &&
-    expected.recurring === recurring &&
+    expected.schedule === group.schedule &&
     // A second copy of a recurring job runs its work twice.
-    (!recurring || group.count === 1)
+    (group.schedule === oneOffSchedule || group.count === 1)
   );
 }
 
