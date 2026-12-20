@@ -1,7 +1,7 @@
 import type { RedisClient } from "../types";
 import { logDiagnosticOnce } from "../../shared/diagnostics";
-import { getLastKnownSubscriberCount } from "../data/subscriberDailyStats";
 import { getDefaultSubscriberGoal } from "./numberUtils";
+import { resolveSubscriberCount } from "./subscriberCount";
 
 export type EmergencySubscriberCountSource =
   "current" | "last_known" | "zero_default";
@@ -41,14 +41,10 @@ export async function recoverEmergencySubscriberGoal({
     subscribers = currentSubscribers;
     subscriberCountSource = "current";
   } else {
-    const lastKnownSubscribers = await getLastKnownSubscriberCount(redis);
-    if (lastKnownSubscribers !== null) {
-      subscribers = lastKnownSubscribers;
-      subscriberCountSource = "last_known";
-    } else {
-      subscribers = 0;
-      subscriberCountSource = "zero_default";
-    }
+    const fallback = await resolveSubscriberCount(redis, undefined, workflow);
+    subscribers = fallback.subscribers;
+    subscriberCountSource =
+      fallback.source === "none" ? "zero_default" : "last_known";
   }
 
   const goal = completed

@@ -644,3 +644,61 @@ it.each([
     ]);
   },
 );
+
+it.each([
+  ["regular", "subscriber-goal"],
+  ["tiny", "subscribe-only-v1"],
+  ["cta", "cta-only-v1"],
+  ["unusable goal", "subscriber-goal"],
+] as const)(
+  "loads a %s post when Reddit returns 0 and the stored counts can't be read (#541)",
+  async (view, postKind) => {
+    const warn = vi.spyOn(console, "warn");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const compact = view === "tiny" || view === "cta";
+    if (view !== "regular")
+      await store.hSet("subscriber_goals", {
+        t3_view_goal: "0",
+        ...(compact
+          ? { t3_view_post_height: view, t3_view_post_kind: postKind }
+          : {}),
+      });
+    sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+      id: "t5_example",
+      name: "ExampleSub",
+      numberOfSubscribers: 0,
+      nsfw: false,
+    });
+    const readHash = store.hGetAll.bind(store);
+    const failing = vi
+      .spyOn(store, "hGetAll")
+      .mockImplementation((key) =>
+        key === subscriberDailyStatsKey
+          ? Promise.reject(new Error("stats read failed"))
+          : readHash(key),
+      );
+
+    expect(await read("init")).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          subreddit: {
+            subscribers: 0,
+            ...(compact ? { growth: { count: 1, period: "week" } } : {}),
+          },
+        },
+      },
+    });
+    expect(
+      diagnosticLines(warn, "last_known_subscriber_count_failed"),
+    ).toHaveLength(1);
+    expect(diagnosticLines(warn, "subscriber_growth_read_failed")).toHaveLength(
+      compact ? 1 : 0,
+    );
+    // A refresh fails instead, so an open compact post keeps what it shows.
+    expect((await read("refresh")).status).toBe(compact ? 503 : 200);
+
+    failing.mockRestore();
+    expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual({});
+  },
+);

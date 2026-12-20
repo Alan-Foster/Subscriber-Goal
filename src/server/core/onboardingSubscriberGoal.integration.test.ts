@@ -218,7 +218,7 @@ for (const unusable of [NaN, 0])
       logged.some((spy) =>
         spy.mock.calls.some(([line]) =>
           String(line).includes(
-            '"reason":"eligibility_subscriber_count_unknown"',
+            `"reason":"eligibility_subscriber_count_${unusable === 0 ? "zero" : "unknown"}"`,
           ),
         ),
       ),

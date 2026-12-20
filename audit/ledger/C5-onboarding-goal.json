@@ -181,7 +181,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -217,7 +217,7 @@
       "records": ["R-W5-03"],
       "by": "W5",
       "note": "Lock-busy and lease-busy early returns (:605, :627) return not_due silently. 05C (#350): both busy returns log onboarding_skipped (since #292); the community-lease case now has its own test, which also checks the goal stays due and the other holder keeps the lease.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03); src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)"
     },
     "4.03": {
@@ -248,7 +248,7 @@
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
       "note": "app_account_unhealthy warns from appAccountHealth.ts:355, but the onboarding defer itself (:812) prints nothing.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:44"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:52"
     },
     "4.06": {
       "tests": "covered",
@@ -258,7 +258,7 @@
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: pauses armed creation and re-randomizes it when re-enabled",
       "note": "Automation-disabled pause (:702, :786, :829) prints nothing.",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:44"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:52"
     },
     "4.07": {
       "tests": "covered",
@@ -501,7 +501,7 @@
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84"
     },
     "7.05": {
       "tests": "covered",
@@ -567,7 +567,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: schedules creation from the configured base delay and maximum stagger",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -627,7 +627,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: defers unknown permission and resumes on a healthy due check",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -728,7 +728,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "test": "src/server/core/onboardingLifecycle.test.ts: keeps prior state instead of rearming when a highlighted post's identity is unknown (#225)"
     },
     "10.03": {
@@ -766,7 +766,7 @@
       "records": ["R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: retries an unknown permission result from the creation boundary",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:44"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:52"
     },
     "10.07": {
       "tests": "covered",
@@ -775,7 +775,7 @@
       "records": ["R-W5-10"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:44"
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:52"
     },
     "10.08": {
       "tests": "covered",
@@ -945,7 +945,7 @@
       "output": "logged",
       "records": ["R-W5-03", "R-W5-10"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: creates an English Red regular goal with the small-subreddit Blue CTA and then becomes terminal"
     },
     "13.03": {
@@ -954,7 +954,7 @@
       "output": "logged",
       "records": ["R-W5-02", "R-W5-03", "R-W5-10", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03)"
     },
     "13.04": {
@@ -1010,7 +1010,7 @@
       "records": ["R-W5-03"],
       "by": "W5",
       "note": "A starved onboarding job leaves no trace; #277 per-step timing shows only the onboarding step duration. Limitation (05C, #350): each skipped run logs onboarding_skipped with its lock; a tick that never runs is not detected, which is 06's observational missing-tick work (D15).",
-      "evidence": "src/server/core/onboardingDecisionLogs.ts:76",
+      "evidence": "src/server/core/onboardingDecisionLogs.ts:84",
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while another run holds the onboarding lock (R-W5-03); src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)"
     }
   }

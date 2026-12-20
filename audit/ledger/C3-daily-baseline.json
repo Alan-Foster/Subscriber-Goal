@@ -65,7 +65,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
       "note": "14A (#461): a repaired baseline logs once.",
       "by": "W3",
-      "evidence": "src/server/data/subscriberDailyStats.ts:202"
+      "evidence": "src/server/data/subscriberDailyStats.ts:207"
     },
     "2.01": {
       "tests": "not_relevant",
@@ -252,7 +252,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a baseline set more than an hour after midnight, once",
       "note": "14A (#461): a baseline set more than an hour after midnight logs how late it was.",
       "by": "W3",
-      "evidence": "src/server/data/subscriberDailyStats.ts:217"
+      "evidence": "src/server/data/subscriberDailyStats.ts:212"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -407,7 +407,7 @@
       "records": ["R-W3-01", "R-S8-03"],
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
       "by": "W3",
-      "evidence": "src/server/data/subscriberDailyStats.ts:202",
+      "evidence": "src/server/data/subscriberDailyStats.ts:207",
       "note": "14A (#461): a repaired baseline logs once."
     },
     "6.06": {
@@ -472,7 +472,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the baseline uses hSetNX instead of a lock; concurrent observations keep one baseline.",
       "by": "S7",
-      "evidence": "src/server/data/subscriberDailyStats.ts:202"
+      "evidence": "src/server/data/subscriberDailyStats.ts:207"
     },
     "7.05": {
       "tests": "covered",
@@ -624,7 +624,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a baseline set more than an hour after midnight, once",
       "note": "14A (#461): a baseline set more than an hour after midnight logs how late it was.",
       "by": "S9",
-      "evidence": "src/server/data/subscriberDailyStats.ts:217"
+      "evidence": "src/server/data/subscriberDailyStats.ts:212"
     },
     "9.04": {
       "tests": "not_relevant",
@@ -648,7 +648,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
       "note": "14A (#461): a repaired baseline logs once.",
       "by": "S9",
-      "evidence": "src/server/data/subscriberDailyStats.ts:202"
+      "evidence": "src/server/data/subscriberDailyStats.ts:207"
     },
     "9.07": {
       "tests": "not_relevant",
@@ -885,7 +885,7 @@
       "records": ["R-W3-01", "R-S7-02"],
       "test": "src/server/data/subscriberDailyStats.test.ts: logs a repaired baseline once",
       "by": "W3",
-      "evidence": "src/server/data/subscriberDailyStats.ts:202",
+      "evidence": "src/server/data/subscriberDailyStats.ts:207",
       "note": "14A (#461): a repaired baseline logs once."
     },
     "13.04": {
@@ -936,7 +936,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts; src/server/data/subscriberDailyStats.test.ts: logs a baseline set more than an hour after midnight, once; src/server/data/subscriberDailyStats.test.ts: stays quiet when the first observation is within the hour",
-      "evidence": "src/server/data/subscriberDailyStats.ts:217",
+      "evidence": "src/server/data/subscriberDailyStats.ts:212",
       "note": "The first successful baseline creation more than one hour into the UTC day logs lateness once. A day with no observation cannot report its own absence.",
       "by": "W3"
     }

@@ -4,7 +4,7 @@ import { readOnboardingWarningFields } from "./onboardingState";
 import type { CommunityGoalMutationLease } from "./communityGoalMutation";
 import {
   logOnboardingPaused,
-  subscriberCountUnknownReason,
+  unknownSubscriberCountReason,
 } from "./onboardingDecisionLogs";
 import { isAutomaticGoalEligibilityUncertain } from "./automaticGoalEligibility";
 import type { RedditClient, RedisClient } from "../types";
@@ -220,7 +220,7 @@ async function checkWarningEligibility(
         work,
         progress,
         attempt,
-        subscriberCountUnknownReason,
+        unknownSubscriberCountReason(eligibility.subscriberCount),
       );
     if (
       eligibility.reason !== "subscriber_count" &&

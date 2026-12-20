@@ -22,7 +22,7 @@ import { acquireRedisLock, releaseRedisLock } from "../utils/redisOwnedLock";
 import { getDetectionDiagnosticsFromError } from "./goalDiscovery";
 import {
   logOnboardingPrerequisiteDecision,
-  subscriberCountUnknownReason,
+  subscriberCountZeroReason,
 } from "./onboardingDecisionLogs";
 import type {
   OnboardingCreationWork,
@@ -67,7 +67,7 @@ export async function deferOnboardingCreationPrerequisite(
   // A count that was 0 for the whole window is treated as an empty community,
   // so onboarding ends as ineligible, without the failure notice (#541).
   const emptyCommunity =
-    reason === subscriberCountUnknownReason && retry.singleCause;
+    reason === subscriberCountZeroReason && retry.singleCause;
   await saveOnboardingState(redis, {
     ...progress.activeState,
     status: retry.retryAt === null ? "complete" : "pending",

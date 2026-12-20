@@ -15,6 +15,7 @@ import { isTrackedSubscriber } from "../../data/subscriberStats";
 import {
   observeDailySubscriberCount,
   readDailySubscriberGrowth,
+  unknownSubscriberGrowth,
 } from "../../data/subscriberDailyStats";
 import {
   isKnownSubscriberCount,
@@ -376,7 +377,7 @@ export const buildSubscribeOnlyState = async (
     (await resolveSubscriberCount(redis, liveSubscribers, "post_view"))
       .subscribers;
   const [growth, ctaActivity] = await Promise.all([
-    observeViewGrowth(liveSubscribers, subscribers),
+    observeViewGrowth(liveSubscribers, subscribers, requireCompleteRefresh),
     readViewActivity(
       postId,
       subGoalData.afterSubscribePreset,
@@ -402,13 +403,30 @@ export const buildSubscribeOnlyState = async (
   };
 };
 
-/** Records a known count and returns the growth. An unknown one only reads. */
+/**
+ * Records a known count and returns the growth. An unknown one only reads, and
+ * a failed read doesn't block the post. A refresh fails instead, so an open post
+ * keeps what it shows.
+ */
 async function observeViewGrowth(
   liveSubscribers: number | undefined,
   displayedSubscribers: number,
+  requireCompleteRefresh = false,
 ) {
-  if (!isKnownSubscriberCount(liveSubscribers))
-    return await readDailySubscriberGrowth(redis, displayedSubscribers);
+  if (!isKnownSubscriberCount(liveSubscribers)) {
+    try {
+      return await readDailySubscriberGrowth(redis, displayedSubscribers);
+    } catch (error) {
+      logDiagnostic(
+        "warn",
+        "subscriber_growth_read_failed",
+        { workflow: "post_view", phase: "growth" },
+        error,
+      );
+      if (requireCompleteRefresh) throw error;
+      return unknownSubscriberGrowth;
+    }
+  }
   const observation = await observeDailySubscriberCount(
     redis,
     liveSubscribers,
@@ -449,7 +467,11 @@ export const buildCtaOnlyState = async (
     "post_view",
   );
   const [growth, ctaActivity] = await Promise.all([
-    observeViewGrowth(subreddit.numberOfSubscribers, subscribers),
+    observeViewGrowth(
+      subreddit.numberOfSubscribers,
+      subscribers,
+      requireCompleteRefresh,
+    ),
     readViewActivity(
       postId,
       subGoalData.afterSubscribePreset,

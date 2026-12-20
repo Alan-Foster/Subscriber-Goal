@@ -225,6 +225,64 @@ describe("subscriberDailyStats", () => {
     });
   });
 
+  it("repairs a day whose recovery baseline is a 0 from an older version, once (#541)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const redis = new InMemoryRedis();
+    const nowMs = Date.UTC(2026, 7, 31, 12);
+    const day = getUtcDayStartMs(nowMs);
+    await redis.hSet(subscriberDailyStatsKey, {
+      [`baseline:${day}`]: "not-a-number",
+      [`recoveredBaseline:${day}`]: "0",
+    });
+
+    const first = await Promise.all([
+      observeDailySubscriberCount(asRedis(redis), 700, { nowMs }),
+      observeDailySubscriberCount(asRedis(redis), 701, { nowMs }),
+    ]);
+    const [baseline] = first.map((value) => value.baselineSubscribers);
+    expect(first.map((value) => value.baselineSubscribers)).toEqual([
+      baseline,
+      baseline,
+    ]);
+    expect([700, 701]).toContain(baseline);
+    await expect(
+      observeDailySubscriberCount(asRedis(redis), baseline! + 10, { nowMs }),
+    ).resolves.toMatchObject({
+      baselineSubscribers: baseline,
+      newSubscribersToday: 10,
+    });
+    expect(diagnosticLines(warn, "subscriber_baseline_recovered")).toHaveLength(
+      1,
+    );
+
+    // The repaired field is pruned with the rest of its day.
+    await observeDailySubscriberCount(asRedis(redis), 800, {
+      nowMs: nowMs + 8 * 24 * 60 * 60 * 1000,
+    });
+    expect(
+      Object.keys(await redis.hGetAll(subscriberDailyStatsKey)).filter((key) =>
+        key.endsWith(String(day)),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps a usable recovery baseline (#541)", async () => {
+    const redis = new InMemoryRedis();
+    const nowMs = Date.UTC(2026, 7, 31, 12);
+    const day = getUtcDayStartMs(nowMs);
+    await redis.hSet(subscriberDailyStatsKey, {
+      [`baseline:${day}`]: "not-a-number",
+      [`recoveredBaseline:${day}`]: "690",
+    });
+
+    await expect(
+      observeDailySubscriberCount(asRedis(redis), 700, { nowMs }),
+    ).resolves.toMatchObject({
+      baselineSubscribers: 690,
+      newSubscribersToday: 10,
+    });
+  });
+
   it("uses one recovery baseline across concurrent malformed-state repairs", async () => {
     const redis = new InMemoryRedis();
     const nowMs = Date.UTC(2026, 7, 31, 12);

@@ -49,7 +49,7 @@ import {
 import { deferOnUnknownGoalIdentity } from "./legacyGoalIdentity";
 import {
   logOnboardingPaused,
-  subscriberCountUnknownReason,
+  unknownSubscriberCountReason,
 } from "./onboardingDecisionLogs";
 import { deferOnboardingCreationPrerequisite } from "./onboardingGoalFailure";
 
@@ -257,7 +257,7 @@ async function checkOnboardingCreationEligibility(
         undefined,
         eligibility.subscriberCountKnown
           ? `eligibility_${eligibility.reason ?? "uncertain"}`
-          : subscriberCountUnknownReason,
+          : unknownSubscriberCountReason(eligibility.subscriberCount),
       );
       return {
         status: exhausted ? "complete" : "failed",

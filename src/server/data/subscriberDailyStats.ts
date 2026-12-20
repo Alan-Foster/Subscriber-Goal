@@ -8,6 +8,16 @@ const baselineField = (utcDayStartMs: number): string =>
   `baseline:${utcDayStartMs}`;
 const recoveredBaselineField = (utcDayStartMs: number): string =>
   `recoveredBaseline:${utcDayStartMs}`;
+// Used when both fields above are unusable: an older version could store a 0 in
+// the recovery field (#541).
+const repairedBaselineField = (utcDayStartMs: number): string =>
+  `repairedBaseline:${utcDayStartMs}`;
+/** The day's baseline fields. The first one holding a usable count wins. */
+const baselineFields = (utcDayStartMs: number): string[] => [
+  baselineField(utcDayStartMs),
+  recoveredBaselineField(utcDayStartMs),
+  repairedBaselineField(utcDayStartMs),
+];
 const latestField = (utcDayStartMs: number): string =>
   `latest:${utcDayStartMs}`;
 
@@ -38,18 +48,17 @@ export async function getLastKnownSubscriberCount(
 
   const newestTimestampedCount = Object.entries(fields)
     .flatMap(([field, value]) => {
-      const match = /^(latest|recoveredBaseline|baseline):(\d+)$/.exec(field);
+      const match =
+        /^(latest|repairedBaseline|recoveredBaseline|baseline):(\d+)$/.exec(
+          field,
+        );
       const count = parseSubscriberCount(value);
       return match && count !== null
         ? [
             {
               timestamp: Number(match[2]),
               priority:
-                match[1] === "latest"
-                  ? 2
-                  : match[1] === "recoveredBaseline"
-                    ? 1
-                    : 0,
+                match[1] === "latest" ? 2 : match[1] === "baseline" ? 0 : 1,
               count,
             },
           ]
@@ -98,9 +107,13 @@ export type DailySubscriberObservation = {
 const getStoredBaseline = (
   fields: Record<string, string>,
   utcDayStartMs: number,
-): number | null =>
-  parseSubscriberCount(fields[baselineField(utcDayStartMs)]) ??
-  parseSubscriberCount(fields[recoveredBaselineField(utcDayStartMs)]);
+): number | null => {
+  for (const field of baselineFields(utcDayStartMs)) {
+    const count = parseSubscriberCount(fields[field]);
+    if (count !== null) return count;
+  }
+  return null;
+};
 
 const getRollingGrowth = (
   fields: Record<string, string>,
@@ -137,7 +150,10 @@ const getExpiredDayFields = (
   const oldestRetainedDayStartMs =
     utcDayStartMs - (retainedDayBuckets - 1) * utcDayMs;
   return Object.keys(fields).filter((field) => {
-    const match = /^(?:baseline|recoveredBaseline|latest):(\d+)$/.exec(field);
+    const match =
+      /^(?:baseline|recoveredBaseline|repairedBaseline|latest):(\d+)$/.exec(
+        field,
+      );
     return match ? Number(match[1]) < oldestRetainedDayStartMs : false;
   });
 };
@@ -148,6 +164,9 @@ const summarizeGrowth = (
   rolling.week >= rollingWindowDays
     ? { count: Math.max(1, rolling.today), period: "today" }
     : { count: Math.max(1, rolling.week), period: "week" };
+
+/** The growth to show when there are no readings to compute it from. */
+export const unknownSubscriberGrowth = summarizeGrowth({ today: 0, week: 0 });
 
 /** Growth from the stored readings, for when Reddit returned no count. */
 export async function readDailySubscriberGrowth(
@@ -162,6 +181,46 @@ export async function readDailySubscriberGrowth(
       displayedSubscribers,
     ),
   );
+}
+
+/**
+ * Returns the day's baseline, setting it on the first observation. An unusable
+ * field is left alone and the next one is used. Each is written with hSetNX, so
+ * concurrent repairs agree and a usable baseline is never replaced.
+ */
+async function establishBaseline(
+  redis: RedisClient,
+  latestSubscribers: number,
+  utcDayStartMs: number,
+  nowMs: number,
+): Promise<number> {
+  for (const [index, field] of baselineFields(utcDayStartMs).entries()) {
+    let raw = await redis.hGet(subscriberDailyStatsKey, field);
+    if (raw === undefined) {
+      const established = await redis.hSetNX(
+        subscriberDailyStatsKey,
+        field,
+        String(latestSubscribers),
+      );
+      const lateByMs = nowMs - utcDayStartMs;
+      if (established === 1 && index > 0) {
+        logDiagnostic("warn", "subscriber_baseline_recovered", {
+          workflow: "subscriber_daily_stats",
+          day: utcDayLabel(utcDayStartMs),
+        });
+      } else if (established === 1 && lateByMs > lateBaselineMs) {
+        logDiagnostic("info", "subscriber_baseline_set", {
+          workflow: "subscriber_daily_stats",
+          day: utcDayLabel(utcDayStartMs),
+          lateByMs,
+        });
+      }
+      raw = await redis.hGet(subscriberDailyStatsKey, field);
+    }
+    const baseline = parseSubscriberCount(raw);
+    if (baseline !== null) return baseline;
+  }
+  throw new Error("Could not establish the UTC subscriber baseline.");
 }
 
 /**
@@ -188,45 +247,13 @@ export async function observeDailySubscriberCount(
     options.displayedSubscribers ?? currentSubscribers,
   );
   const utcDayStartMs = getUtcDayStartMs(nowMs);
-  const field = baselineField(utcDayStartMs);
 
-  let rawBaseline = await redis.hGet(subscriberDailyStatsKey, field);
-  if (rawBaseline !== undefined && parseSubscriberCount(rawBaseline) === null) {
-    const recoveryField = recoveredBaselineField(utcDayStartMs);
-    const recovered = await redis.hSetNX(
-      subscriberDailyStatsKey,
-      recoveryField,
-      String(latestSubscribers),
-    );
-    if (recovered === 1) {
-      logDiagnostic("warn", "subscriber_baseline_recovered", {
-        workflow: "subscriber_daily_stats",
-        day: utcDayLabel(utcDayStartMs),
-      });
-    }
-    rawBaseline = await redis.hGet(subscriberDailyStatsKey, recoveryField);
-  }
-  if (rawBaseline === undefined) {
-    const established = await redis.hSetNX(
-      subscriberDailyStatsKey,
-      field,
-      String(latestSubscribers),
-    );
-    const lateByMs = nowMs - utcDayStartMs;
-    if (established === 1 && lateByMs > lateBaselineMs) {
-      logDiagnostic("info", "subscriber_baseline_set", {
-        workflow: "subscriber_daily_stats",
-        day: utcDayLabel(utcDayStartMs),
-        lateByMs,
-      });
-    }
-    rawBaseline = await redis.hGet(subscriberDailyStatsKey, field);
-  }
-
-  const baselineSubscribers = parseSubscriberCount(rawBaseline);
-  if (baselineSubscribers === null) {
-    throw new Error("Could not establish the UTC subscriber baseline.");
-  }
+  const baselineSubscribers = await establishBaseline(
+    redis,
+    latestSubscribers,
+    utcDayStartMs,
+    nowMs,
+  );
 
   await redis.hSet(subscriberDailyStatsKey, {
     version: subscriberDailyStatsVersion,

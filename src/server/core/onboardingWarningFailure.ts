@@ -1,7 +1,7 @@
 import { readOnboardingWarningFields } from "./onboardingState";
 import {
   logOnboardingPrerequisiteDecision,
-  subscriberCountUnknownReason,
+  subscriberCountZeroReason,
 } from "./onboardingDecisionLogs";
 import { logGoalScheduledAfterUnknownWarning } from "./onboardingUnknownWarning";
 import {
@@ -126,7 +126,7 @@ export async function deferWarningPrerequisite(
   // A count that was 0 for the whole window is treated as an empty community,
   // so onboarding ends as ineligible, without the failure notice (#541).
   const emptyCommunity =
-    reason === subscriberCountUnknownReason && retry.singleCause;
+    reason === subscriberCountZeroReason && retry.singleCause;
   const ending = emptyCommunity
     ? {
         result: "ineligible" as const,
