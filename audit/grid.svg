@@ -593,6 +593,7 @@
 <rect x="614" y="234" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="621" cy="241" r="3" fill="#1b1f23"/>
 <rect x="628" y="234" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="635,234 642,234 642,241" fill="#d0312d"/>
 <circle cx="635" cy="241" r="3" fill="#1b1f23"/>
 <rect x="642" y="234" width="14" height="14" fill="#3fa45b" stroke="#8a8f94" stroke-width="0.5"/>
 <circle cx="649" cy="241" r="3" fill="#1b1f23"/>

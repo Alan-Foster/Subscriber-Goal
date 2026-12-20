@@ -388,6 +388,7 @@
 <rect x="600" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="614" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="628" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
+<polygon points="635,234 642,234 642,241" fill="#d0312d"/>
 <rect x="642" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="656" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>
 <rect x="670" y="234" width="14" height="14" fill="#ffffff" stroke="#8a8f94" stroke-width="0.5"/>

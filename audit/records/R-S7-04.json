@@ -3,12 +3,12 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "AutoGoal queue and state updates are parallel, non-atomic writes",
-  "current": "Scheduling, marking exhausted, marking reconciliation-exhausted and cancelling an AutoGoal source each update the due queue and one or more state hashes with Promise.all. If one write fails, the others may already have landed: Promise.all rejects on the first failure and the rest keep running.",
+  "current": "As found, before the fix: Scheduling, marking exhausted, marking reconciliation-exhausted and cancelling an AutoGoal source each update the due queue and one or more state hashes with Promise.all. If one write fails, the others may already have landed: Promise.all rejects on the first failure and the rest keep running.",
   "location": "src/server/data/autoCreateNextGoalSchedule.ts:162 (markAutoCreateNextGoalExhausted); src/server/data/autoCreateNextGoalSchedule.ts:149 (markAutoCreateNextGoalReconciliationExhausted); src/server/data/autoCreateNextGoalSchedule.ts:32 (scheduleAutoCreateNextGoal); src/server/data/autoCreateNextGoalSchedule.ts:197 (cancelAutoCreateNextGoal)",
   "areas": ["7.07", "6.07", "5.02", "6.04", "1.04", "9.07"],
   "paths": ["C5-autogoal-successor", "C5-completion-detection"],
   "evidence": "markAutoCreateNextGoalExhausted runs zRem(queue) and hSet(exhausted) in parallel. If the hSet fails after the zRem lands, the source has left the due queue but isn't marked exhausted. No successor is created, the exhausted notification and rearm logic never see it, and only the thrown error (logged by the caller) remains. 07A (#420): scheduleAutoCreateNextGoal, repair, rearm, both exhaust marks and cancel queue their writes in one keyless MULTI/EXEC (writeAutoGoalState); autoGoalState.integration.test.ts injects a failing write per function.",
-  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 07A (#420). Observed before: not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Per-post queue and state updates are transactions (#420). The bulk cancel after a manual goal (cancelAllAutoCreateNextGoals) still uses parallel writes. Earlier: Fixed in 07A (#420). Observed before: not observed.",
   "investigate": [
     "Use one multi/exec per state change (with the #226 conflict handling), or order the writes so a partial failure leaves the source retryable.",
     "Does goal health (src/server/core/goalHealth.ts) detect a completed goal that is neither queued, mapped nor exhausted?"

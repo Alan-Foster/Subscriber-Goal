@@ -3,7 +3,7 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "AutoGoal permanently cancels a successor with no log when source data is incomplete",
-  "current": "Since #276 the cancel logs warn auto_create_goal_cancelled with the reason. The cancel itself is still permanent and rests on one read of the source goal fields.",
+  "current": "As found, before the fix: Since #276 the cancel logs warn auto_create_goal_cancelled with the reason. The cancel itself is still permanent and rests on one read of the source goal fields.",
   "location": "src/server/core/autoCreateNextGoal.ts:250",
   "areas": ["6.04", "6.06", "13.06", "1.08", "13.05", "9.05"],
   "paths": ["C5-autogoal-successor"],

@@ -3,7 +3,7 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "A warning send with an unknown result ends onboarding for good, and no upgrade re-arms it",
-  "current": "When the onboarding warning's modmail send is interrupted mid-dispatch (a job killed at 30 s, or a send whose confirmation can't be saved), settleUnknownOnboardingWarning ends the goal state as complete / delivery_unknown. Lifecycle reconciliation then returns warning_delivery_unknown_preserved on every later install or upgrade, so the subreddit never gets an onboarding goal. This avoids a duplicate modmail, but it also stops goal creation, even though the warning may have been delivered.",
+  "current": "As found, before the fix: When the onboarding warning's modmail send is interrupted mid-dispatch (a job killed at 30 s, or a send whose confirmation can't be saved), settleUnknownOnboardingWarning ends the goal state as complete / delivery_unknown. Lifecycle reconciliation then returns warning_delivery_unknown_preserved on every later install or upgrade, so the subreddit never gets an onboarding goal. This avoids a duplicate modmail, but it also stops goal creation, even though the warning may have been delivered.",
   "location": "src/server/core/onboardingWarningFailure.ts:319; src/server/core/onboardingWarning.ts:342; src/server/core/onboardingWarningFailure.ts:227; src/server/core/onboardingLifecycle.ts:235; src/server/core/onboardingSubscriberGoal.ts:212",
   "areas": ["6.05", "6.06", "9.05"],
   "paths": ["C5-onboarding-warning"],

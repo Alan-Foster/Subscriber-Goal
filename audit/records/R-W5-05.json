@@ -3,7 +3,7 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "Onboarding saves 'processing' before its checks run",
-  "current": "status: processing is saved before eligibility, health and discovery run, so a run killed at 30 s leaves 'processing'.",
+  "current": "As found, before the fix: status: processing is saved before eligibility, health and discovery run, so a run killed at 30 s leaves 'processing'.",
   "location": "src/server/core/onboardingSubscriberGoal.ts:486",
   "areas": ["6.07", "7.06", "6.05", "13.08", "9.06", "9.07"],
   "paths": ["C5-onboarding-goal"],

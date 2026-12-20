@@ -8,7 +8,7 @@
   "areas": ["9.03", "11.04", "13.04", "6.05", "10.09"],
   "paths": ["C1-refresh"],
   "evidence": "Before 13A at a99a025, the timer already preserved the view and backed off. A structured 503 used error severity. The new client tests verify warning severity, recovery and cancellation.",
-  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Verified locally in the 13A caller tests. Hosted frequency was not measured.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Keeping the last good view is intended (D22). Failures are logged (#460). Earlier: Verified locally in the 13A caller tests. Hosted frequency was not measured.",
   "criticality": {
     "score": 4,
     "why": "Viewers could watch frozen numbers near a goal with no sign anything is wrong."

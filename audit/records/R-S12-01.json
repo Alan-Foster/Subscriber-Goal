@@ -8,7 +8,7 @@
   "areas": ["12.04", "12.03"],
   "paths": ["C8-route-registration"],
   "evidence": "AGENTS.md: 'Do not upgrade, add, or remove @devvit/* packages ... unless the task explicitly asks for it.' Dependabot opened #18 (@devvit/public-api 0.12.0 → 0.12.1) and #24 (@devvit/protos 0.12.1 → 0.12.4). An accepted bump could change platform behavior with no compile error.",
-  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Two past Dependabot PRs for @devvit packages (closed).",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Dependabot now ignores Devvit minor and patch updates (#462). Earlier: Two past Dependabot PRs for @devvit packages (closed).",
   "investigate": [
     "Add an ignore entry for '@devvit/*' and 'devvit' to the npm section of .github/dependabot.yml."
   ],

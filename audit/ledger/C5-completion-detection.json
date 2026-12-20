@@ -43,7 +43,7 @@
     },
     "1.06": {
       "tests": "covered",
-      "problem": "none",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",

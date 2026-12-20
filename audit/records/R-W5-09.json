@@ -8,7 +8,7 @@
   "areas": ["10.09", "4.07"],
   "paths": ["C5-autogoal-successor"],
   "evidence": "createSuccessor passes getDefaultSubscriberGoal(subreddit.numberOfSubscribers) directly.",
-  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). The installed SDK turns a missing subscriber count into 0, and isKnownSubscriberCount accepts 0. Reproduced locally: the existing unknown-count test covers NaN, undefined and -1, and with 0 AutoGoal created a successor, whose target would be 5. Whether Reddit ever omits the count in production is not known.",
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). Tracked in #541. The installed SDK turns a missing subscriber count into 0, and isKnownSubscriberCount accepts 0. Reproduced locally: the existing unknown-count test covers NaN, undefined and -1, and with 0 AutoGoal created a successor, whose target would be 5. Whether Reddit ever omits the count in production is not known.",
   "investigate": [
     "What does getDefaultSubscriberGoal(0) return?",
     "Should an implausible count defer creation?"
@@ -17,5 +17,5 @@
     "score": 3,
     "why": "A wrong target is visible but not destructive."
   },
-  "related": ["#245"]
+  "related": ["#245", "#541"]
 }
