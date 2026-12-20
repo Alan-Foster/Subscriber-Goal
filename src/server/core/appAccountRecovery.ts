@@ -1,5 +1,6 @@
 import {
   appAccountRecoveryStateKey,
+  isRemovalNoticeDelivered,
   updateRecoveryState,
   type RecoveryStatus,
 } from "./appAccountRecoveryState";
@@ -226,6 +227,8 @@ export async function scheduleAppAccountRecovery({
     verificationAttempts: "0",
     nextVerificationAt: "",
     notification: normalizedRemovedBy ? "pending" : "unavailable",
+    removalNotice:
+      reason !== "removal" && isRemovalNoticeDelivered(current) ? "sent" : "",
   });
   const jobId = await scheduler.runJob({
     name: appAccountRecoveryJobName,
@@ -395,6 +398,7 @@ async function exhaustInterruptedRecovery(
         : {}),
       ...(activeState.language ? { language: activeState.language } : {}),
       notify: !removalNotificationDelivered,
+      removalNoticeDelivered: removalNotificationDelivered,
       scheduleUnknownRetry: false,
       nowMs,
     });
@@ -731,6 +735,7 @@ async function recordUnhealthy(
     ...(state.subredditId ? { subredditId: state.subredditId } : {}),
     ...(state.language ? { language: state.language } : {}),
     notify: !suppressHealthNotification,
+    removalNoticeDelivered: suppressHealthNotification,
     scheduleUnknownRetry: false,
     nowMs,
   });
@@ -818,6 +823,7 @@ async function retryOrExhaust({
     ...(state.subredditId ? { subredditId: state.subredditId } : {}),
     ...(state.language ? { language: state.language } : {}),
     notify: !suppressHealthNotification,
+    removalNoticeDelivered: suppressHealthNotification,
     scheduleUnknownRetry: false,
     nowMs,
   });

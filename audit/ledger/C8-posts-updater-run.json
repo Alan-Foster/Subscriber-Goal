@@ -696,7 +696,7 @@
       "records": [],
       "by": "W8",
       "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident; src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "evidence": "src/server/core/appAccountHealth.ts:355",
+      "evidence": "src/server/core/appAccountHealth.ts:379",
       "note": "Permission loss is detected through the health gate and logged as app_account_unhealthy."
     },
     "10.07": {
@@ -706,7 +706,7 @@
       "records": [],
       "by": "W8",
       "test": "src/server/core/appAccountHealth.test.ts: sends one mod notification per unhealthy incident; src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
-      "evidence": "src/server/core/appAccountHealth.ts:355"
+      "evidence": "src/server/core/appAccountHealth.ts:379"
     },
     "10.08": {
       "tests": "not_relevant",
