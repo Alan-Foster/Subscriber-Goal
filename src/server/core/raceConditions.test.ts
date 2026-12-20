@@ -420,7 +420,7 @@ describe("lock expiry", () => {
     const first = await acquireCommunityGoalMutationLease(
       world.redis as never,
       T0,
-      "first",
+      "app_repair",
     );
     expect(first).toBeDefined();
 
@@ -428,7 +428,7 @@ describe("lock expiry", () => {
     const second = await acquireCommunityGoalMutationLease(
       world.redis as never,
       T0 + communityGoalMutationLockTtlMs + 1,
-      "second",
+      "goal_creation",
     );
     expect(second).toBeDefined();
 
@@ -476,7 +476,7 @@ describe("lock expiry", () => {
       await acquireCommunityGoalMutationLease(
         world.redis as never,
         T0,
-        "killed_holder",
+        "app_repair",
       ),
     ).toBeDefined();
 

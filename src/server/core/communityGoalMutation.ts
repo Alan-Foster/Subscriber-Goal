@@ -6,6 +6,7 @@ import {
   logLeaseBusy,
   logLeaseTiming,
   parseLeaseHolder,
+  type CommunityLeaseLabel,
   type LeaseHolder,
 } from "./communityGoalLeaseDiagnostics";
 
@@ -42,7 +43,7 @@ export class CommunityGoalMutationInProgressError extends Error {
 export async function acquireCommunityGoalMutationLease(
   redis: RedisClient,
   nowMs: number,
-  label: string,
+  label: CommunityLeaseLabel,
   onBusy?: (holder: LeaseHolder | undefined) => void,
 ): Promise<CommunityGoalMutationLease | undefined> {
   const token = await acquireRedisLock(
@@ -79,7 +80,7 @@ export async function withCommunityGoalMutationLease<T>(
   operation: (lease: CommunityGoalMutationLease) => Promise<T>,
   existingLease: CommunityGoalMutationLease | undefined,
   retry: { maxWaitMs: number; intervalMs: number } | undefined,
-  label: string,
+  label: CommunityLeaseLabel,
 ): Promise<T> {
   if (existingLease) return operation(existingLease);
   const startedAt = Date.now();

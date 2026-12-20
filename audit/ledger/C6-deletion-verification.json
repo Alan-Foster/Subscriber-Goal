@@ -221,8 +221,8 @@
       "test": "src/server/core/sourcePostDeletion.test.ts: does no work when the intent disappears before lease acquisition",
       "note": "A busy lease is swallowed silently at :384; a vanished or not-yet-due intent returns with no line (:235-:240).",
       "by": "W6",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
-      "compensation": "communityGoalLeaseDiagnostics.ts:52 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly."
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly."
     },
     "4.03": {
       "tests": "covered",
@@ -477,7 +477,7 @@
       "test": "src/server/core/sourcePostDeletion.test.ts: logs a busy community lease with its workflow and processes the intent once the lease frees (#353)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
     },
     "7.05": {
       "tests": "not_relevant",
@@ -875,8 +875,8 @@
       "records": ["R-S7-02", "R-S9-08"],
       "note": "Lease busy is swallowed before any per-intent log.",
       "by": "W6",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
-      "compensation": "communityGoalLeaseDiagnostics.ts:52 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)"
     },
     "13.02": {
@@ -895,8 +895,8 @@
       "output": "partial",
       "records": ["R-S7-02", "R-S9-16"],
       "by": "W6",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
-      "compensation": "communityGoalLeaseDiagnostics.ts:52 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info when lease contention defers verification; vanished or not-yet-due intents return quietly.",
       "test": "src/server/core/sourcePostDeletion.test.ts: reports each due unreadable intent through the cron failure reporter"
     },
     "13.04": {

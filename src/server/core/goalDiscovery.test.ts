@@ -594,7 +594,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
           ),
         undefined,
         undefined,
-        "test_caller",
+        "goal_creation",
       );
 
       expect(canCreate).toBe(false);
@@ -671,7 +671,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
           ),
         undefined,
         undefined,
-        "test_caller",
+        "goal_creation",
       );
 
       expect(canCreate).toBe(false);
@@ -733,7 +733,7 @@ describe("goalDiscovery pagination and lag hardening (#512)", () => {
           ),
         undefined,
         undefined,
-        "test_caller",
+        "goal_creation",
       );
 
       expect(canCreate).toBe(false);

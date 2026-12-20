@@ -483,7 +483,7 @@
       "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): the wait never touches the holder's lease.",
       "by": "S7",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
     },
     "7.05": {
       "tests": "covered",

@@ -113,7 +113,9 @@ off and the viewer keeps the validated view.
 
 The lock value of `subscriber_goal_community_mutation_v1_lock` is
 `<caller>|<acquiredAtMs>|<uuid>`. Taking the lock already reads that value, so
-naming the holder costs no extra Redis call. Every caller must pass a label.
+naming the holder costs no extra Redis call. Every caller must pass a label from
+`communityLeaseLabels` (`src/server/core/communityGoalLeaseDiagnostics.ts`); an
+unlisted one fails the build.
 
 | Event                      | When                                                    | Fields                                                     |
 | -------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
@@ -123,7 +125,8 @@ naming the holder costs no extra Redis call. Every caller must pass a label.
 
 `holder` is `unknown`, with no `holderHeldMs`, when the lock expired before it
 was read or an earlier app version took it. A `holderHeldMs` over 30,000 means
-the holder's request was already past its limit, so it was probably killed.
+the holder's request was already past its limit, so it was probably killed or
+failed to release the lock.
 
 ## Client diagnostics
 

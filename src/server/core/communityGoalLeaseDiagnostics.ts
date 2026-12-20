@@ -11,11 +11,36 @@ export const leaseWaitLogThresholdMs = 1_000;
 /** Holds at or above this are logged at release. */
 export const leaseHoldLogThresholdMs = 5_000;
 
+/**
+ * Every caller that takes the lease. Add a new caller here: the type makes an
+ * unlisted name fail the build, so a holder can always be read back.
+ */
+export const communityLeaseLabels = [
+  "app_repair",
+  "auto_create_next_goal",
+  "completed_goal_reconciliation",
+  "completed_update_cleanup",
+  "completion_check",
+  "delete_goal",
+  "goal_creation",
+  "highlight_reconciliation",
+  "onboarding_lifecycle",
+  "onboarding_reminder",
+  "onboarding_subscriber_goal",
+  "scheduled_post_displacement",
+  "source_post_deletion",
+] as const;
+
+export type CommunityLeaseLabel = (typeof communityLeaseLabels)[number];
+
 /** Who holds the lease, read back from the lock value. */
-export type LeaseHolder = { label: string; acquiredAtMs: number };
+export type LeaseHolder = { label: CommunityLeaseLabel; acquiredAtMs: number };
 
 /** A unique lock token that also names its holder: `label|acquiredAtMs|uuid`. */
-export function createLeaseToken(label: string, acquiredAtMs: number): string {
+export function createLeaseToken(
+  label: CommunityLeaseLabel,
+  acquiredAtMs: number,
+): string {
   return `${label}|${acquiredAtMs}|${randomUUID()}`;
 }
 
@@ -26,9 +51,10 @@ export function createLeaseToken(label: string, acquiredAtMs: number): string {
 export function parseLeaseHolder(
   token: string | undefined,
 ): LeaseHolder | undefined {
-  const match = /^([a-z_]{1,64})\|(\d{1,15})\|/.exec(token ?? "");
-  return match?.[1] && match[2]
-    ? { label: match[1], acquiredAtMs: Number(match[2]) }
+  const [name, acquiredAt, id] = (token ?? "").split("|");
+  const label = communityLeaseLabels.find((known) => known === name);
+  return label && id && /^\d{1,15}$/.test(acquiredAt ?? "")
+    ? { label, acquiredAtMs: Number(acquiredAt) }
     : undefined;
 }
 
@@ -45,7 +71,7 @@ export function leaseHolderFields(holder: LeaseHolder | undefined): {
 }
 
 export function logLeaseBusy(
-  label: string,
+  label: CommunityLeaseLabel,
   waitedMs: number,
   holder: LeaseHolder | undefined,
 ): void {
@@ -60,7 +86,7 @@ export function logLeaseBusy(
 }
 
 export function logLeaseTiming(
-  label: string,
+  label: CommunityLeaseLabel,
   waitedMs: number,
   heldMs: number,
 ): void {

@@ -315,7 +315,7 @@ describe("releaseOwnedRedisLock", () => {
           async () => "never",
           undefined,
           undefined,
-          "recovery_waiter",
+          "app_repair",
         ),
       ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
       expect(
@@ -332,7 +332,7 @@ describe("releaseOwnedRedisLock", () => {
           async () => "acquired",
           undefined,
           undefined,
-          "recovery_waiter",
+          "app_repair",
         ),
       ).resolves.toBe("acquired");
     } finally {

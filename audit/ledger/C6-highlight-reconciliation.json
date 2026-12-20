@@ -49,8 +49,8 @@
       "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease; src/server/core/appRepair.test.ts: defers three busy highlight phases at the base delay without counting failures",
       "note": "A busy community lease throws to the caller; whether that is logged depends on the caller. 05C (#350): a busy lease throws CommunityGoalMutationInProgressError after logging community_lease_busy (label highlight_reconciliation); app repair defers it at the base delay.",
       "by": "W6",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
-      "compensation": "communityGoalLeaseDiagnostics.ts:52 logs community_lease_busy at info before throwing; highlightReconciliation.ts:610 does not run when lease acquisition fails."
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info before throwing; highlightReconciliation.ts:610 does not run when lease acquisition fails."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -492,7 +492,7 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the busy lease is logged and nothing is highlighted; the other holder's lease is kept.",
       "by": "S7",
       "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
     },
     "7.05": {
       "tests": "covered",
@@ -892,8 +892,8 @@
       "note": "Lease busy throws before any highlight log. 05C (#350): the busy lease is logged by the lease helper before the throw.",
       "by": "W6",
       "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:52",
-      "compensation": "communityGoalLeaseDiagnostics.ts:52 logs community_lease_busy at info before throwing; highlightReconciliation.ts:610 does not run when lease acquisition fails."
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info before throwing; highlightReconciliation.ts:610 does not run when lease acquisition fails."
     },
     "13.02": {
       "tests": "covered",
