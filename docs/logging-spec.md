@@ -284,7 +284,9 @@ await run.finish();
   failed: duration, failure counts, and `a_<action>` = `ran` / `acted(...)`
   / `skipped(reason)` / `failed(xN first recorded <time>)` /
   `failed(history unavailable)` with each action's duration, in the order
-  the actions ran. That line also proves the job ran. It's `warn` when any
+  the actions ran. Actions that were `idle` in under 1 second are listed by
+  name in one `idle` field instead. That line also proves the job ran; the
+  posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
 - **Typed outcomes.** A posts-updater action returns `acted(detail)`,
   `skipped(reason)` or `idle` instead of `ran`. Gates print
@@ -311,7 +313,12 @@ await run.finish();
   stops entirely still shows only as missing summary lines.
 - **Step lines** (`[posts-updater] step=<action> ...`) print only for failed
   steps and steps that took 1 second or more, so a run cut off at 30 seconds
-  still shows what failed or took the time.
+  still shows what failed or took the time. Sub-steps inside
+  `community_activity` and `maintenance_migrations` follow the same rule
+  (`step=<sub-step> slow <ms>ms`). Their results go in the action's summary
+  entry: `acted(subscribers=N)`, and each maintenance step that ran with its
+  non-zero counts, such as `post_kind_migration(scanned=3,repaired=1)`. A
+  quiet run therefore prints one line.
 
 ## Tests
 

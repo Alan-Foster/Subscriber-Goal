@@ -387,6 +387,46 @@ describe("startCronRun", () => {
     expect(summary?.a_gate).toMatch(/^skipped\(gate_closed\) \d+ms$/);
   });
 
+  it("lists fast idle actions by name and keeps a slow idle action's time", async () => {
+    const { info } = silence();
+    const { redis } = createRedis();
+    let now = 1_000;
+    const run = await startCronRun(redis, "posts_updater", () => now);
+    const idle = () => ({ status: "idle" }) as const;
+    await run.action("quiet", async () => undefined, idle);
+    await run.action(
+      "slow_idle",
+      async () => {
+        now += cronSlowStepMs;
+      },
+      idle,
+    );
+    await run.action("also_quiet", async () => undefined, idle);
+    await run.action(
+      "busy",
+      async () => undefined,
+      () => ({
+        status: "acted",
+        detail: "one",
+      }),
+    );
+    await run.finish();
+    const summary = summaryOf(info);
+    expect(summary?.idle).toBe("quiet,also_quiet");
+    expect(summary?.a_quiet).toBeUndefined();
+    expect(summary?.a_slow_idle).toBe(`idle ${cronSlowStepMs}ms`);
+    expect(summary?.a_busy).toBe("acted(one) 0ms");
+  });
+
+  it("prints no idle field when no action was idle", async () => {
+    const { info } = silence();
+    const { redis } = createRedis();
+    const run = await startCronRun(redis, "posts_updater", () => 1);
+    await run.action("ran", async () => undefined);
+    await run.finish();
+    expect(summaryOf(info)).not.toHaveProperty("idle");
+  });
+
   it("prints a step line only for failed or slow steps", async () => {
     const { info } = silence();
     const { redis } = createRedis();

@@ -451,44 +451,96 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     const summary = JSON.parse(
       String(summaryLine).replace("[diagnostic] ", ""),
     ) as Record<string, unknown>;
+    // Fast idle actions are listed by name in `idle`; the rest keep their
+    // own a_ field, in the order they ran.
+    const idle =
+      typeof summary.idle === "string" ? summary.idle.split(",") : [];
     const steps = Object.keys(summary)
       .filter((key) => key.startsWith("a_"))
       .map((key) => key.slice(2));
-    expect(steps).toEqual([
-      "milestone_recovery",
-      "post_retirement",
-      "recovery_gate",
-      "community_activity",
-      "health_gate",
-      "permission_gated_jobs",
-      "crosspost_dispatch",
-      "maintenance_migrations",
-      "onboarding",
-      "automatic_goal_retry",
-      "queued_post_updates",
-      "goal_health",
-    ]);
-    // Sub-steps inside community_activity and maintenance_migrations still
-    // print their own lines, in this order.
-    const subSteps = lines
-      .map((line) =>
-        line.startsWith("[posts-updater] step=")
-          ? /step=(\w+)/.exec(line)?.[1]
-          : /"workflow":"subscriber_tracking_repair"/.test(line)
-            ? "subscriber_tracking_repair"
-            : undefined,
-      )
-      .filter(Boolean);
-    expect(subSteps).toEqual([
-      "daily_subscriber_stats",
-      "post_activity_backfill",
-      "post_kind_migration",
-      "after_subscribe_migration",
-      "subscriber_tracking_repair",
-      "legacy_erasure_retry",
-      "source_deletion_prune",
-      "maintenance_migrations",
-    ]);
+    expect(
+      [
+        "milestone_recovery",
+        "post_retirement",
+        "recovery_gate",
+        "community_activity",
+        "health_gate",
+        "permission_gated_jobs",
+        "crosspost_dispatch",
+        "maintenance_migrations",
+        "onboarding",
+        "automatic_goal_retry",
+        "queued_post_updates",
+        "goal_health",
+      ].filter((step) => !idle.includes(step)),
+    ).toEqual(steps);
+    expect(idle.length).toBeGreaterThan(0);
+    expect([...steps, ...idle].sort()).toEqual(
+      [
+        "milestone_recovery",
+        "post_retirement",
+        "recovery_gate",
+        "community_activity",
+        "health_gate",
+        "permission_gated_jobs",
+        "crosspost_dispatch",
+        "maintenance_migrations",
+        "onboarding",
+        "automatic_goal_retry",
+        "queued_post_updates",
+        "goal_health",
+      ].sort(),
+    );
+  });
+
+  it("prints no start, queue or step line for steps that succeed quickly", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    // Tracking repair reads an empty queue instead of failing.
+    hoisted.redis.zRange.mockResolvedValue([]);
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_queued"]);
+    const lines: string[] = [];
+    for (const level of ["log", "info", "warn", "error"] as const)
+      vi.spyOn(console, level).mockImplementation((line: unknown) => {
+        lines.push(String(line));
+      });
+    await onPostsUpdaterJob();
+    // The bare test Redis makes some maintenance steps fail; those failures
+    // still print. Nothing else outside the diagnostics may.
+    expect(
+      lines.filter(
+        (line) =>
+          !line.startsWith("[diagnostic] ") &&
+          !/^\[posts-updater\] step=maintenance_migrations failed/.test(line),
+      ),
+    ).toEqual([]);
+    const summary = lines.find((line) => line.includes('"cron_run_summary"'));
+    expect(summary).toContain('"a_community_activity":"acted(subscribers=10)');
+    expect(summary).toMatch(/"a_queued_post_updates":"acted\(attempted=1/);
+  });
+
+  it("prints a line for a slow sub-step and keeps its non-zero counts in the summary", async () => {
+    hoisted.context.subredditName = "CorporateGifts";
+    let now = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.processPostKindMigrationBatch.mockImplementation(async () => {
+      now += 1_000;
+      return { scanned: 3, repaired: 1, failed: 0 };
+    });
+    const lines: string[] = [];
+    for (const level of ["log", "info", "warn", "error"] as const)
+      vi.spyOn(console, level).mockImplementation((line: unknown) => {
+        lines.push(String(line));
+      });
+    await onPostsUpdaterJob();
+    expect(lines).toContain(
+      "[posts-updater] step=post_kind_migration slow 1000ms",
+    );
+    expect(
+      lines.filter((line) => line.startsWith("[posts-updater] step=")),
+    ).toHaveLength(2); // the sub-step and its slow maintenance action
+    expect(lines.find((line) => line.includes("cron_run_summary"))).toMatch(
+      /"a_maintenance_migrations":"[^"]*post_kind_migration\(scanned=3,repaired=1\)/,
+    );
   });
 
   it("runs the legacy after-subscribe migration during an NSFW scheduler tick", async () => {
@@ -523,7 +575,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(failed).toContain('"phase":"automatic_goal_retry"');
     const summary = lines.find((l) => l.includes('"cron_run_summary"'));
     expect(summary).toContain('"a_automatic_goal_retry":"failed(');
-    expect(summary).toContain('"a_queued_post_updates":"idle');
+    expect(summary).toMatch(/"idle":"[^"]*queued_post_updates/);
   });
 
   it.each([
@@ -2808,7 +2860,8 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         new Map([["app_repair", "not_due"]]),
       );
       await onPostsUpdaterJob();
-      expect(lastSummary(lines).a_permission_gated_jobs).toMatch(/^idle/);
+      expect(lastSummary(lines).a_permission_gated_jobs).toBeUndefined();
+      expect(lastSummary(lines).idle).toContain("permission_gated_jobs");
     });
 
     it("counts a caught deletion-intent failure while the scheduled worker continues", async () => {
@@ -2855,7 +2908,8 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         /^acted\(success,created=1\)/,
       );
       await onPostsUpdaterJob();
-      expect(lastSummary(lines).a_crosspost_dispatch).toMatch(/^idle/);
+      expect(lastSummary(lines).a_crosspost_dispatch).toBeUndefined();
+      expect(lastSummary(lines).idle).toContain("crosspost_dispatch");
     });
 
     it("counts an archived post on every run but logs it once (R-W5-18)", async () => {
@@ -2891,7 +2945,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(summary.a_milestone_recovery).toMatch(
         /^skipped\(delivery_disabled\)/,
       );
-      expect(summary.a_community_activity).toMatch(/^acted\(observed\)/);
+      expect(summary.a_community_activity).toMatch(/^acted\(subscribers=10\)/);
       // One maintenance step isn't mocked here and fails; the per-step
       // detail still shows beside the failure.
       expect(summary.a_maintenance_migrations).toMatch(/(^acted\(|; )ran=\d/);
@@ -2958,18 +3012,17 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(marks.get("finishedStartedMs")).toBe(marks.get("startedMs"));
     });
 
-    it("prints postsUpdaterJob startup line and records disabled milestone recovery skip in the summary", async () => {
-      const log = vi.spyOn(console, "log").mockImplementation(() => {});
-      onTestFinished(() => log.mockRestore());
+    it("prints no start line; the summary shows the run", async () => {
       const lines = capture();
       await onPostsUpdaterJob();
-      expect(
-        log.mock.calls.some((args) =>
-          String(args[0]).startsWith("postsUpdaterJob ran at "),
-        ),
-      ).toBe(true);
+      expect(lines.some((line) => line.startsWith("postsUpdaterJob ran"))).toBe(
+        false,
+      );
       const summary = lastSummary(lines);
       expect(summary.event).toBe("cron_run_summary");
+      expect(summary.a_milestone_recovery).toMatch(
+        /^skipped\(delivery_disabled\)/,
+      );
     });
 
     it("drains due legacy erasure retries during maintenance_migrations (#514)", async () => {

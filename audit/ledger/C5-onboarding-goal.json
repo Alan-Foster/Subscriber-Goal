@@ -558,7 +558,7 @@
       "records": ["R-S9-08"],
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:277",
       "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "8.02": {
@@ -936,7 +936,7 @@
       "records": ["R-W5-03", "R-S9-08"],
       "by": "W5",
       "note": "Lock and lease busy return before any log.",
-      "evidence": "src/server/utils/cronRun.ts:273",
+      "evidence": "src/server/utils/cronRun.ts:277",
       "test": "src/server/jobs/dueJobsOutcome.test.ts: lists each worker that ran and reports a failed one"
     },
     "13.02": {

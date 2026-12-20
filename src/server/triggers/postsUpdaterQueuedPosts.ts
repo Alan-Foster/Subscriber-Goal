@@ -270,7 +270,6 @@ export async function updateQueuedPosts(
       return { status: "idle" };
     }
   }
-  console.log(`Updating queued posts (first page: ${page.length})`);
   const tally: QueuedRunTally = { skipped: 0, archived: 0 };
   let pages: { attempted: number; deferred: boolean };
   try {

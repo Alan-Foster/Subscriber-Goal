@@ -267,9 +267,13 @@ function logRunSummary(
         outcome.status === "failed" && (outcome.history?.count ?? 0) > 1,
     ).length,
   };
+  // Fast idle actions are listed by name only, to keep the line short.
+  const idle: string[] = [];
   for (const [name, { outcome, ms }] of outcomes) {
-    context[`a_${name}`] = describeOutcome(outcome, ms, true);
+    if (outcome.status === "idle" && ms < cronSlowStepMs) idle.push(name);
+    else context[`a_${name}`] = describeOutcome(outcome, ms, true);
   }
+  if (idle.length > 0) context.idle = idle.join(",");
   logDiagnostic(failed > 0 ? "warn" : "info", "cron_run_summary", context);
 }
 
