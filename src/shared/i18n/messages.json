@@ -2501,7 +2501,7 @@
         "moderator.followUp.pendingActionHelp": "Background checks are still looking for your earlier matching post. Resuming checks that attempt without posting a duplicate.",
         "moderator.followUp.pendingResume": "Check existing pending submission (Recommended)",
         "moderator.followUp.pendingStartNew": "Start a new post anyway",
-        "moderator.followUp.pendingNoLongerActive": "That pending check has already finished without a live post. Submit again if you want to create a new post.",
+        "moderator.followUp.pendingNoLongerActive": "That pending check is no longer active, and your post may already be live. Check the community’s recent posts before creating another.",
         "moderator.color.red": "Red",
         "moderator.color.green": "Green",
         "moderator.color.purple": "Purple",

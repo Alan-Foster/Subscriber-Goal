@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   createSubscriberGoal,
@@ -29,10 +30,13 @@ export const manualGoalCreationRecoveryDueKey =
   "manual_goal_creation_recovery_due_v1";
 export const manualGoalCreationPendingByUserPrefix =
   "manual_goal_creation_pending_by_user_v1:";
+export const manualGoalCreationPendingMatchPrefix =
+  "manual_goal_creation_pending_match_v1:";
 const manualGoalCreationRecoveryPayloadPrefix =
   "manual_goal_creation_recovery_v1:";
 const creationOperationKeyPrefix = "subscriber_goal_creation_v1:";
 const maxPendingManualCreationsPerUserLookup = 10;
+const maxDueQueueRolloutCheck = 10;
 
 const manualCreationRecoveryJob = {
   id: "manual_goal_creation_recovery",
@@ -94,6 +98,29 @@ export function manualGoalCreationPendingByUserKey(userId: string): string {
   return `${manualGoalCreationPendingByUserPrefix}${userId}`;
 }
 
+export function manualGoalCreationPendingMatchKey(
+  scope: { userId: string; subredditId: string },
+  options: Pick<
+    RecoverableManualCreationOptions,
+    "postHeight" | "title" | "goal" | "subredditDisplayName" | "language"
+  >,
+): string {
+  const fingerprint = createHash("sha256")
+    .update(
+      JSON.stringify([
+        scope.subredditId,
+        options.postHeight,
+        options.title.trim(),
+        options.goal ?? null,
+        options.subredditDisplayName.trim(),
+        options.language,
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 32);
+  return `${manualGoalCreationPendingMatchPrefix}${scope.userId}:${fingerprint}`;
+}
+
 function isRecoveryPayload(
   value: unknown,
 ): value is ManualCreationRecoveryPayload {
@@ -125,37 +152,37 @@ export async function enqueueManualCreationRecovery(
   payload: ManualCreationRecoveryPayload,
   nextAtMs: number,
   nowMs = Date.now(),
-  options: { preserveExisting?: boolean } = {},
+  options: { preserveExisting?: boolean; strict?: boolean } = {},
 ): Promise<void> {
   try {
+    let payloadToIndex = payload;
+    let shouldWritePayloadAndDue = true;
     if (options.preserveExisting) {
       const existingPayload = await redis.get(
         manualGoalCreationRecoveryPayloadKey(payload.operationId),
       );
-      if (existingPayload !== undefined) return;
+      if (existingPayload !== undefined) {
+        shouldWritePayloadAndDue = false;
+        payloadToIndex =
+          parseRecoveryPayload(existingPayload, payload.operationId) ?? payload;
+      }
     }
-    await redis.set(
-      manualGoalCreationRecoveryPayloadKey(payload.operationId),
-      JSON.stringify(payload),
-      {
-        expiration: new Date(
-          nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
-        ),
-      },
-    );
-    await redis.zAdd(manualGoalCreationRecoveryDueKey, {
-      member: payload.operationId,
-      score: nextAtMs,
-    });
-    const userIndexKey = manualGoalCreationPendingByUserKey(payload.userId);
-    await redis.zAdd(userIndexKey, {
-      member: payload.operationId,
-      score: nowMs,
-    });
-    await redis.expire(
-      userIndexKey,
-      subscriberGoalCreationOperationRetentionSeconds,
-    );
+    if (shouldWritePayloadAndDue) {
+      await redis.set(
+        manualGoalCreationRecoveryPayloadKey(payload.operationId),
+        JSON.stringify(payload),
+        {
+          expiration: new Date(
+            nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
+          ),
+        },
+      );
+      await redis.zAdd(manualGoalCreationRecoveryDueKey, {
+        member: payload.operationId,
+        score: nextAtMs,
+      });
+    }
+    await indexPendingManualCreation(redis, payloadToIndex, nowMs);
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -167,6 +194,7 @@ export async function enqueueManualCreationRecovery(
       },
       error,
     );
+    if (options.strict) throw error;
   }
 }
 
@@ -176,14 +204,29 @@ export async function clearManualCreationRecovery(
   userId?: string,
 ): Promise<void> {
   try {
-    const ownerUserId =
-      userId ?? (await resolveRecoveryOwnerUserId(redis, operationId));
+    const rawPayload = await redis.get(
+      manualGoalCreationRecoveryPayloadKey(operationId),
+    );
+    const parsedPayload = parseRecoveryPayload(rawPayload, operationId);
+    const parsedOp = parseManualOperationId(operationId);
+    const ownerUserId = userId ?? parsedPayload?.userId ?? parsedOp?.userId;
     await redis.zRem(manualGoalCreationRecoveryDueKey, [operationId]);
     await redis.del(manualGoalCreationRecoveryPayloadKey(operationId));
     if (ownerUserId) {
       await redis.zRem(manualGoalCreationPendingByUserKey(ownerUserId), [
         operationId,
       ]);
+      const subredditId = parsedOp?.subredditId;
+      if (subredditId && parsedPayload) {
+        await clearPendingMatchKeyIfOwned(
+          redis,
+          manualGoalCreationPendingMatchKey(
+            { userId: ownerUserId, subredditId },
+            parsedPayload.options,
+          ),
+          operationId,
+        );
+      }
     }
   } catch (error) {
     logDiagnostic(
@@ -713,20 +756,57 @@ export type PendingManualCreationLookupResult =
       status: "complete" | "superseded" | "retired" | "exhausted" | "missing";
     };
 
-async function resolveRecoveryOwnerUserId(
-  redis: RedisClient,
+export type MatchingPendingManualCreationResult =
+  | { status: "matched"; payload: ActivePendingManualCreation }
+  | { status: "none" }
+  | { status: "uncertain"; reason: "due_queue_truncated" };
+
+function parseManualOperationId(
   operationId: string,
-): Promise<string | undefined> {
-  const rawPayload = await redis.get(
-    manualGoalCreationRecoveryPayloadKey(operationId),
+): { subredditId: string; userId: string } | undefined {
+  if (!operationId.startsWith("manual-v2:")) return undefined;
+  const parts = operationId.split(":");
+  if (parts.length < 4 || !parts[1] || !parts[2]) return undefined;
+  return { subredditId: parts[1], userId: parts[2] };
+}
+
+async function indexPendingManualCreation(
+  redis: RedisClient,
+  payload: ManualCreationRecoveryPayload,
+  nowMs: number,
+): Promise<void> {
+  const userIndexKey = manualGoalCreationPendingByUserKey(payload.userId);
+  await redis.zAdd(userIndexKey, {
+    member: payload.operationId,
+    score: nowMs,
+  });
+  await redis.expire(
+    userIndexKey,
+    subscriberGoalCreationOperationRetentionSeconds,
   );
-  const parsed = parseRecoveryPayload(rawPayload, operationId);
-  if (parsed?.userId) return parsed.userId;
-  if (operationId.startsWith("manual-v2:")) {
-    const parts = operationId.split(":");
-    if (parts.length >= 4 && parts[2]) return parts[2];
+  const parsedOp = parseManualOperationId(payload.operationId);
+  if (parsedOp) {
+    const matchKey = manualGoalCreationPendingMatchKey(
+      { userId: payload.userId, subredditId: parsedOp.subredditId },
+      payload.options,
+    );
+    await redis.set(matchKey, payload.operationId, {
+      expiration: new Date(
+        nowMs + subscriberGoalCreationOperationRetentionSeconds * 1000,
+      ),
+    });
   }
-  return undefined;
+}
+
+async function clearPendingMatchKeyIfOwned(
+  redis: RedisClient,
+  matchKey: string,
+  operationId: string,
+): Promise<void> {
+  const current = await redis.get(matchKey);
+  if (current === operationId) {
+    await redis.del(matchKey);
+  }
 }
 
 async function readOperationFieldsForPendingCheck(
@@ -844,7 +924,20 @@ export async function hasActivePendingManualCreation(
   scope: PendingManualCreationScope,
 ): Promise<boolean> {
   const active = await listActivePendingManualCreations(redis, scope);
-  return active.length > 0;
+  if (active.length > 0) return true;
+  const dueEntries = await redis.zRange(
+    manualGoalCreationRecoveryDueKey,
+    0,
+    maxDueQueueRolloutCheck - 1,
+  );
+  for (const entry of dueEntries) {
+    const result = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: entry.member,
+    });
+    if (result.status === "pending") return true;
+  }
+  return false;
 }
 
 export function manualCreationOptionsMatch(
@@ -864,14 +957,67 @@ export async function findMatchingPendingManualCreation(
   redis: RedisClient,
   params: PendingManualCreationScope & {
     options: RecoverableManualCreationOptions;
+    excludeOperationId?: string;
   },
-): Promise<ActivePendingManualCreation | undefined> {
-  const active = await listActivePendingManualCreations(redis, {
+): Promise<MatchingPendingManualCreationResult> {
+  const scope = {
     userId: params.userId,
     subredditId: params.subredditId,
     subredditName: params.subredditName,
-  });
-  return active.find((entry) =>
-    manualCreationOptionsMatch(entry.options, params.options),
+  };
+  const matchKey = manualGoalCreationPendingMatchKey(
+    { userId: params.userId, subredditId: params.subredditId },
+    params.options,
   );
+  const directOperationId = await redis.get(matchKey);
+  if (directOperationId && directOperationId !== params.excludeOperationId) {
+    const direct = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: directOperationId,
+    });
+    if (
+      direct.status === "pending" &&
+      manualCreationOptionsMatch(direct.payload.options, params.options)
+    ) {
+      return { status: "matched", payload: direct.payload };
+    }
+    if (
+      direct.status === "complete" ||
+      direct.status === "superseded" ||
+      direct.status === "retired" ||
+      direct.status === "exhausted"
+    ) {
+      await clearPendingMatchKeyIfOwned(redis, matchKey, directOperationId);
+      await redis.zRem(manualGoalCreationPendingByUserKey(params.userId), [
+        directOperationId,
+      ]);
+    }
+  }
+  const dueEntries = await redis.zRange(
+    manualGoalCreationRecoveryDueKey,
+    0,
+    maxDueQueueRolloutCheck - 1,
+  );
+  for (const entry of dueEntries) {
+    if (
+      entry.member === directOperationId ||
+      entry.member === params.excludeOperationId
+    ) {
+      continue;
+    }
+    const candidate = await getActivePendingManualCreation(redis, {
+      ...scope,
+      operationId: entry.member,
+    });
+    if (
+      candidate.status === "pending" &&
+      manualCreationOptionsMatch(candidate.payload.options, params.options)
+    ) {
+      return { status: "matched", payload: candidate.payload };
+    }
+  }
+  if (dueEntries.length >= maxDueQueueRolloutCheck) {
+    return { status: "uncertain", reason: "due_queue_truncated" };
+  }
+  return { status: "none" };
 }

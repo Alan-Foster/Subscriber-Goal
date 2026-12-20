@@ -27,6 +27,7 @@ import {
   getActivePendingManualCreation,
   hasActivePendingManualCreation,
   manualGoalCreationPendingByUserKey,
+  manualGoalCreationPendingMatchKey,
   manualGoalCreationRecoveryDueKey,
   manualGoalCreationRecoveryPayloadKey,
   type ManualCreationRecoveryPayload,
@@ -1653,7 +1654,12 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
       subredditName: "TestSub",
       options: payload1.options,
     });
-    expect(matched?.operationId).toBe(op1);
+    expect(matched).toEqual(
+      expect.objectContaining({
+        status: "matched",
+        payload: expect.objectContaining({ operationId: op1 }),
+      }),
+    );
 
     // Non-matching details (different goal, title, or postHeight) do NOT match.
     expect(
@@ -1663,7 +1669,7 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         subredditName: "TestSub",
         options: { ...payload1.options, goal: 3000 },
       }),
-    ).toBeUndefined();
+    ).toEqual({ status: "none" });
     expect(
       await findMatchingPendingManualCreation(redisClient, {
         userId: "t2_mod",
@@ -1671,7 +1677,7 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         subredditName: "TestSub",
         options: { ...payload1.options, title: "Different Goal Title" },
       }),
-    ).toBeUndefined();
+    ).toEqual({ status: "none" });
     const { goal: _omittedGoal, ...ctaOptions } = payload1.options;
     expect(
       await findMatchingPendingManualCreation(redisClient, {
@@ -1680,7 +1686,7 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         subredditName: "TestSub",
         options: { ...ctaOptions, postHeight: "cta" },
       }),
-    ).toBeUndefined();
+    ).toEqual({ status: "none" });
 
     // Another moderator does not see or match op1.
     expect(
@@ -1697,7 +1703,7 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         subredditName: "TestSub",
         options: payload1.options,
       }),
-    ).toBeUndefined();
+    ).toEqual({ status: "none" });
 
     // Completing a separate deliberate goal (op2) clears only op2, keeping op1.
     const op2 = "manual-v2:t5_test:t2_mod:attempt-other-2";
@@ -1758,5 +1764,126 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
     expect(
       await rawRedis.zScore(manualGoalCreationPendingByUserKey("t2_mod"), op1),
     ).toBeUndefined();
+  });
+
+  it("finds matches past >10 stale user entries, handles pre-upgrade due-only layouts, repairs missing indexes under preserveExisting, and flags truncated due queues (#444 F2/F3)", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    const { reddit, redis, rawRedis, plan } = setupHarness();
+    const redisClient = redis as never;
+    const op1 = "manual-v2:t5_test:t2_mod:attempt-f3-match";
+    const payload1 = makePayload(op1, "attempt-f3-match");
+
+    // Control: truly empty lookup returns confirmed "none".
+    expect(
+      await findMatchingPendingManualCreation(redisClient, {
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+        options: payload1.options,
+      }),
+    ).toEqual({ status: "none" });
+
+    // Create a real pending submission.
+    plan.add({
+      target: "reddit",
+      method: "submitCustomPost",
+      mode: "commit-then-throw",
+      error: new Error("response lost"),
+    });
+    await enqueueManualCreationRecovery(
+      redisClient,
+      payload1,
+      t0 + submissionReconciliationDelayMs[0],
+      t0,
+    );
+    await expect(
+      createSubscriberGoal({
+        reddit: reddit as never,
+        redis: redisClient,
+        appSettings,
+        options: { ...payload1.options, requestDeadlineMs: t0 + 25_000 },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationOutcomeUnknownError);
+
+    // 1. Place 12 newer stale members in the per-user ZSET ahead of op1.
+    // Direct O(1) match key still finds op1.
+    for (let i = 1; i <= 12; i += 1) {
+      await rawRedis.zAdd(manualGoalCreationPendingByUserKey("t2_mod"), {
+        member: `manual-v2:t5_test:t2_mod:stale-${i}`,
+        score: t0 + i * 1_000,
+      });
+    }
+    expect(
+      await findMatchingPendingManualCreation(redisClient, {
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+        options: payload1.options,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        status: "matched",
+        payload: expect.objectContaining({ operationId: op1 }),
+      }),
+    );
+
+    // 2. Pre-upgrade layout: remove both the per-user index and the match key
+    // while keeping the due-queue entry, payload, and operation hash intact.
+    const matchKey = manualGoalCreationPendingMatchKey(
+      { userId: "t2_mod", subredditId: "t5_test" },
+      payload1.options,
+    );
+    await rawRedis.del(manualGoalCreationPendingByUserKey("t2_mod"));
+    await rawRedis.del(matchKey);
+    expect(
+      await findMatchingPendingManualCreation(redisClient, {
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+        options: payload1.options,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        status: "matched",
+        payload: expect.objectContaining({ operationId: op1 }),
+      }),
+    );
+
+    // 3. preserveExisting: true still repairs missing user and match indexes
+    // when the payload already exists (F2).
+    await enqueueManualCreationRecovery(
+      redisClient,
+      payload1,
+      t0 + submissionReconciliationDelayMs[0],
+      t0 + 2_000,
+      { preserveExisting: true },
+    );
+    expect(await rawRedis.get(matchKey)).toBe(op1);
+    expect(
+      await rawRedis.zScore(manualGoalCreationPendingByUserKey("t2_mod"), op1),
+    ).toBe(t0 + 2_000);
+
+    // 4. Truncated due queue (>=10 non-matching entries) returns "uncertain"
+    // rather than falsely claiming absence (F3).
+    for (let i = 1; i <= 10; i += 1) {
+      await rawRedis.zAdd(manualGoalCreationRecoveryDueKey, {
+        member: `manual-v2:t5_test:t2_other:other-${i}`,
+        score: t0 + i,
+      });
+    }
+    expect(
+      await findMatchingPendingManualCreation(redisClient, {
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+        options: { ...payload1.options, goal: 9999 },
+      }),
+    ).toEqual({ status: "uncertain", reason: "due_queue_truncated" });
   });
 });

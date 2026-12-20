@@ -44,6 +44,7 @@ import { readCreationAttemptCallback } from "./internalUi.createGoalFields";
 import {
   hasActivePendingManualCreation,
   manualGoalCreationPendingByUserKey,
+  manualGoalCreationRecoveryDueKey,
 } from "../jobs/manualCreationRecovery";
 import {
   submitCreateGoalFollowUp,
@@ -517,12 +518,13 @@ async function resolvePendingManualCreationWarning(
   userId: string,
 ): Promise<string | undefined> {
   try {
-    const candidates = await redis.zRange(
-      manualGoalCreationPendingByUserKey(userId),
-      0,
-      0,
-    );
-    if (candidates.length === 0) return undefined;
+    const [userCandidates, dueCandidates] = await Promise.all([
+      redis.zRange(manualGoalCreationPendingByUserKey(userId), 0, 0),
+      redis.zRange(manualGoalCreationRecoveryDueKey, 0, 0),
+    ]);
+    if (userCandidates.length === 0 && dueCandidates.length === 0) {
+      return undefined;
+    }
     const subreddit = await reddit.getCurrentSubreddit();
     const hasPending = await hasActivePendingManualCreation(redis, {
       userId,

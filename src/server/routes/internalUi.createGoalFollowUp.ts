@@ -7,6 +7,12 @@ import type { UiResponse } from "@devvit/web/shared";
 import { context, reddit, redis } from "@devvit/web/server";
 import type { SubGoalLanguage } from "../../shared/subGoalPostI18n";
 import {
+  CommunityGoalMutationInProgressError,
+  moderatorFormLeaseRetry,
+  withCommunityGoalMutationLease,
+  type CommunityGoalMutationLease,
+} from "../core/communityGoalMutation";
+import {
   createSubscriberGoal,
   recoverSubscriberGoalCreation,
   SubscriberGoalCreationInProgressError,
@@ -602,7 +608,7 @@ async function createFromFollowUpDraft(
     persistedAfterSubscribePreset,
     developerCommands,
   });
-  const handledPending = await maybeHandlePendingManualCreation({
+  const creation = await runSerializedFollowUpCreation({
     values,
     draft,
     userId,
@@ -614,36 +620,7 @@ async function createFromFollowUpDraft(
     onResumedPendingOperation,
     res,
   });
-  if (handledPending) return;
-  const recoveryPayload = {
-    operationId,
-    userId,
-    creationAttemptId: draft.creationAttemptId,
-    options: creationOptions,
-  };
-  await enqueueManualCreationRecovery(
-    redis,
-    recoveryPayload,
-    Date.now() + submissionReconciliationDelayMs[0],
-    undefined,
-    { preserveExisting: true },
-  );
-  const creation = await keepDraftWhileOutcomeUnknown(
-    draft,
-    userId,
-    recoveryPayload,
-    () =>
-      createSubscriberGoal({
-        reddit,
-        redis,
-        appSettings,
-        options: {
-          ...creationOptions,
-          requestDeadlineMs,
-        },
-      }),
-  );
-  await clearManualCreationRecovery(redis, operationId, userId);
+  if (!creation) return;
   await respondToCreatedGoal({
     creation,
     appSettings,
@@ -819,7 +796,7 @@ async function respondToCreatedGoal({
   });
 }
 
-async function maybeHandlePendingManualCreation({
+async function runSerializedFollowUpCreation({
   values,
   draft,
   userId,
@@ -841,6 +818,93 @@ async function maybeHandlePendingManualCreation({
   requestDeadlineMs: number;
   onResumedPendingOperation: (operationId: string) => void;
   res: Response<UiResponse>;
+}): Promise<Awaited<ReturnType<typeof createSubscriberGoal>> | undefined> {
+  try {
+    return await withCommunityGoalMutationLease(
+      redis,
+      async (mutationLease) => {
+        const handledPending = await maybeHandlePendingManualCreation({
+          values,
+          draft,
+          userId,
+          subreddit,
+          appSettings,
+          operationId,
+          creationOptions,
+          requestDeadlineMs,
+          mutationLease,
+          onResumedPendingOperation,
+          res,
+        });
+        if (handledPending) return undefined;
+        const recoveryPayload = {
+          operationId,
+          userId,
+          creationAttemptId: draft.creationAttemptId,
+          options: creationOptions,
+        };
+        await enqueueManualCreationRecovery(
+          redis,
+          recoveryPayload,
+          Date.now() + submissionReconciliationDelayMs[0],
+          undefined,
+          { preserveExisting: true, strict: true },
+        );
+        const created = await keepDraftWhileOutcomeUnknown(
+          draft,
+          userId,
+          recoveryPayload,
+          () =>
+            createSubscriberGoal({
+              reddit,
+              redis,
+              appSettings,
+              options: {
+                ...creationOptions,
+                requestDeadlineMs,
+                mutationLease,
+              },
+            }),
+        );
+        await clearManualCreationRecovery(redis, operationId, userId);
+        return created;
+      },
+      undefined,
+      moderatorFormLeaseRetry,
+      "goal_creation",
+    );
+  } catch (error) {
+    if (error instanceof CommunityGoalMutationInProgressError) {
+      throw new SubscriberGoalCreationInProgressError(draft.language);
+    }
+    throw error;
+  }
+}
+
+async function maybeHandlePendingManualCreation({
+  values,
+  draft,
+  userId,
+  subreddit,
+  appSettings,
+  operationId,
+  creationOptions,
+  requestDeadlineMs,
+  mutationLease,
+  onResumedPendingOperation,
+  res,
+}: {
+  values: CreateGoalFollowUpValues;
+  draft: FollowUpDraft;
+  userId: NonNullable<typeof context.userId>;
+  subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
+  appSettings: ReturnType<typeof getAppSettings>;
+  operationId: string;
+  creationOptions: RecoverableManualCreationOptions;
+  requestDeadlineMs: number;
+  mutationLease: CommunityGoalMutationLease;
+  onResumedPendingOperation: (operationId: string) => void;
+  res: Response<UiResponse>;
 }): Promise<boolean> {
   const resolution = parsePendingAttemptResolution(values);
   if (resolution?.action === "new") {
@@ -854,25 +918,27 @@ async function maybeHandlePendingManualCreation({
   if (resolution?.action === "resume") {
     await resumePendingManualCreation({
       existingOperationId: resolution.operationId,
-      values,
       draft,
       userId,
       subreddit,
       appSettings,
       requestDeadlineMs,
+      mutationLease,
       onResumedPendingOperation,
       res,
     });
     return true;
   }
-  let matchingPending:
-    Awaited<ReturnType<typeof findMatchingPendingManualCreation>> | undefined;
+  let matchResult: Awaited<
+    ReturnType<typeof findMatchingPendingManualCreation>
+  >;
   try {
-    matchingPending = await findMatchingPendingManualCreation(redis, {
+    matchResult = await findMatchingPendingManualCreation(redis, {
       userId,
       subredditId: subreddit.id,
       subredditName: subreddit.name,
       options: creationOptions,
+      excludeOperationId: operationId,
     });
   } catch (error) {
     logDiagnostic(
@@ -881,15 +947,29 @@ async function maybeHandlePendingManualCreation({
       { workflow: "create_goal", phase: "post_creation" },
       error,
     );
-    return false;
+    res.json({
+      showToast: translate(draft.language, "moderator.form.creationFailed"),
+    });
+    return true;
   }
-  if (!matchingPending || matchingPending.operationId === operationId) {
+  if (matchResult.status === "uncertain") {
+    logDiagnostic("warn", "create_goal_pending_lookup_uncertain", {
+      workflow: "create_goal",
+      phase: "post_creation",
+      reason: matchResult.reason,
+    });
+    res.json({
+      showToast: translate(draft.language, "moderator.form.creationFailed"),
+    });
+    return true;
+  }
+  if (matchResult.status === "none") {
     return false;
   }
   logDiagnostic("info", "create_goal_matching_pending_attempt_found", {
     workflow: "create_goal",
     phase: "post_creation",
-    existingOperationId: matchingPending.operationId,
+    existingOperationId: matchResult.payload.operationId,
   });
   res.json({
     showToast: translate(
@@ -897,7 +977,7 @@ async function maybeHandlePendingManualCreation({
       "moderator.followUp.pendingFoundToast",
     ),
     showForm: buildCreateGoalFollowUpForm(draft, values, {
-      operationId: matchingPending.operationId,
+      operationId: matchResult.payload.operationId,
     }),
   });
   return true;
@@ -905,22 +985,22 @@ async function maybeHandlePendingManualCreation({
 
 async function resumePendingManualCreation({
   existingOperationId,
-  values,
   draft,
   userId,
   subreddit,
   appSettings,
   requestDeadlineMs,
+  mutationLease,
   onResumedPendingOperation,
   res,
 }: {
   existingOperationId: string;
-  values: CreateGoalFollowUpValues;
   draft: FollowUpDraft;
   userId: NonNullable<typeof context.userId>;
   subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
   appSettings: ReturnType<typeof getAppSettings>;
   requestDeadlineMs: number;
+  mutationLease: CommunityGoalMutationLease;
   onResumedPendingOperation: (operationId: string) => void;
   res: Response<UiResponse>;
 }): Promise<void> {
@@ -950,23 +1030,41 @@ async function resumePendingManualCreation({
       });
       return;
     }
-    if (recovery.status === "unknown") {
-      logDiagnostic("warn", "create_goal_pending_resume_completion_uncertain", {
-        workflow: "create_goal",
-        phase: "post_creation",
-        existingOperationId,
-      });
+    if (recovery.status === "superseded" || recovery.status === "retired") {
+      await safelyDeleteCreateGoalDraft(userId, draft.creationAttemptId);
       res.json({
-        showToast: translate(
-          draft.language,
-          "errors.create.outcomeUnknownExpired",
-        ),
+        showToast: translate(draft.language, "moderator.form.expired"),
       });
       return;
     }
+    logDiagnostic("warn", "create_goal_pending_resume_completion_uncertain", {
+      workflow: "create_goal",
+      phase: "post_creation",
+      existingOperationId,
+    });
+    res.json({
+      showToast: translate(
+        draft.language,
+        "errors.create.outcomeUnknownExpired",
+      ),
+    });
+    return;
+  }
+  if (lookup.status === "superseded" || lookup.status === "retired") {
+    await clearManualCreationRecovery(redis, existingOperationId, userId);
+    logDiagnostic("info", "create_goal_pending_attempt_unavailable", {
+      workflow: "create_goal",
+      phase: "post_creation",
+      existingOperationId,
+      reason: lookup.status,
+    });
+    res.json({
+      showToast: translate(draft.language, "moderator.form.expired"),
+    });
+    return;
   }
   if (lookup.status !== "pending") {
-    if (lookup.status !== "missing") {
+    if (lookup.status === "exhausted") {
       await clearManualCreationRecovery(redis, existingOperationId, userId);
     }
     logDiagnostic("info", "create_goal_pending_attempt_unavailable", {
@@ -980,7 +1078,6 @@ async function resumePendingManualCreation({
         draft.language,
         "moderator.followUp.pendingNoLongerActive",
       ),
-      showForm: buildCreateGoalFollowUpForm(draft, values),
     });
     return;
   }
@@ -1004,6 +1101,7 @@ async function resumePendingManualCreation({
           operationId: lookup.payload.operationId,
           manualActorUserId: userId,
           requestDeadlineMs,
+          mutationLease,
         },
       }),
   );
