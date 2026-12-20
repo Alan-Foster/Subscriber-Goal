@@ -21,6 +21,7 @@ import {
   temporarilyRemovedPostRecheckDelayMs,
 } from "../utils/postStatus";
 import { parseStoredJson } from "../utils/runtimeValidation";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
 import { getJobRetry } from "./backoff";
 import { dueJobsKey, updateJobRecord } from "./queue";
 import { createJobCodec, jobRecordFields } from "./record";
@@ -156,18 +157,18 @@ export async function enqueueManualCreationRecovery(
 ): Promise<void> {
   try {
     let payloadToIndex = payload;
-    let shouldWritePayloadAndDue = true;
+    let shouldWritePayload = true;
     if (options.preserveExisting) {
       const existingPayload = await redis.get(
         manualGoalCreationRecoveryPayloadKey(payload.operationId),
       );
       if (existingPayload !== undefined) {
-        shouldWritePayloadAndDue = false;
+        shouldWritePayload = false;
         payloadToIndex =
           parseRecoveryPayload(existingPayload, payload.operationId) ?? payload;
       }
     }
-    if (shouldWritePayloadAndDue) {
+    if (shouldWritePayload) {
       await redis.set(
         manualGoalCreationRecoveryPayloadKey(payload.operationId),
         JSON.stringify(payload),
@@ -177,6 +178,14 @@ export async function enqueueManualCreationRecovery(
           ),
         },
       );
+    }
+    const existingDueScore = options.preserveExisting
+      ? await redis.zScore(
+          manualGoalCreationRecoveryDueKey,
+          payload.operationId,
+        )
+      : undefined;
+    if (existingDueScore === undefined) {
       await redis.zAdd(manualGoalCreationRecoveryDueKey, {
         member: payload.operationId,
         score: nextAtMs,
@@ -753,13 +762,22 @@ export type PendingManualCreationScope = {
 export type PendingManualCreationLookupResult =
   | { status: "pending"; payload: ActivePendingManualCreation }
   | {
-      status: "complete" | "superseded" | "retired" | "exhausted" | "missing";
+      status:
+        | "complete"
+        | "superseded"
+        | "retired"
+        | "exhausted"
+        | "unreadable_payload"
+        | "missing";
     };
 
 export type MatchingPendingManualCreationResult =
   | { status: "matched"; payload: ActivePendingManualCreation }
   | { status: "none" }
-  | { status: "uncertain"; reason: "due_queue_truncated" };
+  | {
+      status: "uncertain";
+      reason: "due_queue_truncated" | "payload_unreadable";
+    };
 
 function parseManualOperationId(
   operationId: string,
@@ -803,10 +821,25 @@ async function clearPendingMatchKeyIfOwned(
   matchKey: string,
   operationId: string,
 ): Promise<void> {
-  const current = await redis.get(matchKey);
-  if (current === operationId) {
-    await redis.del(matchKey);
-  }
+  await runWatchedTransaction<boolean>({
+    redis,
+    keys: [matchKey],
+    attempts: 3,
+    prepare: async () => {
+      const current = await redis.get(matchKey);
+      if (current !== operationId) {
+        return { result: false };
+      }
+      return {
+        result: true,
+        write: async (tx) => {
+          await tx.del(matchKey);
+        },
+      };
+    },
+    exhaustedError: () =>
+      new Error("Pending match key cleanup conflicted on retries."),
+  });
 }
 
 async function readOperationFieldsForPendingCheck(
@@ -876,7 +909,7 @@ export async function getActivePendingManualCreation(
   );
   const payload = parseRecoveryPayload(rawPayload, operationId);
   if (!payload || payload.userId !== userId) {
-    return { status: "missing" };
+    return { status: "unreadable_payload" };
   }
   return {
     status: "pending",
@@ -981,6 +1014,9 @@ export async function findMatchingPendingManualCreation(
     ) {
       return { status: "matched", payload: direct.payload };
     }
+    if (direct.status === "unreadable_payload") {
+      return { status: "uncertain", reason: "payload_unreadable" };
+    }
     if (
       direct.status === "complete" ||
       direct.status === "superseded" ||
@@ -1014,6 +1050,9 @@ export async function findMatchingPendingManualCreation(
       manualCreationOptionsMatch(candidate.payload.options, params.options)
     ) {
       return { status: "matched", payload: candidate.payload };
+    }
+    if (candidate.status === "unreadable_payload") {
+      return { status: "uncertain", reason: "payload_unreadable" };
     }
   }
   if (dueEntries.length >= maxDueQueueRolloutCheck) {

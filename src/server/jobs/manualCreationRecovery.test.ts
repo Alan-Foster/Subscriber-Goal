@@ -1870,13 +1870,28 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
     ).toBe(t0 + 2_000);
 
     // 4. Truncated due queue (>=10 non-matching entries) returns "uncertain"
-    // rather than falsely claiming absence (F3).
+    // rather than falsely claiming absence (F3), while direct O(1) lookup STILL
+    // finds op1 even when 10 earlier unrelated due entries push op1 past the
+    // 10-entry due-queue fallback page (F9).
     for (let i = 1; i <= 10; i += 1) {
       await rawRedis.zAdd(manualGoalCreationRecoveryDueKey, {
         member: `manual-v2:t5_test:t2_other:other-${i}`,
-        score: t0 + i,
+        score: t0 - 20_000 + i,
       });
     }
+    expect(
+      await findMatchingPendingManualCreation(redisClient, {
+        userId: "t2_mod",
+        subredditId: "t5_test",
+        subredditName: "TestSub",
+        options: payload1.options,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        status: "matched",
+        payload: expect.objectContaining({ operationId: op1 }),
+      }),
+    );
     expect(
       await findMatchingPendingManualCreation(redisClient, {
         userId: "t2_mod",
@@ -1885,5 +1900,101 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
         options: { ...payload1.options, goal: 9999 },
       }),
     ).toEqual({ status: "uncertain", reason: "due_queue_truncated" });
+  });
+
+  it("repairs a missing due-queue entry under preserveExisting without overwriting an existing deadline, and uses atomic watched cleanup for the match key (#444 F7/F8)", async () => {
+    vi.useFakeTimers();
+    const t0 = Date.parse("2026-09-01T12:00:00.000Z");
+    vi.setSystemTime(t0);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    const { redis, rawRedis, plan } = setupHarness();
+    const redisClient = redis as never;
+    const opA = "manual-v2:t5_test:t2_mod:attempt-f7-a";
+    const opB = "manual-v2:t5_test:t2_mod:attempt-f8-b";
+    const payloadA = makePayload(opA, "attempt-f7-a");
+    const payloadB = makePayload(opB, "attempt-f8-b");
+    const matchKey = manualGoalCreationPendingMatchKey(
+      { userId: "t2_mod", subredditId: "t5_test" },
+      payloadA.options,
+    );
+
+    // F7: Fail only the due-queue zAdd after the payload write.
+    plan.add({
+      target: "redis",
+      method: "zAdd",
+      mode: "throw",
+      error: new Error("due queue write failed"),
+    });
+    await expect(
+      enqueueManualCreationRecovery(redisClient, payloadA, t0 + 60_000, t0, {
+        preserveExisting: true,
+        strict: true,
+      }),
+    ).rejects.toThrow("due queue write failed");
+    expect(
+      await rawRedis.get(manualGoalCreationRecoveryPayloadKey(opA)),
+    ).toBeTruthy();
+    expect(
+      await rawRedis.zScore(manualGoalCreationRecoveryDueKey, opA),
+    ).toBeUndefined();
+
+    // Retry with preserveExisting: repairs the missing due entry.
+    await enqueueManualCreationRecovery(
+      redisClient,
+      payloadA,
+      t0 + 120_000,
+      t0 + 1_000,
+      { preserveExisting: true, strict: true },
+    );
+    expect(await rawRedis.zScore(manualGoalCreationRecoveryDueKey, opA)).toBe(
+      t0 + 120_000,
+    );
+
+    // Subsequent preserveExisting call preserves the existing later deadline.
+    await enqueueManualCreationRecovery(
+      redisClient,
+      payloadA,
+      t0 + 60_000,
+      t0 + 2_000,
+      { preserveExisting: true, strict: true },
+    );
+    expect(await rawRedis.zScore(manualGoalCreationRecoveryDueKey, opA)).toBe(
+      t0 + 120_000,
+    );
+
+    // F8: Interleave a replacement write for opB after clearManualCreationRecovery(opA)
+    // reads matchKey and before EXEC; watched transaction must abort and keep opB.
+    rawRedis.detectConflicts = true;
+    await rawRedis.set(
+      manualGoalCreationRecoveryPayloadKey(opB),
+      JSON.stringify(payloadB),
+    );
+    let interleaved = false;
+    const origWatch = rawRedis.watch.bind(rawRedis);
+    vi.spyOn(rawRedis, "watch").mockImplementation(
+      async (...keys: string[]) => {
+        const tx = await origWatch(...keys);
+        const origExec = tx.exec.bind(tx);
+        tx.exec = async () => {
+          if (!interleaved && keys.includes(matchKey)) {
+            interleaved = true;
+            await rawRedis.set(matchKey, opB);
+          }
+          return origExec();
+        };
+        return tx;
+      },
+    );
+
+    await clearManualCreationRecovery(redisClient, opA, "t2_mod");
+    expect(interleaved).toBe(true);
+    expect(await rawRedis.get(matchKey)).toBe(opB);
+
+    // Clearing unchanged opB removes matchKey cleanly.
+    await clearManualCreationRecovery(redisClient, opB, "t2_mod");
+    expect(await rawRedis.get(matchKey)).toBeUndefined();
   });
 });
