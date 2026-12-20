@@ -101,6 +101,47 @@ describe("automatic goal prerequisite windows", () => {
     });
   });
 
+  it.each([
+    ["the same cause throughout", ["zero", "zero", "zero"], true],
+    ["another cause first", ["account", "zero", "zero"], false],
+    ["another cause in between", ["zero", "account", "zero"], false],
+    [
+      "a window started before causes were recorded",
+      [undefined, "zero"],
+      false,
+    ],
+  ] as const)(
+    "reports whether the window had one cause: %s (#541)",
+    async (_name, causes, expected) => {
+      const redis = new TestRedis();
+      let last: boolean | undefined;
+      for (const [index, cause] of causes.entries())
+        last = (
+          await nextAutomaticGoalPrerequisiteRetry(
+            redis as never,
+            "op",
+            index * 1_000,
+            undefined,
+            cause,
+          )
+        ).singleCause;
+      expect(last).toBe(expected);
+
+      await resetAutomaticGoalPrerequisiteRetry(redis as never, "op");
+      expect(await redis.hGetAll(automaticGoalPrerequisiteRetriesKey)).toEqual(
+        {},
+      );
+      const fresh = await nextAutomaticGoalPrerequisiteRetry(
+        redis as never,
+        "op",
+        9_000,
+        undefined,
+        "zero",
+      );
+      expect(fresh.singleCause).toBe(true);
+    },
+  );
+
   it.each([false, true])(
     "allows one notice per generation, including a lost Modmail response (lost=%s)",
     async (lost) => {

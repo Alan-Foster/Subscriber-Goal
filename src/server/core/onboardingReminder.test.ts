@@ -433,6 +433,45 @@ describe("onboarding reminder", () => {
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 
+  it("sends the failure notice when a 0 count only appears at the end of the retry window (#541)", async () => {
+    const { automaticGoalPrerequisiteMaxAgeMs } =
+      await import("./automaticGoalRetry");
+    hoisted.getOnboardingSubscriberGoalState.mockResolvedValue({
+      version: "onboarding_subscriber_goal_v4",
+      status: "awaiting_warning",
+      lifecycleSource: "install",
+      armedAt: nowMs,
+      creationStaggerMinutes: 1,
+      operationId: "onboarding:late-zero-count",
+    });
+    await scheduleOnboardingReminder(redis as never, { nowMs });
+    const start = nowMs + onboardingReminderDelayMs;
+    for (const [at, type, numberOfSubscribers] of [
+      [start, undefined, 5_000],
+      [start + automaticGoalPrerequisiteMaxAgeMs, "public", 0],
+    ] as const) {
+      reddit.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers,
+        type: type as never,
+      });
+      await processDueOnboardingReminder({
+        reddit: reddit as never,
+        redis: redis as never,
+        nowMs: at,
+      });
+    }
+
+    const warning = await readOnboardingWarningFields(redis as never);
+    expect(warning).toMatchObject({
+      status: "complete",
+      result: "retry_exhausted",
+    });
+    expect(warning.ineligibilityReason ?? "").toBe("");
+    expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
+  });
+
   it.each([NaN, 0])(
     "defers the warning instead of cancelling when the subscriber count is unusable: %s (R-W5-12, #541)",
     async (numberOfSubscribers) => {

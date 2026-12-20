@@ -114,6 +114,8 @@ export async function deferWarningPrerequisite(
     redis,
     operationId,
     nowMs,
+    undefined,
+    reason,
   );
   logOnboardingPrerequisiteDecision(
     "onboarding_reminder",
@@ -121,9 +123,10 @@ export async function deferWarningPrerequisite(
     operationId,
     retry,
   );
-  // A count that is still 0 after the whole window is treated as an empty community,
+  // A count that was 0 for the whole window is treated as an empty community,
   // so onboarding ends as ineligible, without the failure notice (#541).
-  const emptyCommunity = reason === subscriberCountUnknownReason;
+  const emptyCommunity =
+    reason === subscriberCountUnknownReason && retry.singleCause;
   const ending = emptyCommunity
     ? {
         result: "ineligible" as const,

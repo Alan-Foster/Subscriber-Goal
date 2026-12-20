@@ -52,6 +52,8 @@ export async function deferOnboardingCreationPrerequisite(
     redis,
     progress.activeState.operationId,
     nowMs,
+    undefined,
+    reason ?? "unspecified",
   );
   if (reason) {
     const { operationId } = progress.activeState;
@@ -62,9 +64,10 @@ export async function deferOnboardingCreationPrerequisite(
       retry,
     );
   }
-  // A count that is still 0 after the whole window is treated as an empty community,
+  // A count that was 0 for the whole window is treated as an empty community,
   // so onboarding ends as ineligible, without the failure notice (#541).
-  const emptyCommunity = reason === subscriberCountUnknownReason;
+  const emptyCommunity =
+    reason === subscriberCountUnknownReason && retry.singleCause;
   await saveOnboardingState(redis, {
     ...progress.activeState,
     status: retry.retryAt === null ? "complete" : "pending",

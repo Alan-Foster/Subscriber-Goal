@@ -1084,6 +1084,43 @@ describe("onboarding subscriber goal", () => {
     expect(reddit.modMail.createModNotification).not.toHaveBeenCalled();
   });
 
+  it("sends the failure notice when a 0 count only appears at the end of the retry window (#541)", async () => {
+    const { automaticGoalPrerequisiteMaxAgeMs } =
+      await import("./automaticGoalRetry");
+    await initializeOnboardingSubscriberGoal(redis as never, {
+      lifecycleSource: "install",
+      nowMs,
+    });
+    const start = nowMs + onboardingGoalBaseDelayMs;
+    for (const [at, type, numberOfSubscribers] of [
+      [start, undefined, onboardingMinimumSubscriberCount],
+      [start + automaticGoalPrerequisiteMaxAgeMs, "public", 0],
+    ] as const) {
+      reddit.getCurrentSubreddit.mockResolvedValue({
+        ...highlightSubredditMethods,
+        id: "t5_example",
+        name: "ExampleSub",
+        numberOfSubscribers,
+        type: type as never,
+        nsfw: false,
+      });
+      await processDueOnboardingSubscriberGoal({
+        reddit: reddit as never,
+        redis: redis as never,
+        appSettings: settings,
+        nowMs: at,
+      });
+    }
+    const ended = await redis.hGetAll(onboardingSubscriberGoalStateKey);
+    expect(ended).toMatchObject({
+      status: "complete",
+      resultStatus: "retry_exhausted",
+    });
+    expect(ended.ineligibilityReason ?? "").toBe("");
+    expect(hoisted.createSubscriberGoal).not.toHaveBeenCalled();
+    expect(reddit.modMail.createModNotification).toHaveBeenCalledOnce();
+  });
+
   it.each([1, 3, onboardingMinimumSubscriberCount - 1])(
     "does not automatically create an onboarding goal at %i subscribers",
     async (numberOfSubscribers) => {

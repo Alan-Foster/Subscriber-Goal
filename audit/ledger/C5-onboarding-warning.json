@@ -22,7 +22,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when a started modmail dispatch cannot be confirmed (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254"
     },
     "1.04": {
       "tests": "covered",
@@ -31,7 +31,7 @@
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254"
     },
     "1.05": {
       "tests": "not_relevant",
@@ -222,7 +222,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:136"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:139"
     },
     "4.04": {
       "tests": "covered",
@@ -260,7 +260,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:195"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:198"
     },
     "4.08": {
       "tests": "not_relevant",
@@ -286,7 +286,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: waits one minute, then sends one modmail when no goal exists",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:195"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:198"
     },
     "5.01": {
       "tests": "covered",
@@ -294,7 +294,7 @@
       "output": "logged",
       "records": ["R-W5-02"],
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -311,7 +311,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: persists the configured maximum reminder delay",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -321,7 +321,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: exhausts deferred reminder permission checks after 48 hours without writing cancelled_permission",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -338,7 +338,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -348,7 +348,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -372,7 +372,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md).",
       "by": "S5"
     },
@@ -383,7 +383,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:168"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:171"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -432,7 +432,7 @@
       "records": ["R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254"
     },
     "6.08": {
       "tests": "covered",
@@ -441,14 +441,14 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps completed-goal reconciliation retryable when the community mutation lease contends",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:136"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:139"
     },
     "7.01": {
       "tests": "covered",
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
       "by": "S7"
@@ -459,7 +459,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: keeps one reminder offset under concurrent NX initialization",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -476,7 +476,7 @@
       "output": "logged",
       "records": ["R-S9-18"],
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock; src/server/core/onboardingReminder.test.ts: logs a skipped run while the community lease is busy and keeps the warning due (R-S9-18)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): both locks log onboarding_skipped and keep the warning state and due time; the community-lease case now has its own test.",
       "by": "S7"
     },
@@ -486,7 +486,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -495,7 +495,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock"
@@ -513,7 +513,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -523,7 +523,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -553,7 +553,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: sends no warning and cancels automatic creation at %i subscribers",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -563,7 +563,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: persists the configured maximum reminder delay",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -573,7 +573,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: does not send duplicate modmail while another scheduler run holds the lock",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -583,7 +583,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -593,7 +593,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: suppresses warning dispatch when a highlighted %s experience appears after reconciliation",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "by": "S9"
     },
     "9.02": {
@@ -622,7 +622,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when a started modmail dispatch cannot be confirmed (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "by": "S9"
     },
     "9.03": {
@@ -669,7 +669,7 @@
       "output": "logged",
       "records": ["R-W5-11"],
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "by": "S9"
     },
     "9.08": {
@@ -678,7 +678,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "A send is recorded as sent only after confirmation is saved.",
       "by": "S9"
     },
@@ -689,7 +689,7 @@
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: defers the warning when an existing goal's identity is unknown (#225, #344)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:136",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:139",
       "note": "03B (#339): unknown goal identity defers the warning through the existing prerequisite retry."
     },
     "10.02": {
@@ -698,7 +698,7 @@
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:136",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:139",
       "test": "src/server/core/onboardingReminder.test.ts: defers the warning when an existing goal's identity is unknown (#225, #344)"
     },
     "10.03": {
@@ -727,7 +727,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: does not repin a completed goal discovered by a delayed upgrade reminder",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:136"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:139"
     },
     "10.06": {
       "tests": "covered",
@@ -754,7 +754,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: stops pre-dispatch failures after three total attempts",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:283"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:286"
     },
     "10.09": {
       "tests": "covered",
@@ -859,7 +859,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: builds an accurate staggered upgrade warning",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12"
     },
@@ -868,7 +868,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -887,7 +887,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/onboardingReminder.test.ts: pauses an armed reminder and re-randomizes it when re-enabled",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251",
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254",
       "note": "Feature flags are code constants, identical in playtest and production.",
       "by": "S12"
     },
@@ -959,7 +959,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingReminder.test.ts: keeps the goal scheduled when sent-modmail confirmation cannot be persisted (R-W5-21)",
-      "evidence": "src/server/core/onboardingWarningFailure.ts:251"
+      "evidence": "src/server/core/onboardingWarningFailure.ts:254"
     },
     "13.08": {
       "tests": "covered",
