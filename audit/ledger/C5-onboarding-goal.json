@@ -27,7 +27,7 @@
     },
     "1.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
@@ -62,7 +62,7 @@
     },
     "1.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
@@ -232,7 +232,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-06", "R-W5-11", "R-S5-02", "R-W5-22"],
       "by": "W5",
@@ -252,7 +252,7 @@
     },
     "4.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-06", "R-W5-10"],
       "by": "W5",
@@ -278,7 +278,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -296,7 +296,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-02"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: exhausts missing permissions after the 48-hour window at %s",
@@ -425,7 +425,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-05", "R-W5-11"],
       "by": "W5",
@@ -436,7 +436,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-10", "R-W5-11"],
       "by": "W5",
@@ -446,7 +446,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-05", "R-W5-11"],
       "by": "W5",
@@ -455,7 +455,7 @@
     },
     "6.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -515,7 +515,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-05"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
@@ -663,7 +663,7 @@
     },
     "9.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
       "evidence": "src/server/core/onboardingGoalFailure.ts:120",
@@ -673,7 +673,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: stops after three total creation-phase attempts",
@@ -684,7 +684,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-05", "R-W5-02", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
@@ -694,7 +694,7 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-05", "R-W5-11", "R-S9-08"],
       "test": "src/server/core/onboardingSubscriberGoal.test.ts: recovers a processing state after its prior lock expires",
@@ -714,7 +714,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -724,7 +724,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -742,7 +742,7 @@
     },
     "10.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11", "R-S5-02"],
       "by": "W5",
@@ -788,7 +788,7 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -798,7 +798,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -950,7 +950,7 @@
     },
     "13.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-02", "R-W5-03", "R-W5-10", "R-W5-11"],
       "by": "W5",
@@ -966,7 +966,7 @@
     },
     "13.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -995,7 +995,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-05", "R-W5-11"],
       "by": "W5",

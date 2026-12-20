@@ -8,7 +8,7 @@
   "areas": ["3.06", "3.08", "10.05", "4.10", "4.02", "1.05"],
   "paths": ["C6-mod-action", "C6-scheduled-post-displacement"],
   "evidence": "`const moderator = event.moderator?.name?.trim().toLowerCase(); if (moderator && ...)` then `return;`. The scheduled_post_displacement_unpin_received log at the top records hasActionedAt but not whether a moderator was present.",
-  "outcome": "Not observed.",
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). An unpin event with no moderator name still skips the displacement check. The event itself is logged. Whether Reddit sends such events is not known.",
   "assumptions": [
     "That Reddit sends unsticky events without a moderator for some displacement cases (scheduled posts, admin or system actions)."
   ],

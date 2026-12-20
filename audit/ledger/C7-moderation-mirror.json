@@ -17,7 +17,7 @@
     },
     "1.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label; src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
@@ -213,7 +213,7 @@
     },
     "4.02": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-06", "R-S9-16"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: warns at once when nothing pending can own a hub post; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped",
@@ -273,7 +273,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
@@ -408,7 +408,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
@@ -417,7 +417,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-06", "R-S9-11"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: gives up with a warning once the pending post ends unmapped; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
@@ -437,7 +437,7 @@
     },
     "6.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-06"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: waits for one that is %s; src/server/crosspost/hubModeration.test.ts: doesn't end an action before every old entry was looked at; src/server/crosspost/hubModeration.test.ts: continues a long backfill where the last run stopped; src/server/crosspost/hubModeration.test.ts: waits for a create that was killed before it saved anything",
@@ -494,7 +494,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349); src/server/crosspost/hubModeration.test.ts: keeps retrying an action that left the Wiki page",
@@ -511,7 +511,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: leaves a delete revision retryable after marker persistence fails; src/server/crosspost/ingestion-guards.test.ts: retries a 404 from mirror %s through the marker replay worker; src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349)",
@@ -580,7 +580,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts failed mirror deletions and stops replaying after the retry window (#349); src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window",
@@ -599,7 +599,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
@@ -626,7 +626,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-06", "R-S9-11", "R-S9-20"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/ingestion-guards.test.ts: handles moderation revision with $label",
@@ -636,7 +636,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06", "R-W7-07"],
       "test": "src/server/crosspost/hubModeration.test.ts: counts repeats, backs off and then succeeds; src/server/crosspost/hubModeration.test.ts: stops with one exhausted error after the retry window; src/server/crosspost/hubModeration.test.ts: keeps retrying an action that left the Wiki page",
@@ -673,7 +673,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-04", "R-W7-05"],
       "note": "Fixed in 11B (#451): older action pages are read, and unread ranges are reported.",
@@ -723,7 +723,7 @@
     },
     "10.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/crosspost/moderation.ts:294",
@@ -911,7 +911,7 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-07", "R-S7-06"],
       "note": "The failure line carries the attempt count and first-seen time (#451).",
@@ -931,7 +931,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-06", "R-W7-04", "R-W7-05", "R-S7-06"],
       "test": "src/server/crosspost/hubModeration.test.ts: removes the hub post once its mapping is repaired; src/server/crosspost/hubModeration.test.ts: doesn't let an older %s undo a newer %s when its page loads late; src/server/crosspost/hubModeration.test.ts: finishes the action after it left the Wiki page; src/server/crosspost/hubModeration.test.ts: waits for one that is %s",

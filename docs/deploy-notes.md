@@ -13,6 +13,24 @@
 
 See the official [Devvit CLI reference](https://developers.reddit.com/docs/guides/tools/devvit_cli#devvit-install) and [Playtest guide](https://developers.reddit.com/docs/guides/tools/playtest).
 
+## Check the logs after a release
+
+Upgrade the community, then pull its logs soon after, because `devvit logs` keeps at most 5,000 events or seven days. The command streams, so stop it after a minute:
+
+```sh
+npx devvit logs <subreddit> subscriber-goal --since 6h
+```
+
+- `cron_run_summary` prints once per run, about every minute. Count any `missedRuns`.
+- A failure that repeats shows a rising count and `first recorded` time.
+- `scheduler_job_cleanup_summary` appears after the upgrade. `uncertain`, `exhausted` and `deferred` are 0. This shows that the cleanup ran, not that no unfamiliar job is left.
+- Check the remaining jobs separately, by the [inventory rule](../audit/scheduled-jobs.md#inventory-tracked-in-539). If the logs can't name every job left, record the inventory as **unverified** in #539.
+- `client_diagnostic` lines are readable and contain no usernames or user IDs.
+- `community_lease_busy` names the holder. Count how often a moderator form was blocked.
+- The number of lines per hour still leaves several days of history.
+
+"Not seen" is not a pass: the action may not have run. The first full check, for 2.9.1, is tracked in #539.
+
 ## Upload hangs or reports “must be logged in”
 
 Check your CLI session with `npx devvit whoami`. Follow the [Devvit authentication troubleshooting steps](https://developers.reddit.com/docs/guides/faq#why-does-devvit-upload-say-assets-uploaded-then-you-must-be-logged-in) if the session needs refreshing.

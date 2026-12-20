@@ -602,7 +602,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: reports self-erasure as incomplete when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure uses the stored username when the session lookup fails",
@@ -879,7 +879,7 @@
     },
     "13.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-05", "R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: reports self-erasure as incomplete when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: self-erasure does not report success while a legacy post may still name the user",

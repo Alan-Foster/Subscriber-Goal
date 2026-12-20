@@ -406,7 +406,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",
@@ -491,7 +491,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: logs a %s deferral, keeps the incident due and the other owner's lock, then recovers (#348)",
@@ -508,7 +508,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -592,7 +592,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: indexes a legacy retry at its original deadline and deduplicates concurrent cron and one-off runs; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -648,7 +648,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-06", "R-S7-06"],
       "test": "src/server/core/appAccountRecovery.test.ts: backs off unhealthy ticks up to one hour, and resumes with full permissions",

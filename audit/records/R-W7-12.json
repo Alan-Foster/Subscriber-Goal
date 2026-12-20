@@ -3,10 +3,10 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "A milestone page that fails before anything is sent is never retried",
-  "current": "If claiming the page or listOptedInUsers throws, the route logs the error and returns 503. The job that carried the page is already used up, and no due entry is left for recovery, so the campaign stops there.",
+  "current": "As found, before the fix: If claiming the page or listOptedInUsers throws, the route logs the error and returns 503. The job that carried the page is already used up, and no due entry is left for recovery, so the campaign stops there.",
   "location": "src/server/core/milestoneNotifications.ts:262; src/server/core/milestoneNotifications.ts:390; src/server/routes/internalSystem.ts:363",
   "evidence": "Found in 12B (#453). In a test with listOptedInUsers failing once, posts-updater runs over the next day scheduled nothing and the due index was empty. The Devvit 0.15 scheduler docs don't say whether a job that answers 503 is run again, so the app can't rely on it. Dormant while delivery is disabled.",
-  "outcome": "Fixed (#495): pre-delivery failures (claimPage or listOptedInUsers before debit/send) release the claim and defer via deferMilestoneNotificationPage with the 12-attempt cap. Uncertain post-debit/enqueue outcomes stay untouched (D21). Verified in src/server/core/milestoneBatchReporting.test.ts.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). A page that fails before delivery is deferred, with a cap (#495). Earlier: Fixed (#495): pre-delivery failures (claimPage or listOptedInUsers before debit/send) release the claim and defer via deferMilestoneNotificationPage with the 12-attempt cap. Uncertain post-debit/enqueue outcomes stay untouched (D21). Verified in src/server/core/milestoneBatchReporting.test.ts.",
   "required": "Defer the page through the existing capped deferral when it failed before any debit or send. Keep unresolved pages (D21) untouched.",
   "investigate": ["Does Devvit run a one-off scheduler job again after a 503?"],
   "criticality": {

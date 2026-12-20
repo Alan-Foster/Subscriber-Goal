@@ -473,7 +473,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",
@@ -577,7 +577,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "evidence": "src/server/data/legacyAfterSubscribeActionMigration.ts:242",

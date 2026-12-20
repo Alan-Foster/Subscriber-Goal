@@ -3,10 +3,10 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "A failed hub duplicate scan is treated as no duplicate before creating a crosspost",
-  "current": "findExistingTargetCrosspost catches a getNewPosts failure, logs crosspost_phase_failed and returns undefined (:117-130). processPendingCrosspost then creates a crosspost. If an earlier run created one but died before the cooldown (:594) and mapping were written, a second crosspost is posted.",
+  "current": "As found, before the fix: findExistingTargetCrosspost catches a getNewPosts failure, logs crosspost_phase_failed and returns undefined (:117-130). processPendingCrosspost then creates a crosspost. If an earlier run created one but died before the cooldown (:594) and mapping were written, a second crosspost is posted.",
   "location": "src/server/crosspost/pendingRetry.ts:29 findExistingTargetCrosspost; src/server/crosspost/pending.ts:183",
   "evidence": "main 6eb8341. The in-flight lock and source cooldown narrow the window; the lookup failure itself is logged at warn.",
-  "outcome": "Not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). A failed duplicate scan returns unknown and is retried before any crosspost is created.",
   "required": "On a failed scan, defer with scheduleRetry(reason existing_target_detection_failed) instead of creating (confirmation rule).",
   "investigate": [
     "Does the in-flight lock TTL (bookkeeping.ts:34) outlast a killed 30 s run?",

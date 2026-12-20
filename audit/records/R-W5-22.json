@@ -12,5 +12,6 @@
     "score": 5,
     "why": "The data being validated decides whether a community ever gets its first goal."
   },
-  "related": ["R-W5-01", "#245"]
+  "related": ["R-W5-01", "#245", "#541"],
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). Tracked in #541. The 03A test uses NaN. No test uses 0, the value the SDK reports for a missing count."
 }

@@ -398,7 +398,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
@@ -483,7 +483,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -500,7 +500,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -582,7 +582,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -636,7 +636,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",
@@ -898,7 +898,7 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S8-03", "R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: defers transient read failures so later due work progresses",

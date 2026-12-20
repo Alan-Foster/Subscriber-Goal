@@ -8,7 +8,7 @@
   "areas": ["7.09", "7.01", "13.09", "1.06", "6.08"],
   "paths": ["C3-journey-analytics", "C2-join-goal"],
   "evidence": "Before 14A at 15cc96c, the response was sent before telemetry finished, a call that never settled logged nothing, and endJourney's receipt was ignored.",
-  "outcome": "Reproduced and verified through the real subscribe route. Whether Devvit stops work after a response is not documented and was not measured.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). The analytics write is awaited for a limited time, and failures are logged (#461). Earlier: Reproduced and verified through the real subscribe route. Whether Devvit stops work after a response is not documented and was not measured.",
   "assumptions": [
     "That Devvit may stop or freeze a request after the response is sent (not checked in the docs)."
   ],

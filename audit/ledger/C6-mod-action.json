@@ -27,7 +27,7 @@
     },
     "1.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/triggers/modAction.test.ts: logs mod_action_context_missing and makes no writes when getAppUser returns undefined",
@@ -472,7 +472,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/scheduledPostDisplacementQueue.test.ts: retries after a thrown, null, or empty transaction conflict",
@@ -514,7 +514,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",

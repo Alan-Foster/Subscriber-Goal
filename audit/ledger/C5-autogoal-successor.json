@@ -256,7 +256,7 @@
     },
     "4.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-09", "R-S9-15", "R-W5-17"],
       "by": "W5",
@@ -408,7 +408,7 @@
     },
     "6.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-07", "R-W5-08", "R-S7-04"],
       "by": "W5",
@@ -419,7 +419,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "by": "W5",
@@ -428,7 +428,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-07", "R-S9-11", "R-W5-08"],
       "by": "W5",
@@ -505,7 +505,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/automaticGoalRetry.test.ts: keeps uncapped attempts and the original first deferral, with capped delays and a 48-hour deadline; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -525,7 +525,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
@@ -612,7 +612,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -631,7 +631,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: pauses the source without a successor or retirement on an unconfirmed %s miss (D13, D26, #346)",
@@ -658,7 +658,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-07", "R-S9-11", "R-W5-08", "R-S9-19"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: marks a failed automatic creation after retries are exhausted",
@@ -669,7 +669,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/autoCreateNextGoal.test.ts: keeps recovery of a removed successor pending without charging creation attempts",
@@ -697,7 +697,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
       "by": "W5",
@@ -706,7 +706,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
       "by": "W5",
@@ -770,7 +770,7 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-09"],
       "by": "W5",
@@ -943,7 +943,7 @@
     },
     "13.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-08", "R-W5-07"],
       "by": "W5",
@@ -954,7 +954,7 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-08", "R-W5-07", "R-S7-06", "R-W5-17"],
       "by": "W5",

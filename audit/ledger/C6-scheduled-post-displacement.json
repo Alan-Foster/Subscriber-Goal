@@ -518,7 +518,7 @@
     },
     "7.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: keeps the next due check queued when a check spends the budget; src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)",
@@ -539,7 +539,7 @@
     },
     "8.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
       "test": "src/server/core/scheduledPostDisplacement.test.ts: consumes a due check once across overlapping runner ticks; src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees; src/server/core/scheduledPostDisplacement.test.ts: keeps the next due check queued when a check spends the budget",

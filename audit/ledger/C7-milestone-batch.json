@@ -234,7 +234,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable; src/server/routes/internalSystem.milestone.test.ts: still rejects a confirmed mismatch without rescheduling",
@@ -655,7 +655,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/routes/internalSystem.milestone.test.ts: defers instead of rejecting when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: reports a lost send answer when it happens and on replay, without a resend; src/server/core/milestoneBatchReporting.test.ts: reports a page that failed before anything was sent or debited",

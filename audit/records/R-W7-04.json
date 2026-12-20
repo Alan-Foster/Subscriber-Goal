@@ -3,10 +3,10 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "Hub wiki revisions older than the newest 100 are never read",
-  "current": "safeGetWikiPageRevisions reads one page of WIKI_REVISION_FETCH_LIMIT = 100 revisions. If more than 100 dispatch revisions land on a hub wiki page between authority runs (or while dispatch is disabled, locked or failing), the older ones are never seen, and no line says the oldest fetched revision was unprocessed.",
+  "current": "As found, before the fix: safeGetWikiPageRevisions reads one page of WIKI_REVISION_FETCH_LIMIT = 100 revisions. If more than 100 dispatch revisions land on a hub wiki page between authority runs (or while dispatch is disabled, locked or failing), the older ones are never seen, and no line says the oldest fetched revision was unprocessed.",
   "location": "src/server/utils/redditUtils.ts:74 safeGetWikiPageRevisions; src/server/crosspost/wikiRevisions.ts:31 getNewPosts; src/server/crosspost/wikiRevisions.ts:113 getNewPostActions",
   "evidence": "main 6eb8341. Every installation writes to the same hub wiki pages; the reader is cursorless. 11B (#451): confirmed by a test that fails on the baseline. Fixed: the reader keeps a read position per page, reads older pages with the after cursor (at most three pages per pass) and stores what is left as a gap. Tests: src/server/crosspost/hubModeration.test.ts.",
-  "outcome": "Fixed in 11B (#451). Not observed in production. The after cursor is typed and passed by the SDK, but not confirmed live.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Older revisions are read page by page (#451). Earlier: Fixed in 11B (#451). Not observed in production. The after cursor is typed and passed by the SDK, but not confirmed live.",
   "required": "Page with the listing cursor until a processed revision is reached (bounded per run), or log warn crosspost_revision_gap {page, oldestFetchedRevisionId} when the oldest fetched revision is unprocessed.",
   "investigate": [
     "How many revisions per minute does the hub new-post page receive at peak?",

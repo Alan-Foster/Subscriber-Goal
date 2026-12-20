@@ -284,7 +284,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
@@ -358,7 +358,7 @@
     },
     "5.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
@@ -467,7 +467,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: a moderator swapping highlights during a repair ends the same as without overlap",
@@ -517,7 +517,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
@@ -626,7 +626,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15", "R-W5-17"],
       "note": "A corrupt completedTime parses to NaN and reads as not completed. 07A (#420): goal_parse joins the existing completed_time_parse detection (R-W5-17).",
@@ -643,7 +643,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
@@ -892,11 +892,11 @@
     },
     "13.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
-      "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw. 07A (#420): lease waits log through logCompletionLeaseWait (R-W5-17, already present at baseline).",
+      "note": "The lease-busy wait loop (:856) prints nothing until the caller logs the final throw. 07A (#420): lease waits log through logCompletionLeaseWait (R-W5-17, already present at baseline). 2026-12-20: the logging symptom of R-W5-16 is fixed, so no badge here; its 5-second wait stays open under 1.06.",
       "evidence": "src/server/data/completionDiagnostics.ts:8",
       "test": "src/server/data/subGoalData.display-name.test.ts: logs a busy-lease completion wait that %s, keeping stored completion state (#348)"
     },
@@ -918,11 +918,11 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
-      "note": "Completion itself (completedTime set) has no info line. 07A (#420): completion logs through logGoalCompleted (R-W5-17, already present at baseline).",
+      "note": "Completion itself (completedTime set) has no info line. 07A (#420): completion logs through logGoalCompleted (R-W5-17, already present at baseline). 2026-12-20: the logging symptom of R-W5-16 is fixed, so no badge here; its 5-second wait stays open under 1.06.",
       "evidence": "src/server/data/completionDiagnostics.ts:26",
       "test": "src/server/data/autoGoalState.integration.test.ts: detects a stored goal of %j that can't be parsed, once per post (R-W5-17)"
     },

@@ -406,7 +406,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
@@ -416,7 +416,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
@@ -632,7 +632,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: logs once when the sixth inconclusive scan exhausts reconciliation (R-W4-03)",
@@ -642,7 +642,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the exact post created before a lost submission response",
@@ -936,7 +936,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/faultInjection.test.ts: reconciles a lost submission response on the next scheduled tick without reposting",
@@ -946,7 +946,7 @@
     },
     "13.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-03", "R-W4-04"],
       "note": "A manual unknown operation that is never resubmitted produces no further line. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",

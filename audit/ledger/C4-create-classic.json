@@ -438,7 +438,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
@@ -448,7 +448,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
@@ -528,7 +528,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/core/createSubscriberGoal.test.ts: bounds the display-name backfill and logs the posts it left (#349); src/server/core/createSubscriberGoal.test.ts: stops a marker scan at the %s, keeps the operation pending, and finds the post on the next attempt (#349)",
@@ -625,7 +625,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/core/createSubscriberGoal.test.ts: defers an automatic creation on a busy lease without waiting (#348); src/server/core/automaticGoalRetry.test.ts: keeps uncapped attempts and the original first deferral, with capped delays and a 48-hour deadline",
@@ -644,7 +644,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346)",
@@ -664,7 +664,7 @@
     },
     "9.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
@@ -674,7 +674,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
@@ -989,7 +989,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",

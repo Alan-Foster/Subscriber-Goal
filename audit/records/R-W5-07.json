@@ -3,12 +3,12 @@
   "type": "problem",
   "confidence": "suspected",
   "title": "AutoGoal permanently cancels a successor with no log when source data is incomplete",
-  "current": "Since #276 the cancel logs warn auto_create_goal_cancelled with the reason. The cancel itself is still permanent and rests on one read of the source goal fields.",
+  "current": "As found, before the fix: Since #276 the cancel logs warn auto_create_goal_cancelled with the reason. The cancel itself is still permanent and rests on one read of the source goal fields.",
   "location": "src/server/core/autoCreateNextGoal.ts:250",
   "areas": ["6.04", "6.06", "13.06", "1.08", "13.05", "9.05"],
   "paths": ["C5-autogoal-successor"],
   "evidence": "loadCompletedSourceGoal calls cancelAutoCreateNextGoal and returns without logDiagnostic. A read glitch or partial write ends AutoGoal for that community (characteristic E).",
-  "outcome": "Not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). A stored goal that cannot be read defers. A goal that was read and has no usable source still cancels, with a warning.",
   "investigate": [
     "When can getSubGoalData return no completedTime for a scheduled source?",
     "This should log at warn and defer or re-check rather than cancel."

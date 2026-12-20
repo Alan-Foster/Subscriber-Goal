@@ -3,10 +3,10 @@
   "type": "problem",
   "confidence": "confirmed",
   "title": "A milestone campaign whose runJob call fails is never retried",
-  "current": "markGoalCompleted saves completedTime, then calls maybeScheduleMilestoneNotification. If runJob throws (including the 60-calls-per-minute limit), the error is logged as milestone_notification_schedule_failed and the campaign is lost; nothing re-schedules it.",
+  "current": "As found, before the fix: markGoalCompleted saves completedTime, then calls maybeScheduleMilestoneNotification. If runJob throws (including the 60-calls-per-minute limit), the error is logged as milestone_notification_schedule_failed and the campaign is lost; nothing re-schedules it.",
   "location": "src/server/data/goalCompletionStatus.ts:162; src/server/core/milestoneNotifications.ts:119 maybeScheduleMilestoneNotification",
   "evidence": "main 6eb8341. Dormant: MILESTONE_NOTIFICATION_DELIVERY_ENABLED is false (milestoneNotifications.ts:16), so today the call only logs suppression. 12A (#452): confirmed by a test that fails on the baseline. Fixed: the first page is stored as a deferred page before the completion is saved and cleared once runJob accepts it; the existing continuation recovery schedules it otherwise, with a cap of 12 attempts and the seven-day deadline. Any runJob rejection counts as not confirmed. Tests: src/server/core/milestoneCampaignStart.test.ts.",
-  "outcome": "Fixed in 12A (#452). Not observed in production: delivery is still disabled.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). The first page is saved before completion, so recovery can schedule it (#452). Earlier: Fixed in 12A (#452). Not observed in production: delivery is still disabled.",
   "required": "Before enabling delivery, queue the campaign in Redis (or the due-job queue) atomically with completion and let recovery schedule it.",
   "investigate": [
     "Does runJob reject past the per-minute limit or queue the call?",

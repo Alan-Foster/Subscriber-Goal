@@ -441,7 +441,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/jobs/queue.test.ts: retries a thrown conflict and preserves a concurrent field update",
@@ -471,7 +471,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -488,7 +488,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-03", "R-S7-06", "R-S9-08"],
       "test": "src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -499,7 +499,7 @@
     },
     "7.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
       "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349)",
@@ -723,7 +723,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "by": "W8",

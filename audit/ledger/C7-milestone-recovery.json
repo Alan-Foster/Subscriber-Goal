@@ -227,7 +227,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
@@ -416,7 +416,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s; src/server/core/milestoneBatchReporting.test.ts: lets only the run whose write succeeded report the ending",
@@ -637,7 +637,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-09", "R-W7-11"],
       "test": "src/server/core/milestoneNotifications.recovery.test.ts: keeps the campaign pending when the stored goal is present but unreadable; src/server/core/milestoneBatchReporting.test.ts: says why a campaign ended when %s",
