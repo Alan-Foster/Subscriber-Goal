@@ -40,7 +40,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:95",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
       "by": "W7"
     },
     "1.06": {
@@ -160,7 +160,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:95",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3"
     },
@@ -205,7 +205,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:95",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
       "by": "W7"
     },
     "4.02": {
@@ -214,7 +214,7 @@
       "output": "logged",
       "records": ["R-W7-03"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:95",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
       "by": "W7"
     },
     "4.03": {
@@ -232,7 +232,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs; src/server/crosspost/hubModeration.test.ts: trusts one processed mark on the first run after the update; src/server/crosspost/hubModeration.test.ts: doesn't look for new posts older than the freshness window",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:112",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:114",
       "note": "Processed, terminal and too-old revisions are skipped by design; unreadable ones are logged once.",
       "by": "W7"
     },
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/crosspost/hubModeration.test.ts: reads the action again when its retry couldn't be saved",
-      "evidence": "src/server/crosspost/moderation.ts:298",
+      "evidence": "src/server/crosspost/moderation.ts:301",
       "by": "S9"
     },
     "9.02": {
@@ -926,7 +926,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: logs unexpected new-post revisions only once across repeated runs",
-      "evidence": "src/server/crosspost/wikiRevisions.ts:95",
+      "evidence": "src/server/crosspost/wikiRevisions.ts:97",
       "note": "Unexpected revisions log once per TTL by design.",
       "by": "W7"
     },

@@ -50,7 +50,10 @@ import type { ServerAppSettings } from "../settings";
 import { FakeRedisImpl } from "../testing/faultHarness";
 import { onModAction } from "../triggers/modAction";
 import type { RedditClient, RedisClient } from "../types";
-import { cleanupDeletionMarkers } from "./deletionMarkerCleanup";
+import {
+  cleanupDeletionMarkers,
+  deletionMarkerCleanupCursorKey,
+} from "./deletionMarkerCleanup";
 import { processCrosspostDispatchQueue } from "./dispatch";
 import { getWikiReadStateKey } from "./wikiPageReader";
 
@@ -178,9 +181,14 @@ describe("hub ownership (#205)", () => {
     });
   const act = (action: Action, id: string = action) =>
     write(action, id, "t2_app");
-  const hubAction = (action: string, moderator?: string) =>
+  const hubAction = (
+    action: string,
+    moderator?: string,
+    agoMs: number | undefined = 0,
+  ) =>
     onModAction({
       action,
+      actionedAt: new Date(Date.now() - agoMs).toISOString(),
       ...(moderator ? { moderator: { name: moderator } } : {}),
       targetPost: { id: mirrorId, authorId: "t2_app" },
     });
@@ -249,7 +257,7 @@ describe("hub ownership (#205)", () => {
     ])("keeps the hub's decision after %s by %s", async (action, moderator) => {
       act("remove");
       await tick();
-      expect(await redis.get(markKey)).toBe("1");
+      expect(await redis.get(markKey)).toBeDefined();
       await hubAction(action, moderator);
       act("approve");
       await tick(start + minute);
@@ -257,11 +265,96 @@ describe("hub ownership (#205)", () => {
       expect(reasons("action_approve_skipped_hub_removal")).toHaveLength(1);
     });
 
+    it.each([
+      ["well before", 60_000, true],
+      ["just before", 10_000, false],
+      ["a moment before", 1_000, false],
+    ])(
+      "handles a late event from %s the app's removal",
+      async (_label, agoMs, restored) => {
+        act("remove");
+        await tick();
+        await hubAction("approvelink", "HubMod", agoMs);
+        act("approve");
+        await tick(start + minute);
+        expect(isDown()).toBe(!restored);
+        expect(phases("before_app_removal")).toHaveLength(restored ? 1 : 0);
+      },
+    );
+
+    it.each([undefined, "not a date"])(
+      "counts an event dated %s as a newer decision",
+      async (actionedAt) => {
+        act("remove");
+        await tick();
+        await onModAction({
+          action: "removelink",
+          ...(actionedAt ? { actionedAt } : {}),
+          moderator: { name: "HubMod" },
+          targetPost: { id: mirrorId, authorId: "t2_app" },
+        });
+        expect(await redis.get(markKey)).toBeUndefined();
+      },
+    );
+
+    it("reports a hub removal that names no post", async () => {
+      await onModAction({
+        action: "removelink",
+        moderator: { name: "HubMod" },
+      });
+      expect(phases("missing_target_post")).toEqual([
+        expect.objectContaining({
+          level: "warn",
+          event: "mod_action_validation_failed",
+          category: "removelink",
+        }),
+      ]);
+      // approvelink without a post has its own report, and only that one.
+      lines = [];
+      await onModAction({
+        action: "approvelink",
+        moderator: { name: "HubMod" },
+      });
+      expect(
+        lines.filter((l) => l.event === "mod_action_validation_failed"),
+      ).toHaveLength(1);
+    });
+
+    it("leaves a hub post down when the mark is damaged, and says so", async () => {
+      mirror.removed = true;
+      await redis.set(markKey, "broken");
+      act("approve");
+      await tick();
+      expect(calls).toEqual([]);
+      expect(phases("mirror_removal_decode")).toEqual([
+        expect.objectContaining({
+          level: "warn",
+          event: "persisted_record_shape_invalid",
+          recordId: mirrorId,
+        }),
+      ]);
+    });
+
+    it("drops the mark when the hub post is gone", async () => {
+      act("remove");
+      await tick();
+      const getPost = hoisted.reddit.getPostById.getMockImplementation()!;
+      hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
+        ...((await getPost(id)) as object),
+        ...(id === mirrorId ? { subredditName: "Elsewhere" } : {}),
+      }));
+      act("approve");
+      await tick(start + minute);
+      expect(calls).toEqual(["remove"]);
+      expect(await redis.hGet("crosspostList", "t3_a")).toBeUndefined();
+      expect(await redis.get(markKey)).toBeUndefined();
+    });
+
     it("ignores hub actions that don't decide whether the post is up", async () => {
       act("remove");
       await tick();
       await hubAction("editflair", "HubMod");
-      expect(await redis.get(markKey)).toBe("1");
+      expect(await redis.get(markKey)).toBeDefined();
     });
 
     it.each([
@@ -274,7 +367,7 @@ describe("hub ownership (#205)", () => {
         await tick();
         hoisted.reddit.getAppUser.mockImplementation(answer);
         await hubAction("removelink", "subscriber-goal");
-        expect(await redis.get(markKey)).toBe("1");
+        expect(await redis.get(markKey)).toBeDefined();
         await hubAction("removelink", "HubMod");
         expect(await redis.get(markKey)).toBeUndefined();
         expect(phases("hub_app_account_lookup")).toHaveLength(2);
@@ -322,7 +415,7 @@ describe("hub ownership (#205)", () => {
         throw unavailable;
       };
       expect(await tick(start + minute)).toMatchObject({ actionsFailed: 1 });
-      expect(await redis.get(markKey)).toBe("1");
+      expect(await redis.get(markKey)).toBeDefined();
       beforeModeration = () => undefined;
       await tick(start + 2 * minute);
       expect(isDown()).toBe(false);
@@ -342,14 +435,21 @@ describe("hub ownership (#205)", () => {
   });
 
   describe("revision authors (F-14-5)", () => {
+    /** An app revision that an earlier run finished, still in the listing. */
+    const seenBefore = async (page: Page) => {
+      write(page, "earlier", "t2_app");
+      await redis.hSet("processedRevisions", { earlier: "t3_a" });
+    };
+
     it.each(["post", "remove", "approve", "delete"] as const)(
       "doesn't apply a %s revision from another account",
       async (page) => {
         if (page !== "post") await mapMirror();
         if (page === "approve") {
           mirror.removed = true;
-          await redis.set(markKey, "1");
+          await redis.set(markKey, String(start));
         }
+        await seenBefore("post");
         write(page, "forged", "t2_stranger");
         expect(await tick()).toMatchObject({ status: "success" });
         await tick(start + minute);
@@ -369,6 +469,66 @@ describe("hub ownership (#205)", () => {
         ]);
       },
     );
+
+    it("waits when nothing it read is by the app account", async () => {
+      // The whole listing has another author, so the IDs may not match at all.
+      await mapMirror();
+      hoisted.reddit.getAppUser.mockResolvedValue({ id: "t2_mismatch" });
+      act("remove");
+      write("post", "new", "t2_app");
+      for (let run = 0; run < 3; run += 1) {
+        const result = await tick(start + run * minute);
+        expect(result.status).toBe("partial");
+        expect(result.errorMessage).toContain("none read were by the app");
+      }
+      expect(calls).toEqual([]);
+      for (const id of ["remove", "new"])
+        expect(await processed(id)).toBeUndefined();
+      for (const page of [pages.post, pages.remove])
+        expect(
+          await redis.get(getWikiReadStateKey("SubGoal", page)),
+        ).toBeUndefined();
+      expect(phases("foreign_author")).toEqual([]);
+      // Each waiting revision is named once, not once a minute.
+      expect(phases("app_author_not_seen").map((l) => l.recordId)).toEqual([
+        "new",
+        "remove",
+      ]);
+
+      hoisted.reddit.getAppUser.mockResolvedValue({ id: "t2_app" });
+      expect(await tick(start + 3 * minute)).toMatchObject({
+        status: "success",
+        newPostsSeen: 1,
+        actionsMirrored: 1,
+      });
+      expect(calls).toEqual(["remove"]);
+    });
+
+    it("drops a waiting revision once the app's own ones show up", async () => {
+      await mapMirror();
+      write("delete", "forged", "t2_stranger");
+      expect((await tick()).status).toBe("partial");
+      expect(await processed("forged")).toBeUndefined();
+      act("remove");
+      await tick(start + minute);
+      await seenBefore("delete");
+      expect((await tick(start + 2 * minute)).status).toBe("success");
+      expect(await processed("forged")).toBe("t3_a");
+      expect(calls).toEqual(["remove"]);
+    });
+
+    it("separates a forged revision from the app's on the same page", async () => {
+      await mapMirror();
+      act("remove");
+      write("remove", "forged", "t2_stranger");
+      expect(await tick()).toMatchObject({
+        status: "success",
+        actionsMirrored: 1,
+      });
+      expect(await processed("forged")).toBe("t3_a");
+      expect(phases("foreign_author")).toHaveLength(1);
+      expect(phases("app_author_not_seen")).toEqual([]);
+    });
 
     it("applies the app's revisions with one account lookup per pass", async () => {
       await mapMirror();
@@ -499,21 +659,35 @@ describe("hub ownership (#205)", () => {
       });
       await tick();
       expect(await stored()).toEqual(["t3_new", "t3_old"]);
+      expect(await redis.get(deletionMarkerCleanupCursorKey)).toBe("1");
       await tick(start + minute);
       expect(await stored()).toEqual(["t3_new"]);
+      // The scan is over, so nothing is read until the next cleanup.
+      expect(await redis.get(deletionMarkerCleanupCursorKey)).toBeUndefined();
     });
 
-    it("keeps a marker that is stored again during the scan", async () => {
+    it.each([
+      [
+        "scheduled",
+        (fake: FakeRedisImpl) =>
+          fake.zAdd(crosspostDeletionDueKey, {
+            member: "t3_old",
+            score: start,
+          }),
+      ],
+      [
+        "stored",
+        (fake: FakeRedisImpl) =>
+          fake.hSet(crosspostDeletionMarkersKey, marker("t3_old", 0)),
+      ],
+    ])("keeps a marker %s again during the scan", async (_label, again) => {
       const fake = redis as unknown as FakeRedisImpl;
       fake.detectConflicts = true;
       await redis.hSet(crosspostDeletionMarkersKey, marker("t3_old", 31 * day));
       const zScore = fake.zScore.bind(fake);
       vi.spyOn(fake, "zScore").mockImplementationOnce(async (key, member) => {
         const before = await zScore(key, member);
-        await fake.zAdd(crosspostDeletionDueKey, {
-          member: "t3_old",
-          score: start,
-        });
+        await again(fake);
         return before;
       });
       await cleanupDeletionMarkers(redis, start, true);

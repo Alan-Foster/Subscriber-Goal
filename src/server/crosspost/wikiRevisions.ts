@@ -14,8 +14,9 @@ import {
 } from "./bookkeeping";
 import {
   checkRevisionAuthor,
-  createAppAccountLookup,
-  type AppAccountLookup,
+  createRevisionAuthors,
+  noteRevisionAuthors,
+  type RevisionAuthors,
 } from "./revisionAuthor";
 import { withErrorMessage } from "./summary";
 import {
@@ -40,8 +41,8 @@ export type PostActionEvent = {
 
 type WikiEvents<Event> = Omit<WikiPageRead, "revisions"> & { events: Event[] };
 type RevisionReadOptions = WikiReadOptions & {
-  /** Shared by every page of a run, so the app account is read once. */
-  getAppAccountId?: AppAccountLookup;
+  /** Shared by every page of a run. */
+  authors?: RevisionAuthors;
 };
 
 /**
@@ -73,7 +74,8 @@ export async function getNewPosts(
     options,
   );
   const newPosts: Set<NewPostEvent> = new Set();
-  const getAppAccountId = options.getAppAccountId ?? createAppAccountLookup();
+  const authors = options.authors ?? createRevisionAuthors();
+  noteRevisionAuthors(authors, result.revisions);
   let unverified: string | undefined;
   for (const revision of result.revisions) {
     if (
@@ -118,12 +120,7 @@ export async function getNewPosts(
       continue;
     }
 
-    const author = await checkRevisionAuthor(
-      revision,
-      postId,
-      "post",
-      getAppAccountId,
-    );
+    const author = await checkRevisionAuthor(revision, postId, "post", authors);
     if (author.status === "unverified") unverified = author.errorMessage;
     if (author.status !== "app") continue;
 
@@ -152,7 +149,8 @@ export async function getNewPostActions(
     options,
   );
   const newPosts: Set<PostActionEvent> = new Set();
-  const getAppAccountId = options.getAppAccountId ?? createAppAccountLookup();
+  const authors = options.authors ?? createRevisionAuthors();
+  noteRevisionAuthors(authors, result.revisions);
   let unverified: string | undefined;
   for (const revision of result.revisions) {
     if (await isProcessedRevision(redis, revision.id)) {
@@ -203,7 +201,7 @@ export async function getNewPostActions(
       revision,
       postId,
       actionType,
-      getAppAccountId,
+      authors,
     );
     if (author.status === "unverified") unverified = author.errorMessage;
     if (author.status !== "app") continue;

@@ -162,22 +162,34 @@ export async function recordLatestAction(
 /**
  * F-14-2: says that the app removed this hub post to mirror its source. Only
  * such a removal may be undone by a source approval. Saved before the removal,
- * so a run killed in between can't leave an unmarked one.
+ * so a run killed in between can't leave an unmarked one. Holds the time, to
+ * tell later moderator decisions from earlier ones.
  */
 export async function markMirrorRemoval(
   redis: RedisClient,
   crosspostId: LinkId,
 ): Promise<void> {
-  await redis.set(getMirrorRemovalKey(crosspostId), "1", {
+  await redis.set(getMirrorRemovalKey(crosspostId), String(Date.now()), {
     expiration: expiration(),
   });
 }
 
-export async function isMirrorRemoval(
+/** When the app removed this hub post, if its removal still stands. */
+export async function getMirrorRemovalMs(
   redis: RedisClient,
   crosspostId: LinkId,
-): Promise<boolean> {
-  return (await redis.get(getMirrorRemovalKey(crosspostId))) === "1";
+): Promise<number | undefined> {
+  const stored = await redis.get(getMirrorRemovalKey(crosspostId));
+  if (!stored) return undefined;
+  const removedAtMs = Number(stored);
+  if (removedAtMs > 0) return removedAtMs;
+  // Without proof that the app removed it, the hub's state stands.
+  logDiagnostic("warn", "persisted_record_shape_invalid", {
+    workflow: "crosspost",
+    phase: "mirror_removal_decode",
+    recordId: crosspostId,
+  });
+  return undefined;
 }
 
 export async function clearMirrorRemoval(

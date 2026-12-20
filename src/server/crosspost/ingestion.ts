@@ -35,7 +35,7 @@ import {
   getNewPosts,
   getNewPostActions,
 } from "./wikiRevisions";
-import { createAppAccountLookup } from "./revisionAuthor";
+import { createRevisionAuthors } from "./revisionAuthor";
 import { processPendingCrossposts } from "./pending";
 import { mirrorPostActions } from "./moderation";
 import { lookupCrosspostMirror } from "./mirrorLookup";
@@ -110,7 +110,7 @@ export async function updateFromWikis(
   );
   const wikiOptions = {
     nowMs,
-    getAppAccountId: createAppAccountLookup(),
+    authors: createRevisionAuthors(),
     ...(options.wikiDeadlineMs === undefined
       ? {}
       : { deadlineMs: options.wikiDeadlineMs }),

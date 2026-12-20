@@ -11,8 +11,8 @@ import {
   clearMirrorRemoval,
   findPendingMirror,
   getActionOrder,
+  getMirrorRemovalMs,
   getRetainedAction,
-  isMirrorRemoval,
   listDueRetainedActions,
   markMirrorRemoval,
   recordLatestAction,
@@ -167,7 +167,10 @@ async function applyAction(
 
   const crosspostId = target.post.id;
   const hubRemoved = getPostAvailability(target.post).status !== "active";
-  if (action === "approve" && !(await isMirrorRemoval(redis, crosspostId))) {
+  if (
+    action === "approve" &&
+    (await getMirrorRemovalMs(redis, crosspostId)) === undefined
+  ) {
     run.summary.crosspostsSkipped += 1;
     await finishAction(postAction);
     logAction(

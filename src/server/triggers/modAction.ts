@@ -7,7 +7,10 @@ import {
   appAccountHealthStateKey,
   subscriberGoalAppUsername,
 } from "../core/appAccountHealth";
-import { clearMirrorRemoval } from "../data/crosspostActions";
+import {
+  clearMirrorRemoval,
+  getMirrorRemovalMs,
+} from "../data/crosspostActions";
 import { handleAppAccountModeratorAction } from "../core/appAccountRecovery";
 import { recordScheduledPostDisplacementCheck } from "../core/scheduledPostDisplacement";
 import { resumePausedGoalUpdate } from "./postUpdateFailures";
@@ -94,9 +97,14 @@ async function handleAppAccountHealthAction(
   }
 }
 
+// Reddit's clock and the app's may differ a little, and an unclear order must
+// favor the moderator.
+const modActionClockToleranceMs = 10 * 1000;
+
 /**
  * F-14-2: once anyone but the app removes or approves a hub post, a source
  * approval must not undo it. A moderator whose name is hidden isn't the app.
+ * Events can arrive late, so one from before the app's removal changes nothing.
  */
 async function keepHubModeratorDecision(event: ModActionEvent): Promise<void> {
   if (!["removelink", "spamlink", "approvelink"].includes(event.action ?? ""))
@@ -110,6 +118,19 @@ async function keepHubModeratorDecision(event: ModActionEvent): Promise<void> {
         phase: "missing_target_post",
         category: event.action,
       });
+    return;
+  }
+  const removedAtMs = await getMirrorRemovalMs(redis, postId);
+  if (removedAtMs === undefined) return;
+  // An event without a usable time counts as newer.
+  const actionedAtMs = Date.parse(String(event.actionedAt ?? ""));
+  if (actionedAtMs + modActionClockToleranceMs < removedAtMs) {
+    logDiagnostic("info", "mod_action_skipped", {
+      workflow: "mod_action",
+      phase: "before_app_removal",
+      category: event.action,
+      postId,
+    });
     return;
   }
   const moderator = event.moderator?.name?.trim().toLowerCase();
