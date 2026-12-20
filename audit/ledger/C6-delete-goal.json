@@ -23,7 +23,7 @@
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails; src/server/routes/internalUi.deleteGoal.test.ts: says the post isn’t deleted yet when Reddit shows it live afterwards",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:128",
       "by": "W6",
-      "note": "A thrown post.delete() logs delete_goal_failed in settleFailedDelete (internalUi.deleteGoal.ts:453), then a fresh lookup logs delete_goal_failed_delete_checked with its result (:470)."
+      "note": "A thrown post.delete() logs delete_goal_failed in settleFailedDelete (internalUi.deleteGoal.ts:455), then a fresh lookup logs delete_goal_failed_delete_checked with its result (internalUi.deleteGoal.ts:474). The lookup writes nothing unless Reddit shows the post deleted, so the updater keeps its retries (#546 F1)."
     },
     "1.04": {
       "tests": "covered",
@@ -50,7 +50,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:425",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:427",
       "by": "W6"
     },
     "1.07": {
@@ -59,7 +59,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/sourcePostDeletion.test.ts: retains dispatch work when the wiki call or confirmation write fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:425",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:427",
       "note": "Crosspost cleanup goes through the hub wiki.",
       "by": "W6"
     },
@@ -145,7 +145,7 @@
       "records": [],
       "by": "W6",
       "evidence": "src/server/routes/internalUi.deleteGoal.ts:128",
-      "note": "A successful delete navigates to the subreddit (internalUi.deleteGoal.ts:524); no test asserts it.",
+      "note": "A successful delete navigates to the subreddit (internalUi.deleteGoal.ts:559); no test asserts it.",
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: sends one Reddit delete across concurrent submits (uncertain=%s, second submit delay=%d)"
     },
     "3.01": {
@@ -224,7 +224,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects another app's post even when it uses a recognized post kind",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:251",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:253",
       "by": "W6"
     },
     "4.02": {
@@ -243,7 +243,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects deletion for a post outside the trusted current subreddit",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:251",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:253",
       "by": "W6"
     },
     "4.04": {
@@ -252,7 +252,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes a verified app post when its Redis registration is missing",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:238",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:240",
       "by": "W6"
     },
     "4.05": {
@@ -303,7 +303,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: reuses one intent when a fresh authorized submit retries a live source",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:203",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:205",
       "by": "W6",
       "rationale": "Delete-goal route tests verify phase completion and error paths in internalUi.deleteGoal.test.ts; not every optional metadata permutation is enumerated."
     },
@@ -315,8 +315,8 @@
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: deletes a verified app post when its Redis registration is missing",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:522",
-      "compensation": "internalUi.deleteGoal.ts:522 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:557",
+      "compensation": "internalUi.deleteGoal.ts:557 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
     },
     "5.02": {
       "tests": "covered",
@@ -387,8 +387,8 @@
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects malformed custom post metadata without consulting the app user",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:522",
-      "compensation": "internalUi.deleteGoal.ts:522 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:557",
+      "compensation": "internalUi.deleteGoal.ts:557 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
     },
     "5.10": {
       "tests": "covered",
@@ -406,7 +406,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: makes no Reddit delete or wiki call when intent persistence is uncertain",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:326",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:328",
       "by": "W6"
     },
     "6.02": {
@@ -436,7 +436,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:486",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
       "by": "W6"
     },
     "6.06": {
@@ -445,7 +445,7 @@
       "output": "logged",
       "records": ["R-S9-01"],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:567",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:603",
       "by": "W6"
     },
     "6.07": {
@@ -454,7 +454,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:541",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:576",
       "by": "W6"
     },
     "6.08": {
@@ -463,7 +463,7 @@
       "output": "logged",
       "records": ["R-S3-03"],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: reuses one intent when a fresh authorized submit retries a live source",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:363",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:365",
       "by": "W6"
     },
     "7.01": {
@@ -546,8 +546,8 @@
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:522",
-      "compensation": "internalUi.deleteGoal.ts:522 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:557",
+      "compensation": "internalUi.deleteGoal.ts:557 logs delete_goal_verification_pending at warn and :506 logs delete_goal_partially_completed at warn, while unverified pending intents (:347) log at info."
     },
     "7.09": {
       "tests": "not_relevant",
@@ -649,7 +649,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:567",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:603",
       "by": "S9"
     },
     "9.05": {
@@ -658,7 +658,7 @@
       "output": "logged",
       "records": ["R-S9-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:567",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:603",
       "by": "S9"
     },
     "9.06": {
@@ -667,7 +667,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: retries a stale verification after an unrelated background lease releases",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:486",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
       "by": "S9"
     },
     "9.07": {
@@ -676,7 +676,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:541",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:576",
       "by": "S9"
     },
     "9.08": {
@@ -685,7 +685,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:541",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:576",
       "note": "Uncertain deletion and pending cleanup each change the toast.",
       "by": "S9"
     },
@@ -716,7 +716,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: rejects deletion for a post outside the trusted current subreddit",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:251",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:253",
       "by": "W6"
     },
     "10.05": {
@@ -724,7 +724,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:567",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:603",
       "note": "Retirement schedules highlight repair when the deleted goal was canonical.",
       "by": "W6",
       "rationale": "Canonical goal deletion schedules highlight repair in internalUi.deleteGoal.test.ts; live Reddit highlight API state is mocked.",
@@ -937,7 +937,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:541",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:576",
       "by": "W6",
       "rationale": "Phase completions log at info (internalUi.deleteGoal.ts:204/:480) and partial/pending outcomes at warn (:459/:506); info filtering hides routine phase transitions.",
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: reports mutation lease contention without persisting an intent or deleting"
@@ -947,7 +947,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S9-01"],
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:567",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:603",
       "by": "W6",
       "test": "src/server/routes/internalUi.deleteGoal.test.ts: continues Delete a Goal cleanup after a failed %s phase",
       "note": "04C (#353): a failed cleanup phase logs delete_goal_cleanup_failed."
@@ -957,10 +957,10 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails; src/server/routes/internalUi.deleteGoal.test.ts: finishes and returns to the community when the post was deleted after all",
-      "evidence": "src/server/routes/internalUi.deleteGoal.ts:486",
+      "test": "src/server/routes/internalUi.deleteGoal.test.ts: keeps durable cleanup queued when source deletion succeeds but dispatch fails; src/server/routes/internalUi.deleteGoal.test.ts: finishes and returns to the community when the post was deleted after all; src/server/routes/internalUi.deleteGoal.test.ts: leaves cleanup to the updater when retirement fails after a confirmed delete (#546 F2)",
+      "evidence": "src/server/routes/internalUi.deleteGoal.ts:489",
       "by": "W6",
-      "note": "After a thrown post.delete(), checkSourceAfterFailedDelete looks the post up before answering (internalUi.deleteGoal.ts:460): deleted, not deleted yet, or unknown."
+      "note": "After a thrown post.delete(), checkSourceAfterFailedDelete looks the post up before answering (internalUi.deleteGoal.ts:462): deleted, not deleted yet, or unknown. A confirmed deletion retires the goal before cleanup is marked dispatched (internalUi.deleteGoal.ts:496, #546 F2)."
     },
     "13.08": {
       "tests": "covered",

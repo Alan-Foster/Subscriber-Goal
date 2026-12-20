@@ -1226,7 +1226,34 @@ describe("internalUi deleteGoal routes", () => {
           ...(hoisted.redisHashes.get(sourcePostDeletionIntentsKey)?.values() ??
             []),
         ][0]!,
-      ) as { status: string; lastError?: string | null };
+      ) as {
+        status: string;
+        attemptCount?: number;
+        lastError?: string | null;
+      };
+    const seedVerifyingIntent = (attemptCount: number) => {
+      hoisted.redisHashes.set(
+        sourcePostDeletionIntentsKey,
+        new Map([
+          [
+            "t5_example:t3_post",
+            JSON.stringify({
+              id: "t5_example:t3_post",
+              postId: "t3_post",
+              subredditId: "t5_example",
+              subredditName: "ExampleSub",
+              status: "verify_source",
+              createdAtMs: 1_000,
+              updatedAtMs: 1_000,
+              nextAttemptMs: 1_000,
+              attemptCount,
+              deleteAttemptCount: 1,
+              lastError: "source_still_live",
+            }),
+          ],
+        ]),
+      );
+    };
 
     beforeEach(() => {
       hoisted.deletePost.mockRejectedValue(gatewayTimeout);
@@ -1249,9 +1276,11 @@ describe("internalUi deleteGoal routes", () => {
       expect(hoisted.deletePost).toHaveBeenCalledOnce();
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
       expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
+      // The check writes nothing: the background retry budget is untouched.
       expect(storedIntent()).toMatchObject({
         status: "verify_source",
-        lastError: "source_still_live",
+        attemptCount: 0,
+        lastError: null,
       });
       expect(info).toHaveBeenCalledWith(
         expect.stringMatching(
@@ -1291,6 +1320,126 @@ describe("internalUi deleteGoal routes", () => {
       expect(hoisted.deletePost).toHaveBeenCalledOnce();
       expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
       expect(storedIntent()).toMatchObject({ status: "verify_source" });
+    });
+
+    it.each([0, 250])(
+      "sends one delete across overlapping submits at the last background retry (#546 F1, second submit delay=%d)",
+      async (secondSubmitDelay) => {
+        seedVerifyingIntent(19);
+        hoisted.reddit.getPostById.mockResolvedValue(livePost);
+        hoisted.deletePost.mockImplementationOnce(
+          () =>
+            new Promise<void>((_resolve, reject) => {
+              setTimeout(() => reject(gatewayTimeout), 750);
+            }),
+        );
+        vi.useFakeTimers();
+        try {
+          const routes = createRouteHarness();
+          const responses = [vi.fn(), vi.fn()];
+          const submit = (json: ReturnType<typeof vi.fn>) =>
+            routes.get(internalRoutes.forms.deleteGoal)?.(
+              { body: { confirm: true } } as Request,
+              { json } as unknown as Response,
+            );
+          const first = submit(responses[0]!);
+          if (secondSubmitDelay)
+            await vi.advanceTimersByTimeAsync(secondSubmitDelay);
+          const second = submit(responses[1]!);
+          await vi.advanceTimersByTimeAsync(1_500);
+          await Promise.all([first, second]);
+        } finally {
+          vi.useRealTimers();
+        }
+
+        expect(hoisted.deletePost).toHaveBeenCalledOnce();
+        expect(storedIntent()).toMatchObject({
+          status: "verify_source",
+          attemptCount: 19,
+        });
+        expect(
+          hoisted.redisSortedSets
+            .get(sourcePostDeletionDueKey)
+            ?.has("t5_example:t3_post"),
+        ).toBe(true);
+      },
+    );
+
+    it("keeps a failed lookup at the last retry due for the updater (#546 F1)", async () => {
+      seedVerifyingIntent(19);
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockRejectedValue(new Error("reddit unavailable"));
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      await submitDelete();
+
+      expect(storedIntent()).toMatchObject({
+        status: "verify_source",
+        attemptCount: 19,
+      });
+      expect(
+        hoisted.redisSortedSets
+          .get(sourcePostDeletionDueKey)
+          ?.has("t5_example:t3_post"),
+      ).toBe(true);
+      expect(info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /"event":"delete_goal_failed_delete_checked".*"result":"unknown".*"errorMessage":"reddit unavailable"/,
+        ),
+      );
+    });
+
+    it("retires the goal before marking cleanup dispatched (#546 F2)", async () => {
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue({ ...livePost, removedByCategory: "deleted" });
+
+      await submitDelete();
+
+      expect(hoisted.removeSubscriberGoalPost).toHaveBeenCalledOnce();
+      expect(
+        hoisted.removeSubscriberGoalPost.mock.invocationCallOrder[0],
+      ).toBeLessThan(hoisted.dispatchPostAction.mock.invocationCallOrder[0]!);
+    });
+
+    it("leaves cleanup to the updater when retirement fails after a confirmed delete (#546 F2)", async () => {
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValue({ ...livePost, removedByCategory: "deleted" });
+      hoisted.cancelUpdates.mockRejectedValueOnce(new Error("redis down"));
+
+      const json = await submitDelete();
+
+      expect(hoisted.dispatchPostAction).not.toHaveBeenCalled();
+      expect(storedIntent()).toMatchObject({
+        status: "dispatch_pending",
+        confirmedBy: "reddit_deleted",
+      });
+      expect(
+        hoisted.redisSortedSets
+          .get(sourcePostDeletionDueKey)
+          ?.has("t5_example:t3_post"),
+      ).toBe(true);
+      expect(json).toHaveBeenCalledWith({
+        showToast: expect.stringContaining("couldn’t finish updating"),
+        navigateTo: communityUrl,
+      });
+      expect(hoisted.deletePost).toHaveBeenCalledOnce();
+    });
+
+    it("leaves retirement alone when the post is still live or the lookup fails", async () => {
+      hoisted.reddit.getPostById
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValueOnce(livePost)
+        .mockResolvedValueOnce(livePost)
+        .mockRejectedValue(new Error("reddit unavailable"));
+
+      await submitDelete();
+      await submitDelete();
+
+      expect(hoisted.cancelUpdates).not.toHaveBeenCalled();
+      expect(hoisted.removeSubscriberGoalPost).not.toHaveBeenCalled();
     });
 
     it("lets a later submit delete a post that is still up", async () => {

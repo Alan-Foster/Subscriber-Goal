@@ -176,6 +176,8 @@ type DeleteGoalOutcome = {
   crosspostCleanupExpected: boolean;
   /** Set when post.delete() threw: what a fresh lookup showed. */
   failedDeleteCheck?: "still_live" | "unknown";
+  /** Retirement ran before the cleanup dispatch (#546 F2). */
+  retirement?: "done" | "failed";
 };
 
 async function executeGoalDeletion(request: DeleteGoalRequest): Promise<void> {
@@ -467,11 +469,12 @@ async function settleFailedDelete(
     );
     check = { status: "unknown" };
   }
-  logDiagnostic("info", "delete_goal_failed_delete_checked", {
-    ...context,
-    phase: progress.phase,
-    result: check.status,
-  });
+  logDiagnostic(
+    "info",
+    "delete_goal_failed_delete_checked",
+    { ...context, phase: progress.phase, result: check.status },
+    check.status === "unknown" ? check.cause : undefined,
+  );
   if (check.status !== "deleted") {
     outcome.failedDeleteCheck = check.status;
     return;
@@ -481,11 +484,16 @@ async function settleFailedDelete(
 }
 
 async function dispatchGoalCleanup(
-  { operationId, postId, progress }: DeleteGoalRequest,
+  request: DeleteGoalRequest,
   appSettings: ServerAppSettings,
   intent: SourcePostDeletionIntent,
   outcome: DeleteGoalOutcome,
 ): Promise<void> {
+  const { operationId, postId, progress } = request;
+  // Retire first, as the deletion worker does. A dispatched intent leaves the
+  // worker's queue, so a retirement still to come could be lost (#546 F2). If
+  // it fails, the intent stays dispatch_pending and the worker does both.
+  if (!(await retireBeforeDispatch(request, outcome))) return;
   progress.phase = "crosspost_delete_dispatch";
   try {
     const dispatched = await dispatchConfirmedSourceDeletion(
@@ -503,6 +511,33 @@ async function dispatchGoalCleanup(
       error,
     );
   }
+}
+
+async function retireBeforeDispatch(
+  { operationId, postId, progress }: DeleteGoalRequest,
+  outcome: DeleteGoalOutcome,
+): Promise<boolean> {
+  progress.phase = "post_retirement";
+  try {
+    await retireSubscriberGoalPost(redis, postId, "app_menu_deletion");
+  } catch (error) {
+    outcome.retirement = "failed";
+    logDiagnostic(
+      "error",
+      "delete_goal_cleanup_failed",
+      { operationId, workflow: "delete_goal", phase: progress.phase, postId },
+      error,
+    );
+    return false;
+  }
+  outcome.retirement = "done";
+  logDiagnostic("info", "delete_goal_phase_complete", {
+    operationId,
+    workflow: "delete_goal",
+    phase: progress.phase,
+    postId,
+  });
+  return true;
 }
 
 async function finishGoalDeletion(
@@ -556,7 +591,8 @@ async function finishGoalDeletion(
       );
     }
   };
-  if (outcome.sourceDeletionConfirmed) {
+  if (outcome.retirement === "failed") cleanupFailures.push("post_retirement");
+  if (outcome.sourceDeletionConfirmed && outcome.retirement === undefined) {
     await runCleanupPhase("post_retirement", () =>
       retireSubscriberGoalPost(redis, postId, "app_menu_deletion"),
     );

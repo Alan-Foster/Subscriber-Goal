@@ -347,7 +347,7 @@ async function confirmSourceDeleted(
   redis: RedisClient,
   intent: SourcePostDeletionIntent,
   nowMs: number,
-): Promise<SourceDeletionEvidence | "still_live" | undefined> {
+): Promise<SourceDeletionEvidence | undefined> {
   const lookup = await lookUpSourcePost(reddit, intent.postId);
   if (lookup.found) {
     const { post } = lookup;
@@ -359,7 +359,7 @@ async function confirmSourceDeleted(
     await reschedule(redis, intent, "source_still_live", nowMs, {
       context: describePostRemovalEvidence(post),
     });
-    return "still_live";
+    return undefined;
   }
   const outcome = classifyPostLookupError(lookup.error, intent.postId);
   if (outcome.status !== "missing") {
@@ -423,20 +423,21 @@ export async function reverifySourceDeletion(
   nowMs = Date.now(),
 ): Promise<SourcePostDeletionIntent | undefined> {
   const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
-  if (!evidence || evidence === "still_live") return undefined;
+  if (!evidence) return undefined;
   return recordSourceDeletionConfirmed(redis, intent, evidence, nowMs);
 }
 
 export type FailedDeleteCheck =
   | { status: "deleted"; intent: SourcePostDeletionIntent }
   | { status: "still_live" }
-  | { status: "unknown" };
+  | { status: "unknown"; cause?: unknown };
 
 /**
  * After post.delete() threw, a fresh lookup tells the moderator what
- * happened. Never another delete. A live post means Reddit did not delete it;
- * a deleted one is confirmed with saved evidence. Anything else stays due for
- * the updater, as before.
+ * happened. Never another delete. Only Reddit's own "deleted" marker counts
+ * as proof, and it is saved as evidence. A live or inconclusive result writes
+ * nothing (#546 F1): the intent stays as recordSourceDeleteAttempt left it,
+ * due for the updater, and its retry budget is untouched.
  */
 export async function checkSourceAfterFailedDelete(
   reddit: RedditClient,
@@ -444,12 +445,19 @@ export async function checkSourceAfterFailedDelete(
   intent: SourcePostDeletionIntent,
   nowMs = Date.now(),
 ): Promise<FailedDeleteCheck> {
-  const evidence = await confirmSourceDeleted(reddit, redis, intent, nowMs);
-  if (evidence === "still_live") return { status: "still_live" };
-  if (!evidence) return { status: "unknown" };
+  const lookup = await lookUpSourcePost(reddit, intent.postId);
+  if (!lookup.found) return { status: "unknown", cause: lookup.error };
+  const removedBy: unknown = (lookup.post as { removedByCategory?: unknown })
+    .removedByCategory;
+  if (removedBy !== "deleted") return { status: "still_live" };
   return {
     status: "deleted",
-    intent: await recordSourceDeletionConfirmed(redis, intent, evidence, nowMs),
+    intent: await recordSourceDeletionConfirmed(
+      redis,
+      intent,
+      "reddit_deleted",
+      nowMs,
+    ),
   };
 }
 
