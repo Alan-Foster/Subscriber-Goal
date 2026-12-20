@@ -249,9 +249,33 @@ export function buildCreateGoalDetailsForm(
   };
 }
 
+export const pendingAttemptResumePrefix = "resume:";
+export const pendingAttemptStartNewPrefix = "new:";
+
+export type PendingAttemptResolution =
+  | { action: "resume"; operationId: string }
+  | { action: "new"; operationId: string };
+
+export function parsePendingAttemptResolution(
+  values?: CreateGoalFollowUpValues,
+): PendingAttemptResolution | undefined {
+  const raw = values?.pendingAttemptResolution?.[0]?.trim();
+  if (!raw) return undefined;
+  if (raw.startsWith(pendingAttemptResumePrefix)) {
+    const operationId = raw.slice(pendingAttemptResumePrefix.length);
+    return operationId ? { action: "resume", operationId } : undefined;
+  }
+  if (raw.startsWith(pendingAttemptStartNewPrefix)) {
+    const operationId = raw.slice(pendingAttemptStartNewPrefix.length);
+    return operationId ? { action: "new", operationId } : undefined;
+  }
+  return undefined;
+}
+
 export function buildCreateGoalFollowUpForm(
   draft: Extract<CreateGoalDraft, { stage: "follow-up" }>,
   submittedValues?: CreateGoalFollowUpValues,
+  pendingAttempt?: { operationId: string },
 ): NonNullable<UiResponse["showForm"]> {
   const presetDefaults = getAfterSubscribePresetDefaults(
     draft.details.afterSubscribePreset,
@@ -261,7 +285,41 @@ export function buildCreateGoalFollowUpForm(
   const submittedButtonText = submittedValues?.afterSubscribeButtonText;
   const submittedUrl = submittedValues?.afterSubscribeUrl;
   const submittedColorTheme = submittedValues?.afterSubscribeColorTheme;
+  const pendingFields = pendingAttempt
+    ? [
+        {
+          name: "pendingAttemptResolution",
+          label: translate(draft.language, "moderator.followUp.pendingAction"),
+          type: "select" as const,
+          defaultValue: [
+            `${pendingAttemptResumePrefix}${pendingAttempt.operationId}`,
+          ],
+          options: [
+            {
+              label: translate(
+                draft.language,
+                "moderator.followUp.pendingResume",
+              ),
+              value: `${pendingAttemptResumePrefix}${pendingAttempt.operationId}`,
+            },
+            {
+              label: translate(
+                draft.language,
+                "moderator.followUp.pendingStartNew",
+              ),
+              value: `${pendingAttemptStartNewPrefix}${pendingAttempt.operationId}`,
+            },
+          ],
+          helpText: translate(
+            draft.language,
+            "moderator.followUp.pendingActionHelp",
+          ),
+          required: true,
+        },
+      ]
+    : [];
   const sharedFields = [
+    ...pendingFields,
     {
       name: creationAttemptFieldName(
         "afterSubscribeButtonText",

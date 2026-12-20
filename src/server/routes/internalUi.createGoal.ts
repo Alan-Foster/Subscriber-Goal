@@ -39,6 +39,10 @@ import {
 } from "./internalUi.createGoalForms";
 import { readCreationAttemptCallback } from "./internalUi.createGoalFields";
 import {
+  hasActivePendingManualCreation,
+  manualGoalCreationPendingByUserKey,
+} from "../jobs/manualCreationRecovery";
+import {
   submitCreateGoalFollowUp,
   logCreateGoalBusy,
   type CreateGoalPostKind,
@@ -151,12 +155,13 @@ function registerCreateGoalMenuRoute(
         stage: "setup",
         creationAttemptId,
       });
-      res.json({
-        showForm: await buildCreateGoalSetupForm(
+      res.json(
+        await buildCreateGoalMenuResponse(
           defaultPostHeight,
           creationAttemptId,
+          context.userId,
         ),
-      });
+      );
     } catch (error) {
       logDiagnostic(
         "error",
@@ -488,4 +493,51 @@ function resolveDraftDetails(
     };
   }
   return details;
+}
+
+async function buildCreateGoalMenuResponse(
+  defaultPostHeight: "regular" | "cta",
+  creationAttemptId: string,
+  userId: string,
+): Promise<UiResponse> {
+  const showForm = await buildCreateGoalSetupForm(
+    defaultPostHeight,
+    creationAttemptId,
+  );
+  const pendingWarning = await resolvePendingManualCreationWarning(userId);
+  return pendingWarning
+    ? { showToast: pendingWarning, showForm }
+    : { showForm };
+}
+
+async function resolvePendingManualCreationWarning(
+  userId: string,
+): Promise<string | undefined> {
+  try {
+    const candidates = await redis.zRange(
+      manualGoalCreationPendingByUserKey(userId),
+      0,
+      0,
+    );
+    if (candidates.length === 0) return undefined;
+    const subreddit = await reddit.getCurrentSubreddit();
+    const hasPending = await hasActivePendingManualCreation(redis, {
+      userId,
+      subredditId: subreddit.id,
+      subredditName: subreddit.name,
+    });
+    if (!hasPending) return undefined;
+    return translate(
+      await resolveCurrentSubredditLanguage(),
+      "moderator.setup.pendingWarning",
+    );
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "create_goal_pending_lookup_failed",
+      { workflow: "create_goal", phase: "setup_form" },
+      error,
+    );
+    return undefined;
+  }
 }

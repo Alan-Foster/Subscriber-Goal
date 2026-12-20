@@ -290,6 +290,7 @@ type CreateAfterSubscribeFormValues = {
   afterSubscribeUrl?: string;
   afterSubscribeColorTheme?: string[];
   customDeveloperField?: string;
+  pendingAttemptResolution?: string[];
 };
 
 export type CreateSubscriberGoalFollowUpFormValues =

@@ -49,12 +49,15 @@ import {
   clearManualCreationRecovery,
   clearManualCreationRecoveryIfNotSubmitted,
   enqueueManualCreationRecovery,
+  findMatchingPendingManualCreation,
+  getActivePendingManualCreation,
   type RecoverableManualCreationOptions,
 } from "../jobs/manualCreationRecovery";
 import {
   buildCreateGoalSetupForm,
   buildCreateGoalFollowUpForm,
   getAfterSubscribePresetDefaults,
+  parsePendingAttemptResolution,
 } from "./internalUi.createGoalForms";
 import {
   readCreationAttemptCallback,
@@ -83,6 +86,7 @@ export async function submitCreateGoalFollowUp(
   let requestLanguage: unknown = await resolveCurrentSubredditLanguage();
   let activeDraft: FollowUpDraft | undefined;
   let activeValues: CreateGoalFollowUpValues | undefined;
+  let activePendingOperationId: string | undefined;
   if (!userId) {
     await respondWithCreateGoalRestart(
       res,
@@ -139,6 +143,9 @@ export async function submitCreateGoalFollowUp(
         await createFromFollowUpDraft(values, draft, userId, res, {
           ...prepared,
           requestDeadlineMs,
+          onResumedPendingOperation: (resumedOperationId) => {
+            activePendingOperationId = resumedOperationId;
+          },
         });
       },
     );
@@ -161,7 +168,13 @@ export async function submitCreateGoalFollowUp(
       ) {
         res.json({
           showToast: error.message,
-          showForm: buildCreateGoalFollowUpForm(activeDraft, activeValues),
+          showForm: buildCreateGoalFollowUpForm(
+            activeDraft,
+            activeValues,
+            activePendingOperationId
+              ? { operationId: activePendingOperationId }
+              : undefined,
+          ),
         });
         return;
       }
@@ -518,8 +531,10 @@ async function createFromFollowUpDraft(
     subreddit,
     developerCommands,
     requestDeadlineMs,
+    onResumedPendingOperation,
   }: NonNullable<Awaited<ReturnType<typeof prepareFollowUpCreation>>> & {
     requestDeadlineMs: number;
+    onResumedPendingOperation: (operationId: string) => void;
   },
 ): Promise<void> {
   const presetChanged =
@@ -578,33 +593,30 @@ async function createFromFollowUpDraft(
     userId,
     draft.creationAttemptId,
   );
-  const creationOptions: RecoverableManualCreationOptions = {
-    title: draft.details.postTitle,
-    ...(draft.details.kind === "subscriber-goal"
-      ? { goal: draft.details.subscriberGoal }
-      : {}),
-    subredditDisplayName: draft.subredditDisplayName,
-    crosspost,
-    colorTheme:
-      draft.details.kind === "cta-only" &&
-      afterSubscribeResult.action.type !== "disabled"
-        ? afterSubscribeResult.action.colorTheme
-        : draft.details.kind === "cta-only"
-          ? defaultAfterSubscribeColorTheme
-          : draft.details.colorTheme,
-    postHeight: draft.postHeight,
-    autoCreateNextGoal: draft.details.kind === "subscriber-goal",
-    language: draft.language,
-    afterSubscribeAction: afterSubscribeResult.action,
-    afterSubscribePreset: persistedAfterSubscribePreset,
-    cancelPendingAutoCreateGoals: true,
+  const creationOptions = buildFollowUpCreationOptions({
+    draft,
+    userId,
     operationId,
-    manualActorUserId: userId,
-    submitAsUser: developerCommands.submitAsUser,
-    ...(developerCommands.headerText
-      ? { headerText: developerCommands.headerText }
-      : {}),
-  };
+    crosspost,
+    afterSubscribeAction: afterSubscribeResult.action,
+    persistedAfterSubscribePreset,
+    developerCommands,
+  });
+  const handledPending = await maybeHandlePendingManualCreation({
+    values,
+    draft,
+    userId,
+    subreddit,
+    appSettings,
+    operationId,
+    creationOptions,
+    crosspost,
+    crosspostBecameIneligible,
+    requestDeadlineMs,
+    onResumedPendingOperation,
+    res,
+  });
+  if (handledPending) return;
   const recoveryPayload = {
     operationId,
     userId,
@@ -633,7 +645,7 @@ async function createFromFollowUpDraft(
         },
       }),
   );
-  await clearManualCreationRecovery(redis, operationId);
+  await clearManualCreationRecovery(redis, operationId, userId);
   await respondToCreatedGoal({
     creation,
     appSettings,
@@ -646,13 +658,12 @@ async function createFromFollowUpDraft(
   });
 }
 
-// A submit whose outcome is still being reconciled can only finish when this
-// draft is submitted again, so it is kept for the whole schedule plus the
-// normal draft lifetime. Every resubmit that is still pending renews it, early
-// ones included. That ends once the schedule runs out: the outcome is then
-// "exhausted", which does not renew. The validated draft is written back, not
-// just given a new expiry, because the stored copy can expire while Reddit is
-// still answering; the draft lease is still held, so nothing else changed it.
+// Background recovery (manualCreationRecovery.ts) reconciles an unresolved
+// submission on the full schedule without requiring a moderator session, and
+// Devvit's moderator form-submit grant expires after 10 minutes. The draft is
+// still retained for the full schedule plus the normal draft lifetime so a
+// moderator who checks or resumes before completion still has a valid draft,
+// and renewed on each pending check until the schedule is exhausted.
 export const unresolvedCreateGoalDraftLifetimeMs =
   submissionReconciliationDelayMs.reduce((total, delay) => total + delay, 0) +
   createGoalDraftExpirationMs;
@@ -708,7 +719,11 @@ async function keepDraftWhileOutcomeUnknown<T>(
       error instanceof SubscriberGoalCreationOutcomeUnknownError &&
       error.reconciliationStatus === "exhausted"
     ) {
-      await clearManualCreationRecovery(redis, recoveryPayload.operationId);
+      await clearManualCreationRecovery(
+        redis,
+        recoveryPayload.operationId,
+        recoveryPayload.userId,
+      );
     } else {
       await clearManualCreationRecoveryIfNotSubmitted(
         redis,
@@ -804,4 +819,250 @@ async function respondToCreatedGoal({
     showToast: `${baseToast}${flairWarning}${crosspostEligibilityWarning}`,
     navigateTo: `https://reddit.com/r/${subreddit.name}/comments/${post.id}`,
   });
+}
+
+async function maybeHandlePendingManualCreation({
+  values,
+  draft,
+  userId,
+  subreddit,
+  appSettings,
+  operationId,
+  creationOptions,
+  crosspost,
+  crosspostBecameIneligible,
+  requestDeadlineMs,
+  onResumedPendingOperation,
+  res,
+}: {
+  values: CreateGoalFollowUpValues;
+  draft: FollowUpDraft;
+  userId: NonNullable<typeof context.userId>;
+  subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
+  appSettings: ReturnType<typeof getAppSettings>;
+  operationId: string;
+  creationOptions: RecoverableManualCreationOptions;
+  crosspost: boolean;
+  crosspostBecameIneligible: boolean;
+  requestDeadlineMs: number;
+  onResumedPendingOperation: (operationId: string) => void;
+  res: Response<UiResponse>;
+}): Promise<boolean> {
+  const resolution = parsePendingAttemptResolution(values);
+  if (resolution?.action === "new") {
+    logDiagnostic("info", "create_goal_pending_attempt_overridden", {
+      workflow: "create_goal",
+      phase: "post_creation",
+      existingOperationId: resolution.operationId,
+    });
+    return false;
+  }
+  if (resolution?.action === "resume") {
+    await resumePendingManualCreation({
+      existingOperationId: resolution.operationId,
+      values,
+      draft,
+      userId,
+      subreddit,
+      appSettings,
+      crosspost,
+      crosspostBecameIneligible,
+      requestDeadlineMs,
+      onResumedPendingOperation,
+      res,
+    });
+    return true;
+  }
+  let matchingPending:
+    Awaited<ReturnType<typeof findMatchingPendingManualCreation>> | undefined;
+  try {
+    matchingPending = await findMatchingPendingManualCreation(redis, {
+      userId,
+      subredditId: subreddit.id,
+      subredditName: subreddit.name,
+      options: creationOptions,
+    });
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "create_goal_pending_lookup_failed",
+      { workflow: "create_goal", phase: "post_creation" },
+      error,
+    );
+    return false;
+  }
+  if (!matchingPending || matchingPending.operationId === operationId) {
+    return false;
+  }
+  logDiagnostic("info", "create_goal_matching_pending_attempt_found", {
+    workflow: "create_goal",
+    phase: "post_creation",
+    existingOperationId: matchingPending.operationId,
+  });
+  res.json({
+    showToast: translate(
+      draft.language,
+      "moderator.followUp.pendingFoundToast",
+    ),
+    showForm: buildCreateGoalFollowUpForm(draft, values, {
+      operationId: matchingPending.operationId,
+    }),
+  });
+  return true;
+}
+
+async function resumePendingManualCreation({
+  existingOperationId,
+  values,
+  draft,
+  userId,
+  subreddit,
+  appSettings,
+  crosspost,
+  crosspostBecameIneligible,
+  requestDeadlineMs,
+  onResumedPendingOperation,
+  res,
+}: {
+  existingOperationId: string;
+  values: CreateGoalFollowUpValues;
+  draft: FollowUpDraft;
+  userId: NonNullable<typeof context.userId>;
+  subreddit: Awaited<ReturnType<typeof reddit.getCurrentSubreddit>>;
+  appSettings: ReturnType<typeof getAppSettings>;
+  crosspost: boolean;
+  crosspostBecameIneligible: boolean;
+  requestDeadlineMs: number;
+  onResumedPendingOperation: (operationId: string) => void;
+  res: Response<UiResponse>;
+}): Promise<void> {
+  const lookup = await getActivePendingManualCreation(redis, {
+    operationId: existingOperationId,
+    userId,
+    subredditId: subreddit.id,
+    subredditName: subreddit.name,
+  });
+  if (lookup.status === "complete") {
+    const recovery = await recoverSubscriberGoalCreation({
+      reddit,
+      redis,
+      operationId: existingOperationId,
+      actorUserId: userId,
+      subredditId: subreddit.id,
+      subredditName: subreddit.name,
+    });
+    await clearManualCreationRecovery(redis, existingOperationId, userId);
+    if (recovery.status === "complete") {
+      await safelyDeleteCreateGoalDraft(userId, draft.creationAttemptId);
+      res.json({
+        showToast: translate(draft.language, "moderator.create.success", {
+          postType: createdPostLabel(draft.language, draft.details.kind),
+        }),
+        navigateTo: `https://reddit.com/r/${subreddit.name}/comments/${recovery.result.post.id}`,
+      });
+      return;
+    }
+  }
+  if (lookup.status !== "pending") {
+    await clearManualCreationRecovery(redis, existingOperationId, userId);
+    logDiagnostic("info", "create_goal_pending_attempt_unavailable", {
+      workflow: "create_goal",
+      phase: "post_creation",
+      existingOperationId,
+      reason: lookup.status,
+    });
+    res.json({
+      showToast: translate(
+        draft.language,
+        "moderator.followUp.pendingNoLongerActive",
+      ),
+      showForm: buildCreateGoalFollowUpForm(draft, values),
+    });
+    return;
+  }
+  onResumedPendingOperation(lookup.payload.operationId);
+  logDiagnostic("info", "create_goal_resuming_pending_attempt", {
+    workflow: "create_goal",
+    phase: "post_creation",
+    existingOperationId: lookup.payload.operationId,
+  });
+  const creation = await keepDraftWhileOutcomeUnknown(
+    draft,
+    userId,
+    lookup.payload,
+    () =>
+      createSubscriberGoal({
+        reddit,
+        redis,
+        appSettings,
+        options: {
+          ...lookup.payload.options,
+          operationId: lookup.payload.operationId,
+          manualActorUserId: userId,
+          requestDeadlineMs,
+        },
+      }),
+  );
+  await clearManualCreationRecovery(redis, lookup.payload.operationId, userId);
+  if (lookup.payload.creationAttemptId !== draft.creationAttemptId) {
+    await safelyDeleteCreateGoalDraft(userId, lookup.payload.creationAttemptId);
+  }
+  await respondToCreatedGoal({
+    creation,
+    appSettings,
+    subreddit,
+    draft,
+    userId,
+    crosspost,
+    crosspostBecameIneligible,
+    res,
+  });
+}
+
+function buildFollowUpCreationOptions({
+  draft,
+  userId,
+  operationId,
+  crosspost,
+  afterSubscribeAction,
+  persistedAfterSubscribePreset,
+  developerCommands,
+}: {
+  draft: FollowUpDraft;
+  userId: NonNullable<typeof context.userId>;
+  operationId: string;
+  crosspost: boolean;
+  afterSubscribeAction: ReturnType<
+    typeof resolveAfterSubscribeAction
+  >["action"];
+  persistedAfterSubscribePreset: AfterSubscribePreset;
+  developerCommands: ReturnType<typeof parseDeveloperCommands>;
+}): RecoverableManualCreationOptions {
+  return {
+    title: draft.details.postTitle,
+    ...(draft.details.kind === "subscriber-goal"
+      ? { goal: draft.details.subscriberGoal }
+      : {}),
+    subredditDisplayName: draft.subredditDisplayName,
+    crosspost,
+    colorTheme:
+      draft.details.kind === "cta-only" &&
+      afterSubscribeAction.type !== "disabled"
+        ? afterSubscribeAction.colorTheme
+        : draft.details.kind === "cta-only"
+          ? defaultAfterSubscribeColorTheme
+          : draft.details.colorTheme,
+    postHeight: draft.postHeight,
+    autoCreateNextGoal: draft.details.kind === "subscriber-goal",
+    language: draft.language,
+    afterSubscribeAction,
+    afterSubscribePreset: persistedAfterSubscribePreset,
+    cancelPendingAutoCreateGoals: true,
+    operationId,
+    manualActorUserId: userId,
+    submitAsUser: developerCommands.submitAsUser,
+    ...(developerCommands.headerText
+      ? { headerText: developerCommands.headerText }
+      : {}),
+  };
 }
