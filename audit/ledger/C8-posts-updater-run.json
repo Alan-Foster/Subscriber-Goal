@@ -409,7 +409,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-07", "R-W8-01"],
       "by": "W8",
@@ -468,7 +468,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
@@ -635,7 +635,7 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-07", "R-W8-01"],
       "note": "A run killed at 30 s skips the remaining actions and prints no summary. 06A (#413): a run killed before its finish mark shows as previousRun=unfinished in the next summary. The skipped actions are still skipped (R-S7-07).",

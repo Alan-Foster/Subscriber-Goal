@@ -64,7 +64,7 @@
     },
     "1.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
@@ -243,7 +243,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
       "by": "W5",
@@ -286,7 +286,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -307,7 +307,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-02"],
       "test": "src/server/core/onboardingLifecycle.test.ts: immediately pauses missing-goal upgrade onboarding when account permissions are unhealthy",
@@ -449,7 +449,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
@@ -640,7 +640,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "test": "src/server/core/upgradeReplay.test.ts: keeps the goal, migrates its metadata, and posts nothing, when run twice",
@@ -658,7 +658,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-01", "R-W5-11"],
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
@@ -700,7 +700,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -709,7 +709,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -728,7 +728,7 @@
     },
     "10.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
@@ -777,7 +777,7 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -787,7 +787,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -959,7 +959,7 @@
     },
     "13.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",

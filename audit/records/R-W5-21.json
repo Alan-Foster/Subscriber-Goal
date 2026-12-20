@@ -18,5 +18,6 @@
   },
   "related": ["#245", "R-W5-14", "R-W5-15"],
   "blockers": "Decided by the maintainer on 2026-12-05: an unknown warning delivery blocks only resending the warning, not goal creation.",
-  "required": "After delivery_unknown, never resend the warning, but keep goal creation scheduled (at the normal delay after the dispatch time) instead of ending onboarding. Existing delivery_unknown states need a replay-safe path that re-arms creation once, without a second warning. Log the decision at warn."
+  "required": "After delivery_unknown, never resend the warning, but keep goal creation scheduled (at the normal delay after the dispatch time) instead of ending onboarding. Existing delivery_unknown states need a replay-safe path that re-arms creation once, without a second warning. Log the decision at warn.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). An unknown warning result keeps the goal scheduled (src/server/core/onboardingUnknownWarning.ts)."
 }

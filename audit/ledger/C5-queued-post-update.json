@@ -17,7 +17,7 @@
     },
     "1.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-01", "R-S8-03", "R-S9-11"],
       "by": "W5",
@@ -62,7 +62,7 @@
     },
     "1.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15", "R-S9-12"],
       "by": "W5",
@@ -162,7 +162,7 @@
     },
     "3.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/triggers/scheduler.test.ts: retires a missing post only after a fresh read shows author deletion (D13, #346)",
@@ -253,7 +253,7 @@
     },
     "4.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-12", "R-S9-15"],
       "by": "W5",
@@ -289,7 +289,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: skips crosspost dispatch and depth reads on a permission-gated authority tick",
@@ -363,7 +363,7 @@
     },
     "5.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
@@ -422,7 +422,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
@@ -432,7 +432,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "by": "W5",
@@ -502,7 +502,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
@@ -519,7 +519,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S8-03", "R-W6-01"],
       "test": "src/server/triggers/postUpdateFailures.test.ts: exhausts the pause 30 days after the first failure and logs it once",
@@ -602,7 +602,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-18", "R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
@@ -622,7 +622,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/triggers/scheduler.test.ts: card #309 proven fixture pauses on a failed %s edit and keeps the post (D13, #346)",
@@ -632,7 +632,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-12", "R-S9-15"],
       "test": "src/server/triggers/scheduler.test.ts: renders and requeues posts with emergency goal data",
@@ -652,7 +652,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-19", "R-S9-20"],
       "test": "src/server/triggers/scheduler.test.ts: keeps a failure about %s retryable (#346)",
@@ -662,7 +662,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-12", "R-S8-03"],
       "test": "src/server/triggers/scheduler.test.ts: logs the emergency fallback error once and reports the post as a recurring cron failure (R-S9-12)",
@@ -672,7 +672,7 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
@@ -692,7 +692,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-18", "R-S7-07"],
       "by": "W5",
@@ -703,7 +703,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-18", "R-S7-07"],
       "by": "W5",
@@ -774,7 +774,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01", "R-S9-15"],
       "by": "W5",
@@ -944,7 +944,7 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S8-03", "R-S9-12", "R-W5-18"],
       "by": "W5",

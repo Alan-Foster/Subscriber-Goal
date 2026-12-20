@@ -8,7 +8,7 @@
   "areas": ["7.07", "6.07", "5.02", "6.04", "1.04", "9.07"],
   "paths": ["C5-autogoal-successor", "C5-completion-detection"],
   "evidence": "markAutoCreateNextGoalExhausted runs zRem(queue) and hSet(exhausted) in parallel. If the hSet fails after the zRem lands, the source has left the due queue but isn't marked exhausted. No successor is created, the exhausted notification and rearm logic never see it, and only the thrown error (logged by the caller) remains. 07A (#420): scheduleAutoCreateNextGoal, repair, rearm, both exhaust marks and cancel queue their writes in one keyless MULTI/EXEC (writeAutoGoalState); autoGoalState.integration.test.ts injects a failing write per function.",
-  "outcome": "Fixed in 07A (#420). Observed before: not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 07A (#420). Observed before: not observed.",
   "investigate": [
     "Use one multi/exec per state change (with the #226 conflict handling), or order the writes so a partial failure leaves the source retryable.",
     "Does goal health (src/server/core/goalHealth.ts) detect a completed goal that is neither queued, mapped nor exhausted?"

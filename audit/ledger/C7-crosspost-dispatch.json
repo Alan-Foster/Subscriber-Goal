@@ -276,7 +276,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing; src/server/crosspost/dispatch.outcomes.test.ts: doesn't count a source that is gone before the create as a failed run; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection",
@@ -428,7 +428,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-01", "R-S9-11"],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: %s an unmappable hub post at the 30-day mapping retention boundary; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when the mapping write fails %s the retry window, then maps it; src/server/crosspost/dispatch.outcomes.test.ts: stops reporting partial for a source that always fails once its retry window ends",
@@ -629,7 +629,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/pending.missing-source.test.ts: does not treat %j as the source post missing; src/server/crosspost/dispatch.outcomes.test.ts: doesn't count a source that is gone before the create as a failed run; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection",
@@ -658,7 +658,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W7-01", "R-S9-20"],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: ends a create the hub refuses for good and retries any other error (%s); src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when Redis fails with text that looks like a permanent rejection; src/server/crosspost/dispatch.outcomes.test.ts: defers when the app account can't be looked up, then creates",
@@ -696,7 +696,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-02"],
       "evidence": "src/server/crosspost/pending.ts:108",
@@ -971,7 +971,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-01"],
       "test": "src/server/crosspost/pending.reconciliation.test.ts: writes the mapping for an existing hub post when %s; src/server/crosspost/pending.reconciliation.test.ts: keeps the hub post's ID when the mapping write fails %s the retry window, then maps it; src/server/crosspost/pending.reconciliation.test.ts: keeps the saved ID until one is confirmed gone: %s; src/server/crosspost/pending.reconciliation.test.ts: keeps %s hub post's ID when saving the mapping and the first retry both fail",

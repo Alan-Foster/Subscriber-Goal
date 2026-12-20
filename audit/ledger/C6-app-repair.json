@@ -207,7 +207,7 @@
     },
     "4.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-07", "R-S9-08"],
       "test": "src/server/core/appRepair.test.ts: recovers a missing lifecycle repair marker after the grace delay and runs once (#513)",
@@ -404,7 +404,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06", "R-S8-03"],
       "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
@@ -489,7 +489,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/jobs/runner.test.ts: counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)",
@@ -506,7 +506,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03", "R-S9-08"],
       "test": "src/server/core/appRepair.test.ts: retries the completion write if a forced request lands after its read",
@@ -517,7 +517,7 @@
     },
     "7.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-07"],
       "test": "src/server/jobs/runner.test.ts: is not starved by due IDs it does not own and leaves them queued (#349); src/server/core/appRepair.test.ts: skips the phase when nothing was deferred; src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
@@ -538,7 +538,7 @@
     },
     "8.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-08", "R-S9-07"],
       "test": "src/server/core/appRepair.test.ts: indexes an old v3 repair and runs it once at its original deadline",
@@ -593,7 +593,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-08", "R-S7-06"],
       "test": "src/server/core/appRepair.test.ts: repairs highlights and account health first, then resumes bulk flair across runs",
@@ -646,7 +646,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S7-06", "R-S8-03", "R-S9-08"],
       "test": "src/server/core/appRepair.test.ts: backs off repeated degraded highlight results instead of scheduling itself in five minutes",
@@ -676,7 +676,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/core/appRepair.test.ts: waits for the recurring check with a repeat count when a goal's identity is unknown (#225, #344)",
@@ -954,7 +954,7 @@
     },
     "13.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-07", "R-S9-08"],
       "evidence": "src/server/jobs/runner.ts:120",

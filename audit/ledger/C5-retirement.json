@@ -17,7 +17,7 @@
     },
     "1.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
@@ -164,7 +164,7 @@
     },
     "3.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
@@ -413,7 +413,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",
@@ -423,7 +423,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-11", "R-W6-01", "R-W5-19", "R-W5-20"],
       "by": "W5",
@@ -434,7 +434,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",
@@ -521,7 +521,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-01"],
       "evidence": "src/server/jobs/postRetirement.ts:121",
@@ -627,7 +627,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
@@ -651,7 +651,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-20"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
@@ -661,7 +661,7 @@
     },
     "9.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
       "evidence": "src/server/jobs/postRetirement.ts:157",
@@ -671,7 +671,7 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
       "evidence": "src/server/jobs/postRetirement.ts:121",
@@ -760,7 +760,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "by": "W5",
@@ -948,7 +948,7 @@
     },
     "13.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",

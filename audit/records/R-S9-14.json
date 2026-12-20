@@ -8,7 +8,7 @@
   "areas": ["11.03", "9.07", "13.04", "6.01"],
   "paths": ["C1-init-goal-view", "C1-init-tiny-view", "C1-init-cta-view"],
   "evidence": "Before 13A at a99a025, throwing before fetch left both roots loading. The client tests verify the localized fallback and successful retry.",
-  "outcome": "Verified locally in the 13A caller tests. Hosted frequency was not measured.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Verified locally in the 13A caller tests. Hosted frequency was not measured.",
   "tests": [
     "useSubGoalLoading shows the load error when runInit throws unexpectedly."
   ],

@@ -165,7 +165,7 @@
     },
     "3.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "suspected",
       "output": "logged",
       "records": ["R-S3-03", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
@@ -270,7 +270,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
@@ -416,7 +416,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-S9-01", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
@@ -505,7 +505,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "partial",
       "records": ["R-S9-01", "R-S9-08", "R-W6-01"],
       "test": "src/server/core/sourcePostDeletion.test.ts: logs each reason-code retry of verification without changing it (R-S9-01)",
@@ -641,7 +641,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-01", "R-S9-20"],
       "test": "src/server/core/sourcePostDeletion.test.ts: keeps an S1/S10 source lookup inconclusive and retries it under the cap (D13 guard, #346)",
@@ -746,7 +746,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W6-01"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",

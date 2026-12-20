@@ -886,7 +886,7 @@
     },
     "13.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-04", "R-S9-03"],
       "test": "src/server/routes/internalUi.eraseData.test.ts: reports moderator erasure by user ID as incomplete only when no username was known; src/server/routes/internalUi.eraseData.integration.test.ts: moderator erasure by ID does not report success when Reddit returns no username",

@@ -43,7 +43,7 @@
     },
     "1.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-S7-02"],
       "by": "W5",
@@ -284,7 +284,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
@@ -358,7 +358,7 @@
     },
     "5.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15"],
       "test": "src/server/data/subGoalData.goal.test.ts: rejects unusable persisted goal %j",
@@ -467,7 +467,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: a moderator swapping highlights during a repair ends the same as without overlap",
@@ -517,7 +517,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/core/raceConditions.test.ts: an older attempt submitted after a newer one replaces it without leaving two highlighted goals",
@@ -626,7 +626,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-15", "R-W5-17"],
       "note": "A corrupt completedTime parses to NaN and reads as not completed. 07A (#420): goal_parse joins the existing completed_time_parse detection (R-W5-17).",
@@ -643,7 +643,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subGoalData.display-name.test.ts: repairs the original due time after completion persistence outlives a queue-write failure",
@@ -892,7 +892,7 @@
     },
     "13.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",
@@ -918,7 +918,7 @@
     },
     "13.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-16", "R-W5-17", "R-S7-02"],
       "by": "W5",

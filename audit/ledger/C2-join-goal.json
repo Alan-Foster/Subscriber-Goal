@@ -32,7 +32,7 @@
     },
     "1.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03", "R-S9-16"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
@@ -462,7 +462,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
@@ -502,7 +502,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/data/subscriberTracking.test.ts: preserves a fresh authorized join that conflicts with display erasure",
@@ -533,7 +533,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -554,7 +554,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03", "R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -629,7 +629,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06"],
       "test": "src/server/data/subscriberTracking.test.ts: counts a failed repair %s and stops retrying only at the cap (#349)",
@@ -678,7 +678,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03", "R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: surfaces ambiguity when Reddit accepts but durable tracking cannot be saved",
@@ -1026,7 +1026,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-06", "R-W2-01"],
       "test": "src/server/data/subscriberTracking.test.ts: keeps valid work discoverable after rescheduling fails",

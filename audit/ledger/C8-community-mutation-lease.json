@@ -390,7 +390,7 @@
     },
     "6.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
       "by": "W8",
@@ -427,7 +427,7 @@
     },
     "7.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/utils/redisOwnedLock.test.ts: skips a concurrent caller and releases the lease so a subsequent caller can run",
@@ -457,7 +457,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/utils/lockTtl.constants.test.ts: bound every exported lock expiry to the rules in lockTtl; src/server/utils/redisOwnedLock.test.ts: cannot delete a successor lease when ownership changes before EXEC",
@@ -474,7 +474,7 @@
     },
     "7.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
@@ -543,7 +543,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-02", "R-S7-07"],
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): every busy lease logs community_lease_busy with the waiter's label (#237); the cron callers' busy skips are tested.",
@@ -598,7 +598,7 @@
     },
     "9.07": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07", "R-S7-02"],
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
@@ -680,7 +680,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-03"],
       "by": "W8",

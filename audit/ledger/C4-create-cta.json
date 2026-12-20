@@ -419,7 +419,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
@@ -429,7 +429,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
@@ -608,7 +608,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346)",
@@ -627,7 +627,7 @@
     },
     "9.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers a submitted post instead of creating a duplicate after persistence fails",
@@ -637,7 +637,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
@@ -947,7 +947,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: recovers the same Reddit post when the final operation write fails",

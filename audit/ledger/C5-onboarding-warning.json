@@ -58,7 +58,7 @@
     },
     "1.08": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "by": "W5",
@@ -226,7 +226,7 @@
     },
     "4.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -271,7 +271,7 @@
     },
     "4.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -290,7 +290,7 @@
     },
     "5.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-02"],
       "test": "src/server/core/onboardingReminder.test.ts: retries without dispatch when the final live Highlights read fails",
@@ -408,7 +408,7 @@
     },
     "6.05": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-02", "R-W5-11", "R-W5-21"],
       "by": "W5",
@@ -627,7 +627,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "partial",
       "records": ["R-W5-02", "R-W5-11"],
       "note": "Unparseable onboarding state reads as absent.",
@@ -684,7 +684,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -694,7 +694,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-W5-11"],
       "by": "W5",
@@ -712,7 +712,7 @@
     },
     "10.04": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -758,7 +758,7 @@
     },
     "10.09": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -768,7 +768,7 @@
     },
     "10.10": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
@@ -934,7 +934,7 @@
     },
     "13.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "confirmed",
       "output": "logged",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",

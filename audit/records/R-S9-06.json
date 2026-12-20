@@ -18,5 +18,5 @@
   "related": ["#249", "#238"],
   "blockers": "Confirmed by the maintainer on 2026-12-05 as an unintended, low-priority bug.",
   "required": "Use the recovered post's kind (goal, Tiny, Action Button) for the toast label, as the normal path does.",
-  "outcome": "10A (#441): the recovered toast now uses the same label as the normal success toast. Action Button recoveries say CTA post; Classic and Tiny keep the goal label, as the normal path does. The route test fails on the baseline for the Action Button."
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: 10A (#441): the recovered toast now uses the same label as the normal success toast. Action Button recoveries say CTA post; Classic and Tiny keep the goal label, as the normal path does. The route test fails on the baseline for the Action Button."
 }

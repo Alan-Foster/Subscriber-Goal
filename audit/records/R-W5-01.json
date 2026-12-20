@@ -1,7 +1,7 @@
 {
   "id": "R-W5-01",
   "type": "problem",
-  "confidence": "suspected",
+  "confidence": "confirmed",
   "title": "One subscriber-count read can end onboarding permanently",
   "current": "If getCurrentSubreddit() returns fewer than 1,000 subscribers (or a stale, zero or missing count), onboarding saves itself as complete/ineligible and is not retried until the next install or upgrade.",
   "location": "src/server/core/onboardingEligibility.ts:25; src/server/core/onboardingGoalCreation.ts:187",
@@ -13,7 +13,7 @@
     "C5-onboarding-warning"
   ],
   "evidence": "Eligibility uses a single numberOfSubscribers read; !(NaN >= 1000) is also true. The subscriber_count reason is explicitly excluded from 'uncertain', so it never defers or retries. Only lifecycle reconciliation on install or upgrade re-arms onboarding. W5 (main e8de3ce): the terminal is logged only as info onboarding_eligibility_checked (:857), so a warn/error filter hides it.",
-  "outcome": "Not observed.",
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). The installed SDK (@devvit/reddit 0.15.8, models/Subreddit.js) turns a missing subscriber count into 0, and isKnownSubscriberCount accepts 0. Reproduced locally: with a count of 0, the onboarding job saved complete instead of staying pending. The guard from 03A only catches values such as NaN. Whether Reddit ever omits the count in production is not known.",
   "assumptions": [
     "That Devvit can return 0 or undefined for numberOfSubscribers."
   ],

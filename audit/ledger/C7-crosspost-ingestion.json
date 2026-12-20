@@ -425,7 +425,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: durably acknowledges delete-before-create and blocks the delayed mirror",
@@ -618,7 +618,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
@@ -628,7 +628,7 @@
     },
     "9.03": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-04", "R-W7-05"],
       "test": "src/server/crosspost/hubModeration.test.ts: reads older pages until it reaches the last revision read; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: takes one page on the very first read and says what it left out",
@@ -645,7 +645,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-20", "R-S9-11"],
       "test": "src/server/crosspost/ingestion-guards.test.ts: deletion marker replay %s (R-S9-20, #346)",
@@ -684,7 +684,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-04", "R-W7-05"],
       "test": "src/server/crosspost/hubModeration.test.ts: reads older pages until it reaches the last revision read; src/server/crosspost/hubModeration.test.ts: keeps and reports a range it can't finish, then reads it later; src/server/crosspost/hubModeration.test.ts: reads one page and reports no gap while pages overlap",
@@ -694,7 +694,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-04", "R-W7-05"],
       "note": "Fixed in 11B (#451): at most three pages per Wiki page and pass; the rest is kept and reported as crosspost_revision_gap.",
@@ -952,7 +952,7 @@
     },
     "13.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W7-04", "R-W7-05"],
       "by": "W7",

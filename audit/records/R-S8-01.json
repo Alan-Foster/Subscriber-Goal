@@ -8,7 +8,7 @@
   "areas": ["8.01", "8.08", "12.03", "13.01", "13.09"],
   "paths": ["C8-posts-updater-run"],
   "evidence": "The Devvit 0.15 scheduler docs say a job created with scheduler.runJob({ name, cron }) keeps its stored schedule until the app cancels it. The Devvit Web migration (4783d61, 2026-01-26) replaced the job with the devvit.json task posts-updater-job but never cancelled the old runtime job. Characteristics: B, C, E.",
-  "outcome": "Cleanup and inventory logging implemented in src/server/core/schedulerJobCleanup.ts. Post-deploy production verification of scheduler_job_cleanup_summary on r/SubGoal and a pre-2026-01-26 installation is owned by #237.",
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). The cleanup is in place. Its result needs scheduler_job_cleanup_summary from a released build. Check tracked in #539. Earlier: Cleanup and inventory logging implemented in src/server/core/schedulerJobCleanup.ts. Post-deploy production verification of scheduler_job_cleanup_summary on r/SubGoal and a pre-2026-01-26 installation is owned by #539.",
   "assumptions": [
     "That the old job still exists on some installations (only an inventory can confirm).",
     "That it would show as MANAGER_UNSPECIFIED."

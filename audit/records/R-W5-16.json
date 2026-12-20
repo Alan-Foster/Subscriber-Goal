@@ -8,7 +8,7 @@
   "areas": ["1.06", "13.01", "13.03", "13.06"],
   "paths": ["C5-completion-detection"],
   "evidence": "main e8de3ce. The wait loop at :856 has no log; the caller logs only the final error (subscribe.ts:217). setSubGoalData at :928 is followed by milestone and successor scheduling, which log only on failure. 05A (#348): confirmed. The wait and the completion were unlogged; both are now logged (completion_waiting_for_lease, goal_completed). The bounded wait itself is unchanged.",
-  "outcome": "Fixed in 05A (#348).",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 05A (#348).",
   "investigate": [
     "How often does a subscribe that completes a goal meet a busy lease (posts-updater holds it)?",
     "Add info goal_completed {postId, goal, subscribers} and info completion_waiting_for_lease {waitedMs}."

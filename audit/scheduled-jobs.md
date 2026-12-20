@@ -34,13 +34,13 @@ checks the request deadline reserve before scanning, and removes the due entry o
 | `postsUpdaterJob`                                                                                                         | Devvit Blocks version: `startSingletonJob(context.scheduler, 'postsUpdaterJob', '* * * * *')` in `_original/src/triggers/appChanged.ts:19` at `4783d61^` | May still exist on installations upgraded from before 2026-01-26 (`R-S8-01`)          |
 | `invite-new-subs-poll-job` (`*/5 * * * *`), `invite-new-subs-report-job` (`0 */12 * * *`), `invite-new-subs-delivery-job` | `devvit.json`, 2026-10-22 to 2026-11-06 (`32c29d7` → `b6a12c4`)                                                                                          | Should have been replaced on upgrade (Devvit re-syncs `DEVVIT_JSON` jobs); unverified |
 
-## Inventory (tracked in #237)
+## Inventory (tracked in #539)
 
 The Devvit 0.15.x CLI has no command for this. `scheduler.listJobs()` only runs
 inside app code on the installation. Inventory logging and legacy wind-down are
 implemented in `src/server/core/schedulerJobCleanup.ts` (`scheduler_job_cleanup_summary`).
 Post-deploy verification on `r/SubGoal` and a pre-2026-01-26 installation is
-owned by `#237`. Plan:
+owned by `#539`. Plan:
 
 1. Log one `scheduled_job_inventory` line on install, on upgrade and on each
    app-account recovery or repair run, from `scheduler.listJobs()` with no

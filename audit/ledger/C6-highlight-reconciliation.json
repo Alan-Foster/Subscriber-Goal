@@ -220,7 +220,7 @@
     },
     "4.03": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04"],
       "test": "src/server/utils/communityHighlights.test.ts: does not mutate highlights when isHighlighted is unavailable",
@@ -428,7 +428,7 @@
     },
     "6.06": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
@@ -506,7 +506,7 @@
     },
     "7.06": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/core/appRepair.test.ts: defers highlight repair without acquiring its lease when only %d ms remain; src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
@@ -598,7 +598,7 @@
     },
     "8.08": {
       "tests": "covered",
-      "problem": "confirmed",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/core/highlightReconciliation.test.ts: logs a busy community lease, touches no highlight and keeps the other holder's lease",
@@ -617,7 +617,7 @@
     },
     "9.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11"],
       "test": "src/server/core/goalDiscovery.integration.test.ts: keeps a registered goal as an unknown incumbent on an unconfirmed S10 miss, on replay too",
@@ -646,7 +646,7 @@
     },
     "9.05": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-S9-11", "R-S9-19"],
       "test": "src/server/core/highlightReconciliation.test.ts: stops retrying a narrowly recognized archived-post highlight rejection",
@@ -684,7 +684,7 @@
     },
     "10.01": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
       "test": "src/server/core/highlightReconciliation.test.ts: consolidates manually highlighted app surfaces and preserves ambiguous highlights",
@@ -694,7 +694,7 @@
     },
     "10.02": {
       "tests": "covered",
-      "problem": "suspected",
+      "problem": "none",
       "output": "logged",
       "records": ["R-W5-04", "R-S7-07"],
       "evidence": "src/server/core/highlightReconciliation.ts:585",

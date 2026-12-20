@@ -8,7 +8,7 @@
   "areas": ["9.03", "9.06", "13.06", "1.08", "4.07"],
   "paths": ["C5-queued-post-update"],
   "evidence": "The r/SubGoal logs on 2026-11-27 show the same subscriber_goal_emergency_fallback for t3_1xstm2j every minute (part of R-W6-01). Viewers see a plausible but invented goal. 07A (#420): subscriber_goal_emergency_fallback prints once per post and workflow per process; the posts updater reports goal_unusable:post:<id> through fail(), so cron_action_failed carries the repeat count. checkCompletionStatus no longer completes an unusable goal re-read under the lease (goal_completion_skipped). Nothing guessed is stored.",
-  "outcome": "Fixed in 07A (#420). Observed every minute for one post in r/SubGoal (2026-11-27).",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 07A (#420). Observed every minute for one post in r/SubGoal (2026-11-27).",
   "investigate": [
     "Should the recovered goal be saved once (with its source recorded), or should the post be retired when its data is gone?",
     "Is the emergency goal shown to viewers marked as estimated?"

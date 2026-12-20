@@ -13,7 +13,7 @@
     "C2-erase-my-data"
   ],
   "evidence": "The keys grow by one or more entries per unique joiner and are never trimmed. AGENTS.md requires every key to have an expiry or a cleanup path, and the cap is 5 GB per installation. Large communities with long-running goals grow these hashes without limit, and nothing reports their size. Usernames are retained indefinitely.",
-  "outcome": "Not observed. Sizes on real installations are unknown.",
+  "outcome": "Still open in the 2026-12-20 recheck (main 32fca38). Per-subscriber records still have no retention limit. Tracked in #458 for deleted accounts; overall size on real installations is unknown. Earlier: Not observed. Sizes on real installations are unknown.",
   "investigate": [
     "Measure the entry counts (hLen/zCard) of these keys on a large installation.",
     "Decide on a retention rule (for example, drop records for goals retired more than N days ago) or document why permanent retention is required.",

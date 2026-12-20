@@ -20,7 +20,7 @@
   ],
   "paths": ["C5-retirement"],
   "evidence": "main e8de3ce. The tombstone (retired_subscriber_goal_v1, 30-day TTL) blocks re-registration (isRetiredRegistration), so a later registration won't repair it either. No test injects a phase failure. 04C (#353): confirmed. 04A (#346) added a discovery replay for tombstoned posts still listed somewhere, but a failure at the highlight pointer or repair phase still left the post in no discovery source, and a failed repair was lost because the pointer was already cleared. Fixed: the registry entry goes last and only after every other phase succeeds, and the pointer is cleared only after the repair is scheduled. Test: postRetirement.test.ts 'keeps a retirement that fails at %s findable and finishes it on replay (#353)'.",
-  "outcome": "Fixed in 04C (#353).",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 04C (#353).",
   "investigate": [
     "Does app repair or goal health find a retired post that is still registered or still mapped as a successor?",
     "Test: fail the 'registry' phase once; confirm a later run finishes the cleanup."

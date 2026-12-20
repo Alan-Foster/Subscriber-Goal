@@ -12,7 +12,7 @@
     "C5-queued-post-update"
   ],
   "evidence": "`completedTime: stored.completedTime ? parseInt(stored.completedTime) : 0` has no validation or log, unlike the goal field (parsePersistedSubscriberGoal) and the suppression field, which logs stored_state_conflict. A NaN completedTime makes a completed goal look unfinished, and makes AutoGoal's source check fail (R-W5-07 cancels the successor silently). A counter reset defeats the retry cap (see #206). 07A (#420): the AutoGoal failure counter parses strictly; a corrupt value logs stored_state_conflict (auto_goal_failure_count) once and counts as the last retry, in both record and repair.",
-  "outcome": "Fixed in 07A (#420); the completedTime half was already detected. Observed before: not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Fixed in 07A (#420); the completedTime half was already detected. Observed before: not observed.",
   "investigate": [
     "Can completedTime ever be written as a non-numeric or partial string (older versions, interrupted writes)?",
     "Validate both fields and log stored_state_conflict, as the suppression field already does."

@@ -20,7 +20,7 @@
     "C7-crosspost-ingestion"
   ],
   "evidence": "Three crosspost sites use /not[\\s-]?found|does not exist|deleted|no longer exists/i on the error text. Messages like 'subreddit not found' during an outage, or an error about a deleted user, would match. Core uses status codes plus a pattern tied to the post id. The three crosspost regexes also run on errors from try blocks that call Redis (acquireRedisLock, scheduleRetry and persistCreatedCrosspost in pending.ts; removeCorrespondingPost in moderation.ts and ingestion.ts). The production Redis error 'transaction not found' (2026-11-23, AGENTS.md) contains 'not found', so a Redis hiccup there would end the crosspost, skip the mirror action, or drop the mirror mapping for good. See audit/error-shapes.md.",
-  "outcome": "The core side is confirmed in production (R-W6-01). The crosspost side has not been observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Core and crosspost now agree: an unclear lookup error means unavailable, not gone, and only a confirmed deletion retires a post. Earlier: The core side is confirmed in production (R-W6-01). The crosspost side has not been observed.",
   "investigate": [
     "Collect the real error shapes (code, message, API) for missing posts, missing subreddits and transient failures (#238 error-shape inventory).",
     "Replace both with one shared classifier that uses codes first, ties text matches to the post id, and needs a second source before a permanent outcome (confirmation rule)."

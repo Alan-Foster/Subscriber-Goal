@@ -8,7 +8,7 @@
   "areas": ["9.08", "6.07", "1.03", "1.06", "4.09", "13.03", "13.06", "9.02"],
   "paths": ["C2-erase-my-data"],
   "evidence": "The username is only used for the recent-subscriber cleanup. When it's missing, that step is skipped by an if, and nothing changes the response.",
-  "outcome": "Resolved in 09A (#435). A failed username lookup no longer matters when the stats record holds the name. When neither gives one, self-erasure reports incomplete (erase_self_incomplete) instead of success, and a retry once the name resolves finishes it. The erase_self_recent_cleanup_skipped log is removed. 16J (#486, 8d394fd) rechecked the self form. The ordered entry clears, the unknown legacy name remains and the warning at internalUi.eraseData.ts:315 is asserted. Retry after name resolution clears the legacy entry and leaves Bob intact. This does not establish eventual recovery without a name.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Earlier: Resolved in 09A (#435). A failed username lookup no longer matters when the stats record holds the name. When neither gives one, self-erasure reports incomplete (erase_self_incomplete) instead of success, and a retry once the name resolves finishes it. The erase_self_recent_cleanup_skipped log is removed. 16J (#486, 8d394fd) rechecked the self form. The ordered entry clears, the unknown legacy name remains and the warning at internalUi.eraseData.ts:315 is asserted. Retry after name resolution clears the legacy entry and leaves Bob intact. This does not establish eventual recovery without a name.",
   "assumptions": [
     "Same as R-S9-04: whether ID-based erasure already covers the display fields."
   ],

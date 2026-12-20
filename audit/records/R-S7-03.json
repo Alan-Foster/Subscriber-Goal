@@ -15,7 +15,7 @@
     "C2-join-tiny"
   ],
   "evidence": "Confirmed in production and documented in #226 (r/ReuseOrRecycle, 2026-11-26: two unsticky events for t3_1xoxz4g, one handler failed with 'redis: transaction failed', HTTP 503). Tests simulate a conflict as exec → [], which doesn't match production. One addition not in #226: releaseOwnedRedisLock returns `!Array.isArray(result) || result.length > 0`, so a null result counts as a successful release.",
-  "outcome": "Observed 2026-11-26 in r/ReuseOrRecycle (#226).",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). Every transaction site now uses the src/server/utils/watchedTransaction.ts helpers, which retry on a thrown conflict (#340). Earlier: Observed 2026-11-26 in r/ReuseOrRecycle (#226).",
   "assumptions": [
     "That Devvit always throws on conflict; it may sometimes return null (see #226)."
   ],

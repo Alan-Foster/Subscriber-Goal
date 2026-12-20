@@ -8,7 +8,7 @@
   "areas": ["4.01", "4.04", "6.06", "10.04", "13.03", "9.05"],
   "paths": ["C5-install", "C5-upgrade"],
   "evidence": "main e8de3ce: setUpLifecycleOnboarding passes eligibility straight to initializeLifecycleOnboarding, which calls markOnboardingReminderIneligible and markOnboardingSubscriberGoalIneligible whenever !eligibility.eligible. onboardingSubscriberGoal.ts:873 shows the cron path treats subredditType 'unknown' as uncertain and defers.",
-  "outcome": "Not observed.",
+  "outcome": "Cleared in the 2026-12-20 recheck (main 32fca38). src/server/triggers/appChanged.ts defers when the community type is unknown.",
   "investigate": [
     "Can getCurrentSubreddit return a type that maps to 'unknown' at install time?",
     "Test: install with subredditType unknown; expect pending or deferred state, not complete/ineligible."
