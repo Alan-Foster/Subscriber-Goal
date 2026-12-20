@@ -321,22 +321,55 @@ function maintenanceStepAllowed(workflow: string, deadlineMs: number): boolean {
 }
 
 type MaintenanceStepResult = { summary: unknown } | { skipped: string };
-// How one maintenance step ended, for the action's typed outcome (06A). A
-// step that ran keeps the counts that weren't zero.
-type MaintenanceStepOutcome = { ran: string } | "failed" | { skipped: string };
+// How one maintenance step ended, for the action's typed outcome (06A).
+// `acted` means its summary had a non-zero count.
+type MaintenanceStepOutcome =
+  { ran: { acted: boolean } } | "failed" | { skipped: string };
 
-/** `scanned=3,repaired=1`: only the counts and flags that say something happened. */
-export function describeStepSummary(summary: unknown): string {
-  if (!summary || typeof summary !== "object") return "";
-  return Object.entries(summary)
-    .filter(
+/** Fields of a step summary that count items that failed (#545 F3). */
+const failedCountFields = ["failed", "creationFailed"] as const;
+
+/**
+ * The counts and flags that say something happened, as diagnostic fields.
+ * Strings such as a backfill's `status` are kept only beside a count.
+ */
+export function stepSummaryFields(
+  summary: unknown,
+): Record<string, number | boolean | string> {
+  if (!summary || typeof summary !== "object") return {};
+  const entries = Object.entries(summary as Record<string, unknown>);
+  const fields = Object.fromEntries(
+    entries.filter(
       ([, value]) =>
-        (typeof value === "number" && value !== 0) ||
-        value === true ||
-        typeof value === "string",
-    )
-    .map(([name, value]) => `${name}=${String(value)}`)
-    .join(",");
+        (typeof value === "number" && value !== 0) || value === true,
+    ),
+  ) as Record<string, number | boolean | string>;
+  if (Object.keys(fields).length === 0) return {};
+  for (const [name, value] of entries)
+    if (typeof value === "string") fields[name] = value;
+  return fields;
+}
+
+// A step that did something prints its counts on its own line, so the run
+// summary keeps only its name (#545 F1: a 300-character field cut off the
+// counts). Failed items are reported to the run as a failure (F3), so they
+// get a repeat count; each step has already logged the item itself.
+function reportStepResult(
+  step: { workflow: string; label: string },
+  summary: unknown,
+  fail: CronFailureReporter,
+): boolean {
+  const fields = stepSummaryFields(summary);
+  if (Object.keys(fields).length === 0) return false;
+  const failed = failedCountFields.some(
+    (name) => typeof fields[name] === "number",
+  );
+  logDiagnostic(failed ? "warn" : "info", "scheduler_maintenance_step_result", {
+    workflow: step.workflow,
+    ...fields,
+  });
+  if (failed) fail(`${step.workflow}:items_failed`);
+  return true;
 }
 
 async function runMaintenanceStep(
@@ -351,11 +384,10 @@ async function runMaintenanceStep(
   try {
     const result = await run();
     logSlowSubStep(step.label, stepStartedAt);
+    if ("skipped" in result) return [step.label, { skipped: result.skipped }];
     return [
       step.label,
-      "skipped" in result
-        ? { skipped: result.skipped }
-        : { ran: describeStepSummary(result.summary) },
+      { ran: { acted: reportStepResult(step, result.summary, fail) } },
     ];
   } catch (error) {
     logDiagnostic(
@@ -369,8 +401,8 @@ async function runMaintenanceStep(
   }
 }
 
-// ran=N, then each step that ran with its non-zero counts, and each skipped
-// step with its reason. Every step skipped for the budget is
+// ran=N, then each step that did something (its counts are on its own
+// line), and each skipped step with its reason. Every step skipped for the budget is
 // skipped(budget_exhausted) (06A).
 function maintenanceOutcome(
   steps: ReadonlyArray<[string, MaintenanceStepOutcome]>,
@@ -381,7 +413,7 @@ function maintenanceOutcome(
   const details = steps.flatMap(([label, outcome]) => {
     if (typeof outcome !== "object") return [];
     if ("skipped" in outcome) return [`${label}:${outcome.skipped}`];
-    return outcome.ran ? [`${label}(${outcome.ran})`] : [];
+    return outcome.ran.acted ? [label] : [];
   });
   if (
     steps.every(

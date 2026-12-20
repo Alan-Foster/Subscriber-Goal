@@ -525,7 +525,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
-      "evidence": "src/server/triggers/scheduler.ts:359",
+      "evidence": "src/server/triggers/scheduler.ts:391",
       "note": "The manifest maps posts-updater-job to the expected endpoint. scheduler_task_failed only applies once the maintenance callback runs. Registration alone cannot establish delivery or worker entry.",
       "by": "S8"
     },

@@ -688,7 +688,7 @@
       "test": "src/server/triggers/scheduler.test.ts: counts an archived post on every run but logs it once (R-W5-18)",
       "note": "Skipped posts and per-run outcomes aren't counted. 06A (#413): the run summary reports attempted, paused, archived and deferred counts for queued posts.",
       "by": "S9",
-      "evidence": "src/server/utils/cronRun.ts:241"
+      "evidence": "src/server/utils/cronRun.ts:244"
     },
     "10.01": {
       "tests": "covered",

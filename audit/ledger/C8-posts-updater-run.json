@@ -37,7 +37,7 @@
       "by": "W8",
       "note": "A cron run that never arrives leaves no trace. 06A (#413): the next run summary reports previousRun and, after a gap, previousRunGapMs and missedRuns. A cron that stops entirely is still visible only by the missing summary lines (D15: observational).",
       "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed); src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "The next cron_run_summary reports previousRun, previousRunGapMs and missedRuns from cron run marks; a cron that stops completely or skipped mid-run actions leaves no line until the next run."
     },
     "1.06": {
@@ -48,7 +48,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "Gate results are passed to later actions; the test covers the paused case only. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:615"
+      "evidence": "src/server/triggers/scheduler.ts:647"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -177,7 +177,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s3-events.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S3",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
     },
     "3.08": {
@@ -195,7 +195,7 @@
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/triggers/scheduler.test.ts: prints no start line; the summary shows the run",
       "note": "Assessed from audit/reviews/s3-events.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S3",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
     },
     "4.01": {
@@ -205,7 +205,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.02": {
@@ -222,7 +222,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.04": {
@@ -239,7 +239,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
     "4.06": {
@@ -249,7 +249,7 @@
       "records": ["R-W8-02"],
       "by": "W8",
       "note": "MILESTONE_NOTIFICATION_DELIVERY_ENABLED=false makes milestone recovery return at src/server/jobs/milestoneNotificationRecovery.ts:92 with no log. 06A (#413): a disabled milestone delivery prints a skip reason in the run summary.",
-      "evidence": "src/server/utils/cronRun.ts:241",
+      "evidence": "src/server/utils/cronRun.ts:244",
       "test": "src/server/triggers/scheduler.test.ts: prints no start line; the summary shows the run"
     },
     "4.07": {
@@ -258,7 +258,7 @@
       "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
@@ -277,7 +277,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "recoveryAllows && healthAllows; only the recovery-paused case is tested. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:615"
+      "evidence": "src/server/triggers/scheduler.ts:647"
     },
     "4.10": {
       "tests": "covered",
@@ -285,7 +285,7 @@
       "output": "logged",
       "records": ["R-W8-03", "R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status."
     },
@@ -344,7 +344,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -398,7 +398,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "A recovery incident keeps permission work paused; on main the paused state isn't logged per run. 06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason.",
-      "evidence": "src/server/triggers/scheduler.ts:615"
+      "evidence": "src/server/triggers/scheduler.ts:647"
     },
     "6.06": {
       "tests": "not_relevant",
@@ -415,7 +415,7 @@
       "by": "W8",
       "note": "A run killed at 30 s skips the remaining actions; on main nothing marks the run incomplete. 06A (#413): a run killed before its finish mark shows as previousRun=unfinished in the next summary. The skipped actions are still skipped (R-S7-07).",
       "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed); src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "The next cron_run_summary reports previousRun, previousRunGapMs and missedRuns from cron run marks; a cron that stops completely or skipped mid-run actions leaves no line until the next run."
     },
     "6.08": {
@@ -430,7 +430,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
       "by": "S7"
@@ -462,7 +462,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/cronRun.test.ts: counts a failure that repeats across runs, with its first recorded time and a one-day expiry; src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02)",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7"
     },
@@ -472,7 +472,7 @@
       "output": "logged",
       "records": ["R-S7-07"],
       "test": "src/server/triggers/scheduler.test.ts: stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): queued post updates stop at the run deadline and log the deferred count; the rest run first next minute (R-S7-07).",
       "by": "S7"
     },
@@ -489,7 +489,7 @@
       "output": "logged",
       "records": ["R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)",
-      "evidence": "src/server/utils/cronRun.ts:138",
+      "evidence": "src/server/utils/cronRun.ts:141",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 06A (#413): actions that catch their own errors report them through fail, and due workers that retry or exhaust count as failed with a repeat count.",
       "by": "S7"
     },
@@ -508,7 +508,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary reports every executed step and its duration when the tick reaches the handler; hosted scheduler registration or missed deliveries are only inferred from subsequent run marks.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -521,7 +521,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -539,7 +539,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -549,7 +549,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: does not perform a stale repair after overlapping work maps a successor",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -566,7 +566,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -578,7 +578,7 @@
       "test": "src/server/triggers/scheduler.test.ts: runs the legacy after-subscribe migration during an NSFW scheduler tick",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A exercises bounded cancellation, five-attempt exhaustion and replay through the worker. It cannot prove that an older installation actually retained a recurring job or that repair recurs on a deadline (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -589,7 +589,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/utils/cronRun.test.ts: keeps running later actions after one throws, and logs the failure; src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Since #255 every action runs inside cronRun, which catches and logs.",
       "by": "S9"
     },
@@ -607,7 +607,7 @@
       "records": ["R-W8-03", "R-W8-02"],
       "note": "The health gate treats 'no result this minute' as healthy. 06A (#413): verified that a missing result means no incident: resolveAppAccountHealthGate returns unhealthy while a retry is active, even when its lock is busy or its budget deferred. The summary now names the health status.",
       "by": "S9",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "test": "src/server/core/appAccountHealth.test.ts: indexes a legacy retry at its original time and runs it once across overlapping ticks; src/server/core/appAccountHealth.test.ts: keeps the gate closed when the scheduler budget defers a due retry; src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)"
     },
     "9.04": {
@@ -630,7 +630,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/triggers/scheduler.test.ts: keeps running later actions when one throws, and prints a run summary",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "by": "S9"
     },
     "9.07": {
@@ -641,7 +641,7 @@
       "note": "A run killed at 30 s skips the remaining actions and prints no summary. 06A (#413): a run killed before its finish mark shows as previousRun=unfinished in the next summary. The skipped actions are still skipped (R-S7-07).",
       "by": "S9",
       "test": "src/server/triggers/scheduler.test.ts: shows in the next summary whether the previous run finished (R-W8-01); src/server/utils/cronRunMarks.test.ts: reports a run that started but never finished (killed); src/server/utils/cronRunMarks.test.ts: reports missed minutes when a run was never delivered",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "The next cron_run_summary reports previousRun, previousRunGapMs and missedRuns from cron run marks; a cron that stops completely or skipped mid-run actions leaves no line until the next run."
     },
     "9.08": {
@@ -650,7 +650,7 @@
       "output": "logged",
       "records": ["R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)",
-      "evidence": "src/server/utils/cronRun.ts:138",
+      "evidence": "src/server/utils/cronRun.ts:141",
       "note": "Most actions catch their own errors, so the run summary counts them as ok. 06A (#413): actions that catch their own errors report them through fail, and due workers that retry or exhaust count as failed with a repeat count.",
       "by": "S9"
     },
@@ -800,7 +800,7 @@
       "test": "src/server/triggers/scheduler.test.ts: continues independent work while permission-dependent queues wait, then resumes",
       "note": "Assessed from audit/reviews/s12-config.md. 06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
       "by": "S12",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line."
     },
     "12.02": {
@@ -816,7 +816,7 @@
       "output": "logged",
       "records": ["R-S8-01"],
       "test": "src/server/core/schedulerJobCleanup.integration.test.ts: cancels exactly the verified obsolete jobs, confirms absence and skips on replay",
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Assessed from audit/reviews/s12-config.md. 01A covers local Blocks-name and retired invite-job inventory, selective cancellation and replay using Devvit 0.15.7. Presence of a surviving job on a real legacy install remains unverified (D10/D25).",
       "by": "S12"
     },
@@ -825,7 +825,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/utils/cronRun.ts:103",
+      "evidence": "src/server/utils/cronRun.ts:106",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -859,7 +859,7 @@
       "records": ["R-W8-01", "R-S8-01"],
       "by": "W8",
       "note": "01A covers inventory once the due worker starts; it cannot prove delivery of a legacy job or detect a worker that never starts (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -870,7 +870,7 @@
       "output": "logged",
       "records": [],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:586",
+      "evidence": "src/server/triggers/scheduler.ts:618",
       "note": "Since the one-line change there is no start line: each run ends with cron_run_summary, and a run that stopped before it shows as previousRun=unfinished in the next summary (R-W8-01).",
       "test": "src/server/triggers/scheduler.test.ts: prints no start line; the summary shows the run"
     },
@@ -880,7 +880,7 @@
       "output": "logged",
       "records": ["R-W8-02"],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:615",
+      "evidence": "src/server/triggers/scheduler.ts:647",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)",
       "note": "06A (#413): each gate prints acted(open:<reason>) or skipped(gate_closed:<reason>) in the run summary, and every later action names its skip reason."
     },
@@ -897,7 +897,7 @@
       "output": "logged",
       "records": ["R-W8-04"],
       "by": "W8",
-      "evidence": "src/server/utils/cronRun.ts:138",
+      "evidence": "src/server/utils/cronRun.ts:141",
       "test": "src/server/triggers/scheduler.test.ts: reports the hub's ingestion outcome, counting a failed ingestion (R-W8-04)",
       "note": "06A (#413): the hub ingestion status and non-zero counts are in the summary; a failed ingestion counts as a failed action."
     },
@@ -908,7 +908,7 @@
       "records": ["R-W8-02", "R-S8-02"],
       "by": "W8",
       "note": "On main, skips and gate decisions aren't logged; #255 adds the run summary (and R-S8-02's fix). 06A (#413): every action reports acted, skipped(reason) or idle in the run summary; gate reasons are named.",
-      "evidence": "src/server/utils/cronRun.ts:241",
+      "evidence": "src/server/utils/cronRun.ts:244",
       "test": "src/server/triggers/scheduler.test.ts: names the recovery or health status when a gate closes, and keeps maintenance running (R-W8-02, D12)"
     },
     "13.07": {
@@ -918,7 +918,7 @@
       "records": ["R-W8-01"],
       "by": "W8",
       "note": "06A (#413): run start and finish marks (cron_run_marks_v1:posts_updater, 7-day TTL) feed previousRun into the next summary.",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -937,7 +937,7 @@
       "records": ["R-W8-01", "R-S8-01", "R-S8-04"],
       "by": "W8",
       "note": "01A verifies a cleanup summary and repeat counts for uncertain cancellations. Missing scheduler activity still needs independent evidence (D10/D25). 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
-      "evidence": "src/server/utils/cronRun.ts:277",
+      "evidence": "src/server/utils/cronRun.ts:285",
       "compensation": "cron_run_summary includes previousRun, previousRunGapMs and missedRuns from persisted run marks once a later tick executes; a permanently stopped or never-delivered cron produces no line.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"

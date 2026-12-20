@@ -178,7 +178,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts; src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "note": "The updater calls the observation even with no queued posts. A Reddit lookup error logs current_subreddit at scheduler.ts:133 and skips the observation. A rejected observation logs subscriber_daily_stats. The mocked worker cannot prove storage or recurring delivery.",
       "by": "S3"
     },
@@ -375,7 +375,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: establishes a new baseline at exactly UTC midnight; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "by": "W3",
       "note": "The updater logs a rejected observation. An established first observation over an hour late also reports subscriber_baseline_set."
     },
@@ -430,7 +430,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps one baseline across concurrent observations; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "by": "W3",
       "note": "The updater logs a rejected observation. The storage test checks concurrent baseline selection. A silent overwrite would not trigger the catch."
     },
@@ -509,7 +509,7 @@
       "test": "src/server/data/subscriberDailyStats.test.ts: keeps the original baseline when a retry follows a failed summary write; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
       "note": "The storage fixture retries explicitly after a failed summary write. At 104 subscribers the original baseline remains 100 and growth is four.",
       "by": "S7",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "compensation": "scheduler_task_failed identifies subscriber_daily_stats after a rejected write. It cannot establish that a later updater tick ran.",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
       "acceptance": "https://github.com/Alan-Foster/Subscriber-Goal/issues/234#issuecomment-7855257901"
@@ -540,7 +540,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts; src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "note": "The updater calls the observation even with no queued posts. A Reddit lookup error logs current_subreddit at scheduler.ts:133 and skips the observation. A rejected observation logs subscriber_daily_stats. The mocked worker cannot prove storage or recurring delivery.",
       "by": "S8"
     },
@@ -594,7 +594,7 @@
       "output": "logged",
       "records": ["R-S8-02"],
       "test": "src/server/triggers/scheduler.test.ts: records the aggregate total even with no queued posts; src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "note": "The updater calls the observation even with no queued posts. A Reddit lookup error logs current_subreddit at scheduler.ts:133 and skips the observation. A rejected observation logs subscriber_daily_stats. The mocked worker cannot prove storage or recurring delivery.",
       "by": "S8",
       "limitation": "Caller tests verify startCronRun, gap detection, and due-job dispatch; whether Reddit's external scheduler delivers every minute tick is verified via post-deploy devvit logs under #237/#234 (R-S8-04).",
@@ -662,7 +662,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S8-02", "R-S7-02"],
-      "evidence": "src/server/utils/cronRun.ts:138",
+      "evidence": "src/server/utils/cronRun.ts:141",
       "note": "The catch calls fail(\"subscriber_daily_stats\") at scheduler.ts:159. Removing that call survived the scheduler isolation, typed outcome and caught-action tests. The latter injects a migration failure. Require a daily-specific summary assertion.",
       "by": "S9",
       "test": "src/server/triggers/scheduler.test.ts: counts a failure that a real action catches itself (R-S8-02); src/server/jobs/automaticGoalRetry.test.ts: returns the successor counts and reports a failed attempt; src/server/core/goalHealth.test.ts: reports how each check ended to the run summary (sweep 06A)"
@@ -729,7 +729,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: shows weekly growth below seven and switches to today at seven; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "by": "W3",
       "note": "The updater logs a rejected observation. The storage test checks displayed growth. A plausible but incorrect count can pass silently."
     },
@@ -910,7 +910,7 @@
       "test": "src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
       "note": "The daily tests assert the workflow and continued work. They do not establish the repeat count in the run summary.",
       "by": "W3",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "compensation": "The inner failure logs even when the updater continues. A missing call to the cron failure reporter would still leave this error line."
     },
     "13.07": {
@@ -919,7 +919,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subscriberDailyStats.test.ts: prunes daily fields older than the eight retained buckets; src/server/triggers/scheduler.test.ts: isolates aggregate observation failures from the remaining scheduler",
-      "evidence": "src/server/triggers/scheduler.ts:698",
+      "evidence": "src/server/triggers/scheduler.ts:730",
       "by": "W3",
       "note": "The updater logs a rejected observation. The storage test checks expired fields. A successful deletion response is not independently verified in production."
     },

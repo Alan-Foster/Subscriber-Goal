@@ -549,6 +549,13 @@ export class FakeRedisImpl {
       hIncrBy: async (key: string, field: string, amount: number) => {
         queued.push(() => this.hIncrBy(key, field, amount));
       },
+      hSetNX: async (key: string, field: string, value: string) => {
+        queued.push(() => this.hSetNX(key, field, value));
+      },
+      // A missing field is a nil reply, which Devvit rejects (S12).
+      hGet: async (key: string, field: string) => {
+        queued.push(async () => (await this.hGet(key, field)) ?? null);
+      },
       expire: async (key: string, seconds: number) => {
         queued.push(() => this.expire(key, seconds));
       },
