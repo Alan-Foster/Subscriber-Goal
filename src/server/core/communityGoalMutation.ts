@@ -27,6 +27,12 @@ export const communityGoalMutationLockTtlMs = boundedLockTtlMs(
 export type CommunityGoalMutationLease = {
   key: typeof communityGoalMutationLockKey;
   token: string;
+  /** This run's own clock, started once Redis confirmed it owns the lock. */
+  timing?: {
+    label: CommunityLeaseLabel;
+    acquiredAtMs: number;
+    waitedMs: number;
+  };
 };
 
 export class CommunityGoalMutationInProgressError extends Error {
@@ -46,28 +52,37 @@ export async function acquireCommunityGoalMutationLease(
   label: CommunityLeaseLabel,
   onBusy?: (holder: LeaseHolder | undefined) => void,
 ): Promise<CommunityGoalMutationLease | undefined> {
+  const startedAt = Date.now();
   const token = await acquireRedisLock(
     redis,
     communityGoalMutationLockKey,
     communityGoalMutationLockTtlMs,
     {
       nowMs,
-      token: createLeaseToken(label, Date.now()),
+      token: createLeaseToken(label, startedAt),
       onBusy: (ownerToken) => onBusy?.(parseLeaseHolder(ownerToken)),
     },
   );
-  return token ? { key: communityGoalMutationLockKey, token } : undefined;
+  if (!token) return undefined;
+  const acquiredAtMs = Date.now();
+  return {
+    key: communityGoalMutationLockKey,
+    token,
+    timing: { label, acquiredAtMs, waitedMs: acquiredAtMs - startedAt },
+  };
 }
 
+/** Releases the lease and logs a long wait or hold. */
 export async function releaseCommunityGoalMutationLease(
   redis: RedisClient,
   lease: CommunityGoalMutationLease,
-  waitedMs = 0,
+  waitedMs = lease.timing?.waitedMs ?? 0,
 ): Promise<void> {
   await releaseRedisLock(redis, lease.key, lease.token);
-  const holder = parseLeaseHolder(lease.token);
-  if (holder)
-    logLeaseTiming(holder.label, waitedMs, Date.now() - holder.acquiredAtMs);
+  if (lease.timing) {
+    const { label, acquiredAtMs } = lease.timing;
+    logLeaseTiming(label, waitedMs, Date.now() - acquiredAtMs);
+  }
 }
 
 /**

@@ -4,6 +4,8 @@ import {
   CommunityGoalMutationInProgressError,
   communityGoalMutationLockKey,
   communityGoalMutationLockTtlMs,
+  acquireCommunityGoalMutationLease,
+  releaseCommunityGoalMutationLease,
   withCommunityGoalMutationLease,
 } from "../core/communityGoalMutation";
 import type { RedisClient } from "../types";
@@ -296,6 +298,57 @@ describe("releaseOwnedRedisLock", () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([
+    ["the wrapper", "slow acquire", 6_000, 0, 6_000, 0],
+    ["the wrapper", "slow work", 0, 6_000, 0, 6_000],
+    ["a direct caller", "slow acquire", 6_000, 0, 6_000, 0],
+    ["a direct caller", "slow work", 0, 6_000, 0, 6_000],
+  ])(
+    "counts time once for %s: %s",
+    async (caller, _case, acquireMs, workMs, waitedMs, heldMs) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const pass = (ms: number) => vi.setSystemTime(Date.now() + ms);
+      try {
+        const fake = new FakeRedisImpl();
+        const client = fake as unknown as RedisClient;
+        const set = fake.set.bind(fake);
+        vi.spyOn(fake, "set").mockImplementation(async (...args) => {
+          pass(acquireMs);
+          return set(...args);
+        });
+        if (caller === "the wrapper") {
+          await withCommunityGoalMutationLease(
+            client,
+            async () => pass(workMs),
+            undefined,
+            undefined,
+            "app_repair",
+          );
+        } else {
+          const lease = await acquireCommunityGoalMutationLease(
+            client,
+            Date.now(),
+            "app_repair",
+          );
+          pass(workMs);
+          await releaseCommunityGoalMutationLease(client, lease!);
+        }
+        const timing = info.mock.calls
+          .map((args) => String(args[0]))
+          .filter((line) => line.includes('"event":"community_lease_timing"'));
+        expect(timing).toEqual([
+          expect.stringContaining(
+            `"label":"app_repair","waitedMs":${waitedMs},"heldMs":${heldMs}`,
+          ),
+        ]);
+      } finally {
+        info.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("lets a later caller acquire the community mutation lease after an unreleased lock expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: 1_700_000_000_000 });

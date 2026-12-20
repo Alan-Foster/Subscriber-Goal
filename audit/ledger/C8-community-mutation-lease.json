@@ -207,7 +207,7 @@
       "by": "W8",
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "note": "A busy lease rejects moderator actions; on main the rejection and its holder aren't logged (#256 adds this). 05A (#348): moderator forms wait up to 4 s for a busy lease, and the busy outcome is logged with the caller's label.",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -395,7 +395,7 @@
       "records": ["R-S7-07", "R-S7-02", "R-S7-03"],
       "by": "W8",
       "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; a holder killed at 30 s still leaves the lease until its TTL. Killed claims are 05B's (runner) and the owned-lock guard is 05C's. Limitation (05C, #350): a holder killed at 30 s still leaves the lease until its 60 s TTL; the fake Redis ignores expiration and a killed process cannot be simulated. Every waiter now treats the busy lease as a logged defer (onboarding, app repair, highlight reconciliation, scheduled-post displacement, creation).",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82",
       "test": "src/server/utils/redisOwnedLock.test.ts: lets a later caller acquire the community mutation lease after an unreleased lock expires"
     },
     "6.08": {
@@ -443,7 +443,7 @@
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy lease no longer rejects a moderator's create form at once (R-S7-01, confirmed and fixed); the holder's lock is untouched.",
       "by": "S7",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "7.05": {
       "tests": "covered",
@@ -549,7 +549,7 @@
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05C (#350): every busy lease logs community_lease_busy with the waiter's label (#237); the cron callers' busy skips are tested.",
       "by": "S8",
       "test": "src/server/core/communityGoalLeaseDiagnostics.test.ts: names the waiter and its wait when the lease is busy, with no Redis call; src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees; src/server/core/onboardingSubscriberGoal.test.ts: logs a skipped run while the community lease is busy and keeps the goal due (R-W5-03)",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "9.01": {
       "tests": "covered",
@@ -604,7 +604,7 @@
       "test": "src/server/utils/redisOwnedLock.test.ts: releases the lease when work fails and lets the next attempt run",
       "note": "A holder killed at 30 s leaves the lease until its 60 s TTL expires. 05A (#348): unchanged; see 6.07 (05B/05C). Limitation (05C, #350): work that throws releases the lease; a holder killed outright leaves it until the TTL, which the fake Redis cannot expire (see 6.07).",
       "by": "S9",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "9.08": {
       "tests": "covered",
@@ -847,7 +847,7 @@
       "by": "W8",
       "test": "src/server/triggers/scheduler.test.ts: defers a completed source's cleanup on a busy lease with an info log, not an error (#348); src/server/core/communityGoalLeaseDiagnostics.test.ts: names the waiter and its wait when the lease is busy, with no Redis call",
       "note": "05A (#348): busy outcomes at the completed-goal cleanup, creation and the other 05A sites are logged.",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "13.07": {
       "tests": "not_relevant",
@@ -871,7 +871,7 @@
       "by": "W8",
       "note": "Nothing records how long the lease is held, so starvation isn't visible on main (#256). 05A (#348): long holds are logged at release (#256); busy waits name the waiter.",
       "test": "src/server/core/communityGoalLeaseDiagnostics.test.ts: logs long holds at release, and stays quiet for short ones",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:92"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:99"
     }
   }
 }

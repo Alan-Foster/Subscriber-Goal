@@ -128,6 +128,10 @@ was read or an earlier app version took it. A `holderHeldMs` over 30,000 means
 the holder's request was already past its limit, so it was probably killed or
 failed to release the lock.
 
+`holderHeldMs` is approximate: it counts from just before the holder wrote the
+lock. `heldMs` is exact for the work done, because it starts once the holder has
+confirmed it owns the lock. Time spent taking the lock counts only in `waitedMs`.
+
 ## Client diagnostics
 
 If startup still fails at the end of the 30-second recovery window,

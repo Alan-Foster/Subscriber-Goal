@@ -477,7 +477,7 @@
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): the busy lease now logs community_lease_busy with label scheduled_post_displacement (it was 'unlabeled'), keeps the check queued and keeps the other holder's lease.",
       "by": "S7",
       "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75"
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82"
     },
     "7.05": {
       "tests": "covered",
@@ -888,8 +888,8 @@
       "note": "A busy lease is swallowed at :301 and retried next tick. 05C (#350): the busy skip is logged with its label before the check is requeued.",
       "by": "W6",
       "test": "src/server/core/scheduledPostDisplacement.test.ts: logs a busy community lease, keeps the check queued and runs it once the lease frees",
-      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:75",
-      "compensation": "communityGoalLeaseDiagnostics.ts:75 logs community_lease_busy at info before the displacement check defers; info-level filtering hides busy skips."
+      "evidence": "src/server/core/communityGoalLeaseDiagnostics.ts:82",
+      "compensation": "communityGoalLeaseDiagnostics.ts:82 logs community_lease_busy at info before the displacement check defers; info-level filtering hides busy skips."
     },
     "13.02": {
       "tests": "covered",

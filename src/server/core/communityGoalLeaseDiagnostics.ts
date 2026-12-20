@@ -36,7 +36,11 @@ export type CommunityLeaseLabel = (typeof communityLeaseLabels)[number];
 /** Who holds the lease, read back from the lock value. */
 export type LeaseHolder = { label: CommunityLeaseLabel; acquiredAtMs: number };
 
-/** A unique lock token that also names its holder: `label|acquiredAtMs|uuid`. */
+/**
+ * A unique lock token that also names its holder: `label|acquiredAtMs|uuid`.
+ * The time is taken just before the lock is written, so an age worked out from
+ * it includes the holder's own acquire time. The holder logs its exact hold.
+ */
 export function createLeaseToken(
   label: CommunityLeaseLabel,
   acquiredAtMs: number,
@@ -58,7 +62,7 @@ export function parseLeaseHolder(
     : undefined;
 }
 
-/** Log fields naming the holder. `holderHeldMs` is absent when unknown. */
+/** Log fields naming the holder. `holderHeldMs` is approximate, absent when unknown. */
 export function leaseHolderFields(holder: LeaseHolder | undefined): {
   holder: string;
   holderHeldMs?: number;
