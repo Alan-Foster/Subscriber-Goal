@@ -10,7 +10,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FakeRedisImpl } from "../../testing/faultHarness";
 import { resetDiagnosticOnceKeys } from "../../../shared/diagnostics";
 import { diagnosticLines } from "../../testing/diagnosticLines";
-import { subscriberDailyStatsKey } from "../../data/subscriberDailyStats";
+import {
+  getUtcDayStartMs,
+  subscriberDailyStatsKey,
+} from "../../data/subscriberDailyStats";
 import {
   ensureSavedSubredditDisplayName,
   subredditDisplayNameKey,
@@ -336,9 +339,13 @@ it.each(["tiny", "cta"])(
           state: { subreddit: { name: "EXAMPLEsub", subscribers: 123 } },
         },
       });
-      expect(
-        await store.hGet("subscriber_daily_stats_v1", "latestSubscribers"),
-      ).toBe("123");
+      if (route === "init") {
+        expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual({});
+      } else {
+        expect(
+          await store.hGet(subscriberDailyStatsKey, "latestSubscribers"),
+        ).toBe("123");
+      }
       expect(await store.hGetAll("subscriber_goals")).toEqual(before);
     }
   },
@@ -700,5 +707,56 @@ it.each([
 
     failing.mockRestore();
     expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual({});
+  },
+);
+
+it.each(["tiny", "cta"])(
+  "uses the live %s count with the saved baseline without updating daily stats on init",
+  async (height) => {
+    await savedGoal(height);
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 7, 31, 12));
+    const day = getUtcDayStartMs(Date.now());
+    const saved = { [`baseline:${day}`]: "113", latestSubscribers: "120" };
+    await store.hSet(subscriberDailyStatsKey, saved);
+    expect(await read("init")).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          subreddit: {
+            subscribers: 123,
+            growth: { count: 10, period: "today" },
+          },
+        },
+      },
+    });
+    expect(await store.hGetAll(subscriberDailyStatsKey)).toEqual(saved);
+  },
+);
+
+it.each(["tiny", "cta"])(
+  "keeps %s init usable and logs when the growth read fails with a live count",
+  async (height) => {
+    await savedGoal(height);
+    const warn = vi.spyOn(console, "warn");
+    const readHash = store.hGetAll.bind(store);
+    vi.spyOn(store, "hGetAll").mockImplementation((key) =>
+      key === subscriberDailyStatsKey
+        ? Promise.reject(new Error("stats unavailable"))
+        : readHash(key),
+    );
+    expect(await read("init")).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          postHeight: height,
+          subreddit: { subscribers: 123, growth: { count: 1, period: "week" } },
+        },
+      },
+    });
+    expect(diagnosticLines(warn, "subscriber_growth_read_failed")).toHaveLength(
+      1,
+    );
+    expect(store.hashes.has(subscriberDailyStatsKey)).toBe(false);
+    expect((await read("refresh")).status).toBe(503);
   },
 );

@@ -35,6 +35,7 @@ const hoisted = vi.hoisted(() => ({
   getPublicAppSettings: vi.fn(),
   getSubGoalData: vi.fn(),
   getSubredditIcon: vi.fn(),
+  readDailySubscriberGrowth: vi.fn(),
   observeDailySubscriberCount: vi.fn(),
   getLastKnownSubscriberCount: vi.fn(),
   isTrackedSubscriber: vi.fn(),
@@ -114,6 +115,7 @@ vi.mock("../data/subscriptionAttempt", async (importOriginal) => {
 
 vi.mock("../data/subscriberDailyStats", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../data/subscriberDailyStats")>()),
+  readDailySubscriberGrowth: hoisted.readDailySubscriberGrowth,
   observeDailySubscriberCount: hoisted.observeDailySubscriberCount,
   getLastKnownSubscriberCount: hoisted.getLastKnownSubscriberCount,
 }));
@@ -201,6 +203,10 @@ describe("publicApi routes", () => {
     });
     hoisted.getPublicAppSettings.mockReturnValue({ promoSubreddit: "SubGoal" });
     hoisted.getSubredditIcon.mockResolvedValue("/icon.png");
+    hoisted.readDailySubscriberGrowth.mockResolvedValue({
+      count: 5,
+      period: "today",
+    });
     hoisted.observeDailySubscriberCount.mockResolvedValue({
       growth: { count: 5, period: "today" },
     });
@@ -890,11 +896,11 @@ describe("publicApi routes", () => {
     );
     expect(hoisted.getSubredditIcon).not.toHaveBeenCalled();
     expect(response.state).not.toHaveProperty("appSettings");
-    expect(hoisted.observeDailySubscriberCount).toHaveBeenCalledWith(
+    expect(hoisted.readDailySubscriberGrowth).toHaveBeenCalledWith(
       hoisted.redis,
       100,
-      { displayedSubscribers: 100 },
     );
+    expect(hoisted.observeDailySubscriberCount).not.toHaveBeenCalled();
   });
 
   describe("initialization statistics", () => {

@@ -377,7 +377,15 @@ export const buildSubscribeOnlyState = async (
     (await resolveSubscriberCount(redis, liveSubscribers, "post_view"))
       .subscribers;
   const [growth, ctaActivity] = await Promise.all([
-    observeViewGrowth(liveSubscribers, subscribers, requireCompleteRefresh),
+    getViewGrowth(
+      liveSubscribers,
+      subscribers,
+      requireCompleteRefresh
+        ? "refresh"
+        : options?.observedSubscribers !== undefined
+          ? "subscribe"
+          : "init",
+    ),
     readViewActivity(
       postId,
       subGoalData.afterSubscribePreset,
@@ -404,16 +412,16 @@ export const buildSubscribeOnlyState = async (
 };
 
 /**
- * Records a known count and returns the growth. An unknown one only reads, and
- * a failed read doesn't block the post. A refresh fails instead, so an open post
- * keeps what it shows.
+ * Init reads the baseline maintained by the updater. Only subscribe and
+ * refresh record a new observation, and only with a known live count.
+ * A failed read blocks refresh so an open post keeps its previous values.
  */
-async function observeViewGrowth(
+async function getViewGrowth(
   liveSubscribers: number | undefined,
   displayedSubscribers: number,
-  requireCompleteRefresh = false,
+  source: "init" | "subscribe" | "refresh",
 ) {
-  if (!isKnownSubscriberCount(liveSubscribers)) {
+  if (source === "init" || !isKnownSubscriberCount(liveSubscribers)) {
     try {
       return await readDailySubscriberGrowth(redis, displayedSubscribers);
     } catch (error) {
@@ -423,7 +431,7 @@ async function observeViewGrowth(
         { workflow: "post_view", phase: "growth" },
         error,
       );
-      if (requireCompleteRefresh) throw error;
+      if (source === "refresh") throw error;
       return unknownSubscriberGrowth;
     }
   }
@@ -467,10 +475,10 @@ export const buildCtaOnlyState = async (
     "post_view",
   );
   const [growth, ctaActivity] = await Promise.all([
-    observeViewGrowth(
+    getViewGrowth(
       subreddit.numberOfSubscribers,
       subscribers,
-      requireCompleteRefresh,
+      requireCompleteRefresh ? "refresh" : "init",
     ),
     readViewActivity(
       postId,
