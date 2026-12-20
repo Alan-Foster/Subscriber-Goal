@@ -20,19 +20,27 @@ subreddit or user, isn't documented.
 
 ## Shapes
 
-| #   | Shape (message)                                                                    | Where seen                                                                | Meaning                             |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------- |
-| S1  | `13 INTERNAL: failed to fetch existing post t3_… from runtime db: post not found`  | Production, `EditCustomPost`, r/SubGoal 2026-11-27 (`R-W6-01`)            | Post gone (deleted by the app)      |
-| S2  | `redis: transaction failed` (logged as `2 UNKNOWN: …`)                             | Production, r/ReuseOrRecycle 2026-11-26 (#226, `R-S7-03`)                 | Transient: WATCH conflict           |
-| S3  | `transaction not found`                                                            | Production Redis, 2026-11-23 (AGENTS.md, "Observed platform incidents")   | Transient platform error            |
-| S4  | `7 PERMISSION_DENIED: 403 Forbidden: private`                                      | Test fixtures (`appAccountRecovery.test.ts`, `publicApi.test.ts`)         | Private subreddit, no access        |
-| S5  | `INVALID_CROSSPOST_THING` (`root_post_id`)                                         | Test fixtures (crosspost)                                                 | Crosspost source unusable           |
-| S6  | HTTP `404`/`410`, or `code` `NOT_FOUND`/`GONE`                                     | Assumed by the core classifier; **never seen in production logs**         | Missing resource                    |
-| S7  | `13 INTERNAL: upstream unavailable`                                                | Test fixture only                                                         | Transient                           |
-| S8  | `Post is archived` and similar                                                     | Test fixtures; production text unverified                                 | Archived post can't be changed      |
-| S9  | Client: HTTP 5xx/429, `Failed to call devvit application` body, HTML body          | Client tests                                                              | Transient gateway or server failure |
-| S10 | `5 NOT_FOUND: post t3_… has been deleted` (numeric `code` 5)                       | Production, `EditCustomPost`, r/SubGoal 2026-12-05, 690 times (`R-W6-01`) | Post gone (deleted)                 |
-| S11 | `2 UNKNOWN: Post "https://plugins.devvit.net/…/LinksAndComments/Info": read tcp …` | Production, r/ReuseOrRecycle 2026-12-05, once                             | Transient network failure           |
+| #   | Shape (message)                                                                              | Where seen                                                                | Meaning                                                                                            |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| S1  | `13 INTERNAL: failed to fetch existing post t3_… from runtime db: post not found`            | Production, `EditCustomPost`, r/SubGoal 2026-11-27 (`R-W6-01`)            | Post gone (deleted by the app)                                                                     |
+| S2  | `redis: transaction failed` (logged as `2 UNKNOWN: …`)                                       | Production, r/ReuseOrRecycle 2026-11-26 (#226, `R-S7-03`)                 | Transient: WATCH conflict                                                                          |
+| S3  | `transaction not found`                                                                      | Production Redis, 2026-11-23 (AGENTS.md, "Observed platform incidents")   | Transient platform error                                                                           |
+| S4  | `7 PERMISSION_DENIED: 403 Forbidden: private`                                                | Test fixtures (`appAccountRecovery.test.ts`, `publicApi.test.ts`)         | Private subreddit, no access                                                                       |
+| S5  | `INVALID_CROSSPOST_THING` (`root_post_id`)                                                   | Test fixtures (crosspost)                                                 | Crosspost source unusable                                                                          |
+| S6  | HTTP `404`/`410`, or `code` `NOT_FOUND`/`GONE`                                               | Assumed by the core classifier; **never seen in production logs**         | Missing resource                                                                                   |
+| S7  | `13 INTERNAL: upstream unavailable`                                                          | Test fixture only                                                         | Transient                                                                                          |
+| S8  | `Post is archived` and similar                                                               | Test fixtures; production text unverified                                 | Archived post can't be changed                                                                     |
+| S9  | Client: HTTP 5xx/429, `Failed to call devvit application` body, HTML body                    | Client tests                                                              | Transient gateway or server failure                                                                |
+| S10 | `5 NOT_FOUND: post t3_… has been deleted` (numeric `code` 5)                                 | Production, `EditCustomPost`, r/SubGoal 2026-12-05, 690 times (`R-W6-01`) | Post gone (deleted)                                                                                |
+| S11 | `2 UNKNOWN: Post "https://plugins.devvit.net/…/LinksAndComments/Info": read tcp …`           | Production, r/ReuseOrRecycle 2026-12-05, once                             | Transient network failure                                                                          |
+| S12 | `2 UNKNOWN: unable to transform result of command N of M in transaction: valkey nil message` | Playtest 2.9.0.2, r/PythiaSpeaks 2026-12-20, statistics load              | A reply in EXEC was nil, such as `SET NX` on an existing key. Not a conflict, so a retry is no fix |
+
+**S12:** the Redis docs don't describe it. The position in the message matched the
+first `SET NX` whose key already existed. `exec` reads replies after the commands
+run, so the writes have probably been made, but that isn't confirmed in production.
+Never use `nx` inside a transaction: read the key first, with WATCH if another
+run can create it. The test fakes reject such a transaction the same way
+(`src/server/testing/devvitTransaction.ts`).
 
 ## Classifiers
 

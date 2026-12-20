@@ -1,3 +1,5 @@
+import { rejectNilReplies } from "./devvitTransaction";
+
 export async function watchTestString(
   redis: {
     get(key: string): Promise<string | undefined>;
@@ -28,7 +30,9 @@ export async function watchTestString(
     },
     exec: async () => {
       if (!commands.length || (await redis.get(key)) !== snapshot) return [];
-      for (const command of commands) await command();
+      const results = [];
+      for (const command of commands) results.push(await command());
+      rejectNilReplies(results);
       return [1];
     },
   };
@@ -97,7 +101,7 @@ export async function watchTestHash(
       }
       const results = [];
       for (const command of commands) results.push(await command());
-      return results;
+      return rejectNilReplies(results);
     },
   };
 }

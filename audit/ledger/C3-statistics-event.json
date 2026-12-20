@@ -607,7 +607,7 @@
       "by": "S9",
       "test": "src/client/analytics/statisticsAnalytics.test.ts: falls back to an in-memory visitor ID when browser storage throws",
       "evidence": "src/client/analytics/statisticsAnalytics.ts:68",
-      "compensation": "Storage read/write exceptions fall back to an in-memory visitor ID by design (allow-silent reviewed); subsequent transport/server errors log statistics_event_failed at statisticsAnalytics.ts:68."
+      "compensation": "Storage read/write exceptions fall back to an in-memory visitor ID by design (allow-silent reviewed); subsequent transport/server errors log statistics_event_failed at statisticsAnalytics.ts:81."
     },
     "9.04": {
       "tests": "not_relevant",

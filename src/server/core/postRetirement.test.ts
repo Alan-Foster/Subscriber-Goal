@@ -531,6 +531,52 @@ describe("subscriber goal post retirement", () => {
     ).toBeUndefined();
   });
 
+  it("retires a post whose older tombstone has no job record, keeping the first reason (S12)", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_legacy";
+    const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+    const original = JSON.stringify({ reason: "first", retiredAt: 500 });
+    await redis.set(tombstoneKey, original);
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+
+    await retireSubscriberGoalPost(redis as never, postId, "second");
+    await processDue(redis);
+
+    expect(await redis.get(tombstoneKey)).toBe(original);
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
+  it("keeps the first tombstone when two requests both found none", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_raced";
+    const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+    const get = redis.get.bind(redis);
+    const slowRedis = Object.create(redis) as FakeRedisImpl;
+    let raced = false;
+    slowRedis.get = async (key: string) => {
+      const value = await get(key);
+      if (key === tombstoneKey && !raced) {
+        raced = true;
+        expect(value).toBeUndefined();
+        await retireSubscriberGoalPost(redis as never, postId, "first", 500);
+      }
+      return value;
+    };
+
+    await retireSubscriberGoalPost(slowRedis as never, postId, "second", 900);
+
+    expect(raced).toBe(true);
+    expect(JSON.parse((await get(tombstoneKey)) ?? "")).toEqual({
+      reason: "first",
+      retiredAt: 500,
+    });
+  });
+
   it("skips a mapping if its successor is retired before the transaction commits", async () => {
     const redis = new FakeRedisImpl();
     const watch = redis.watch.bind(redis);
