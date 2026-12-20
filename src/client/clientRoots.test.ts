@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import appHtml from "./app.html?raw";
+import subscribeOnlyHtml from "./subscribe-only.html?raw";
 
 const hoisted = vi.hoisted(() => ({ mountClientRoot: vi.fn() }));
 
@@ -40,4 +42,37 @@ describe("client entry points (R-W1-03)", () => {
       "subscribe_only_app",
     );
   });
+});
+
+const htmlFiles = {
+  "app.html": appHtml,
+  "subscribe-only.html": subscribeOnlyHtml,
+} as const;
+
+describe("HTML loading outline (#534)", () => {
+  const readRoot = (file: keyof typeof htmlFiles) => {
+    const doc = new DOMParser().parseFromString(htmlFiles[file], "text/html");
+    return doc.getElementById("root");
+  };
+
+  it.each([
+    ["app.html", 5],
+    ["subscribe-only.html", 1],
+  ] as const)(
+    "%s shows an outline inside #root before scripts run",
+    (file, bars) => {
+      const outline = readRoot(file)?.querySelector(".sg-html-outline");
+      expect(outline?.getAttribute("aria-busy")).toBe("true");
+      expect(outline?.children).toHaveLength(bars);
+    },
+  );
+
+  it.each(["app.html", "subscribe-only.html"] as const)(
+    "%s outline has no text, links or buttons",
+    (file) => {
+      const root = readRoot(file);
+      expect(root?.textContent?.trim()).toBe("");
+      expect(root?.querySelector("a, button, input")).toBeNull();
+    },
+  );
 });

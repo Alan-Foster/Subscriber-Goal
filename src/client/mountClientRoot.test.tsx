@@ -87,4 +87,14 @@ describe("mountClientRoot (R-W1-03)", () => {
 
     expect(container.textContent).toBe(translate("en", "post.loadError"));
   });
+
+  it("replaces the HTML loading outline when the app renders (#534)", async () => {
+    container.innerHTML =
+      '<div class="sg-html-outline" aria-busy="true"><div></div></div>';
+
+    await mount(Healthy);
+
+    expect(container.querySelector(".sg-html-outline")).toBeNull();
+    expect(container.textContent).toBe("goal ready");
+  });
 });

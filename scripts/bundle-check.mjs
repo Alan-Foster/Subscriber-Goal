@@ -34,3 +34,35 @@ try {
   );
   process.exitCode = 1;
 }
+
+// #534: the browser bundle ships only client messages; the server keeps all.
+// "moderator.delete.notDeleted" is a server-only key that must stay there.
+const serverOnlyProbe = "moderator.delete.notDeleted";
+try {
+  const { readdirSync } = await import("node:fs");
+  const clientScripts = readdirSync("dist/client").filter((name) =>
+    name.endsWith(".js"),
+  );
+  const inClient = clientScripts.filter((name) =>
+    readFileSync(`dist/client/${name}`, "utf8").includes(serverOnlyProbe),
+  );
+  const inServer = readFileSync("dist/server/index.cjs", "utf8").includes(
+    serverOnlyProbe,
+  );
+  if (inClient.length > 0 || !inServer) {
+    console.error(
+      `Message catalog split is wrong: client files with server-only messages: [${inClient.join(", ")}]; server has them: ${inServer}.`,
+    );
+    process.exitCode = 1;
+  } else {
+    console.log(
+      `Client bundle leaves out server-only messages (${clientScripts.length} scripts checked).`,
+    );
+  }
+} catch (error) {
+  console.error(
+    "Cannot check the message catalog split. Run npm run build first.",
+    error.message,
+  );
+  process.exitCode = 1;
+}

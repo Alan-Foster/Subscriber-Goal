@@ -7,9 +7,63 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
     <title>Subscriber Goal</title>
+    <style>
+      /* Outline shown before the script loads (#534). React replaces #root's
+         contents on mount. Colors match index.css and SkeletonPage. */
+      html,
+      body {
+        margin: 0;
+        background: #ffffff;
+      }
+      .sg-html-outline {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        width: 100%;
+        height: 320px;
+        padding: 24px 16px;
+        border-radius: 15px;
+        box-shadow: inset 0 0 0 2px #ffffff;
+      }
+      .sg-html-outline > div {
+        border-radius: 9999px;
+        background: #f1f5f9;
+        animation: sg-html-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      @keyframes sg-html-pulse {
+        50% {
+          opacity: 0.5;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #0b0b0c;
+        }
+        .sg-html-outline > div {
+          background: #1f2937;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sg-html-outline > div {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body class="h-full">
-    <div id="root" class="h-full"></div>
+    <div id="root" class="h-full">
+      <div class="sg-html-outline" aria-busy="true">
+        <div style="width: 100px; height: 100px"></div>
+        <div style="width: 192px; height: 20px"></div>
+        <div style="width: 70%; height: 20px; border-radius: 6px"></div>
+        <div style="width: 224px; height: 36px"></div>
+        <div style="width: 160px; height: 16px"></div>
+      </div>
+    </div>
     <script>
       try {
         performance.mark("subgoal:bootstrap");
