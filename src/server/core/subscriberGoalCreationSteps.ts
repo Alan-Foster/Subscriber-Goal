@@ -113,10 +113,10 @@ export async function createSubscriberGoalInternal(
     throw new Error("CTA-only posts require an actionable CTA.");
   }
 
-  let existingGoalPostIds: string[] = [];
   let existingClassicGoalPostIds: Array<`t3_${string}`> = [];
 
   if (recovery?.recoveredPost) {
+    let existingGoalPostIds: string[];
     [existingGoalPostIds, existingClassicGoalPostIds] =
       await getExistingGoalPostIds(redis);
     const automaticSuccessor =
@@ -138,8 +138,7 @@ export async function createSubscriberGoalInternal(
     subreddit,
   );
   if (!recovery?.recoveredPost) {
-    [existingGoalPostIds, existingClassicGoalPostIds] =
-      await getExistingGoalPostIds(redis);
+    [, existingClassicGoalPostIds] = await getExistingGoalPostIds(redis);
   }
   const textFallback = buildCreationTextFallback(
     options,

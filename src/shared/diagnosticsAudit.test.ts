@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -8,13 +8,10 @@ const diagnosticLoggerPattern = /\blogDiagnostic\s*\(/;
 const crosspostLoggerPattern = /\blogCrosspostEvent\s*\(/;
 const expectedControlFlowAnnotation = "diagnostic-allow-silent:";
 
-const getProductionFiles = (): string[] =>
+const getProductionFiles = (sourceRoot = globalThis.process.cwd()): string[] =>
   productionRoots
     .flatMap((root) =>
-      ts.sys.readDirectory(join(globalThis.process.cwd(), root), [
-        ".ts",
-        ".tsx",
-      ]),
+      ts.sys.readDirectory(join(sourceRoot, root), [".ts", ".tsx"]),
     )
     .filter((file) => !file.includes(".test.") && !file.endsWith(".d.ts"));
 
@@ -449,11 +446,16 @@ const auditSilentCatchEarlyReturns = (
 
 describe("production error diagnostics", () => {
   it("does not contain unreported catch handlers", () => {
-    const offenders = getProductionFiles().flatMap((file) =>
-      auditSource(
-        relative(globalThis.process.cwd(), file),
-        readFileSync(file, "utf8"),
-      ),
+    // Stryker inserts branches ahead of catch-local annotations. Audit the
+    // original files in the checkout, not those generated branches.
+    const cwd = globalThis.process.cwd();
+    const sourceRoot =
+      globalThis.process.env.STRYKER_MUTATOR_WORKER &&
+      basename(dirname(cwd)) === ".stryker-tmp"
+        ? dirname(dirname(cwd))
+        : cwd;
+    const offenders = getProductionFiles(sourceRoot).flatMap((file) =>
+      auditSource(relative(sourceRoot, file), readFileSync(file, "utf8")),
     );
     expect(offenders, "Unreported catch handlers").toEqual([]);
   });

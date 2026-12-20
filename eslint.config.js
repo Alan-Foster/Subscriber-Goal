@@ -50,6 +50,11 @@ export default defineConfig([
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Introduced by the v7 preset. Report existing render and effect
+      // issues without changing the v5 rules-of-hooks or dependency checks.
+      "react-hooks/purity": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
       "react-refresh/only-export-components": [
         "warn",
         { allowConstantExport: true },
