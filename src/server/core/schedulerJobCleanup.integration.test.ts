@@ -510,6 +510,129 @@ test("caps the named jobs, puts unexpected ones first and counts the rest (R-S8-
   ]);
 });
 
+/** Runs one cleanup and returns its summary and the conflicts it named. */
+async function runAndReadConflicts(
+  fixture: Awaited<ReturnType<typeof cleanupFixture>>,
+) {
+  const info = vi.spyOn(console, "info");
+  const warn = vi.spyOn(console, "warn");
+  expect(await fixture.run()).toBe("complete");
+  const [summary] = diagnosticLines(info, "scheduler_job_cleanup_summary");
+  const names = (level: typeof info) =>
+    diagnosticLines(level, "scheduler_job_list_conflict").map(
+      ({ name, schedule }) => [name, schedule],
+    );
+  return { summary, warned: names(warn), noted: names(info) };
+}
+
+function expectUnverified(summary: Record<string, unknown> | undefined) {
+  expect(summary).toMatchObject({ conflicting: 1 });
+  for (const total of ["remaining", "unexpected", "unnamed"])
+    expect(summary).not.toHaveProperty(total);
+}
+
+for (const recurring of [true, false]) {
+  test(`reports a ${recurring ? "cron" : "one-off"} added before the confirmation listing as unverified (R-S8-01)`, async ({
+    mocks,
+  }) => {
+    const fixture = await cleanupFixture(mocks.scheduler);
+    const realCancel = scheduler.cancelJob.bind(scheduler);
+    let added = false;
+    vi.spyOn(scheduler, "cancelJob").mockImplementation(async (id) => {
+      await realCancel(id);
+      if (added) return;
+      added = true;
+      await mocks.scheduler.plugin.Schedule({
+        action: { type: "surprise-job" },
+        manager: Manager.USER,
+        ...(recurring
+          ? { cron: "0 * * * *" }
+          : { when: new Date(Date.now() + 60_000) }),
+      });
+    });
+
+    const { summary, warned, noted } = await runAndReadConflicts(fixture);
+
+    expectUnverified(summary);
+    expect(summary).toMatchObject({ cancelled: 2 });
+    expect(warned).toEqual(recurring ? [["surprise-job", "0 * * * *"]] : []);
+    expect(noted).toEqual(recurring ? [] : [["surprise-job", "one-off"]]);
+    expect(fixture.snapshot()).toHaveLength(fixture.protectedJobs.length + 1);
+  });
+}
+
+for (const [change, schedule] of [
+  ["missing from", "*/1 * * * *"],
+  ["rescheduled in", "*/5 * * * *"],
+] as const) {
+  test(`reports a kept cron ${change} the confirmation listing as unverified (R-S8-01)`, async ({
+    mocks,
+  }) => {
+    const fixture = await cleanupFixture(mocks.scheduler);
+    const realList = scheduler.listJobs.bind(scheduler);
+    let fullListings = 0;
+    vi.spyOn(scheduler, "listJobs").mockImplementation(async (filter) => {
+      const listed = await realList(filter);
+      if (filter || ++fullListings !== 2) return listed;
+      return change === "missing from"
+        ? listed.filter(({ id }) => id !== fixture.jobs.manifest.id)
+        : listed.map((job) =>
+            job.id === fixture.jobs.manifest.id
+              ? { ...job, cron: schedule }
+              : job,
+          );
+    });
+    const { summary, warned } = await runAndReadConflicts(fixture);
+    expectUnverified(summary);
+    expect(warned).toEqual([["posts-updater-job", schedule]]);
+  });
+}
+
+for (const conflict of [
+  "missing from the full listing",
+  "on another schedule in the full listing",
+  "listed under two managers",
+] as const) {
+  test(`reports a job ${conflict} as unverified (R-S8-01)`, async ({
+    mocks,
+  }) => {
+    const fixture = await cleanupFixture(mocks.scheduler);
+    // With nothing to cancel there is no confirmation listing to catch it.
+    await scheduler.cancelJob(fixture.jobs.blocks.id);
+    await scheduler.cancelJob(fixture.jobs.delivery.id);
+    const target = fixture.jobs.manifest.id;
+    const realList = scheduler.listJobs.bind(scheduler);
+    vi.spyOn(scheduler, "listJobs").mockImplementation(async (filter) => {
+      const listed = await realList(filter);
+      if (conflict === "listed under two managers")
+        return filter?.[0] === Manager.USER
+          ? [...listed, ...(await realList([Manager.DEVVIT_JSON])).slice(0, 1)]
+          : listed;
+      if (filter) return listed;
+      return conflict === "missing from the full listing"
+        ? listed.filter(({ id }) => id !== target)
+        : listed.map((job) =>
+            job.id === target ? { ...job, cron: "*/5 * * * *" } : job,
+          );
+    });
+    const { summary, warned } = await runAndReadConflicts(fixture);
+    expectUnverified(summary);
+    expect(summary).toMatchObject({ reason: "nothing_to_cancel" });
+    expect(warned).toEqual([["posts-updater-job", "*/1 * * * *"]]);
+  });
+}
+
+test("reports no conflict when the listings agree (R-S8-01)", async ({
+  mocks,
+}) => {
+  const { summary, warned, noted } = await runAndReadConflicts(
+    await cleanupFixture(mocks.scheduler),
+  );
+  expect(summary).toMatchObject({ cancelled: 2, remaining: 5 });
+  expect(summary).not.toHaveProperty("conflicting");
+  expect([...warned, ...noted]).toEqual([]);
+});
+
 test("reports no remaining jobs when they could not be listed (R-S8-01)", async ({
   mocks,
 }) => {

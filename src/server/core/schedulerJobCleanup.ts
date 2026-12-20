@@ -37,7 +37,13 @@ export const expectedScheduledJobs: Record<
   "app-account-recovery-job": { manager: "USER", schedule: oneOffSchedule },
   "milestone-notification-job": { manager: "USER", schedule: oneOffSchedule },
 };
-type Inventory = { jobs: InventoryJob[]; observedIds: Set<string> };
+type Inventory = {
+  jobs: InventoryJob[];
+  observedIds: Set<string>;
+  cancelledIds: Set<string>;
+  /** Jobs that one listing shows and another doesn't, or shows differently. */
+  conflicts: Map<string, Job>;
+};
 type Attempt = {
   name: string;
   attempts: number;
@@ -61,6 +67,8 @@ type Summary = {
   remaining?: number;
   unexpected?: number;
   unnamed?: number;
+  /** Jobs the listings disagree about. Replaces the three totals above. */
+  conflicting?: number;
 };
 
 function mayCancel({ job, manager }: InventoryJob): boolean {
@@ -99,7 +107,6 @@ export async function cleanupScheduledJobs(
   };
   let reason = "completed";
   let inventory: Inventory | undefined;
-  const cancelledIds = new Set<string>();
   try {
     if (!hasBudget()) {
       reason = "budget";
@@ -113,7 +120,6 @@ export async function cleanupScheduledJobs(
             call,
             hasBudget,
             summary,
-            cancelledIds,
           )
         : "inventory_unavailable";
     }
@@ -127,7 +133,7 @@ export async function cleanupScheduledJobs(
     reason = "cleanup_failed";
     logDiagnostic("warn", "scheduler_job_cleanup_failed", context, error);
   } finally {
-    if (inventory) reportRemainingJobs(inventory, cancelledIds, summary);
+    if (inventory) reportRemainingJobs(inventory, summary);
     logDiagnostic("info", "scheduler_job_cleanup_summary", {
       ...context,
       ...summary,
@@ -139,11 +145,11 @@ export async function cleanupScheduledJobs(
 /**
  * Names every job left after the cleanup (R-S8-01), one line per name, schedule
  * and manager, so a log check can compare them with audit/scheduled-jobs.md. A
- * job the code doesn't expect is a warning, and is listed first.
+ * job the code doesn't expect is a warning, and is listed first. When the
+ * listings disagree, the totals are left out, so the summary can't look complete.
  */
 function reportRemainingJobs(
-  { jobs }: Inventory,
-  cancelledIds: ReadonlySet<string>,
+  { jobs, cancelledIds, conflicts }: Inventory,
   summary: Summary,
 ): void {
   const groups = new Map<
@@ -168,13 +174,33 @@ function reportRemainingJobs(
     .sort((a, b) => Number(a.expected) - Number(b.expected));
   const countJobs = (list: typeof named) =>
     list.reduce((total, { count }) => total + count, 0);
-  summary.remaining = remaining.length;
-  summary.unexpected = countJobs(named.filter(({ expected }) => !expected));
-  summary.unnamed = countJobs(named.slice(maxNamedJobGroups));
+  if (conflicts.size) {
+    summary.conflicting = conflicts.size;
+    reportConflicts(conflicts);
+  } else {
+    summary.remaining = remaining.length;
+    summary.unexpected = countJobs(named.filter(({ expected }) => !expected));
+    summary.unnamed = countJobs(named.slice(maxNamedJobGroups));
+  }
   for (const group of named.slice(0, maxNamedJobGroups)) {
     logDiagnostic(group.expected ? "info" : "warn", "scheduler_job_remaining", {
       ...context,
       ...group,
+    });
+  }
+}
+
+function reportConflicts(conflicts: ReadonlyMap<string, Job>): void {
+  // A one-off can be added or run between two listings. A cron should not change.
+  const jobs = [...conflicts.values()].sort(
+    (a, b) => Number("cron" in b) - Number("cron" in a),
+  );
+  for (const job of jobs.slice(0, maxNamedJobGroups)) {
+    const recurring = "cron" in job;
+    logDiagnostic(recurring ? "warn" : "info", "scheduler_job_list_conflict", {
+      ...context,
+      name: job.name,
+      schedule: recurring ? job.cron : oneOffSchedule,
     });
   }
 }
@@ -229,7 +255,44 @@ async function listInventory(
   const observedIds = new Set(
     [...manifest, ...user, ...unspecified, ...all].map(({ id }) => id),
   );
-  return { jobs, observedIds };
+  return {
+    jobs,
+    observedIds,
+    cancelledIds: new Set(),
+    conflicts: findListConflicts(all, [...manifest, ...user, ...unspecified]),
+  };
+}
+
+/** Each job listed by manager must be in the full listing once, unchanged. */
+function findListConflicts(all: Job[], byManager: Job[]): Map<string, Job> {
+  const allJobs = new Map(all.map((job) => [job.id, job]));
+  const seen = new Set<string>();
+  const conflicts = new Map<string, Job>();
+  for (const job of byManager) {
+    const listed = allJobs.get(job.id);
+    if (!listed || !sameSchedule(listed, job) || seen.has(job.id))
+      conflicts.set(job.id, job);
+    seen.add(job.id);
+  }
+  return conflicts;
+}
+
+/** After the cancels, only the jobs sent for cancellation may have gone. */
+function addConfirmationConflicts(
+  { jobs, conflicts }: Inventory,
+  fresh: Job[],
+  targetIds: ReadonlySet<string>,
+): void {
+  const before = new Map(jobs.map(({ job }) => [job.id, job]));
+  const after = new Set(fresh.map(({ id }) => id));
+  for (const job of fresh) {
+    const known = before.get(job.id);
+    if (!known || !sameSchedule(known, job)) conflicts.set(job.id, job);
+  }
+  for (const job of before.values()) {
+    if (!after.has(job.id) && !targetIds.has(job.id))
+      conflicts.set(job.id, job);
+  }
 }
 
 function sameSchedule(first: Job, second: Job): boolean {
@@ -353,13 +416,13 @@ function collectCancellationCandidates(
 
 async function cleanupInventory(
   redis: RedisClient,
-  { jobs, observedIds }: Inventory,
+  inventory: Inventory,
   nowMs: number,
   call: BoundedCall,
   hasBudget: () => boolean,
   summary: Summary,
-  cancelledIds: Set<string>,
 ): Promise<string> {
+  const { jobs, observedIds } = inventory;
   const history = await call(() => redis.hGetAll(cleanupStateKey));
   const absent = Object.keys(history).filter((id) => !observedIds.has(id));
   if (absent.length) await call(() => redis.hDel(cleanupStateKey, absent));
@@ -391,7 +454,7 @@ async function cleanupInventory(
       awaitingConfirmation,
       call,
       summary,
-      cancelledIds,
+      inventory,
     );
   }
   return summary.deferred > 0 ? "budget_or_batch" : "completed";
@@ -477,9 +540,15 @@ async function confirmCancellations(
   pending: { item: InventoryJob; attempt: Attempt }[],
   call: BoundedCall,
   summary: Summary,
-  cancelledIds: Set<string>,
+  inventory: Inventory,
 ) {
   const fresh = await listJobs(call, "confirmation");
+  if (fresh)
+    addConfirmationConflicts(
+      inventory,
+      fresh,
+      new Set(pending.map(({ item }) => item.job.id)),
+    );
   const present = new Set(fresh?.map(({ id }) => id));
   const confirmed: string[] = [];
   for (const { item, attempt } of pending) {
@@ -493,7 +562,7 @@ async function confirmCancellations(
       continue;
     }
     confirmed.push(item.job.id);
-    cancelledIds.add(item.job.id);
+    inventory.cancelledIds.add(item.job.id);
     summary.cancelled += 1;
     logDiagnostic("info", "scheduler_job_cleanup_cancelled", {
       ...jobContext(item),
