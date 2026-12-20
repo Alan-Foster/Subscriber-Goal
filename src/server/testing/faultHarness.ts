@@ -1,3 +1,5 @@
+import { rejectNilReplies } from "./devvitTransaction";
+
 /**
  * In-memory Redis and Reddit fakes with scripted fault injection.
  *
@@ -508,12 +510,17 @@ export class FakeRedisImpl {
    */
   async watch(...keys: string[]) {
     const queued: Array<() => Promise<unknown>> = [];
-    const watched = keys.map((key) => [key, this.contents(key)] as const);
+    const watched = new Map(keys.map((key) => [key, this.contents(key)]));
     const changed = () =>
       this.detectConflicts &&
-      watched.some(([key, before]) => this.contents(key) !== before);
+      [...watched].some(([key, before]) => this.contents(key) !== before);
     return {
       multi: async () => {},
+      /** Adds keys before MULTI. The first snapshot of a key stays. */
+      watch: async (...more: string[]) => {
+        for (const key of more)
+          if (!watched.has(key)) watched.set(key, this.contents(key));
+      },
       set: async (
         key: string,
         value: string,
@@ -548,7 +555,7 @@ export class FakeRedisImpl {
       async exec() {
         if (changed()) throw new Error("2 UNKNOWN: redis: transaction failed");
         // Started together: no other caller can run between two commands.
-        return await Promise.all(queued.map((run) => run()));
+        return rejectNilReplies(await Promise.all(queued.map((run) => run())));
       },
       async discard() {
         queued.length = 0;

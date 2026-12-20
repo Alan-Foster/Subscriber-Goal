@@ -31,7 +31,7 @@
       "records": ["R-W5-19"],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "04C (#353): a replay keeps the first tombstone's reason and time; phase order fixed (see 6.07)."
     },
     "1.05": {
@@ -68,7 +68,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "The tombstone is JSON {reason, retiredAt}. 04C (#353): the tombstone JSON round-trips as {reason, retiredAt}."
     },
     "2.01": {
@@ -185,7 +185,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s3-events.md. 04C (#353): the forced highlight repair is still scheduled after a failed first attempt.",
       "by": "S3"
     },
@@ -282,7 +282,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: schedules no highlight repair and keeps another goal's pointer when the retired goal was not canonical (#353)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "04C (#353): a missing or other-goal pointer schedules no repair and keeps the pointer."
     },
     "5.01": {
@@ -291,7 +291,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/postUpdateFailures.test.ts: reads a streak written before #346 as not exhausted",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): an older streak without exhaustedMs reads as not exhausted.",
       "by": "S5"
     },
@@ -301,7 +301,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): the replay doesn't overwrite the tombstone.",
       "by": "S5"
     },
@@ -311,7 +311,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): asserts each key the retirement cleans.",
       "by": "S5"
     },
@@ -321,7 +321,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: prunes the retired goal from the recent subscriber index (remaining: $others)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): the fake Redis ignores expiration, so the 30-day tombstone TTL and the streak's nextRunAt+7d expiry are constants checked by review, not by a test.",
       "by": "S5"
     },
@@ -338,7 +338,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/postUpdateFailures.test.ts: reads a streak written before #346 as not exhausted",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): reads the pre-#346 streak format.",
       "by": "S5"
     },
@@ -348,7 +348,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: prunes the retired goal from the recent subscriber index (remaining: $others)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. 04C (#353): other goals' recent-subscriber entries and successor fields stay.",
       "by": "S5"
     },
@@ -365,7 +365,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s5-data-storage.md. Limitation (04C, #353): retirement takes a typed LinkId; callers validate the id before calling, so there is no invalid input to inject at this entry.",
       "by": "S5"
     },
@@ -374,7 +374,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Redis is per installation; per-post and per-user keys carry the id (audit/reviews/s5-data-storage.md). 04C (#353): only the retired post's fields are removed.",
       "by": "S5",
       "test": "src/server/core/postRetirement.test.ts: prunes the retired goal from the recent subscriber index (remaining: $others)"
@@ -417,7 +417,7 @@
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:157",
+      "evidence": "src/server/jobs/postRetirement.ts:158",
       "note": "A retry happens only if the update-queue entry survived the failed run. 04C (#353): bug found and fixed. A retirement that failed at the highlight pointer or repair phase left the post in no discovery source, so nothing finished it; the registry entry now goes last and the pointer is cleared only after the repair is scheduled.",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
     },
@@ -429,7 +429,7 @@
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
       "note": "Retirement is permanent; callers log it with console.info only. 04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason.",
-      "evidence": "src/server/jobs/postRetirement.ts:247",
+      "evidence": "src/server/jobs/postRetirement.ts:248",
       "compensation": "jobs/postRetirement.ts:247 logs subscriber_goal_retired at info only once retirement completes (incomplete runs throw and log phase failures at :121/:157); info-level filtering hides completed retirements."
     },
     "6.07": {
@@ -438,7 +438,7 @@
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "No test injects a phase failure. 04C (#353): bug found and fixed. A retirement that failed at the highlight pointer or repair phase left the post in no discovery source, so nothing finished it; the registry entry now goes last and the pointer is cleared only after the repair is scheduled.",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
     },
@@ -449,7 +449,7 @@
       "records": ["R-S3-03", "R-W6-01"],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "A retired canonical goal schedules a forced highlight repair. 04C (#353): the pointer and the repair stay consistent after a partial failure."
     },
     "7.01": {
@@ -457,7 +457,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
       "by": "S7"
@@ -468,7 +468,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/postUpdateFailures.test.ts: counts two concurrent failures once",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353): concurrent failures count once; the replay twice finishes once (R-W5-19 test).",
       "by": "S7"
     },
@@ -477,7 +477,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353).",
       "by": "S7",
       "test": "src/server/triggers/postUpdateFailures.test.ts: counts two concurrent failures once"
@@ -488,7 +488,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/completedGoalReconciliation.test.ts: leaves suppression and queue state intact when lease acquisition contends",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353): retirement takes no lock itself; callers' lease contention leaves state intact.",
       "by": "S7"
     },
@@ -497,7 +497,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353): a second replay finishes as a replay, not a skipped duplicate.",
       "by": "S7",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)"
@@ -508,7 +508,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353): a run that stops partway is finished by the next discovery pass.",
       "by": "S7"
     },
@@ -524,7 +524,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W6-01"],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason.",
       "by": "S7",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)"
@@ -535,7 +535,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 04C (#353): a replay that fails again is logged and left for the next pass.",
       "by": "S7"
     },
@@ -544,7 +544,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): the repair is scheduled even after a failed first attempt.",
       "by": "S8",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
@@ -555,7 +555,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. Limitation (04C, #353): running the scheduled highlight repair belongs to the highlight repair job's own suites; this path only schedules it.",
       "by": "S8"
     },
@@ -571,7 +571,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): pause rechecks follow 2, 5, 15, 60 minutes, then daily.",
       "by": "S8",
       "test": "src/server/core/postRetirement.test.ts: caps retirement retries and preserves the registry on exhaustion"
@@ -582,7 +582,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/postUpdateFailures.test.ts: exhausts the pause 30 days after the first failure and logs it once",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): exhaustion happens at 30 days, not earlier.",
       "by": "S8"
     },
@@ -591,7 +591,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): resuming clears the backoff.",
       "by": "S8",
       "test": "src/server/triggers/postUpdateFailures.test.ts: clears the pause and re-queues the update, even after exhaustion"
@@ -601,7 +601,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): a post retired while waiting isn't re-queued.",
       "by": "S8",
       "test": "src/server/triggers/postUpdateFailures.test.ts: does not re-queue a retired post"
@@ -612,7 +612,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: caps retirement retries and preserves the registry on exhaustion",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 04C (#353): daily rechecks continue after the fast retries.",
       "by": "S8"
     },
@@ -622,7 +622,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "by": "S9"
     },
     "9.02": {
@@ -655,7 +655,7 @@
       "output": "logged",
       "records": ["R-W6-01", "R-S9-11", "R-S9-20"],
       "test": "src/server/core/postRetirement.test.ts: distinguishes confirmed missing responses from transient failures",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "No test uses the production gRPC 13 'post not found' shape. 04A (#346): S1/S10 naming the post classify as unavailable, never missing; S3/S7/S11 and failures naming another post or key stay retryable.",
       "by": "S9"
     },
@@ -664,7 +664,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
-      "evidence": "src/server/jobs/postRetirement.ts:157",
+      "evidence": "src/server/jobs/postRetirement.ts:158",
       "note": "A retry happens only if the update-queue entry survived the failed run. 04C (#353): bug found and fixed. A retirement that failed at the highlight pointer or repair phase left the post in no discovery source, so nothing finished it; the registry entry now goes last and the pointer is cleared only after the repair is scheduled.",
       "by": "S9",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
@@ -674,7 +674,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W5-19"],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "No test injects a phase failure. 04C (#353): bug found and fixed. A retirement that failed at the highlight pointer or repair phase left the post in no discovery source, so nothing finished it; the registry entry now goes last and the pointer is cleared only after the repair is scheduled.",
       "by": "S9",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
@@ -687,7 +687,7 @@
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
       "note": "A finished retirement prints only a caller console.info line. 04C (#353): an incomplete run throws and logs no subscriber_goal_retired until it finishes.",
       "by": "S9",
-      "evidence": "src/server/jobs/postRetirement.ts:247",
+      "evidence": "src/server/jobs/postRetirement.ts:248",
       "compensation": "jobs/postRetirement.ts:247 logs subscriber_goal_retired at info only once retirement completes (incomplete runs throw and log phase failures at :121/:157); info-level filtering hides completed retirements."
     },
     "10.01": {
@@ -704,7 +704,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "The reverse successor scan pages with hScan until cursor 0. Limitation (04C, #353): the reverse-successor scan pages with hScan until cursor 0, but the fake Redis returns one page, so a multi-page scan isn't exercised."
     },
     "10.03": {
@@ -728,7 +728,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: cleans every relationship, writes a tombstone, and schedules canonical repair",
-      "evidence": "src/server/jobs/postRetirement.ts:121"
+      "evidence": "src/server/jobs/postRetirement.ts:122"
     },
     "10.06": {
       "tests": "not_relevant",
@@ -851,7 +851,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/postUpdateFailures.test.ts: reads a streak written before #346 as not exhausted",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Assessed from audit/reviews/s12-config.md. 04C (#353).",
       "by": "S12"
     },
@@ -860,7 +860,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x. Limitation (04C, #353): unchanged; tests mock the Devvit clients.",
       "by": "S12",
       "limitation": "src/server/dependencyPolicy.test.ts pins exact @devvit/* 0.15.8 versions and caller tests verify the path under @devvit/test / faultHarness; live Reddit hosted runtime behavior cannot be tested in CI.",
@@ -893,7 +893,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)",
       "note": "04C (#353): every phase's effect is asserted after the replay."
     },
@@ -903,7 +903,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "note": "The tombstone write (:106) isn't wrapped; its failure throws to the caller's log. Limitation (04C, #353): unchanged; the tombstone write isn't wrapped and its failure throws to the caller's log, which the callers' suites cover.",
       "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)"
     },
@@ -913,7 +913,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)",
       "note": "04C (#353): a failed phase and a failed replay both log."
     },
@@ -932,7 +932,7 @@
       "by": "W5",
       "note": "A completed retirement is console.info at the caller only. 04C (#353): subscriber_goal_retired is logged in core (04A), with replay.",
       "test": "src/server/core/postRetirement.test.ts: keeps an incomplete retirement replayable and finishes it once (R-W5-19, #346)",
-      "evidence": "src/server/jobs/postRetirement.ts:247",
+      "evidence": "src/server/jobs/postRetirement.ts:248",
       "compensation": "jobs/postRetirement.ts:247 logs subscriber_goal_retired at info only once retirement completes (incomplete runs throw and log phase failures at :121/:157); info-level filtering hides completed retirements."
     },
     "13.06": {
@@ -943,7 +943,7 @@
       "by": "W5",
       "test": "src/server/core/postRetirement.test.ts: logs a legacy replay that cannot be enqueued (#346)",
       "note": "04C (#353): phase failures warn with the phase.",
-      "evidence": "src/server/jobs/postRetirement.ts:121",
+      "evidence": "src/server/jobs/postRetirement.ts:122",
       "compensation": "jobs/postRetirement.ts logs phase failures (:121) and replay failures (:157) at warn/error, while completed retirements log subscriber_goal_retired at info (:247)."
     },
     "13.07": {
@@ -952,7 +952,7 @@
       "output": "logged",
       "records": ["R-W5-19"],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:157",
+      "evidence": "src/server/jobs/postRetirement.ts:158",
       "note": "Failures are collected and thrown; nothing re-checks the leftover keys later. 04C (#353): bug found and fixed. A retirement that failed at the highlight pointer or repair phase left the post in no discovery source, so nothing finished it; the registry entry now goes last and the pointer is cleared only after the repair is scheduled.",
       "test": "src/server/core/postRetirement.test.ts: keeps a retirement that fails at %s findable and finishes it on replay (#353)"
     },
@@ -962,7 +962,7 @@
       "output": "logged",
       "records": ["R-W5-19", "R-S3-03", "R-W6-01"],
       "by": "W5",
-      "evidence": "src/server/jobs/postRetirement.ts:157",
+      "evidence": "src/server/jobs/postRetirement.ts:158",
       "test": "src/server/core/goalDiscovery.integration.test.ts: finishes a retirement that stopped partway, keeping its first reason (R-W5-19, #346)",
       "note": "04A (#346): an incomplete retirement keeps its tombstone; discovery finishes it on the next pass without a Reddit read, keeping the first reason."
     },

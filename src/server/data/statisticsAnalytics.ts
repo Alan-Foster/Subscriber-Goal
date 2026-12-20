@@ -33,14 +33,27 @@ export { getStatisticsReport } from "./statisticsReport";
 
 type Transaction = Awaited<ReturnType<RedisClient["watch"]>>;
 
-async function ensureCoverage(
+/**
+ * Finds the coverage keys this event must create. Call before MULTI.
+ *
+ * SET NX can't be used inside the transaction: Devvit 0.15.8 rejects EXEC when
+ * the key already exists (S12 in audit/error-shapes.md). Only missing keys are
+ * watched, because every event renews the expiry of the others.
+ */
+async function findMissingCoverage(
+  redis: RedisClient,
   tx: Transaction,
-  family: CoverageFamily,
-  now: number,
-) {
-  const key = coverageKey(family);
-  await tx.set(key, String(hourStart(now)), { nx: true });
-  await tx.expire(key, retentionSeconds);
+  keys: string[],
+): Promise<string[]> {
+  const readMissing = async (candidates: string[]) => {
+    const values = await redis.mGet(candidates);
+    return candidates.filter((_, index) => values[index] == null);
+  };
+  const missing = await readMissing(keys);
+  if (missing.length === 0) return missing;
+  // WATCH before the deciding read: a key created after it fails EXEC.
+  await tx.watch(...missing);
+  return readMissing(missing);
 }
 const claimKey = (type: EventType, eventId: string): string =>
   `statistics:v2:dedupe:${type}:${createHash("sha256").update(eventId).digest("base64url")}`;
@@ -82,12 +95,20 @@ async function countEventOnce(
 
   const counts = countsKey(hourStart(now));
   const expiresAt = now + dedupeWindowHours * hourMs;
+  const families: CoverageFamily[] = [
+    ...(event.type === "load" ? (["traffic"] as const) : []),
+    "sessions",
+    "ctr-invariants",
+    "post-join",
+  ];
+  const coverageKeys = families.map(coverageKey);
   const counted = await runWatchedTransaction<boolean>({
     redis,
     keys: [key],
     attempts: 3,
-    prepare: async () => {
+    prepare: async (watched) => {
       if (await isClaimed(redis, key, now)) return { result: false };
+      const missing = await findMissingCoverage(redis, watched, coverageKeys);
       return {
         result: true,
         write: async (tx) => {
@@ -109,10 +130,10 @@ async function countEventOnce(
             });
             await tx.expire(pendingMarksKey, retentionSeconds);
           }
-          if (event.type === "load") await ensureCoverage(tx, "traffic", now);
-          await ensureCoverage(tx, "sessions", now);
-          await ensureCoverage(tx, "ctr-invariants", now);
-          await ensureCoverage(tx, "post-join", now);
+          for (const coverage of missing)
+            await tx.set(coverage, String(hourStart(now)));
+          for (const coverage of coverageKeys)
+            await tx.expire(coverage, retentionSeconds);
         },
       };
     },

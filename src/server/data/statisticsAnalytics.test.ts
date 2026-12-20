@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rejectNilReplies } from "../testing/devvitTransaction";
 import type { RedisClient } from "../types";
 import {
   compareStatisticsValues,
@@ -9,7 +10,12 @@ import {
   recordStatisticsLoad,
   recordStatisticsPostJoinClick,
 } from "./statisticsAnalytics";
-import { countsKey, hourStart } from "./statisticsKeys";
+import {
+  countsKey,
+  coverageKey,
+  hourStart,
+  type CoverageFamily,
+} from "./statisticsKeys";
 
 const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
   const hashes = new Map<string, Record<string, string>>(),
@@ -70,9 +76,8 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
       value: string,
       options?: { nx?: boolean; expiration?: Date },
     ) => {
-      if (!options?.nx || getString(key) === undefined) {
-        writeString(key, value, options?.expiration);
-      }
+      if (options?.nx && getString(key) !== undefined) return null;
+      writeString(key, value, options?.expiration);
       return "OK";
     },
     get: async (key: string) => getString(key),
@@ -87,13 +92,18 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
       if (hash) for (const field of fields) delete hash[field];
       return fields.length;
     },
-    watch: async (key: string) => {
-      const owner = getString(key);
+    mGet: async (keys: string[]) => keys.map((key) => getString(key) ?? null),
+    watch: async (...keys: string[]) => {
+      const watched = new Map(keys.map((key) => [key, getString(key)]));
       const queued: Array<() => unknown> = [];
       return {
         multi: async () => undefined,
         discard: async () => undefined,
         unwatch: async () => undefined,
+        watch: async (...more: string[]) => {
+          for (const key of more)
+            if (!watched.has(key)) watched.set(key, getString(key));
+        },
         set: async (
           name: string,
           value: string,
@@ -113,9 +123,11 @@ const createRedis = (clock = () => Date.UTC(2026, 10, 2, 12, 30)) => {
         exec: async () => {
           if (queued.length === 0) return [];
           // Devvit 0.15.7 throws on a WATCH conflict instead of returning [].
-          if (getString(key) !== owner)
+          if ([...watched].some(([key, seen]) => getString(key) !== seen))
             throw new Error("2 UNKNOWN: redis: transaction failed");
-          return queued.map((run) => run());
+          return rejectNilReplies(
+            await Promise.all(queued.map((run) => run())),
+          );
         },
       };
     },
@@ -319,6 +331,60 @@ describe("statistics analytics", () => {
         cta_clicks: "1",
       },
     ]);
+  });
+
+  it("keeps the first coverage hour when a concurrent first event conflicts (S12)", async () => {
+    const store = createRedis();
+    const record = (event: number, nowMs: number) =>
+      recordStatisticsLoad(store.redis, {
+        eventId: id(event),
+        postId: "t3_one",
+        appTrackedSubscribed: false,
+        exposure: "none",
+        nowMs,
+      });
+    const first = record(1, now);
+    const second = record(2, now + 3_600_000);
+    await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+
+    for (const family of ["traffic", "sessions", "ctr-invariants", "post-join"])
+      expect(store.strings.get(coverageKey(family as CoverageFamily))).toBe(
+        String(hourStart(now)),
+      );
+    expect(store.hashes.get(countsKey(hourStart(now)))?.loads_total).toBe("1");
+    expect(
+      store.hashes.get(countsKey(hourStart(now + 3_600_000)))?.loads_total,
+    ).toBe("1");
+  });
+
+  it("renews coverage on every event and starts traffic only on a load", async () => {
+    const store = createRedis();
+    const click = (event: number) =>
+      recordStatisticsJoinClick(store.redis, {
+        eventId: id(event),
+        postId: "t3_one",
+        nowMs: now,
+      });
+    const clickKeys = (
+      ["sessions", "ctr-invariants", "post-join"] as const
+    ).map(coverageKey);
+    await click(1);
+    for (const key of clickKeys) store.expirations.set(key, 1);
+    await click(2);
+
+    for (const key of clickKeys)
+      expect(store.expirations.get(key)).toBe(2_592_000);
+    expect(store.strings.has(coverageKey("traffic"))).toBe(false);
+    await recordStatisticsLoad(store.redis, {
+      eventId: id(3),
+      postId: "t3_one",
+      appTrackedSubscribed: false,
+      exposure: "none",
+      nowMs: now,
+    });
+    expect(store.strings.get(coverageKey("traffic"))).toBe(
+      String(hourStart(now)),
+    );
   });
 
   it("counts every distinct load over three days at 10,000 events per day", async () => {

@@ -531,6 +531,26 @@ describe("subscriber goal post retirement", () => {
     ).toBeUndefined();
   });
 
+  it("retires a post whose older tombstone has no job record, keeping the first reason (S12)", async () => {
+    const redis = new FakeRedisImpl();
+    const postId = "t3_legacy";
+    const tombstoneKey = `${retiredSubscriberGoalKeyPrefix}:${postId}`;
+    const original = JSON.stringify({ reason: "first", retiredAt: 500 });
+    await redis.set(tombstoneKey, original);
+    await redis.zAdd(subscriberGoalPostRegistryKey, {
+      member: postId,
+      score: 1,
+    });
+
+    await retireSubscriberGoalPost(redis as never, postId, "second");
+    await processDue(redis);
+
+    expect(await redis.get(tombstoneKey)).toBe(original);
+    expect(
+      await redis.zScore(subscriberGoalPostRegistryKey, postId),
+    ).toBeUndefined();
+  });
+
   it("skips a mapping if its successor is retired before the transaction commits", async () => {
     const redis = new FakeRedisImpl();
     const watch = redis.watch.bind(redis);
