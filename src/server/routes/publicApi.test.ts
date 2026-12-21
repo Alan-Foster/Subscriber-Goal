@@ -514,8 +514,7 @@ describe("publicApi routes", () => {
           language: "en",
           completedTime: 0,
         });
-        // This username usually qualifies for Statistics even without a moderator flag.
-        hoisted.reddit.getCurrentUsername.mockResolvedValue("Alan-Foster");
+        // A timed-out profile leaves no budget to begin the username fallback.
         let finish!: () => void;
         hoisted.reddit.getCurrentUser.mockReturnValue(
           new Promise((resolve) => {
@@ -542,21 +541,70 @@ describe("publicApi routes", () => {
           state: {
             postHeight,
             authenticated: true,
-            user: { id: "t2_viewer", username: "Alan-Foster" },
+            user: null,
             canViewStatistics: false,
             moderatorInstallPromoEligible: false,
             subreddit: { subscribers: 100 },
           },
         });
         expect(hoisted.reddit.getCurrentUser).toHaveBeenCalledOnce();
-        expect(
-          diagnosticLines(warn, "moderator_install_promo_eligibility_failed"),
-        ).toMatchObject([{ eligible: false, phase: "eligibility" }]);
+        expect(diagnosticLines(warn, "username_lookup_failed")).toMatchObject([
+          { reason: "profile_timeout", phase: "profile" },
+        ]);
+        expect(hoisted.reddit.getCurrentUsername).not.toHaveBeenCalled();
         expect(warn.mock.calls.flat().join(" ")).toContain("timed out");
         finish();
         await vi.advanceTimersByTimeAsync(5_000);
         expect(json).toHaveBeenCalledOnce();
         expect(hoisted.reddit.getModerators).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each(["profile", "username"])(
+    "bounds stalled %s lookup within the shared init budget",
+    async (phase) => {
+      vi.useFakeTimers();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        hoisted.context.userId = "t2_viewer";
+        hoisted.reddit.getCurrentUser.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              if (phase === "username")
+                setTimeout(() => resolve(undefined), 600);
+            }),
+        );
+        hoisted.reddit.getCurrentUsername.mockReturnValue(
+          new Promise(() => {}),
+        );
+        const json = vi.fn();
+        const pending = createRouteHarness().get(apiRoutes.init)!(
+          {} as Request,
+          { json } as unknown as Response,
+        );
+        await vi.advanceTimersByTimeAsync(749);
+        expect(json).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(json).toHaveBeenCalledOnce();
+        await pending;
+        expect(hoisted.reddit.getCurrentUsername).toHaveBeenCalledTimes(
+          phase === "username" ? 1 : 0,
+        );
+        expect(json.mock.calls[0]?.[0]).toMatchObject({
+          state: {
+            authenticated: true,
+            user: null,
+            canViewStatistics: false,
+            moderatorInstallPromoEligible: false,
+          },
+        });
+        expect(diagnosticLines(warn, "username_lookup_failed")).toMatchObject([
+          { reason: "profile_timeout", phase },
+        ]);
       } finally {
         warn.mockRestore();
         vi.useRealTimers();

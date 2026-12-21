@@ -115,6 +115,12 @@ type BuildStateDependencies = {
 
 // Leave most of the client's five-second init attempt for the rest of the card.
 const initProfileTimeoutMs = 750;
+// Match only our deadline, even if the SDK rejects with a similar message.
+class InitIdentityTimeoutError extends Error {
+  constructor() {
+    super("Init identity lookup timed out");
+  }
+}
 
 export const loadCurrentUser = async (
   timings: InitTimings | undefined,
@@ -130,16 +136,44 @@ export const loadCurrentUser = async (
   }
 
   return await timedInitOperation(timings, "user", async () => {
+    const deadline = Date.now() + initProfileTimeoutMs;
+    const fallback: CurrentUserContext = {
+      user: null,
+      // A display name alone can match the developer exception in the statistics check.
+      statisticsUnavailable: route === "init",
+      moderatorInstallPromoEligible: false,
+      isModerator: false,
+      moderatedSubreddits: [],
+    };
+    let phase: "profile" | "username" = "profile";
+    const lookup = async <T>(read: () => Promise<T>): Promise<T> => {
+      if (route !== "init") return await read();
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new InitIdentityTimeoutError();
+      return await withTimeout(
+        read(),
+        remaining,
+        new InitIdentityTimeoutError(),
+      );
+    };
     try {
-      const profile = reddit.getCurrentUser();
-      const currentUser =
-        route === "init"
-          ? await withTimeout(
-              profile,
-              initProfileTimeoutMs,
-              `Init user profile timed out after ${initProfileTimeoutMs} ms`,
-            )
-          : await profile;
+      const currentUser = await lookup(() => reddit.getCurrentUser()).catch(
+        (error: unknown) => {
+          if (error instanceof InitIdentityTimeoutError) throw error;
+          logDiagnostic(
+            "warn",
+            "moderator_install_promo_eligibility_failed",
+            {
+              workflow: "moderator_install_promo",
+              phase: "eligibility",
+              authenticated: true,
+              eligible: false,
+            },
+            error,
+          );
+          return undefined;
+        },
+      );
       if (currentUser?.username) {
         const moderatorInstallPromoEligible = currentUser.isModerator === true;
         return {
@@ -155,40 +189,28 @@ export const loadCurrentUser = async (
               : [],
         };
       }
+      phase = "username";
+      const username = await lookup(() => reddit.getCurrentUsername());
+      return username
+        ? { ...fallback, user: { id: context.userId as string, username } }
+        : fallback;
     } catch (error) {
       logDiagnostic(
         "warn",
-        "moderator_install_promo_eligibility_failed",
+        "username_lookup_failed",
         {
-          workflow: "moderator_install_promo",
-          phase: "eligibility",
-          authenticated: true,
-          eligible: false,
+          workflow: "post_view",
+          phase,
+          postId: context.postId,
+          ...(error instanceof InitIdentityTimeoutError
+            ? { reason: "profile_timeout" }
+            : {}),
         },
         error,
       );
+      if (route === "refresh") throw error;
+      return fallback;
     }
-
-    const username = await reddit
-      .getCurrentUsername()
-      .catch((error: unknown) => {
-        logDiagnostic(
-          "warn",
-          "username_lookup_failed",
-          { workflow: "post_view", phase: "username", postId: context.postId },
-          error,
-        );
-        if (route === "refresh") throw error;
-        return undefined;
-      });
-    return {
-      user: username ? { id: context.userId as string, username } : null,
-      // A display name alone can match the developer exception in the statistics check.
-      statisticsUnavailable: route === "init",
-      moderatorInstallPromoEligible: false,
-      isModerator: false,
-      moderatedSubreddits: [],
-    };
   });
 };
 

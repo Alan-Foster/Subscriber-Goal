@@ -35,6 +35,20 @@ type RecordedOutcome =
 export const cronActionFailureKey = (job: string, action: string): string =>
   `cron_action_failures_v2:${job}:${action}`;
 export const cronActionFailureTtlSeconds = 24 * 60 * 60;
+
+// Only failures renew the expiry. Reuse that timestamp without another write.
+export async function startupRefreshCoolingDown(
+  redis: RedisClient,
+  action: "blacklist_refresh" | "icon_refresh",
+): Promise<boolean> {
+  const expires = await withTimeout(
+    redis.expireTime(cronActionFailureKey("posts_updater", action)),
+    250,
+    "Refresh failure history timed out",
+  );
+  const age = Date.now() - (expires - cronActionFailureTtlSeconds) * 1000;
+  return expires > 0 && age >= 0 && age < 3 * 60_000;
+}
 /** All failure-history Redis calls must finish this long after the run starts. */
 export const cronHistoryDeadlineMs = 25_000;
 /** A WATCH conflict with an overlapping run is retried this many times. */

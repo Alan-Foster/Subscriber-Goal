@@ -81,7 +81,11 @@ warning omits the query string and user identity.
 Client refresh failures keep the validated view and report a warning
 through the existing bounded reporter. The server supplies the post ID.
 At startup, unavailable icon, username or compact activity data can
-degrade with a warning. Refresh rejects failed lookups so polling backs
+degrade with a warning. Init shares 750 ms between the profile lookup and
+the fallback username lookup. If either uses the remaining budget,
+`username_lookup_failed` reports `profile_timeout` and the phase (`profile`
+or `username`). Authentication still comes from the request context.
+Refresh rejects failed lookups so polling backs
 off and the viewer keeps the validated view.
 
 ## Statistics and Journey reporting
@@ -291,6 +295,10 @@ await run.finish();
   those lines and the duration. That line also proves the job ran; the
   posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
+- **Startup refresh retries.** Each stale refresh checks its own cron failure
+  expiry before contacting Reddit. For three minutes after a recorded failure
+  it reports `skipped(recent_failure)` without extending the cooldown.
+  Budget exhaustion is unusual before queue work and still counts as a failure.
 - **Community blacklist.** The posts updater runs `blacklist_refresh` first
   so queued updates cannot consume its budget. A valid saved list less than ten minutes old is
   idle. A successful Wiki refresh reports `acted(updated)`. Budget and
@@ -302,13 +310,19 @@ await run.finish();
   The reasons are `no_last_known_list` for a missing key, `last_known_invalid`
   for malformed JSON or invalid entries, and `last_known_read_failed` for a
   Redis error. Valid reads are quiet, including during a Wiki outage.
-- **Community icon.** The final posts-updater action `icon_refresh` is idle
+- **Community icon.** The posts updater runs `icon_refresh` immediately after
+  `blacklist_refresh`, before queued work. It is idle
   for a saved icon less than an hour old. It reports `acted(updated)` or
   `acted(fallback)` after saving, skips for `budget_exhausted` or
   `missing_subreddit`, and uses the standard failure history on errors.
   The saved icon expires after seven days. Optional viewer reads use the
-  bundled icon on a miss. A timeout, invalid record or failed read logs
-  `subreddit_icon_failed` without including the saved value.
+  bundled icon on a miss or invalid record. The scheduled repair logs
+  `subreddit_icon_failed` for invalid records. Viewers log only timeouts and
+  failed reads. Neither path includes the saved value.
+- **Startup refresh budget.** Both refresh actions report `budget_exhausted`
+  through cron failure history. The summary retains the skipped reason,
+  repeat count and first recorded time when history is available. Fresh data
+  remains idle.
 - **Typed outcomes.** A posts-updater action returns `acted(detail)`,
   `skipped(reason)` or `idle` instead of `ran`. Gates print
   `acted(open:<reason>)` or `skipped(gate_closed:<reason>)`. Actions that

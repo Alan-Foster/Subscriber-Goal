@@ -1,6 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import { isSubredditId, type RedditClient, type RedisClient } from "../types";
-import type { CronActionOutcome } from "./cronRun";
+import { startupRefreshCoolingDown, type CronActionOutcome } from "./cronRun";
 import { withTimeout } from "./redditUtils";
 
 // Separate from the Cache Helper key used by explicit fresh refreshes.
@@ -8,7 +8,11 @@ export const savedIconKey = (id: string) => `subgoal:community-icon:v1:${id}`;
 const hourMs = 60 * 60 * 1000;
 const fallback = "/reddit_temp_logo.jpg";
 
-function decodeIcon(raw: string | undefined, subredditId: string) {
+function decodeIcon(
+  raw: string | undefined,
+  subredditId: string,
+  source: "viewer" | "cron",
+) {
   if (raw === undefined) return;
   try {
     const value = JSON.parse(raw) as {
@@ -27,12 +31,14 @@ function decodeIcon(raw: string | undefined, subredditId: string) {
     }
     throw new Error("Invalid saved icon");
   } catch {
-    logDiagnostic("warn", "subreddit_icon_failed", {
-      workflow: "post_view",
-      phase: "decode",
-      reason: "invalid_record",
-      subredditId,
-    });
+    // diagnostic-allow-silent: cron reports this shared record once per repair attempt, avoiding a warning per viewer.
+    if (source === "cron")
+      logDiagnostic("warn", "subreddit_icon_failed", {
+        workflow: "post_view",
+        phase: "decode",
+        reason: "invalid_record",
+        subredditId,
+      });
     return;
   }
 }
@@ -50,7 +56,7 @@ export async function getSavedSubredditIcon(
       250,
       "Saved icon read timed out",
     );
-    return decodeIcon(raw, id)?.icon ?? fallback;
+    return decodeIcon(raw, id, "viewer")?.icon ?? fallback;
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -70,16 +76,19 @@ export async function refreshSubredditIcon(
 ): Promise<CronActionOutcome> {
   if (!subredditId || !isSubredditId(subredditId))
     return { status: "skipped", reason: "missing_subreddit" };
-  if (deadlineMs - Date.now() < 3000)
+  if (deadlineMs - Date.now() < 3250)
     return { status: "skipped", reason: "budget_exhausted" };
   const key = savedIconKey(subredditId);
   const saved = decodeIcon(
     await withTimeout(redis.get(key), 500, "Icon freshness read timed out"),
     subredditId,
+    "cron",
   );
   if (saved && Date.now() - saved.checkedAt < hourMs) return { status: "idle" };
 
-  // This action runs last. Bound each call separately so a late styles
+  if (await startupRefreshCoolingDown(redis, "icon_refresh"))
+    return { status: "skipped", reason: "recent_failure" };
+  // Bound each call separately so a late styles
   // response cannot start a write after the action has timed out.
   const checkedAt = Date.now();
   const styles = await withTimeout(

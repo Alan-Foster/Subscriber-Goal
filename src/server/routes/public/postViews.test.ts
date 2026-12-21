@@ -155,7 +155,10 @@ it("bounds stalled reads and styles and skips work without enough cron budget", 
 });
 
 it("repairs malformed icon data and caches the absence of an icon", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   await store.set(iconKey, "bad json");
+  expect(await readIcon()).toBe("/reddit_temp_logo.jpg");
+  expect(diagnosticLines(warn, "subreddit_icon_failed")).toHaveLength(0);
   expect(await readIcon()).toBe("/reddit_temp_logo.jpg");
   sdk.reddit.getSubredditStyles.mockResolvedValueOnce({});
   expect(await refreshIcon()).toMatchObject({
@@ -163,6 +166,9 @@ it("repairs malformed icon data and caches the absence of an icon", async () => 
     detail: "fallback",
   });
   expect(await refreshIcon()).toMatchObject({ status: "idle" });
+  expect(diagnosticLines(warn, "subreddit_icon_failed")).toMatchObject([
+    { reason: "invalid_record" },
+  ]);
   expect(sdk.reddit.getSubredditStyles).toHaveBeenCalledTimes(1);
 });
 
