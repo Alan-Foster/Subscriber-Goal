@@ -169,7 +169,7 @@ function hasValidCompactState(value: Record<string, unknown>): boolean {
   );
 }
 
-function isRegularSubreddit(subreddit: unknown): boolean {
+function isRegularSubreddit(subreddit: unknown, pending = false): boolean {
   return (
     isObject(subreddit) &&
     typeof subreddit.id === "string" &&
@@ -177,8 +177,10 @@ function isRegularSubreddit(subreddit: unknown): boolean {
     typeof subreddit.name === "string" &&
     subreddit.name.length > 0 &&
     typeof subreddit.icon === "string" &&
-    isFiniteNumber(subreddit.subscribers) &&
-    subreddit.subscribers >= 0 &&
+    ((isFiniteNumber(subreddit.subscribers) && subreddit.subscribers >= 0) ||
+      (pending &&
+        subreddit.subscribers === null &&
+        subreddit.subscriberCountReadAtMs === undefined)) &&
     (subreddit.subscriberCountReadAtMs === undefined ||
       (isFiniteNumber(subreddit.subscriberCountReadAtMs) &&
         Number.isSafeInteger(subreddit.subscriberCountReadAtMs) &&
@@ -230,6 +232,7 @@ export const isSubGoalState = (value: unknown): value is SubGoalState => {
   }
   return (
     (value.postHeight === "short" || value.postHeight === "regular") &&
+    value.detailsPending === undefined &&
     isRegularSubreddit(value.subreddit) &&
     hasRegularGoalFields(value) &&
     isRegularUser(value.user) &&
@@ -290,12 +293,30 @@ function isCompactInit(
   );
 }
 
+function isPendingGoal(value: unknown): value is SubGoalState {
+  return (
+    isObject(value) &&
+    value.detailsPending === true &&
+    (value.postHeight === "regular" || value.postHeight === "short") &&
+    value.completedTime === null &&
+    typeof value.authenticated === "boolean" &&
+    hasValidSharedState(value) &&
+    isRegularSubreddit(value.subreddit, true) &&
+    hasRegularGoalFields(value) &&
+    isRegularUser(value.user) &&
+    hasRegularAppSettings(value.appSettings) &&
+    (value.user !== null ||
+      (!value.canViewStatistics && !value.moderatorInstallPromoEligible))
+  );
+}
 export const isInitResponse = (value: unknown): value is InitResponse =>
   isObject(value) &&
   value.type === "init" &&
   typeof value.postId === "string" &&
   value.postId.length > 0 &&
-  (isSubGoalState(value.state) || isCompactInit(value.state));
+  (isSubGoalState(value.state) ||
+    isCompactInit(value.state) ||
+    isPendingGoal(value.state));
 
 export const isSubscribeResponse = (
   value: unknown,

@@ -6,7 +6,7 @@ import { withTimeout } from "./redditUtils";
 // Separate from the Cache Helper key used by explicit fresh refreshes.
 export const savedIconKey = (id: string) => `subgoal:community-icon:v1:${id}`;
 const hourMs = 60 * 60 * 1000;
-const fallback = "/reddit_temp_logo.jpg";
+export const fallbackSubredditIcon = "/reddit_temp_logo.jpg";
 
 function decodeIcon(
   raw: string | undefined,
@@ -48,7 +48,7 @@ export async function getSavedSubredditIcon(
   subreddit: { id: string; settings?: { communityIcon?: string | undefined } },
 ): Promise<string> {
   const { id, settings } = subreddit;
-  if (!isSubredditId(id)) return fallback;
+  if (!isSubredditId(id)) return fallbackSubredditIcon;
   if (settings?.communityIcon) return settings.communityIcon;
   try {
     const raw = await withTimeout(
@@ -56,7 +56,7 @@ export async function getSavedSubredditIcon(
       250,
       "Saved icon read timed out",
     );
-    return decodeIcon(raw, id, "viewer")?.icon ?? fallback;
+    return decodeIcon(raw, id, "viewer")?.icon ?? fallbackSubredditIcon;
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -64,7 +64,7 @@ export async function getSavedSubredditIcon(
       { workflow: "post_view", phase: "saved_icon", subredditId: id },
       error,
     );
-    return fallback;
+    return fallbackSubredditIcon;
   }
 }
 
@@ -96,7 +96,7 @@ export async function refreshSubredditIcon(
     2000,
     "Icon styles timed out",
   );
-  const icon = styles.icon?.trim() || fallback;
+  const icon = styles.icon?.trim() || fallbackSubredditIcon;
   await withTimeout(
     redis.set(key, JSON.stringify({ checkedAt, icon }), {
       expiration: new Date(checkedAt + 7 * 24 * hourMs),
@@ -106,6 +106,6 @@ export async function refreshSubredditIcon(
   );
   return {
     status: "acted",
-    detail: icon === fallback ? "fallback" : "updated",
+    detail: icon === fallbackSubredditIcon ? "fallback" : "updated",
   };
 }

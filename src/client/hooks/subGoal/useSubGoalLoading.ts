@@ -32,6 +32,7 @@ function initHeaders(eventId: string | null) {
       : undefined;
   return {
     ...statisticsRequestHeaders(eventId ?? undefined),
+    "X-SG-Goal-Display": "progressive",
     ...(display
       ? { "X-SG-CTA-Display": display, "X-SG-Tiny-Display": display }
       : {}),
@@ -199,7 +200,7 @@ export function useSubGoalLoading({
     };
   }, [phase, loadError, prohibited, setError, setState, state]);
 
-  useWideMetrics(state, setState, initResponse);
+  useDeferredDetails(state, setState, initResponse);
 
   return {
     loading,
@@ -210,33 +211,34 @@ export function useSubGoalLoading({
   };
 }
 
-function useWideMetrics(
+function needsDetails(state: SubGoalState) {
+  if (state.postHeight !== "cta" && state.postHeight !== "tiny")
+    return state.detailsPending === true;
+  if (!("display" in state.subreddit) || state.subreddit.display !== "wide")
+    return false;
+  const showsActivity =
+    state.postHeight === "cta" ||
+    (state.subscribed && state.afterSubscribeAction.type !== "disabled");
+  return (
+    state.subreddit.subscribers === null || !showsActivity || !state.ctaActivity
+  );
+}
+
+function useDeferredDetails(
   state: SubGoalState | null,
   setState: Dispatch<SetStateAction<SubGoalState | null>>,
   initResponse: { current: InitResponse | undefined },
 ) {
   useEffect(() => {
     const initial = initResponse.current;
-    if (
-      !initial ||
-      state !== initial.state ||
-      (state?.postHeight !== "cta" && state?.postHeight !== "tiny") ||
-      !("display" in state.subreddit) ||
-      state.subreddit.display !== "wide" ||
-      (state.subreddit.subscribers !== null &&
-        (state.postHeight === "cta" ||
-          (state.subscribed &&
-            state.afterSubscribeAction.type !== "disabled")) &&
-        state.ctaActivity)
-    )
-      return;
+    if (!initial || state !== initial.state || !needsDetails(state)) return;
     const controller = new AbortController();
-    void fillWideMetrics(initial, controller.signal, setState).catch(
+    void fillDeferredDetails(initial, controller.signal, setState).catch(
       (error: unknown) => {
         logDiagnostic(
           "warn",
           "client_async_handler_failed",
-          { workflow: "refresh", phase: "wide_metrics" },
+          { workflow: "refresh", phase: "deferred_details" },
           error,
         );
       },
@@ -246,8 +248,8 @@ function useWideMetrics(
 }
 
 // One optional read after the button mounts. Never replace the validated action,
-// change the view, or compete with a newer poll. Normal polling handles failures.
-async function fillWideMetrics(
+// undo a Join, or compete with a newer poll. Normal polling handles failures.
+async function fillDeferredDetails(
   initial: InitResponse,
   signal: AbortSignal,
   setState: Dispatch<SetStateAction<SubGoalState | null>>,
@@ -267,12 +269,32 @@ async function fillWideMetrics(
     return;
   const fresh = data.state;
   setState((current) => {
-    if (
-      current !== initial.state ||
-      (current.postHeight !== "cta" && current.postHeight !== "tiny") ||
-      !("display" in current.subreddit)
-    )
-      return current;
+    if (current !== initial.state) return current;
+    if (current.postHeight !== "tiny" && current.postHeight !== "cta") {
+      if (
+        fresh.postHeight !== current.postHeight ||
+        fresh.subreddit.id !== current.subreddit.id ||
+        fresh.authenticated !== current.authenticated ||
+        fresh.subreddit.isNsfw !== current.subreddit.isNsfw
+      )
+        return current;
+      const { detailsPending, ...goal } = current;
+      return {
+        ...goal,
+        goal: current.goal ?? fresh.goal,
+        completedTime: fresh.completedTime,
+        user: fresh.user,
+        canViewStatistics: fresh.canViewStatistics,
+        moderatorInstallPromoEligible: fresh.moderatorInstallPromoEligible,
+        subreddit: {
+          ...fresh.subreddit,
+          name: current.subreddit.name,
+          subscribers:
+            fresh.subreddit.subscribers || current.subreddit.subscribers,
+        },
+      };
+    }
+    if (!("display" in current.subreddit)) return current;
     const count = fresh.subreddit.subscribers;
     if (current.postHeight === "tiny") {
       if (fresh.postHeight !== "tiny") return current;

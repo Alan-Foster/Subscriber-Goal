@@ -65,6 +65,7 @@ async function read(
   eventId?: string,
   buttonOnly: boolean | "wide" = false,
   tiny?: "button-only" | "wide",
+  progressive = false,
 ) {
   const server = app.listen(0);
   try {
@@ -76,6 +77,7 @@ async function read(
       {
         headers: {
           ...(eventId ? { "X-SG-Event-ID": eventId } : {}),
+          ...(progressive ? { "X-SG-Goal-Display": "progressive" } : {}),
           ...(tiny ? { "X-SG-Tiny-Display": tiny } : {}),
           ...(buttonOnly
             ? {
@@ -843,6 +845,82 @@ it("uses the visible Tiny metric for members and nonmembers", async () => {
     },
   });
   expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
+});
+it.each(["regular", "short"])(
+  "allows %s Join with unknown progress and a stalled profile, retaining content checks",
+  async (height) => {
+    await store.hSet("subscriber_goals", { t3_view_post_height: height });
+    sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+      ...(await sdk.reddit.getCurrentSubreddit()),
+      numberOfSubscribers: 0,
+      nsfw: true,
+    });
+    sdk.reddit.getCurrentUser.mockImplementation(() => new Promise(() => {}));
+    const hash = store.hGetAll.bind(store);
+    vi.spyOn(store, "hGetAll").mockImplementation((key) =>
+      key === subscriberDailyStatsKey ? new Promise(() => {}) : hash(key),
+    );
+    const init = () => read("init", undefined, false, undefined, true);
+    expect(await init()).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          postHeight: height,
+          detailsPending: true,
+          authenticated: true,
+          subscribed: false,
+          user: null,
+          canViewStatistics: false,
+          moderatorInstallPromoEligible: false,
+          goal: 250,
+          subreddit: { subscribers: null, isNsfw: true },
+        },
+      },
+    });
+    await store.set(blacklistLastKnownKey, '["examplesub"]');
+    expect((await init()).status).toBe(403);
+  },
+  2000,
+);
+it.each(["regular", "short"])(
+  "keeps a ready %s icon and defers only a slow icon",
+  async (height) => {
+    await store.hSet("subscriber_goals", { t3_view_post_height: height });
+    await store.set(
+      iconKey,
+      JSON.stringify({ checkedAt: Date.now(), icon: "/saved.png" }),
+    );
+    const init = () => read("init", undefined, false, undefined, true);
+    const result = await init();
+    expect(result.body.state).not.toHaveProperty("detailsPending");
+    expect(result.body.state).toMatchObject({
+      postHeight: height,
+      subreddit: { subscribers: 123, icon: "/saved.png" },
+    });
+    const get = store.get.bind(store);
+    vi.spyOn(store, "get").mockImplementation((key) =>
+      key === iconKey ? new Promise(() => {}) : get(key),
+    );
+    expect((await init()).body.state).toMatchObject({
+      detailsPending: true,
+      subreddit: { subscribers: 123, icon: "/reddit_temp_logo.jpg" },
+    });
+  },
+);
+it("keeps completed posts and unknown membership out of progressive Join", async () => {
+  const init = () => read("init", undefined, false, undefined, true);
+  await store.hSet("subscriber_goals", { t3_view_completed_time: "12345" });
+  const result = await init();
+  expect(result.body.state).toMatchObject({ completedTime: 12345 });
+  expect(result.body.state).not.toHaveProperty("detailsPending");
+  await store.hSet("subscriber_goals", { t3_view_completed_time: "0" });
+  const get = store.hGet.bind(store);
+  vi.spyOn(store, "hGet").mockImplementation((key, field) =>
+    key === subscriberStatusByUserIdKey
+      ? Promise.reject(failure)
+      : get(key, field),
+  );
+  expect((await init()).status).toBeGreaterThanOrEqual(500);
 });
 async function savedGoal(height: string) {
   if (height !== "regular")

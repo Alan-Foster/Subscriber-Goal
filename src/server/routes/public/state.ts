@@ -23,7 +23,10 @@ import {
   logUnknownSubscriberCount,
   resolveSubscriberCount,
 } from "../../utils/subscriberCount";
-import { getSavedSubredditIcon } from "../../utils/subredditIcon";
+import {
+  fallbackSubredditIcon,
+  getSavedSubredditIcon,
+} from "../../utils/subredditIcon";
 import { getSubredditIcon, withTimeout } from "../../utils/redditUtils";
 import {
   ctaOnlyPostKind,
@@ -103,6 +106,7 @@ type CurrentUserContext = {
 };
 
 type BuildStateDependencies = {
+  progressive?: boolean;
   ctaMode?: "button-only" | "wide" | "init";
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
@@ -253,49 +257,20 @@ export const buildState = async (
     );
   }
 
-  const subscriberCountRequestedAtMs = Date.now();
-  const subredditPromise =
-    dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
-  const userPromise =
-    dependencies.userContextPromise ??
-    loadCurrentUser(
-      dependencies.timings,
-      dependencies.requireCompleteRefresh ? "refresh" : "subscribe",
-    );
-  const subscribedPromise =
-    dependencies.trackedSubscriberPromise ??
-    (context.userId
-      ? timedInitOperation(dependencies.timings, "subscriber_status", () =>
-          isTrackedSubscriber(redis, context.userId as string),
-        )
-      : Promise.resolve(false));
-  const iconPromise =
-    dependencies.subredditIconPromise ??
-    timedInitOperation(dependencies.timings, "icon", async () => {
-      const subreddit = await subredditPromise;
-      if (!dependencies.requireCompleteRefresh)
-        return await getSavedSubredditIcon(redis, subreddit);
-      return await getSubredditIcon(
-        reddit,
-        subreddit.id,
-        (subreddit as { settings?: { communityIcon?: string } }).settings,
-        undefined,
-        undefined,
-        dependencies.requireCompleteRefresh,
-      );
-    });
-  const [subreddit, subredditIcon, userContext, subscribed] = await Promise.all(
-    [subredditPromise, iconPromise, userPromise, subscribedPromise],
+  const {
+    subreddit,
+    subscribed,
+    subredditIcon,
+    userContext,
+    progress,
+    detailsPending,
+  } = await readGoalDetails(
+    postId,
+    subGoalData,
+    dependencies,
+    options?.subscribersOverride,
   );
-  const { goal, subscribers, subscriberCountReadAtMs } =
-    await resolveGoalAndCount(postId, subGoalData, dependencies, {
-      live: subreddit.numberOfSubscribers,
-      override: options?.subscribersOverride,
-      // An unknown count was not read now, so it gets no read time.
-      readAtMs: isKnownSubscriberCount(subreddit.numberOfSubscribers)
-        ? (dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs)
-        : undefined,
-    });
+  const { goal, subscribers, subscriberCountReadAtMs } = progress;
   const appSettings = getPublicAppSettings();
   const canViewStatistics =
     !userContext.statisticsUnavailable &&
@@ -314,6 +289,7 @@ export const buildState = async (
   const subredditNsfw = getCurrentSubredditNsfw(subreddit);
   const actions = effectiveGoalActions(subGoalData, subreddit);
   return {
+    ...(detailsPending ? { detailsPending: true as const } : {}),
     goal,
     recentSubscriber:
       subredditNsfw === false
@@ -346,6 +322,108 @@ export const buildState = async (
     },
   };
 };
+
+// Optional work gets one shared allowance after the mandatory init reads.
+// Other callers and completed posts retain the full state contract.
+async function readGoalDetails(
+  postId: string,
+  subGoalData: SubGoalData,
+  dependencies: BuildStateDependencies,
+  override: number | undefined,
+) {
+  const subscriberCountRequestedAtMs = Date.now();
+  const subredditPromise =
+    dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
+  const userPromise =
+    dependencies.userContextPromise ??
+    loadCurrentUser(
+      dependencies.timings,
+      dependencies.requireCompleteRefresh ? "refresh" : "subscribe",
+    );
+  const subscribedPromise =
+    dependencies.trackedSubscriberPromise ??
+    (context.userId
+      ? timedInitOperation(dependencies.timings, "subscriber_status", () =>
+          isTrackedSubscriber(redis, context.userId as string),
+        )
+      : Promise.resolve(false));
+  const iconPromise =
+    dependencies.subredditIconPromise ??
+    timedInitOperation(dependencies.timings, "icon", async () => {
+      const subreddit = await subredditPromise;
+      if (!dependencies.requireCompleteRefresh)
+        return await getSavedSubredditIcon(redis, subreddit);
+      return await getSubredditIcon(
+        reddit,
+        subreddit.id,
+        (subreddit as { settings?: { communityIcon?: string } }).settings,
+        undefined,
+        undefined,
+        dependencies.requireCompleteRefresh,
+      );
+    });
+
+  const progressive = dependencies.progressive && !subGoalData.completedTime;
+  const progressPromise = subredditPromise.then((subreddit) =>
+    resolveGoalAndCount(postId, subGoalData, dependencies, {
+      live: subreddit.numberOfSubscribers,
+      override,
+      // An unknown count was not read now, so it gets no read time.
+      readAtMs: isKnownSubscriberCount(subreddit.numberOfSubscribers)
+        ? (dependencies.subscriberCountReadAtMs ?? subscriberCountRequestedAtMs)
+        : undefined,
+    }),
+  );
+  const [subreddit, subscribed, icon, viewer, counts] = await Promise.all([
+    subredditPromise,
+    subscribedPromise,
+    goalDetail(iconPromise, progressive, "icon", postId),
+    goalDetail(userPromise, progressive, "user", postId),
+    goalDetail(progressPromise, progressive, "progress", postId),
+  ]);
+  const userContext: CurrentUserContext = viewer ?? {
+    user: null,
+    moderatorInstallPromoEligible: false,
+    isModerator: false,
+    moderatedSubreddits: [],
+    statisticsUnavailable: true,
+  };
+  const progress = counts ?? {
+    goal: isUsableSubscriberGoal(subGoalData.goal) ? subGoalData.goal : null,
+    subscribers: null,
+    subscriberCountReadAtMs: undefined,
+  };
+  return {
+    subreddit,
+    subscribed,
+    subredditIcon: icon ?? fallbackSubredditIcon,
+    userContext,
+    progress,
+    detailsPending: !viewer || !counts || icon === undefined,
+  };
+}
+
+async function goalDetail<T>(
+  read: Promise<T>,
+  progressive: boolean | undefined,
+  phase: string,
+  postId: string,
+) {
+  if (!progressive) return await read;
+  const timeout = new Error("Goal detail deferred");
+  try {
+    return await withTimeout(read, 50, timeout);
+  } catch (error) {
+    if (error !== timeout) throw error;
+    logDiagnostic("info", "goal_detail_deferred", {
+      workflow: "post_view",
+      phase,
+      postId,
+      reason: "deadline",
+    });
+    return undefined;
+  }
+}
 
 // Falls back to emergency recovery when the stored goal is unusable. A stored
 // or default count wasn't read now, so it carries no read time and can't
