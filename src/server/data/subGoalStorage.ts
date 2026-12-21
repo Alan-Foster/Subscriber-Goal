@@ -164,13 +164,20 @@ export async function getSubGoalData(
   );
   const resolvedColorTheme = resolveSubGoalColorTheme(stored.colorTheme);
   const resolvedLanguage = resolveSubGoalLanguage(stored.language);
-  const afterSubscribeAction = resolveStoredAfterSubscribeAction(
-    stored,
-    postKind,
-    parsedGoal,
-    resolvedLanguage,
-    resolvedColorTheme,
-  );
+  const afterSubscribeAction =
+    postKind === subscribeOnlyPostKind &&
+    isActionlessLegacyTiny(stored, customPostData)
+      ? createTopPostFallbackAction({
+          language: resolvedLanguage,
+          colorTheme: resolvedColorTheme,
+        })
+      : resolveStoredAfterSubscribeAction(
+          stored,
+          postKind,
+          parsedGoal,
+          resolvedLanguage,
+          resolvedColorTheme,
+        );
   const completedTime = stored.completedTime
     ? parseInt(stored.completedTime)
     : 0;
@@ -336,6 +343,25 @@ function resolveStoredPostFormat(
           ? "short"
           : "regular";
   return { postKind, resolvedHeight };
+}
+
+// Before 39be7a0 Tiny posts stored their format but no action fields.
+// Require affirmative Redis evidence. A snapshot or partial action is not a legacy default.
+function isActionlessLegacyTiny(
+  stored: StoredSubGoalFields,
+  postData: unknown,
+): boolean {
+  return (
+    stored.postHeight === "tiny" &&
+    stored.storedPostKind === subscribeOnlyPostKind &&
+    (stored.goal === null || stored.goal === "0") &&
+    !(postData && typeof postData === "object" && "goal" in postData) &&
+    stored.afterSubscribeActionType === null &&
+    stored.afterSubscribeButtonText === null &&
+    stored.afterSubscribeUrl === null &&
+    stored.afterSubscribeColorTheme === null &&
+    stored.afterSubscribePreset === null
+  );
 }
 
 function resolveStoredAfterSubscribeAction(
