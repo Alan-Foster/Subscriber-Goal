@@ -1835,6 +1835,145 @@ describe("publicApi routes", () => {
     },
   );
 
+  it.each(["regular", "short", "tiny"])(
+    "confirms an accepted Join on %s even if optional display data never arrives",
+    async (postHeight) => {
+      vi.useFakeTimers();
+      try {
+        hoisted.context.userId = "t2_user";
+        hoisted.isTrackedSubscriber.mockResolvedValue(true);
+        hoisted.getSubGoalData.mockResolvedValue({
+          postKind:
+            postHeight === "tiny" ? "subscribe-only-v1" : "subscriber-goal-v1",
+          postHeight,
+          goal: postHeight === "tiny" ? 0 : 250,
+          language: "en",
+          colorTheme: "red",
+          completedTime: 0,
+          afterSubscribeAction: {
+            type: "top-post-day",
+            buttonText: "Top posts",
+            colorTheme: "red",
+          },
+        });
+        const slow =
+          postHeight === "tiny"
+            ? hoisted.getCtaActivityMetric
+            : hoisted.reddit.getCurrentUser;
+        let finish!: (value: unknown) => void;
+        slow.mockReturnValue(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        const json = vi.fn();
+        const pending = createRouteHarness().get(apiRoutes.subscribe)!(
+          { body: { shareUsername: false, attemptId } } as Request,
+          { json } as unknown as Response,
+        );
+        await vi.advanceTimersByTimeAsync(postHeight === "tiny" ? 49 : 749);
+        expect(json).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(
+          hoisted.reddit.subscribeToCurrentSubreddit,
+        ).toHaveBeenCalledOnce();
+        expect(hoisted.applySubscriberTracking).toHaveBeenCalledOnce();
+        expect(slow).toHaveBeenCalledOnce();
+        expect(json).toHaveBeenCalledOnce();
+        const response = json.mock.calls[0]?.[0] as SubscribeResponse;
+        expect(response).toMatchObject({
+          type: "subscribe",
+          state: {
+            postHeight,
+            subscribed: true,
+            authenticated: true,
+            subreddit: { subscribers: 101 },
+          },
+        });
+        expect(response.state).not.toHaveProperty("detailsPending");
+        if (postHeight === "tiny")
+          expect(response.state).not.toHaveProperty("ctaActivity");
+        else
+          expect(response.state).toMatchObject({
+            user: null,
+            canViewStatistics: false,
+            moderatorInstallPromoEligible: false,
+          });
+        finish({ username: "Alan-Foster", isModerator: true });
+        await pending;
+        await vi.advanceTimersByTimeAsync(1);
+        expect(json).toHaveBeenCalledOnce();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+  it("retains activity that becomes available during required Tiny Join tracking", async () => {
+    vi.useFakeTimers();
+    try {
+      hoisted.context.userId = "t2_user";
+      hoisted.isTrackedSubscriber.mockResolvedValue(true);
+      hoisted.getSubGoalData.mockResolvedValue({
+        postKind: "subscribe-only-v1",
+        postHeight: "tiny",
+        goal: 0,
+        language: "en",
+        colorTheme: "red",
+        completedTime: 0,
+      });
+      const metric = { kind: "posts", count: 12, period: "week" };
+      hoisted.getCtaActivityMetric.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        return metric;
+      });
+      hoisted.observeDailySubscriberCount.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return { growth: { count: 4, period: "today" } };
+      });
+      const json = vi.fn();
+      const pending = createRouteHarness().get(apiRoutes.subscribe)!(
+        { body: { attemptId } } as Request,
+        { json } as unknown as Response,
+      );
+      await vi.advanceTimersByTimeAsync(199);
+      expect(json).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: expect.objectContaining({ ctaActivity: metric }),
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("does not bypass the required username to confirm Join", async () => {
+    vi.useFakeTimers();
+    try {
+      hoisted.context.userId = "t2_user";
+      let finish!: (v: string) => void;
+      hoisted.reddit.getCurrentUsername.mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const json = vi.fn();
+      const pending = createRouteHarness().get(apiRoutes.subscribe)!(
+        { body: { attemptId } } as Request,
+        { json } as unknown as Response,
+      );
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(hoisted.reddit.subscribeToCurrentSubreddit).not.toHaveBeenCalled();
+      expect(json).not.toHaveBeenCalled();
+      finish("TinyUser");
+      await pending;
+      expect(hoisted.reddit.subscribeToCurrentSubreddit).toHaveBeenCalledOnce();
+      expect(json).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("keeps SFW Tiny usernames private while tracking, confirming, and broadcasting counts", async () => {
     hoisted.context.userId = "t2_user";
     hoisted.isTrackedSubscriber.mockResolvedValue(true);

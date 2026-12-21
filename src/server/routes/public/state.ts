@@ -120,12 +120,12 @@ type BuildStateDependencies = {
   recoveryRoute?: string;
 };
 
-// Leave most of the client's five-second init attempt for the rest of the card.
-const initProfileTimeoutMs = 750;
+// Bound optional viewer enrichment on init and after an accepted Join.
+const profileTimeoutMs = 750;
 // Match only our deadline, even if the SDK rejects with a similar message.
-class InitIdentityTimeoutError extends Error {
+class IdentityTimeoutError extends Error {
   constructor() {
-    super("Init identity lookup timed out");
+    super("Viewer identity lookup timed out");
   }
 }
 
@@ -143,30 +143,26 @@ export const loadCurrentUser = async (
   }
 
   return await timedInitOperation(timings, "user", async () => {
-    const deadline = Date.now() + initProfileTimeoutMs;
+    const deadline = Date.now() + profileTimeoutMs;
     const fallback: CurrentUserContext = {
       user: null,
       // A display name alone can match the developer exception in the statistics check.
-      statisticsUnavailable: route === "init",
+      statisticsUnavailable: route !== "refresh",
       moderatorInstallPromoEligible: false,
       isModerator: false,
       moderatedSubreddits: [],
     };
     let phase: "profile" | "username" = "profile";
     const lookup = async <T>(read: () => Promise<T>): Promise<T> => {
-      if (route !== "init") return await read();
+      if (route === "refresh") return await read();
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw new InitIdentityTimeoutError();
-      return await withTimeout(
-        read(),
-        remaining,
-        new InitIdentityTimeoutError(),
-      );
+      if (remaining <= 0) throw new IdentityTimeoutError();
+      return await withTimeout(read(), remaining, new IdentityTimeoutError());
     };
     try {
       const currentUser = await lookup(() => reddit.getCurrentUser()).catch(
         (error: unknown) => {
-          if (error instanceof InitIdentityTimeoutError) throw error;
+          if (error instanceof IdentityTimeoutError) throw error;
           logDiagnostic(
             "warn",
             "moderator_install_promo_eligibility_failed",
@@ -209,7 +205,8 @@ export const loadCurrentUser = async (
           workflow: "post_view",
           phase,
           postId: context.postId,
-          ...(error instanceof InitIdentityTimeoutError
+          route,
+          ...(error instanceof IdentityTimeoutError
             ? { reason: "profile_timeout" }
             : {}),
         },
@@ -588,23 +585,29 @@ export const buildSubscribeOnlyState = async (
     options?.subscribersOverride ??
     (await resolveSubscriberCount(redis, liveSubscribers, "post_view"))
       .subscribers;
-  const [growth, ctaActivity] = await Promise.all([
-    getViewGrowth(
-      liveSubscribers,
-      subscribers,
-      requireCompleteRefresh
-        ? "refresh"
-        : options?.observedSubscribers !== undefined
-          ? "subscribe"
-          : "init",
-    ),
+  const metrics =
     activity ??
-      readViewActivity(
-        postId,
-        subGoalData.afterSubscribePreset,
-        requireCompleteRefresh,
-      ),
-  ]);
+    readViewActivity(
+      postId,
+      subGoalData.afterSubscribePreset,
+      requireCompleteRefresh,
+    );
+  const source = requireCompleteRefresh
+    ? "refresh"
+    : options !== undefined
+      ? "subscribe"
+      : "init";
+  const deadline = Date.now() + 50;
+  const growthRead = getViewGrowth(liveSubscribers, subscribers, source);
+  // Join must finish the daily observation. Keep activity that completes
+  // alongside it, but never let an optional label hold up confirmation.
+  const [growth, ctaActivity] =
+    source === "subscribe"
+      ? ([
+          await growthRead,
+          await finishWideMetric(postId, metrics, deadline),
+        ] as const)
+      : await Promise.all([growthRead, metrics]);
   return {
     ...tinyActionState(subGoalData, subreddit, subscribed),
     ...(ctaActivity ? { ctaActivity } : {}),
