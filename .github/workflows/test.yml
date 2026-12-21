@@ -2,11 +2,12 @@ name: build-test-lint
 on:
   pull_request:
   push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
   test:
-    # The merge rule on main requires a check named exactly "test".
+    # Keep both check names stable for the main branch ruleset.
     name: ${{ matrix.node-version == '26.x' && 'test' || 'test (Node 24.18.0)' }}
     runs-on: ubuntu-latest
     strategy:
