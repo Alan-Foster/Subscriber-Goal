@@ -188,7 +188,7 @@ function startFullPostReads(
 ) {
   const userContextPromise = goalDataPromise.then(async (subGoalData) =>
     !isCompactPost(subGoalData.postKind)
-      ? await loadCurrentUser(initTimings)
+      ? await loadCurrentUser(initTimings, "init")
       : {
           user: null,
           moderatorInstallPromoEligible: false,

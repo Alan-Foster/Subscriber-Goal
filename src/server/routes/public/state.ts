@@ -21,7 +21,7 @@ import {
   isKnownSubscriberCount,
   resolveSubscriberCount,
 } from "../../utils/subscriberCount";
-import { getSubredditIcon } from "../../utils/redditUtils";
+import { getSubredditIcon, withTimeout } from "../../utils/redditUtils";
 import {
   ctaOnlyPostKind,
   subscribeOnlyPostKind,
@@ -96,6 +96,7 @@ type CurrentUserContext = {
   moderatorInstallPromoEligible: boolean;
   isModerator: boolean;
   moderatedSubreddits: string[];
+  statisticsUnavailable?: boolean;
 };
 
 type BuildStateDependencies = {
@@ -111,9 +112,12 @@ type BuildStateDependencies = {
   recoveryRoute?: string;
 };
 
+// Leave most of the client's five-second init attempt for the rest of the card.
+const initProfileTimeoutMs = 750;
+
 export const loadCurrentUser = async (
-  timings?: InitTimings,
-  requireCompleteRefresh = false,
+  timings: InitTimings | undefined,
+  route: "init" | "refresh" | "subscribe",
 ): Promise<CurrentUserContext> => {
   if (!context.userId) {
     return {
@@ -126,7 +130,15 @@ export const loadCurrentUser = async (
 
   return await timedInitOperation(timings, "user", async () => {
     try {
-      const currentUser = await reddit.getCurrentUser();
+      const profile = reddit.getCurrentUser();
+      const currentUser =
+        route === "init"
+          ? await withTimeout(
+              profile,
+              initProfileTimeoutMs,
+              `Init user profile timed out after ${initProfileTimeoutMs} ms`,
+            )
+          : await profile;
       if (currentUser?.username) {
         const moderatorInstallPromoEligible = currentUser.isModerator === true;
         return {
@@ -165,11 +177,13 @@ export const loadCurrentUser = async (
           { workflow: "post_view", phase: "username", postId: context.postId },
           error,
         );
-        if (requireCompleteRefresh) throw error;
+        if (route === "refresh") throw error;
         return undefined;
       });
     return {
       user: username ? { id: context.userId as string, username } : null,
+      // A display name alone can match the developer exception in the statistics check.
+      statisticsUnavailable: route === "init",
       moderatorInstallPromoEligible: false,
       isModerator: false,
       moderatedSubreddits: [],
@@ -217,7 +231,10 @@ export const buildState = async (
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
   const userPromise =
     dependencies.userContextPromise ??
-    loadCurrentUser(dependencies.timings, dependencies.requireCompleteRefresh);
+    loadCurrentUser(
+      dependencies.timings,
+      dependencies.requireCompleteRefresh ? "refresh" : "subscribe",
+    );
   const subscribedPromise =
     dependencies.trackedSubscriberPromise ??
     (context.userId
@@ -252,6 +269,7 @@ export const buildState = async (
     });
   const appSettings = getPublicAppSettings();
   const canViewStatistics =
+    !userContext.statisticsUnavailable &&
     userContext.user !== null &&
     (await canViewCurrentSubredditStatistics(
       reddit,

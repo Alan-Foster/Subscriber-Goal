@@ -120,7 +120,8 @@ vi.mock("../data/subscriberDailyStats", async (importOriginal) => ({
   getLastKnownSubscriberCount: hoisted.getLastKnownSubscriberCount,
 }));
 
-vi.mock("../utils/redditUtils", () => ({
+vi.mock("../utils/redditUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/redditUtils")>()),
   getSubredditIcon: hoisted.getSubredditIcon,
 }));
 
@@ -498,6 +499,133 @@ describe("publicApi routes", () => {
       colorTheme: "pink",
     });
   });
+
+  it.each(["regular", "short"])(
+    "loads a %s goal when the profile stalls and ignores late moderator data",
+    async (postHeight) => {
+      vi.useFakeTimers();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        hoisted.context.userId = "t2_viewer";
+        hoisted.getSubGoalData.mockResolvedValue({
+          postKind: "subscriber-goal-v1",
+          postHeight,
+          goal: 200,
+          language: "en",
+          completedTime: 0,
+        });
+        // This username usually qualifies for Statistics even without a moderator flag.
+        hoisted.reddit.getCurrentUsername.mockResolvedValue("Alan-Foster");
+        let finish!: () => void;
+        hoisted.reddit.getCurrentUser.mockReturnValue(
+          new Promise((resolve) => {
+            finish = () =>
+              resolve({
+                username: "Alan-Foster",
+                isModerator: true,
+                modPermissions: new Map([["ExampleSub", []]]),
+              });
+          }),
+        );
+        const json = vi.fn();
+        const pending = createRouteHarness().get(apiRoutes.init)!(
+          {} as Request,
+          { json } as unknown as Response,
+        );
+        await vi.advanceTimersByTimeAsync(749);
+        expect(json).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(json).toHaveBeenCalledOnce();
+        await pending;
+        expect(json.mock.calls[0]?.[0]).toMatchObject({
+          type: "init",
+          state: {
+            postHeight,
+            authenticated: true,
+            user: { id: "t2_viewer", username: "Alan-Foster" },
+            canViewStatistics: false,
+            moderatorInstallPromoEligible: false,
+            subreddit: { subscribers: 100 },
+          },
+        });
+        expect(hoisted.reddit.getCurrentUser).toHaveBeenCalledOnce();
+        expect(
+          diagnosticLines(warn, "moderator_install_promo_eligibility_failed"),
+        ).toMatchObject([{ eligible: false, phase: "eligibility" }]);
+        expect(warn.mock.calls.flat().join(" ")).toContain("timed out");
+        finish();
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(json).toHaveBeenCalledOnce();
+        expect(hoisted.reddit.getModerators).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("does not grant Statistics from a fallback username after a profile error", async () => {
+    hoisted.context.userId = "t2_viewer";
+    hoisted.reddit.getCurrentUser.mockRejectedValue(
+      new Error("profile unavailable"),
+    );
+    hoisted.reddit.getCurrentUsername.mockResolvedValue("Alan-Foster");
+    const json = vi.fn();
+    await createRouteHarness().get(apiRoutes.init)!(
+      {} as Request,
+      { json } as unknown as Response,
+    );
+    expect(json.mock.calls[0]?.[0]).toMatchObject({
+      state: {
+        canViewStatistics: false,
+        moderatorInstallPromoEligible: false,
+        user: { username: "Alan-Foster" },
+      },
+    });
+  });
+
+  it.each([
+    ["init", 700],
+    ["refresh", 1_200],
+  ] as const)(
+    "keeps moderator controls on a successful %s profile",
+    async (route, delay) => {
+      vi.useFakeTimers();
+      try {
+        hoisted.context.userId = "t2_mod";
+        hoisted.reddit.getCurrentUser.mockImplementation(
+          () =>
+            new Promise((resolve) =>
+              setTimeout(
+                () =>
+                  resolve({
+                    username: "ExampleModerator",
+                    isModerator: true,
+                    modPermissions: new Map([["ExampleSub", []]]),
+                  }),
+                delay,
+              ),
+            ),
+        );
+        const json = vi.fn();
+        const pending = createRouteHarness().get(apiRoutes[route])!(
+          {} as Request,
+          { json } as unknown as Response,
+        );
+        await vi.advanceTimersByTimeAsync(delay);
+        await pending;
+        expect(json.mock.calls[0]?.[0]).toMatchObject({
+          state: {
+            canViewStatistics: true,
+            moderatorInstallPromoEligible: true,
+          },
+        });
+        expect(hoisted.reddit.getCurrentUsername).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("marks an authenticated moderator as eligible for the install promotion", async () => {
     hoisted.context.userId = "t2_moderator";
