@@ -27,10 +27,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/redditUtils.ts:79",
+      "evidence": "src/server/utils/subredditIcon.ts:58",
       "note": "Optional icon and identity failures retain the goal without granting privileges. A failed required read returns 503 and a later read succeeds. The route test checks api_request_failed for init and the affected post (#481).",
       "by": "W1",
-      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: uses the bundled icon on a cold init without fetching styles; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
     },
     "1.04": {
       "tests": "covered",
@@ -629,10 +629,10 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/redditUtils.ts:79",
+      "evidence": "src/server/utils/subredditIcon.ts:58",
       "note": "Optional icon and identity failures retain the goal without granting privileges. A failed required read returns 503 and a later read succeeds. The route test checks api_request_failed for init and the affected post (#481).",
       "by": "S9",
-      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
+      "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: uses the bundled icon on a cold init without fetching styles; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
     },
     "9.03": {
       "tests": "covered",
@@ -752,8 +752,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/redditUtils.ts:79",
-      "note": "A 429 from the styles lookup leaves init usable with the fallback icon.",
+      "evidence": "src/server/utils/subredditIcon.ts:58",
+      "note": "A 429 during background icon refresh leaves init usable with the bundled icon.",
       "by": "W1",
       "test": "src/server/routes/public/postViews.test.ts: 13A keeps a usable icon on a rate-limited styles request"
     },

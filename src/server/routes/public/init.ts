@@ -4,7 +4,7 @@ import type { InitResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
 import { getSubGoalData } from "../../data/subGoalData";
 import { isTrackedSubscriber } from "../../data/subscriberStats";
-import { getSubredditIcon } from "../../utils/redditUtils";
+import { getSavedSubredditIcon } from "../../utils/subredditIcon";
 import {
   type PostKind,
   ctaOnlyPostKind,
@@ -202,11 +202,7 @@ function startFullPostReads(
   ]).then(async ([subGoalData, subreddit]) =>
     !isCompactPost(subGoalData.postKind)
       ? await timedInitOperation(initTimings, "icon", () =>
-          getSubredditIcon(
-            reddit,
-            subreddit.id,
-            (subreddit as { settings?: { communityIcon?: string } }).settings,
-          ),
+          getSavedSubredditIcon(redis, subreddit),
         )
       : null,
   );

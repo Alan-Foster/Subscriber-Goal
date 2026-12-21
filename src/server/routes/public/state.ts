@@ -21,6 +21,7 @@ import {
   isKnownSubscriberCount,
   resolveSubscriberCount,
 } from "../../utils/subscriberCount";
+import { getSavedSubredditIcon } from "../../utils/subredditIcon";
 import { getSubredditIcon, withTimeout } from "../../utils/redditUtils";
 import {
   ctaOnlyPostKind,
@@ -246,6 +247,8 @@ export const buildState = async (
     dependencies.subredditIconPromise ??
     timedInitOperation(dependencies.timings, "icon", async () => {
       const subreddit = await subredditPromise;
+      if (!dependencies.requireCompleteRefresh)
+        return await getSavedSubredditIcon(redis, subreddit);
       return await getSubredditIcon(
         reddit,
         subreddit.id,

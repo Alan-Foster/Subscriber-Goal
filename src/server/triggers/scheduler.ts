@@ -1,3 +1,4 @@
+import { refreshSubredditIcon } from "../utils/subredditIcon";
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { getAppSettings, type ServerAppSettings } from "../settings";
 import { isCrosspostAuthorityInstall } from "../crosspost/bookkeeping";
@@ -614,6 +615,17 @@ export async function onPostsUpdaterJob(): Promise<void> {
     permissionWorkAllowed,
     jobDeadlineMs,
   });
+  await run.action(
+    "icon_refresh",
+    () =>
+      refreshSubredditIcon(
+        reddit,
+        redis,
+        subreddit?.id ?? context.subredditId,
+        jobDeadlineMs,
+      ),
+    typedOutcome,
+  );
   await recordCronRunFinish(redis, "posts_updater", runStartedAt);
   await run.finish();
 }

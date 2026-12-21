@@ -26,7 +26,7 @@
         "client/{ClientErrorBoundary,mountClientRoot}.tsx",
         "server/routes/public/{init,state,refresh}.ts",
         "server/data/subredditDisplayNameData.ts",
-        "server/utils/subredditDisplayName.ts",
+        "server/utils/{subredditDisplayName,subredditIcon}.ts",
         "shared/{numberFormat,subGoalColorTheme,subGoalPostHeight,subGoalPostI18n}.ts"
       ]
     },
