@@ -1,3 +1,4 @@
+import { refreshSubredditBlacklist } from "../utils/subredditBlacklist";
 import { refreshSubredditIcon } from "../utils/subredditIcon";
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { getAppSettings, type ServerAppSettings } from "../settings";
@@ -615,6 +616,11 @@ export async function onPostsUpdaterJob(): Promise<void> {
     permissionWorkAllowed,
     jobDeadlineMs,
   });
+  await run.action(
+    "blacklist_refresh",
+    () => refreshSubredditBlacklist(reddit, redis, jobDeadlineMs),
+    typedOutcome,
+  );
   await run.action(
     "icon_refresh",
     () =>

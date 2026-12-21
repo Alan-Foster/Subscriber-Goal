@@ -347,8 +347,8 @@
       "output": "logged",
       "records": ["R-S5-02"],
       "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s; src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
-      "evidence": "src/server/utils/subredditBlacklist.ts:120",
-      "note": "Assessed from audit/reviews/s5-data-storage.md. 03A (#338): views fail open by decision, but a failed read is no longer cached as an empty blacklist for 5 minutes. #344: a failed read uses the last known list, or allows.",
+      "evidence": "src/server/utils/subredditBlacklist.ts:55",
+      "note": "The destination uses the saved list. Wiki failures leave it intact. No saved list permits access under #344.",
       "by": "S5"
     },
     "5.06": {

@@ -69,7 +69,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       async () => {
         const subredditName =
           context.subredditName ?? (await subredditPromise).name;
-        return await isSubredditBlacklisted(reddit, subredditName);
+        return await isSubredditBlacklisted(redis, subredditName);
       },
     );
     const { userContextPromise, subredditIconPromise } = startFullPostReads(

@@ -48,7 +48,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold; src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick",
-      "evidence": "src/server/triggers/scheduler.ts:270",
+      "evidence": "src/server/triggers/scheduler.ts:271",
       "by": "W7"
     },
     "1.07": {
@@ -920,7 +920,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: isolates crosspost %s failure and continues the same scheduler tick; src/server/crosspost/ingestion-guards.test.ts: counts thrown dispatch failures and logs degradation at the threshold",
-      "evidence": "src/server/triggers/scheduler.ts:270",
+      "evidence": "src/server/triggers/scheduler.ts:271",
       "by": "W7"
     },
     "13.03": {

@@ -442,7 +442,7 @@ describe("publicApi routes", () => {
     );
 
     expect(hoisted.isSubredditBlacklisted).toHaveBeenCalledWith(
-      hoisted.reddit,
+      hoisted.redis,
       "ExampleSub",
     );
     expect(status).toHaveBeenCalledWith(403);

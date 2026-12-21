@@ -1,26 +1,16 @@
-import { cache, redis, type CacheHelper } from "@devvit/web/server";
 import { prohibitedContentMessage } from "../../shared/contentPolicy";
 import type { RedditClient, RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
+import type { CronActionOutcome } from "./cronRun";
+import { withTimeout } from "./redditUtils";
+import { runWatchedTransaction } from "./watchedTransaction";
 
 export const blacklistSubredditName = "SubGoal";
 export const blacklistWikiPage = "blacklist";
-export const blacklistCacheTtlSeconds = 5 * 60;
-export const blacklistFetchTimeoutMs = 10_000;
-
-const blacklistCacheKey = "subgoal:central-subreddit-blacklist:v1";
-// Last list read successfully. Renewed on every successful read (#344).
+export const blacklistRefreshMs = 10 * 60 * 1000;
 export const blacklistLastKnownKey =
   "subgoal:central-subreddit-blacklist:last-known:v1";
 export const blacklistLastKnownTtlMs = 30 * 24 * 60 * 60 * 1000;
-
-type BlacklistStore = Pick<RedisClient, "get" | "set">;
-
-type BlacklistOptions = {
-  cacheHelper?: CacheHelper;
-  redisClient?: BlacklistStore;
-  timeoutMs?: number;
-};
 
 export class ProhibitedSubredditError extends Error {
   constructor() {
@@ -35,99 +25,42 @@ export function normalizeSubredditName(value: string): string {
   return value.trim().replace(/^r\//i, "").toLowerCase();
 }
 
-/**
- * The blacklist is optimistic (owner decision, #344). A failed wiki read uses
- * the last list that was read successfully; with no saved list, every
- * subreddit is allowed. Only a confirmed listing blocks.
- */
+type BlacklistStore = Pick<RedisClient, "get">;
+
+function decodeList(raw: string): string[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (
+    !Array.isArray(parsed) ||
+    !parsed.every((name) => typeof name === "string" && name.trim().length > 0)
+  )
+    throw new Error("Invalid saved blacklist");
+  return parsed as string[];
+}
+
+// #344: only a confirmed listing blocks. No Reddit lookup on viewer or creation paths.
 export async function isSubredditBlacklisted(
-  reddit: RedditClient,
+  store: BlacklistStore,
   subredditName: string,
-  options: BlacklistOptions = {},
 ): Promise<boolean> {
   return (
-    (await getSubredditBlacklistStatus(reddit, subredditName, options)) ===
-    "blacklisted"
+    (await getSubredditBlacklistStatus(store, subredditName)) === "blacklisted"
   );
 }
 
 export async function getSubredditBlacklistStatus(
-  reddit: RedditClient,
+  store: BlacklistStore,
   subredditName: string,
-  options: BlacklistOptions = {},
 ): Promise<SubredditBlacklistStatus> {
-  const cacheHelper = options.cacheHelper ?? cache;
-  const store = options.redisClient ?? redis;
-  const timeoutMs = options.timeoutMs ?? blacklistFetchTimeoutMs;
-  let names: string[];
-  try {
-    names = await cacheHelper(
-      async () => await loadBlacklistNames(reddit, store, timeoutMs),
-      { key: blacklistCacheKey, ttl: blacklistCacheTtlSeconds },
-    );
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "blacklist_check_degraded",
-      { workflow: "subreddit_blacklist", phase: "cache_read" },
-      error,
-    );
-    names = await readLastKnownBlacklist(store);
-  }
-  return names.includes(normalizeSubredditName(subredditName))
-    ? "blacklisted"
-    : "allowed";
-}
-
-async function loadBlacklistNames(
-  reddit: RedditClient,
-  store: BlacklistStore,
-  timeoutMs: number,
-): Promise<string[]> {
-  let names: string[];
-  try {
-    names = await fetchBlacklistNames(reddit, timeoutMs);
-  } catch {
-    // diagnostic-allow-silent: fetchBlacklistNames logs the wiki failure.
-    return await readLastKnownBlacklist(store);
-  }
-  try {
-    await store.set(blacklistLastKnownKey, JSON.stringify(names), {
-      expiration: new Date(Date.now() + blacklistLastKnownTtlMs),
-    });
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "blacklist_check_degraded",
-      { workflow: "subreddit_blacklist", phase: "last_known_write" },
-      error,
-    );
-  }
-  return names;
-}
-
-/** The last successfully read list, or [] (allow) when there is none. */
-async function readLastKnownBlacklist(
-  store: BlacklistStore,
-): Promise<string[]> {
   try {
     const raw = await store.get(blacklistLastKnownKey);
-    const parsed: unknown = raw === undefined ? undefined : JSON.parse(raw);
-    if (
-      Array.isArray(parsed) &&
-      parsed.every((name) => typeof name === "string")
-    ) {
-      logDiagnostic("warn", "blacklist_last_known_used", {
-        workflow: "subreddit_blacklist",
-        phase: "fallback",
-        entries: parsed.length,
-      });
-      return parsed;
-    }
+    if (raw !== undefined)
+      return decodeList(raw).includes(normalizeSubredditName(subredditName))
+        ? "blacklisted"
+        : "allowed";
     logDiagnostic("warn", "blacklist_unavailable_allowed", {
       workflow: "subreddit_blacklist",
-      phase: "fallback",
-      reason: raw === undefined ? "no_last_known_list" : "last_known_invalid",
+      phase: "saved_list",
+      reason: "no_last_known_list",
     });
   } catch (error) {
     logDiagnostic(
@@ -135,13 +68,83 @@ async function readLastKnownBlacklist(
       "blacklist_unavailable_allowed",
       {
         workflow: "subreddit_blacklist",
-        phase: "fallback",
+        phase: "saved_list",
         reason: "last_known_read_failed",
       },
       error,
     );
   }
-  return [];
+  return "allowed";
+}
+
+// Redis EXPIRETIME returns an absolute Unix timestamp in seconds. Reading
+// the value too lets a damaged record be repaired before the next interval.
+async function isFresh(store: RedisClient): Promise<boolean> {
+  const [raw, expires] = await Promise.all([
+    store.get(blacklistLastKnownKey),
+    store.expireTime(blacklistLastKnownKey),
+  ]);
+  if (raw === undefined) return false;
+  try {
+    decodeList(raw);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "blacklist_check_degraded",
+      { workflow: "subreddit_blacklist", phase: "invalid_saved_list" },
+      error,
+    );
+    return false;
+  }
+  const age = Date.now() - (expires * 1000 - blacklistLastKnownTtlMs);
+  return age >= 0 && age < blacklistRefreshMs;
+}
+
+export async function refreshSubredditBlacklist(
+  reddit: RedditClient,
+  store: RedisClient,
+  deadlineMs: number,
+): Promise<CronActionOutcome> {
+  if (deadlineMs - Date.now() < 6000)
+    return { status: "skipped", reason: "budget_exhausted" };
+  if (await withTimeout(isFresh(store), 500, "Blacklist age check timed out"))
+    return { status: "idle" };
+  const names = await fetchBlacklistNames(reddit, 3000);
+
+  // Don't hold WATCH across the network read. If another tick refreshed
+  // while this one waited, discard this response even if its content differs.
+  const saveDeadline = Math.min(deadlineMs, Date.now() + 2500);
+  const checkBudget = () => {
+    if (Date.now() >= saveDeadline)
+      throw new Error("Blacklist deadline reached");
+  };
+  const saved = await withTimeout(
+    runWatchedTransaction<boolean>({
+      redis: store,
+      keys: [blacklistLastKnownKey],
+      attempts: 2,
+      beforeAttempt: checkBudget,
+      prepare: async () => {
+        if (await isFresh(store)) return { result: false };
+        return {
+          result: true,
+          write: async (tx) => {
+            checkBudget();
+            await tx.set(blacklistLastKnownKey, JSON.stringify(names), {
+              expiration: new Date(Date.now() + blacklistLastKnownTtlMs),
+            });
+            checkBudget();
+          },
+        };
+      },
+      exhaustedError: () => new Error("Blacklist update conflicted"),
+    }),
+    2500,
+    "Blacklist save timed out",
+  );
+  return saved
+    ? { status: "acted", detail: "updated" }
+    : { status: "skipped", reason: "already_refreshed" };
 }
 
 async function fetchBlacklistNames(
@@ -152,6 +155,7 @@ async function fetchBlacklistNames(
     const page = await withTimeout(
       reddit.getWikiPage(blacklistSubredditName, blacklistWikiPage),
       timeoutMs,
+      "Blacklist request timed out",
     );
     const content = page?.content;
     if (typeof content !== "string" || content.trim().length === 0) {
@@ -184,22 +188,4 @@ function isBlacklistEntry(value: unknown): value is { name: string } {
     typeof value.name === "string" &&
     normalizeSubredditName(value.name).length > 0
   );
-}
-
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () =>
-        reject(new Error(`Blacklist request timed out after ${timeoutMs}ms.`)),
-      timeoutMs,
-    );
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
-  }
 }

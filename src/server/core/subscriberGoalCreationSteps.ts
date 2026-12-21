@@ -91,9 +91,9 @@ export async function createSubscriberGoalInternal(
 ): Promise<CreateSubscriberGoalResult> {
   const { reddit, redis, options } = input;
   const subreddit = await reddit.getCurrentSubreddit();
+  // Creation uses the same saved decision as init and button destinations.
   if (
-    (await getSubredditBlacklistStatus(reddit, subreddit.name)) ===
-    "blacklisted"
+    (await getSubredditBlacklistStatus(redis, subreddit.name)) === "blacklisted"
   )
     throw new ProhibitedSubredditError();
   const isTinyPost = options.postHeight === "tiny";

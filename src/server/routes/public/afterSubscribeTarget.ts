@@ -84,7 +84,7 @@ export function registerAfterSubscribeTargetRoutes(router: Router): void {
           rejectTarget(res, "action_not_dynamic", postId);
           return;
         }
-        if (await isSubredditBlacklisted(reddit, subreddit.name)) {
+        if (await isSubredditBlacklisted(redis, subreddit.name)) {
           rejectTarget(res, "subreddit_blacklisted", postId);
           return;
         }
