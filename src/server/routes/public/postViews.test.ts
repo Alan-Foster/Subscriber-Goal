@@ -22,6 +22,8 @@ import {
   subredditDisplayNameKey,
 } from "../../data/subredditDisplayNameData";
 import type { RedisClient } from "../../types";
+import { buildCtaOnlyState } from "./state";
+import { getSubGoalData } from "../../data/subGoalData";
 import { registerInitRoutes } from "./init";
 import { registerRefreshRoutes } from "./refresh";
 import { userActionTimingLogger } from "../../utils/requestErrorBoundary";
@@ -680,6 +682,59 @@ it("returns wide CTA metrics without growth and keeps eligibility checks", async
   expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
   await store.set(blacklistLastKnownKey, '["examplesub"]');
   expect((await read("init", undefined, "wide")).status).toBe(403);
+});
+it.each([
+  [200, 80, true],
+  [200, 220, false],
+  [30, 45, true],
+  [30, 65, false],
+] as const)(
+  "uses activity available by the later of Reddit (%i ms) and 50 ms when activity takes %i ms",
+  async (communityMs, activityMs, included) => {
+    await savedGoal("cta");
+    const goal = await getSubGoalData(redis, "t3_view", undefined);
+    const sub = await reddit.getCurrentSubreddit();
+    const warn = vi.spyOn(console, "warn");
+    const info = vi.spyOn(console, "info");
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(store, "zCard").mockImplementationOnce(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => resolve(9), activityMs),
+          ),
+      );
+      const pending = buildCtaOnlyState(
+        "t3_view",
+        goal,
+        new Promise<typeof sub>((resolve) =>
+          setTimeout(() => resolve(sub), communityMs),
+        ),
+        "wide",
+      );
+      await vi.advanceTimersByTimeAsync(Math.max(communityMs, 50) + 1);
+      const state = await pending;
+      expect(state.ctaActivity?.count).toBe(included ? 9 : undefined);
+      expect(state.subreddit.subscribers).toBe(123);
+      expect(diagnosticLines(warn, "cta_activity_lookup_failed")).toHaveLength(
+        0,
+      );
+      expect(
+        diagnosticLines(info, "cta_activity_deferred").map(
+          (line) => line.reason,
+        ),
+      ).toEqual(included ? [] : ["deadline"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+it("keeps real wide activity read failures at warn", async () => {
+  await savedGoal("cta");
+  const warn = vi.spyOn(console, "warn");
+  vi.spyOn(store, "zCard").mockRejectedValueOnce(failure);
+  expect((await read("init", undefined, "wide")).status).toBe(200);
+  expect(diagnosticLines(warn, "cta_activity_lookup_failed")).toHaveLength(1);
 });
 it("returns a wide CTA without a fabricated count while activity stalls", async () => {
   await savedGoal("cta");
