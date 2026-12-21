@@ -42,6 +42,7 @@ const hoisted = vi.hoisted(() => ({
     subredditName: undefined as string | undefined,
   },
   reddit: {
+    getSubredditStyles: vi.fn(),
     getCurrentSubreddit: vi.fn(),
     getPostById: vi.fn(),
     getAppUser: vi.fn(),
@@ -292,6 +293,9 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     hoisted.context.subredditName = undefined;
+    hoisted.reddit.getSubredditStyles
+      .mockReset()
+      .mockResolvedValue({ icon: "/icon.png" });
     hoisted.reddit.getCurrentSubreddit.mockReset();
     hoisted.reddit.getPostById.mockReset();
     hoisted.redis.get.mockReset();
@@ -475,6 +479,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
+        "icon_refresh",
       ].filter((step) => !idle.includes(step)),
     ).toEqual(steps);
     expect(idle.length).toBeGreaterThan(0);
@@ -492,6 +497,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
+        "icon_refresh",
       ].sort(),
     );
   });
@@ -2963,6 +2969,25 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         ),
       });
       expect(hoisted.dispatchScheduledJobs).toHaveBeenCalledOnce();
+    });
+
+    it("reports icon refresh failures on each tick and recovers", async () => {
+      hoisted.context.subredditName = "CorporateGifts";
+      hoisted.reddit.getSubredditStyles
+        .mockRejectedValueOnce(new Error("styles unavailable"))
+        .mockRejectedValueOnce(new Error("styles unavailable"));
+      const lines = capture();
+      await onPostsUpdaterJob();
+      await onPostsUpdaterJob();
+      expect(
+        events(lines, "cron_action_failed").filter(
+          (event) => event.phase === "icon_refresh",
+        ),
+      ).toHaveLength(2);
+      expect(lastSummary(lines).a_icon_refresh).toMatch(/^failed\(/);
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_icon_refresh).toMatch(/^acted\(updated\)/);
+      expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalledWith("t5_test");
     });
 
     it("reports each due worker's result and counts a retrying worker as a failure on every run (R-S9-08)", async () => {

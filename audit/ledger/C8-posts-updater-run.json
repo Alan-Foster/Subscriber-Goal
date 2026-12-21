@@ -505,7 +505,7 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W8-01", "R-S8-01"],
-      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary; src/server/triggers/scheduler.test.ts: reports icon refresh failures on each tick and recovers",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
       "evidence": "src/server/utils/cronRun.ts:285",

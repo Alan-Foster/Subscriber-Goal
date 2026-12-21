@@ -291,6 +291,13 @@ await run.finish();
   those lines and the duration. That line also proves the job ran; the
   posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
+- **Community icon.** The final posts-updater action `icon_refresh` is idle
+  for a saved icon less than an hour old. It reports `acted(updated)` or
+  `acted(fallback)` after saving, skips for `budget_exhausted` or
+  `missing_subreddit`, and uses the standard failure history on errors.
+  The saved icon expires after seven days. Optional viewer reads use the
+  bundled icon on a miss. A timeout, invalid record or failed read logs
+  `subreddit_icon_failed` without including the saved value.
 - **Typed outcomes.** A posts-updater action returns `acted(detail)`,
   `skipped(reason)` or `idle` instead of `ran`. Gates print
   `acted(open:<reason>)` or `skipped(gate_closed:<reason>)`. Actions that

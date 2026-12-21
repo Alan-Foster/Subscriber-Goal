@@ -861,7 +861,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/scheduler.ts:314",
+      "evidence": "src/server/triggers/scheduler.ts:315",
       "by": "W2",
       "note": "The cron order test detects a changed label but passes with processSubscriberTrackingRepairs replaced by an empty result. Require an observable queued operation through the job.",
       "test": "src/server/data/subscriberTracking.test.ts: does not count or log removal when an unusable queue entry is replaced concurrently before WATCH"

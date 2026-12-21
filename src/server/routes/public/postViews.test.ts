@@ -41,11 +41,16 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@devvit/web/server", async () => ({
   ...sdk,
   redis: new (await import("../../testing/faultHarness")).FakeRedisImpl(),
-  // Use a warm empty blacklist and force a cold icon lookup on every read.
+  // Use a warm empty blacklist and force a cold styles lookup on explicit refresh.
   cache: (load: () => Promise<unknown>, options: { key: string }) =>
     sdk.cold || options.key.includes("icon") ? load() : Promise.resolve([]),
 }));
-import { redis } from "@devvit/web/server";
+import { reddit, redis } from "@devvit/web/server";
+import {
+  getSavedSubredditIcon,
+  refreshSubredditIcon,
+  savedIconKey,
+} from "../../utils/subredditIcon";
 const store = redis as unknown as FakeRedisImpl;
 const app = express();
 app.use(userActionTimingLogger);
@@ -91,9 +96,82 @@ beforeEach(async () => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+const iconKey = savedIconKey("t5_example");
+const refreshIcon = (budget = 10000) =>
+  refreshSubredditIcon(reddit, redis, "t5_example", Date.now() + budget);
+const readIcon = () => getSavedSubredditIcon(redis, { id: "t5_example" });
+
+it("saves the icon on overlapping runs, skips fresh data and expires a stale entry", async () => {
+  await Promise.all([refreshIcon(), refreshIcon()]);
+  expect(await readIcon()).toBe("/verified.png");
+  sdk.reddit.getSubredditStyles.mockClear();
+  expect(await refreshIcon()).toEqual({ status: "idle" });
+  expect(sdk.reddit.getSubredditStyles).not.toHaveBeenCalled();
+  const expiry = store.strings.get(iconKey)?.expiresAt;
+  expect(expiry).toBeGreaterThan(Date.now());
+  vi.spyOn(Date, "now").mockReturnValue(expiry! + 1);
+  expect(await readIcon()).toBe("/reddit_temp_logo.jpg");
+});
+
+it("keeps a stale icon through failed writes and styles errors, then refreshes it", async () => {
+  await store.set(
+    iconKey,
+    JSON.stringify({ checkedAt: Date.now() - 3600001, icon: "/old.png" }),
+  );
+  sdk.reddit.getSubredditStyles.mockRejectedValueOnce(failure);
+  await expect(refreshIcon()).rejects.toThrow(failure);
+  expect(await readIcon()).toBe("/old.png");
+  vi.spyOn(store, "set").mockRejectedValueOnce(failure);
+  await expect(refreshIcon()).rejects.toThrow(failure);
+  expect(await readIcon()).toBe("/old.png");
+  expect(await refreshIcon()).toMatchObject({ status: "acted" });
+  expect(await readIcon()).toBe("/verified.png");
+});
+
+it("bounds stalled reads and styles and skips work without enough cron budget", async () => {
+  vi.useFakeTimers();
+  try {
+    expect(await refreshIcon(100)).toEqual({
+      status: "skipped",
+      reason: "budget_exhausted",
+    });
+    expect(sdk.reddit.getSubredditStyles).not.toHaveBeenCalled();
+    vi.spyOn(store, "get").mockReturnValueOnce(new Promise(() => {}));
+    const pending = readIcon();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(await pending).toBe("/reddit_temp_logo.jpg");
+    sdk.reddit.getSubredditStyles.mockReturnValueOnce(new Promise(() => {}));
+    const timed = expect(refreshIcon()).rejects.toThrow(
+      "Icon styles timed out",
+    );
+    await vi.advanceTimersByTimeAsync(2000);
+    await timed;
+    expect(await store.get(iconKey)).toBeUndefined();
+    expect(await refreshIcon()).toMatchObject({ status: "acted" });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("repairs malformed icon data and caches the absence of an icon", async () => {
+  await store.set(iconKey, "bad json");
+  expect(await readIcon()).toBe("/reddit_temp_logo.jpg");
+  sdk.reddit.getSubredditStyles.mockResolvedValueOnce({});
+  expect(await refreshIcon()).toMatchObject({
+    status: "acted",
+    detail: "fallback",
+  });
+  expect(await refreshIcon()).toMatchObject({ status: "idle" });
+  expect(sdk.reddit.getSubredditStyles).toHaveBeenCalledTimes(1);
+});
+
 it.each(["init", "refresh"])(
   "13A %s reads an actionless legacy goal and optional identity",
   async (route) => {
+    if (route === "init") {
+      await refreshIcon();
+      sdk.reddit.getSubredditStyles.mockClear();
+    }
     expect(await read(route)).toMatchObject({
       status: 200,
       body: {
@@ -105,11 +183,15 @@ it.each(["init", "refresh"])(
         },
       },
     });
+    expect(sdk.reddit.getSubredditStyles).toHaveBeenCalledTimes(
+      route === "init" ? 0 : 1,
+    );
   },
 );
 it.each(["tiny", "cta"])(
   "13A %s renders the saved compact post",
   async (height) => {
+    const get = vi.spyOn(store, "get");
     await store.hSet("subscriber_goals", {
       t3_view_goal: "0",
       t3_view_post_height: height,
@@ -120,6 +202,8 @@ it.each(["tiny", "cta"])(
       status: 200,
       body: { state: { postHeight: height, subreddit: { subscribers: 123 } } },
     });
+    expect(get).not.toHaveBeenCalledWith(iconKey);
+    expect(sdk.reddit.getSubredditStyles).not.toHaveBeenCalled();
   },
 );
 it("13A saves a verified absent default", async () => {
@@ -130,12 +214,44 @@ it("13A saves a verified absent default", async () => {
   );
   expect(await data.get(subredditDisplayNameKey)).toBe("ExampleSub");
 });
+it("uses the bundled icon on a cold init without fetching styles", async () => {
+  expect(await read("init")).toMatchObject({
+    status: 200,
+    body: { state: { subreddit: { icon: "/reddit_temp_logo.jpg" } } },
+  });
+  expect(sdk.reddit.getSubredditStyles).not.toHaveBeenCalled();
+});
+
+it("prefers a settings icon over saved styles", async () => {
+  await refreshIcon();
+  sdk.reddit.getSubredditStyles.mockClear();
+  sdk.reddit.getCurrentSubreddit.mockResolvedValueOnce({
+    id: "t5_example",
+    name: "ExampleSub",
+    numberOfSubscribers: 123,
+    nsfw: false,
+    settings: { communityIcon: "/settings.png" },
+  });
+  expect(await read("init")).toMatchObject({
+    status: 200,
+    body: { state: { subreddit: { icon: "/settings.png" } } },
+  });
+  expect(sdk.reddit.getSubredditStyles).not.toHaveBeenCalled();
+});
+
 const failure = new Error("13 INTERNAL: upstream unavailable");
 it.each(["init", "refresh"])(
   "13A %s survives unavailable styles and recovers",
   async (route) => {
     const warn = vi.spyOn(console, "warn");
-    sdk.reddit.getSubredditStyles.mockRejectedValueOnce(failure);
+    if (route === "init") {
+      await refreshIcon();
+      const get = store.get.bind(store);
+      vi.spyOn(store, "get").mockImplementation(async (key) => {
+        if (key === iconKey) throw failure;
+        return get(key);
+      });
+    } else sdk.reddit.getSubredditStyles.mockRejectedValueOnce(failure);
     expect(await read(route)).toMatchObject(
       route === "refresh"
         ? { status: 503 }
@@ -153,6 +269,7 @@ it.each(["init", "refresh"])(
       expect(warn.mock.calls.flat().join(" ")).toContain(
         "subreddit_icon_failed",
       );
+    if (route === "init") vi.mocked(store.get).mockRestore();
     expect(await read(route)).toMatchObject({
       body: { state: { subreddit: { icon: "/verified.png" } } },
     });
@@ -384,6 +501,7 @@ it("13A keeps a usable icon on a rate-limited styles request", async () => {
   sdk.reddit.getSubredditStyles.mockRejectedValueOnce(
     Object.assign(new Error("rate limited"), { status: 429 }),
   );
+  await expect(refreshIcon()).rejects.toThrow("rate limited");
   expect(await read("init")).toMatchObject({
     status: 200,
     body: { state: { subreddit: { icon: "/reddit_temp_logo.jpg" } } },
