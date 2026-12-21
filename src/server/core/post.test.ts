@@ -38,7 +38,8 @@ describe("createGoalPost", () => {
         colorTheme: "green",
       } as const;
       const snapshot = {
-        target,
+        // Compact layouts must discard even an explicitly supplied target.
+        target: 250,
         colorTheme: "blue",
         headerText: "界".repeat(120),
         afterSubscribeAction: { ...action, userId: "t2_private" },
@@ -78,6 +79,44 @@ describe("createGoalPost", () => {
       ).toBeLessThanOrEqual(2048);
     },
   );
+
+  it("drops only the snapshot when the submission marker pushes Post Data over budget", async () => {
+    const params = {
+      title: "Welcome!",
+      subredditName: "ExampleSub",
+      textFallback: "Fallback",
+      language: "en",
+      snapshot: {
+        target: 250,
+        colorTheme: "red",
+        headerText: null,
+        afterSubscribeAction: {
+          type: "link",
+          buttonText: "Read more",
+          colorTheme: "blue",
+          url: "https://example.org/" + "x".repeat(1600),
+        },
+        afterSubscribePreset: "web-link",
+      },
+    } as const;
+    const submissionMarker = "43fd8e56-f74f-4fe9-9831-101635080195";
+    const bytes = (data: unknown) =>
+      new TextEncoder().encode(JSON.stringify(data)).length;
+
+    await createGoalPost(params);
+    const data = hoisted.reddit.submitCustomPost.mock.calls[0]?.[0].postData;
+    expect(data.goal.target).toBe(250);
+    expect(bytes(data)).toBeLessThanOrEqual(1900);
+    expect(bytes({ ...data, submissionMarker })).toBeGreaterThan(1900);
+
+    await createGoalPost({ ...params, submissionMarker });
+    expect(hoisted.reddit.submitCustomPost.mock.calls[1]?.[0].postData).toEqual(
+      {
+        postKind: "subscriber-goal-v1",
+        submissionMarker,
+      },
+    );
+  });
 
   it("omits an oversized UTF-8 snapshot without losing the marker or retrying submission", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
