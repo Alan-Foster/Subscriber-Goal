@@ -1,4 +1,8 @@
 import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
+import {
+  blacklistLastKnownKey,
+  blacklistLastKnownTtlMs,
+} from "../utils/subredditBlacklist";
 import { FakeRedisImpl, Gate } from "../testing/faultHarness";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ServerAppSettings } from "../settings";
@@ -42,6 +46,7 @@ const hoisted = vi.hoisted(() => ({
     subredditName: undefined as string | undefined,
   },
   reddit: {
+    getWikiPage: vi.fn(),
     getSubredditStyles: vi.fn(),
     getCurrentSubreddit: vi.fn(),
     getPostById: vi.fn(),
@@ -49,6 +54,7 @@ const hoisted = vi.hoisted(() => ({
     getUserById: vi.fn(),
   },
   redis: {
+    expireTime: vi.fn(),
     get: vi.fn(),
     zRange: vi.fn(),
     set: vi.fn(),
@@ -298,11 +304,17 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .mockResolvedValue({ icon: "/icon.png" });
     hoisted.reddit.getCurrentSubreddit.mockReset();
     hoisted.reddit.getPostById.mockReset();
+    hoisted.reddit.getWikiPage.mockReset().mockResolvedValue({ content: "[]" });
+    hoisted.redis.expireTime = vi.fn(async () =>
+      Math.floor((Date.now() + blacklistLastKnownTtlMs) / 1000),
+    );
     hoisted.redis.get.mockReset();
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : undefined,
     );
     hoisted.redis.set.mockReset();
     hoisted.redis.zRange.mockReset().mockResolvedValue([]);
@@ -467,6 +479,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .map((key) => key.slice(2));
     expect(
       [
+        "blacklist_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -485,6 +498,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(idle.length).toBeGreaterThan(0);
     expect([...steps, ...idle].sort()).toEqual(
       [
+        "blacklist_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -2164,6 +2178,45 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     );
   });
 
+  it("refreshes the blacklist on busy ticks before queued updates exhaust the budget", async () => {
+    const fake = wireFakeRedis();
+    const lines = captureAll();
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.reddit.getWikiPage
+      .mockResolvedValueOnce({ content: '[{"name":"CorporateGifts"}]' })
+      .mockResolvedValueOnce({ content: "[]" });
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_first", "t3_second"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 1_000_000,
+      completedTime: 0,
+      postHeight: "regular",
+      colorTheme: "red",
+      language: "en",
+    });
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+      now += 20_000;
+      return { id };
+    });
+    try {
+      for (const expected of ['["corporategifts"]', "[]"]) {
+        lines.length = 0;
+        await onPostsUpdaterJob();
+        expect(lines.join(" ")).toMatch(
+          /scheduler_post_updates_deferred.*budget_exhausted/,
+        );
+        expect(await fake.get(blacklistLastKnownKey)).toBe(expected);
+        expect(summaryOf(lines).a_blacklist_refresh).toMatch(
+          /^acted\(updated\)/,
+        );
+        now += 11 * 60_000;
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)", async () => {
     const infoSpy = vi
       .spyOn(console, "info")
@@ -2462,11 +2515,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     hoisted.getQueuedUpdates.mockResolvedValue(queue);
     // Every post is paused, so none is re-queued and all keep their place.
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : key.startsWith("subscriber_goal_update_recheck_v1:")
-          ? String(Date.now() + 60_000)
-          : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : key.startsWith("subscriber_goal_update_recheck_v1:")
+            ? String(Date.now() + 60_000)
+            : undefined,
     );
     const updaterData = await import("../data/updaterData");
     const read = vi.spyOn(updaterData, "getQueuedUpdatesPage");
@@ -2504,11 +2559,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .mockResolvedValueOnce(queue)
       .mockRejectedValueOnce(new Error("injected page read failure"));
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : key.startsWith("subscriber_goal_update_recheck_v1:")
-          ? String(Date.now() + 60_000)
-          : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : key.startsWith("subscriber_goal_update_recheck_v1:")
+            ? String(Date.now() + 60_000)
+            : undefined,
     );
 
     await onPostsUpdaterJob();
@@ -2569,11 +2626,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       },
     );
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : /^subscriber_goal_update_recheck_v1:t3_p/.test(key)
-          ? String(Date.now() + 60_000)
-          : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : /^subscriber_goal_update_recheck_v1:t3_p/.test(key)
+            ? String(Date.now() + 60_000)
+            : undefined,
     );
     hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
       id,
@@ -2658,11 +2717,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       },
     );
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : /^subscriber_goal_update_recheck_v1:t3_eqp/.test(key)
-          ? String(Date.now() + 60_000)
-          : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : /^subscriber_goal_update_recheck_v1:t3_eqp/.test(key)
+            ? String(Date.now() + 60_000)
+            : undefined,
     );
     hoisted.reddit.getPostById.mockImplementation(async (id: string) => ({
       id,
@@ -2827,11 +2888,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       return [...queue];
     });
     hoisted.redis.get.mockImplementation(async (key: string) =>
-      key === goalHealthThrottleKey
-        ? JSON.stringify({ checkedAt: Date.now() })
-        : key.startsWith("subscriber_goal_update_recheck_v1:")
-          ? String(Date.now() + 60_000)
-          : undefined,
+      key === blacklistLastKnownKey
+        ? "[]"
+        : key === goalHealthThrottleKey
+          ? JSON.stringify({ checkedAt: Date.now() })
+          : key.startsWith("subscriber_goal_update_recheck_v1:")
+            ? String(Date.now() + 60_000)
+            : undefined,
     );
 
     await onPostsUpdaterJob();
@@ -2969,6 +3032,29 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         ),
       });
       expect(hoisted.dispatchScheduledJobs).toHaveBeenCalledOnce();
+    });
+
+    it("counts repeated blacklist failures and refreshes on the next healthy tick", async () => {
+      const fake = wireFakeRedis();
+      hoisted.reddit.getWikiPage
+        .mockRejectedValueOnce(new Error("unavailable"))
+        .mockRejectedValueOnce(new Error("unavailable"))
+        .mockResolvedValue({ content: '[{"name":"ExampleSub"}]' });
+      const lines = capture();
+      await onPostsUpdaterJob();
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_blacklist_refresh).toMatch(
+        /^failed\(x2 first recorded/,
+      );
+      expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalled();
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).a_blacklist_refresh).toMatch(
+        /^acted\(updated\)/,
+      );
+      expect(await fake.get(blacklistLastKnownKey)).toBe('["examplesub"]');
+      await onPostsUpdaterJob();
+      expect(lastSummary(lines).idle).toContain("blacklist_refresh");
+      expect(hoisted.reddit.getWikiPage).toHaveBeenCalledTimes(3);
     });
 
     it("reports icon refresh failures on each tick and recovers", async () => {

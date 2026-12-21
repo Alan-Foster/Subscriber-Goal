@@ -1,5 +1,8 @@
 import { storeSubscriptionAttemptReceipt } from "../../data/subscriptionAttempt";
-import { blacklistLastKnownKey } from "../../utils/subredditBlacklist";
+import {
+  blacklistLastKnownKey,
+  refreshSubredditBlacklist,
+} from "../../utils/subredditBlacklist";
 import {
   initializeLegacyAfterSubscribeActionMigration,
   processLegacyAfterSubscribeActionMigrationBatch,
@@ -24,7 +27,7 @@ import { registerRefreshRoutes } from "./refresh";
 import { userActionTimingLogger } from "../../utils/requestErrorBoundary";
 
 const sdk = vi.hoisted(() => ({
-  cold: false,
+  cache: vi.fn(async (load: () => Promise<unknown>) => load()),
   context: {
     postId: "t3_view",
     userId: "t2_view",
@@ -41,9 +44,7 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@devvit/web/server", async () => ({
   ...sdk,
   redis: new (await import("../../testing/faultHarness")).FakeRedisImpl(),
-  // Use a warm empty blacklist and force a cold styles lookup on explicit refresh.
-  cache: (load: () => Promise<unknown>, options: { key: string }) =>
-    sdk.cold || options.key.includes("icon") ? load() : Promise.resolve([]),
+  cache: sdk.cache,
 }));
 import { reddit, redis } from "@devvit/web/server";
 import {
@@ -77,7 +78,7 @@ async function read(route: string, eventId?: string) {
 }
 beforeEach(async () => {
   vi.resetAllMocks();
-  sdk.cold = false;
+  sdk.cache.mockImplementation(async (load: () => Promise<unknown>) => load());
   store.zsets.clear();
   store.hashes.clear();
   store.strings.clear();
@@ -523,15 +524,26 @@ it("13A refresh permission warning expires without touching the stored goal", as
   expect(await store.hGetAll("subscriber_goals")).toEqual(before);
 });
 
-it("16G reads the Wiki on cold init and stores the normalized list", async () => {
-  sdk.cold = true;
+it("uses the saved decision without waiting for a stalled Wiki on init", async () => {
+  await store.set(blacklistLastKnownKey, '["examplesub"]');
+  sdk.reddit.getWikiPage.mockReturnValue(new Promise(() => {}));
+  expect((await read("init")).status).toBe(403);
+  expect(sdk.reddit.getWikiPage).not.toHaveBeenCalled();
+}, 1500);
+
+const refreshList = () =>
+  refreshSubredditBlacklist(reddit, redis, Date.now() + 20000);
+it("16G stores the normalized Wiki list before init without calling Cache Helper", async () => {
   sdk.reddit.getWikiPage.mockResolvedValue({
     content: JSON.stringify([{ name: "r/OtherSub" }]),
   });
+  await refreshList();
   expect(await read("init")).toMatchObject({
     status: 200,
     body: { state: { goal: 250 } },
   });
+  expect(sdk.cache).not.toHaveBeenCalled();
+  expect(sdk.reddit.getWikiPage).toHaveBeenCalledTimes(1);
   expect(sdk.reddit.getWikiPage).toHaveBeenCalledWith("SubGoal", "blacklist");
   expect(await store.get(blacklistLastKnownKey)).toBe('["othersub"]');
 });
@@ -647,10 +659,10 @@ it.each(["regular", "tiny", "cta"])(
   "16G honors the last confirmed Wiki decision on %s init",
   async (height) => {
     const before = await savedGoal(height);
-    sdk.cold = true;
     const warn = vi.spyOn(console, "warn");
     const wiki = sdk.reddit.getWikiPage;
     wiki.mockRejectedValueOnce(new Error("Wiki unavailable"));
+    await expect(refreshList()).rejects.toThrow("Wiki unavailable");
     expect((await read("init", attempt)).status).toBe(200);
     expect(warn.mock.calls.flat().join(" ")).toContain(
       "blacklist_unavailable_allowed",
@@ -661,6 +673,11 @@ it.each(["regular", "tiny", "cta"])(
       .mockRejectedValueOnce(new Error("Wiki unavailable"));
     for (let i = 0; i < 3; i++) {
       warn.mockClear();
+      if (i === 0) await refreshList();
+      else {
+        await store.set(blacklistLastKnownKey, '["examplesub"]');
+        await expect(refreshList()).rejects.toThrow();
+      }
       const result = await read("init", attempt);
       expect(result).toMatchObject({
         status: 403,
@@ -672,12 +689,11 @@ it.each(["regular", "tiny", "cta"])(
         expect(warn.mock.calls.flat().join(" ")).toMatch(
           /blacklist_check_degraded.*wiki_read/,
         );
-        expect(warn.mock.calls.flat().join(" ")).toContain(
-          "blacklist_last_known_used",
-        );
+        expect(wiki).toHaveBeenCalledTimes(i + 2);
       }
     }
     wiki.mockResolvedValueOnce({ content: "[]" });
+    await refreshList();
     expect((await read("init", attempt)).status).toBe(200);
     expect(await store.get(blacklistLastKnownKey)).toBe("[]");
     expect(await store.hGetAll("subscriber_goals")).toEqual(before);

@@ -1,3 +1,4 @@
+import { refreshSubredditBlacklist } from "../utils/subredditBlacklist";
 import { refreshSubredditIcon } from "../utils/subredditIcon";
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { getAppSettings, type ServerAppSettings } from "../settings";
@@ -557,6 +558,12 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const run = await startCronRun(redis, "posts_updater");
   // R-S8-04, R-W8-01: how the previous run ended, in this run's summary.
   run.annotate(await observeCronRunStart(redis, "posts_updater", runStartedAt));
+  // A steady queue can consume the entire tick. Refresh the shared decision first.
+  await run.action(
+    "blacklist_refresh",
+    () => refreshSubredditBlacklist(reddit, redis, jobDeadlineMs),
+    typedOutcome,
+  );
   await run.action(
     "milestone_recovery",
     (fail) =>

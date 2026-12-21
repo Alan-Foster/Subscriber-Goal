@@ -228,7 +228,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: cleans up invalid post ids from queue and tracking",
-      "evidence": "src/server/triggers/scheduler.ts:287"
+      "evidence": "src/server/triggers/scheduler.ts:288"
     },
     "4.04": {
       "tests": "not_relevant",
@@ -544,7 +544,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
-      "evidence": "src/server/triggers/scheduler.ts:253",
+      "evidence": "src/server/triggers/scheduler.ts:254",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -726,7 +726,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: isolates the aggregate Reddit lookup when no posts need updating",
-      "evidence": "src/server/triggers/scheduler.ts:253"
+      "evidence": "src/server/triggers/scheduler.ts:254"
     },
     "10.05": {
       "tests": "covered",
@@ -770,7 +770,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/scheduler.test.ts: updates and requeues active posts with no removedByCategory",
-      "evidence": "src/server/triggers/scheduler.ts:253"
+      "evidence": "src/server/triggers/scheduler.ts:254"
     },
     "10.10": {
       "tests": "covered",
@@ -903,7 +903,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/scheduler.ts:253",
+      "evidence": "src/server/triggers/scheduler.ts:254",
       "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary"
     },
     "13.02": {

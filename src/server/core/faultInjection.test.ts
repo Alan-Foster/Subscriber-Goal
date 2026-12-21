@@ -189,7 +189,7 @@ describe("automatic creation when the blacklist wiki is unavailable (#344)", () 
 
       await tick(dueAt);
 
-      expect(wiki).toHaveBeenCalled();
+      expect(wiki).not.toHaveBeenCalled();
       expect(successorPosts(source)).toHaveLength(hasList ? 0 : 1);
       expect(
         await world.redisImpl.hGet(autoCreateNextGoalSuccessorsKey, source.id),

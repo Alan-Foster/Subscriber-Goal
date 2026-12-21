@@ -340,8 +340,8 @@
       "output": "logged",
       "records": ["R-S5-02"],
       "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s; src/server/routes/public/postViews.test.ts: 16G honors the last confirmed Wiki decision on %s init",
-      "evidence": "src/server/utils/subredditBlacklist.ts:120",
-      "note": "Cold init exercises rejected and malformed Wiki reads at the route. A saved listing still blocks. No saved list permits access under #344.",
+      "evidence": "src/server/utils/subredditBlacklist.ts:56",
+      "note": "Init uses only the saved decision. Rejected or malformed Wiki refreshes preserve a block. No saved list permits access under #344.",
       "by": "S5"
     },
     "5.06": {
