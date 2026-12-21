@@ -96,7 +96,13 @@ export const SubscribeOnlyApp = () => {
       </div>
     );
   if (loading || !state) {
-    return <SkeletonPage postHeight="tiny" colorTheme={state?.colorTheme} />;
+    return (
+      <SkeletonPage
+        previewPost={!state}
+        postHeight="tiny"
+        colorTheme={state?.colorTheme}
+      />
+    );
   }
 
   if (state.postHeight !== "tiny" && state.postHeight !== "cta") {
