@@ -400,6 +400,18 @@ function seedCreateGoalDraft(
   );
 }
 
+const expectedGoalSnapshot = {
+  target: 200,
+  colorTheme: "red",
+  headerText: null,
+  afterSubscribeAction: {
+    type: "top-post-day",
+    buttonText: "View the Top Post Today",
+    colorTheme: "blue",
+  },
+  afterSubscribePreset: "top-post-day",
+};
+
 describe("internalUi color theme create goal routes", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -1604,6 +1616,7 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: expectedGoalSnapshot,
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3375,6 +3388,13 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: {
+        ...expectedGoalSnapshot,
+        afterSubscribeAction: {
+          ...expectedGoalSnapshot.afterSubscribeAction,
+          buttonText: "Ver la publicación destacada de hoy",
+        },
+      },
       title: "¡Bienvenido a r/ExampleSub!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3411,6 +3431,7 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: expectedGoalSnapshot,
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3579,6 +3600,10 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: {
+        ...expectedGoalSnapshot,
+        headerText: "This post uses runAs and Custom Header",
+      },
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3634,6 +3659,7 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: expectedGoalSnapshot,
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3670,6 +3696,7 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: expectedGoalSnapshot,
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(
@@ -3706,6 +3733,7 @@ describe("internalUi color theme create goal routes", () => {
     );
 
     expect(hoisted.createGoalPost).toHaveBeenCalledWith({
+      snapshot: { ...expectedGoalSnapshot, headerText: "Custom Header" },
       title: "Welcome!",
       subredditName: "ExampleSub",
       textFallback: expect.stringContaining(

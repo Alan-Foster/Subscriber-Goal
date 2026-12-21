@@ -30,7 +30,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps returned-ID ambiguity typed when both persistence writes fail",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "by": "W4"
     },
     "1.05": {
@@ -84,7 +84,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes.config.test.ts: maps forms to the same internal endpoints; src/server/routes/internalUi.color-theme.test.ts: creates tiny posts without requiring or registering a subscriber goal",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348"
     },
     "2.03": {
       "tests": "covered",
@@ -93,7 +93,7 @@
       "records": ["R-S7-01"],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: rejects a Tiny draft submitted through the subscriber-goal form",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340"
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348"
     },
     "2.04": {
       "tests": "not_relevant",
@@ -109,7 +109,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: stores Tiny Step 2 and opens a follow-up form without goal-only fields",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "rationale": "Tiny Step 2 follow-up form omits goal-only fields in tests; not every localized validation failure is exercised."
     },
     "2.06": {
@@ -119,7 +119,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: creates tiny posts without requiring or registering a subscriber goal",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "rationale": "Tiny creation without registering a subscriber goal is verified in route tests; live Reddit rendering is not exercised."
     },
     "2.07": {
@@ -136,7 +136,7 @@
       "records": [],
       "by": "W4",
       "test": "src/server/routes/internalUi.color-theme.test.ts: serializes same-attempt callbacks and prevents a late stage replay",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "rationale": "Same-attempt callback serialization is verified on the route handler; live Reddit duplicate callback delivery is not simulated."
     },
     "2.09": {
@@ -145,7 +145,7 @@
       "output": "logged",
       "records": [],
       "by": "W4",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Caller test in internalUi.color-theme.test.ts asserts navigateTo points to the created post URL.",
       "test": "src/server/routes/internalUi.color-theme.test.ts: navigates to the created %s post URL and logs success info"
     },
@@ -308,7 +308,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: submits nothing when the operation record can't be read, then creates once on retry (#445, 5.01); src/server/core/createSubscriberGoal.test.ts: resumes registration when stored crosspost metadata is corrupt (%s)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "#445 break check: treating an unreadable operation record as empty lets the first call submit, which fails the new test. A failed read rejects before any Reddit submission; the route logs create_goal_failed.",
       "by": "S5"
     },
@@ -325,7 +325,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/routes/internalUi.color-theme.test.ts: logs a busy %s on the follow-up form as contention and keeps the other owner's lock (#349)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "#445 break check: renaming subscriber_goal_creation_v1:<op> or its :lock suffix fails these tests, which use the literal key strings.",
       "by": "S5"
     },
@@ -335,7 +335,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps the 24-hour expiry on a manual operation whose submit outcome is unknown (#445, 5.04); src/server/core/createSubscriberGoal.test.ts: does not fail successful creation when operation expiration fails",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "#445 break check: setting the 24-hour expiry only on completed operations fails the new test. Every manual operation write refreshes the expiry, and 24 hours outlives the whole reconciliation schedule. Automatic operations (auto-next:<post>) have no expiry or cleanup path: one small hash per goal post, older than this card, noted in #446.",
       "by": "S5"
     },
@@ -380,7 +380,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns completed recovery only to its original actor and subreddit without writes; src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid; src/server/core/createSubscriberGoal.test.ts: creates distinct posts for separate attempts with identical settings",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "#445 break checks: letting any actor read another's completed operation, or dropping the moderator or subreddit from manual-v2:<subreddit>:<user>:<attempt>, fails these tests. The ID checks come from tests that pin the literal key; no test runs two moderators side by side.",
       "by": "S5"
     },
@@ -451,7 +451,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a ready replacement unhighlighted when a full list cannot free the managed slot",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:545",
       "by": "W4"
     },
     "7.01": {
@@ -459,7 +459,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/routes/internalUi.color-theme.test.ts: keeps the %s draft and submits nothing when the draft can't be read, then continues on retry (#445, 5.01)",
       "by": "S7"
@@ -470,7 +470,7 @@
       "output": "logged",
       "records": ["R-S7-01"],
       "test": "src/server/core/createSubscriberGoal.test.ts: defers an automatic creation on a busy lease without waiting (#348)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05C (#350): a busy lease defers an automatic creation without waiting (05A); manual creation reports create_goal_busy (05B).",
       "by": "S7"
     },
@@ -487,7 +487,7 @@
       "output": "logged",
       "records": ["R-S7-01"],
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md. 05A (#348): a busy community lease makes a moderator's form wait up to 4 s instead of failing at once (R-S7-01, confirmed and fixed); automatic creation still defers at once.",
       "by": "S7"
     },
@@ -497,7 +497,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: resumes the same %s-removed submitted post without a duplicate",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Resuming a removed submitted post without duplicating is tested; other partial write states are covered separately."
@@ -508,7 +508,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps automatic pre-submit Redis failures outside the creation attempt budget",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Pre-submit Redis failure handling is verified on the shared creation core; Tiny-specific timeout behavior is not tested separately."
@@ -561,7 +561,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns $outcome recovering an automatic successor with a newer $height candidate (removal $removal, canonical only $canonical)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -585,7 +585,7 @@
       "output": "logged",
       "records": ["R-S7-01"],
       "test": "src/server/core/createSubscriberGoal.test.ts: waits up to 4 s for a manual creation when the lease is %s (#348)",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 05A (#348): the actor is revalidated after the wait.",
       "by": "S8"
     },
@@ -708,7 +708,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: returns not_highlighted when highlight throws and verification never confirms success",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:545",
       "by": "W4"
     },
     "10.06": {
@@ -734,7 +734,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W4-02"],
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:564",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:568",
       "note": "R-W4-02 resolved: backfill (5 s), marker scan (10 s), and now highlight verification (capped by requestDeadlineMs, deferring to repair with goal_highlight_deferred_for_budget when the deadline is reached) all share the request deadline.",
       "by": "W4",
       "test": "src/server/core/createSubscriberGoal.test.ts: defers highlight verification when the request deadline is reached for %s (R-W4-02)"
@@ -848,7 +848,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:340",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:348",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/internalUi.color-theme.test.ts: creates tiny posts without requiring or registering a subscriber goal",
@@ -941,7 +941,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/core/createSubscriberGoal.test.ts: verifies highlight state on the created post",
-      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:537",
+      "evidence": "src/server/core/subscriberGoalCreationSteps.ts:545",
       "by": "W4"
     },
     "13.08": {
