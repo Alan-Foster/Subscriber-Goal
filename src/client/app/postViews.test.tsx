@@ -13,10 +13,17 @@ import { ClientErrorBoundary } from "../ClientErrorBoundary";
 import * as analytics from "../analytics/statisticsAnalytics";
 import { App } from "./App";
 import { SubscribeOnlyApp } from "../subscribe-only/SubscribeOnlyApp";
+const clientContext = vi.hoisted(
+  (): { postId: string; subredditName: string; postData: unknown } => ({
+    postId: "t3_view",
+    subredditName: "ExampleSub",
+    postData: undefined,
+  }),
+);
 vi.mock("@devvit/web/client", () => ({
   connectRealtime: vi.fn(),
   disconnectRealtime: vi.fn(),
-  context: { postId: "t3_view" },
+  context: clientContext,
   showToast: vi.fn(),
   navigateTo: vi.fn(),
   showLoginPrompt: vi.fn(),
@@ -48,6 +55,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  clientContext.postData = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -98,6 +106,133 @@ async function mount(height: string) {
     root.render(height === "regular" ? <App /> : <SubscribeOnlyApp />),
   );
 }
+const goal = {
+  v: 1,
+  target: 250,
+  headerText: "¡Bienvenidos!",
+  postHeight: "regular",
+  language: "es",
+  colorTheme: "blue",
+  afterSubscribeAction: { type: "disabled" },
+  afterSubscribePreset: null,
+};
+const postData = { postKind: "subscriber-goal-v1", goal };
+
+function holdInit(data: unknown) {
+  clientContext.postData = data;
+  let finish!: (response: Response) => void;
+  request.mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  return finish;
+}
+
+it.each([
+  ["regular", 320],
+  ["short", 234],
+] as const)(
+  "previews the %s goal before init and yields to live data",
+  async (postHeight, height) => {
+    const finish = holdInit({ ...postData, goal: { ...goal, postHeight } });
+    await mount("regular");
+    const frame = () => container.querySelector(".sg-goal-frame");
+    expect(frame()?.className).toContain(`h-[${height}px]`);
+    expect(frame()?.getAttribute("data-sg-theme")).toBe("blue");
+    expect(container.textContent).toContain("¡Bienvenidos!");
+    expect(container.textContent).toContain("… / 250 suscriptores");
+    expect(container.querySelector("button, a, [role=progressbar]")).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    await act(async () => finish(reply(postHeight)));
+    expect(frame()?.className).toContain(`h-[${height}px]`);
+    expect(frame()?.getAttribute("data-sg-theme")).toBe("red");
+    expect(container.textContent).not.toContain("¡Bienvenidos!");
+    expect(container.textContent).toContain("123");
+    expect(container.textContent).toContain("1000");
+  },
+);
+
+it.each([
+  ["tiny", "subscribe-only-v1"],
+  ["cta", "cta-only-v1"],
+])(
+  "previews the %s theme without enabling an action",
+  async (postHeight, postKind) => {
+    const finish = holdInit({
+      postKind,
+      goal: {
+        ...goal,
+        postHeight,
+        target: null,
+        headerText: null,
+        afterSubscribeAction: {
+          type: "top-post-day",
+          buttonText: "View",
+          colorTheme: "blue",
+        },
+        afterSubscribePreset: "top-post-day",
+      },
+    });
+    await mount(postHeight);
+    expect(
+      container.querySelector('[data-sg-theme="blue"]')?.className,
+    ).toContain("h-[100px]");
+    expect(container.querySelector("button, a")).toBeNull();
+    await act(async () => finish(reply(postHeight)));
+    expect(container.querySelector('[data-sg-theme="red"]')).not.toBeNull();
+    expect(container.querySelector("button")).not.toBeNull();
+  },
+);
+
+it.each([
+  undefined,
+  { postKind: postData.postKind },
+  { ...postData, postKind: "cta-only-v1" },
+  ...[
+    { v: 2 },
+    { target: -1 },
+    { target: 1.5 },
+    { headerText: 42 },
+    { colorTheme: "unknown" },
+    { language: "unknown" },
+    { postHeight: "invalid" },
+    { afterSubscribeAction: { type: "link" } },
+    { afterSubscribePreset: "invalid" },
+  ].map((fields) => ({ ...postData, goal: { ...goal, ...fields } })),
+])(
+  "keeps the original loading outline for missing or invalid snapshots %#",
+  async (data) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    holdInit(data);
+    await mount("regular");
+    const logs = warn.mock.calls.flat().join(" ");
+    const invalid = data && "goal" in data && data.goal.v === 1;
+    expect(logs.includes("client_invalid_goal_snapshot")).toBe(
+      Boolean(invalid),
+    );
+    expect(logs).not.toContain("¡Bienvenidos!");
+    expect(container.querySelector('[data-sg-theme="loading"]')).not.toBeNull();
+    expect(container.textContent).toBe("");
+  },
+);
+
+it("uses the context community name when the goal has no custom header", async () => {
+  holdInit({ ...postData, goal: { ...goal, headerText: null } });
+  await mount("regular");
+  expect(container.textContent).toContain("r/ExampleSub");
+  expect(container.textContent).toContain("250 suscriptores");
+});
+
+it("does not show a full goal on the compact entry point", async () => {
+  holdInit(postData);
+  await mount("tiny");
+  expect(
+    container.querySelector('[data-sg-theme="loading"]')?.className,
+  ).toContain("h-[100px]");
+  expect(container.textContent).toBe("");
+});
+
 it.each(["regular", "tiny", "cta"])(
   "13A %s displays a validated refresh",
   async (height) => {
@@ -391,6 +526,7 @@ it.each(["regular", "tiny", "cta"])(
 it.each(["regular", "tiny", "cta"])(
   "never retries prohibited %s startup",
   async (height) => {
+    clientContext.postData = postData;
     const warn = vi.spyOn(console, "warn");
     const error = vi.spyOn(console, "error");
     request.mockImplementation(async () =>
@@ -406,6 +542,7 @@ it.each(["regular", "tiny", "cta"])(
     await mount(height);
     await act(async () => vi.advanceTimersByTimeAsync(80000));
     expect(container.textContent).toContain("This content is prohibited");
+    expect(container.textContent).not.toContain("¡Bienvenidos!");
     expect(container.querySelector("button")).toBeNull();
     expect(request).toHaveBeenCalledTimes(1);
     expect(error.mock.calls.flat().join(" ")).toMatch(
@@ -533,6 +670,7 @@ it("keeps a prohibition at the recovery deadline distinct from exhaustion", asyn
   expect(request).not.toHaveBeenCalled();
   await act(async () => vi.advanceTimersByTimeAsync(1));
   expect(container.textContent).toContain("This content is prohibited");
+  expect(container.textContent).not.toContain("¡Bienvenidos!");
   await act(async () => vi.advanceTimersByTimeAsync(60000));
   expect(request).toHaveBeenCalledTimes(1);
   expect(container.querySelector("button")).toBeNull();

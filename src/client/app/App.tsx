@@ -103,6 +103,7 @@ export const App = () => {
   if (loading)
     return (
       <SkeletonPage
+        previewPost={!state && !prohibited}
         postHeight={state?.postHeight}
         colorTheme={state?.colorTheme}
       />
