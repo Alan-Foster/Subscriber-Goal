@@ -174,13 +174,19 @@ export async function readDailySubscriberGrowth(
   displayedSubscribers: number,
   nowMs = Date.now(),
 ): Promise<DailySubscriberObservation["growth"]> {
-  return summarizeGrowth(
-    getRollingGrowth(
-      await redis.hGetAll(subscriberDailyStatsKey),
-      getUtcDayStartMs(nowMs),
-      displayedSubscribers,
-    ),
-  );
+  const growthFor = await readGrowthBaseline(redis, nowMs);
+  return growthFor(displayedSubscribers);
+}
+
+// Tiny init can read the bounded daily fields while Reddit resolves the live count.
+export async function readGrowthBaseline(
+  redis: RedisClient,
+  nowMs = Date.now(),
+) {
+  const fields = await redis.hGetAll(subscriberDailyStatsKey);
+  const day = getUtcDayStartMs(nowMs);
+  return (displayedSubscribers: number) =>
+    summarizeGrowth(getRollingGrowth(fields, day, displayedSubscribers));
 }
 
 /**

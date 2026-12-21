@@ -177,12 +177,19 @@ export type SubscribeOnlyState = SharedPostState & {
   subscribed: boolean;
   authenticated: boolean;
   ctaActivity?: CompactCtaActivityMetric;
-  subreddit: Pick<BasicSubredditData, "name" | "subscribers"> & {
-    growth: {
-      count: number;
-      period: "today" | "week";
-    };
-  };
+  subreddit:
+    | {
+        display: "wide" | "button-only";
+        name: string;
+        subscribers: number | null;
+        growth: null;
+      }
+    | (Pick<BasicSubredditData, "name" | "subscribers"> & {
+        growth: {
+          count: number;
+          period: "today" | "week";
+        };
+      });
 };
 
 export type CtaOnlyState = SharedPostState & {

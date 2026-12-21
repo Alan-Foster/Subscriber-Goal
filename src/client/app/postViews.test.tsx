@@ -924,6 +924,98 @@ it("uses ready wide CTA statistics without a second request", async () => {
   expect(container.querySelector("[data-compact-activity]")).not.toBeNull();
   expect(request).toHaveBeenCalledTimes(1);
 });
+async function tinyInit(wide: boolean) {
+  const body = await reply("tiny").json();
+  body.state.subreddit = {
+    name: "ExampleSub",
+    display: wide ? "wide" : "button-only",
+    subscribers: wide ? 123 : null,
+    growth: null,
+  };
+  return body;
+}
+it("limits deferred Tiny data to validated init and requires viewer status", async () => {
+  const body = await tinyInit(true);
+  expect(isInitResponse(body)).toBe(true);
+  expect(isRefreshResponse({ ...body, type: "refresh" })).toBe(false);
+  for (const patch of [
+    { authenticated: undefined },
+    { subscribed: null },
+    { subreddit: { ...body.state.subreddit, subscribers: -1 } },
+  ]) {
+    expect(
+      isInitResponse({ ...body, state: { ...body.state, ...patch } }),
+    ).toBe(false);
+  }
+});
+it("lets Tiny join once before metrics and ignores a late pre-Join response", async () => {
+  const finish = holdInit(undefined);
+  await mount("tiny");
+  expect(
+    container.querySelector("button:not(:disabled)[data-subgoal-primary-cta]"),
+  ).toBeNull();
+  expect(
+    new Headers(request.mock.calls[0]?.[1]?.headers).get("X-SG-Tiny-Display"),
+  ).toBe("wide");
+  let fill!: (value: Response) => void;
+  request.mockImplementation(async (url) =>
+    url === "/api/refresh"
+      ? new Promise<Response>((resolve) => {
+          fill = resolve;
+        })
+      : url === "/api/subscribe"
+        ? joined("tiny")
+        : Response.json({}),
+  );
+  await act(async () => finish(Response.json(await tinyInit(true))));
+  expectCount("tiny", 123);
+  expect(container.querySelector("[data-compact-activity]")).toBeNull();
+  await act(async () => {
+    control("Join").click();
+    control("Join").click();
+  });
+  expect(container.textContent).toContain("Joined r/ExampleSub");
+  await act(async () => fill(reply("tiny", 99, "refresh")));
+  expect(container.textContent).toContain("Joined r/ExampleSub");
+  expect(posts()).toHaveLength(1);
+  const clicks = request.mock.calls
+    .filter(([url]) => url === "/api/statistics-event")
+    .map(([, init]) => requestBody(init))
+    .filter((event) => event.type === "join_click");
+  expect(clicks).toHaveLength(1);
+  expect(posts()[0]?.attemptId).toBe(clicks[0].eventId);
+});
+it("keeps narrow Tiny login available without requesting metrics", async () => {
+  viewport(false);
+  vi.mocked(showLoginPrompt).mockClear();
+  const body = await tinyInit(false);
+  body.state.authenticated = false;
+  request
+    .mockResolvedValueOnce(Response.json(body))
+    .mockResolvedValue(Response.json({}));
+  await mount("tiny");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(
+    new Headers(request.mock.calls[0]?.[1]?.headers).get("X-SG-Tiny-Display"),
+  ).toBe("button-only");
+  await act(async () => control("Log In").click());
+  expect(showLoginPrompt).toHaveBeenCalledTimes(1);
+  expect(posts()).toEqual([]);
+});
+it.each([true, false])(
+  "shows Tiny growth with one conditional refresh only if pending (%s)",
+  async (pending) => {
+    const body = pending ? await tinyInit(true) : await reply("tiny").json();
+    request
+      .mockResolvedValueOnce(Response.json(body))
+      .mockResolvedValueOnce(reply("tiny", 154, "refresh"));
+    await mount("tiny");
+    expectCount("tiny", pending ? 154 : 123);
+    expect(container.querySelector("[data-compact-activity]")).not.toBeNull();
+    expect(request).toHaveBeenCalledTimes(pending ? 2 : 1);
+    expect(control("Join").matches(":disabled")).toBe(false);
+  },
+);
 async function joined(height = "regular") {
   const body = await reply(height, 124, "subscribe").json();
   body.state.subscribed = true;

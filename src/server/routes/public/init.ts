@@ -24,6 +24,7 @@ import {
   setInitServerTiming,
   loadCurrentUser,
   buildState,
+  buildTinyInit,
 } from "./state";
 import { localizedError, requestHeader, visitorIdentity } from "./request";
 
@@ -89,12 +90,13 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       blacklistPromise,
     ]).then(([subGoalData, blocked]) => {
       if (blocked || !isCompactPost(subGoalData.postKind)) return undefined;
-      return buildState(postId, undefined, {
+      return buildCompactInit(
+        req,
+        postId,
         subGoalData,
-        ctaMode: ctaDisplayMode(req),
         subredditPromise,
         trackedSubscriberPromise,
-      });
+      );
     });
     const [
       blacklistResult,
@@ -181,6 +183,34 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       .status(503)
       .json(localizedError("errors.api.initializationFailed", { operationId }));
   }
+}
+
+function buildCompactInit(
+  req: Request,
+  postId: string,
+  subGoalData: SubGoalData,
+  subredditPromise: Promise<CurrentSubreddit>,
+  trackedSubscriberPromise: Promise<boolean>,
+) {
+  const display = req.header?.("X-SG-Tiny-Display");
+  if (
+    subGoalData.postKind === subscribeOnlyPostKind &&
+    (display === "wide" || display === "button-only")
+  ) {
+    return buildTinyInit(
+      postId,
+      subGoalData,
+      subredditPromise,
+      trackedSubscriberPromise,
+      display,
+    );
+  }
+  return buildState(postId, undefined, {
+    subGoalData,
+    ctaMode: ctaDisplayMode(req),
+    subredditPromise,
+    trackedSubscriberPromise,
+  });
 }
 
 function isCompactPost(kind: PostKind) {
