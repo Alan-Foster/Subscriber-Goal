@@ -6,7 +6,11 @@ import {
   type SetStateAction,
 } from "react";
 import { prohibitedContentMessage } from "../../../shared/contentPolicy";
-import type { InitResponse, SubGoalState } from "../../../shared/types/api";
+import type {
+  InitResponse,
+  RefreshResponse,
+  SubGoalState,
+} from "../../../shared/types/api";
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { localizeError } from "../../../shared/i18n/errors";
 import { requestJsonWithRetry } from "../../utils/fetchWithRetry";
@@ -15,15 +19,15 @@ import {
   createStatisticsEventId,
   statisticsRequestHeaders,
 } from "../../analytics/statisticsAnalytics";
-import { isInitResponse } from "./stateValidation";
+import { isInitResponse, isRefreshResponse } from "./stateValidation";
 
 import { isWideViewport } from "../useWideViewport";
 
 function initHeaders(eventId: string | null) {
   return {
     ...statisticsRequestHeaders(eventId ?? undefined),
-    ...(typeof window.matchMedia === "function" && !isWideViewport()
-      ? { "X-SG-CTA-Display": "button-only" }
+    ...(typeof window.matchMedia === "function"
+      ? { "X-SG-CTA-Display": isWideViewport() ? "wide" : "button-only" }
       : {}),
   };
 }
@@ -58,6 +62,7 @@ export function useSubGoalLoading({
     "loading",
   );
   const loading = phase === "loading";
+  const initResponse = useRef<InitResponse | undefined>(undefined);
   const loadEventIdRef = useRef<string | null>(null);
   loadEventIdRef.current ??= createStatisticsEventId();
 
@@ -86,6 +91,7 @@ export function useSubGoalLoading({
         return;
       }
       markInitEnd();
+      initResponse.current = result.data ?? undefined;
       setState(result.data?.state ?? null);
       setError(null);
       setPhase("settled");
@@ -157,6 +163,7 @@ export function useSubGoalLoading({
       }
 
       markInitEnd();
+      initResponse.current = result.data ?? undefined;
       setState(nextState);
       setError(null);
     };
@@ -186,6 +193,8 @@ export function useSubGoalLoading({
     };
   }, [phase, loadError, prohibited, setError, setState, state]);
 
+  useWideCtaMetrics(state, setState, initResponse);
+
   return {
     loading,
     retryInit:
@@ -193,4 +202,78 @@ export function useSubGoalLoading({
         ? () => setPhase("loading")
         : undefined,
   };
+}
+
+function useWideCtaMetrics(
+  state: SubGoalState | null,
+  setState: Dispatch<SetStateAction<SubGoalState | null>>,
+  initResponse: { current: InitResponse | undefined },
+) {
+  useEffect(() => {
+    const initial = initResponse.current;
+    if (
+      !initial ||
+      state !== initial.state ||
+      state?.postHeight !== "cta" ||
+      !("display" in state.subreddit) ||
+      state.subreddit.display !== "wide" ||
+      (state.subreddit.subscribers !== null && state.ctaActivity)
+    )
+      return;
+    const controller = new AbortController();
+    void fillWideMetrics(initial, controller.signal, setState).catch(
+      (error: unknown) => {
+        logDiagnostic(
+          "warn",
+          "client_async_handler_failed",
+          { workflow: "refresh", phase: "wide_metrics" },
+          error,
+        );
+      },
+    );
+    return () => controller.abort();
+  }, [state, setState, initResponse]);
+}
+
+// One optional read after the button mounts. Never replace the validated action,
+// change the view, or compete with a newer poll. Normal polling handles failures.
+async function fillWideMetrics(
+  initial: InitResponse,
+  signal: AbortSignal,
+  setState: Dispatch<SetStateAction<SubGoalState | null>>,
+) {
+  const result = await requestJsonWithRetry<RefreshResponse>(
+    "/api/refresh",
+    { signal },
+    { maxDurationMs: 0, validate: isRefreshResponse },
+  );
+  const data = result.data;
+  if (
+    signal.aborted ||
+    !data ||
+    data.postId !== initial.postId ||
+    data.state.postHeight !== "cta"
+  )
+    return;
+  const fresh = data.state;
+  setState((current) => {
+    if (
+      current !== initial.state ||
+      current.postHeight !== "cta" ||
+      !("display" in current.subreddit)
+    )
+      return current;
+    const count = fresh.subreddit.subscribers;
+    return {
+      ...current,
+      ...(!current.ctaActivity && fresh.ctaActivity
+        ? { ctaActivity: fresh.ctaActivity }
+        : {}),
+      subreddit: {
+        ...current.subreddit,
+        subscribers:
+          current.subreddit.subscribers ?? (count && count > 0 ? count : null),
+      },
+    };
+  });
 }

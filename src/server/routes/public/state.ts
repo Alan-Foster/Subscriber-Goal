@@ -19,6 +19,7 @@ import {
 } from "../../data/subscriberDailyStats";
 import {
   isKnownSubscriberCount,
+  logUnknownSubscriberCount,
   resolveSubscriberCount,
 } from "../../utils/subscriberCount";
 import { getSavedSubredditIcon } from "../../utils/subredditIcon";
@@ -101,7 +102,7 @@ type CurrentUserContext = {
 };
 
 type BuildStateDependencies = {
-  ctaMode?: "button-only" | "init";
+  ctaMode?: "button-only" | "wide" | "init";
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
   subscriberCountReadAtMs?: number;
@@ -512,15 +513,42 @@ async function readViewActivity(
   }
 }
 
+// Start activity alongside Reddit. Once the community is known, a settled
+// read wins even with zero time left. Never restart the full allowance.
+async function finishWideActivity(
+  postId: string,
+  activity: ReturnType<typeof readViewActivity>,
+  deadline: number,
+) {
+  const timeout = new Error("Wide CTA activity deferred");
+  try {
+    return await withTimeout(
+      activity,
+      Math.max(0, deadline - Date.now()),
+      timeout,
+    );
+  } catch (error) {
+    if (error !== timeout) throw error;
+    logDiagnostic("info", "cta_activity_deferred", {
+      workflow: "post_view",
+      phase: "activity",
+      postId,
+      reason: "deadline",
+    });
+    return undefined;
+  }
+}
+
 export const buildCtaOnlyState = async (
   postId: string,
   subGoalData: SubGoalData,
   subredditPromise = reddit.getCurrentSubreddit(),
-  mode: "init" | "button-only" | "refresh" = "init",
+  mode: "init" | "button-only" | "wide" | "refresh" = "init",
 ): Promise<CtaOnlyState> => {
   const requireCompleteRefresh = mode === "refresh";
+  const activityDeadline = Date.now() + 50;
   const activity =
-    mode !== "init"
+    mode === "button-only" || requireCompleteRefresh
       ? undefined
       : readViewActivity(postId, subGoalData.afterSubscribePreset);
   const subreddit = await subredditPromise;
@@ -537,6 +565,19 @@ export const buildCtaOnlyState = async (
   // complete metrics if the viewport later widens.
   if (mode === "button-only")
     return { ...common, subreddit: { name, subscribers: null, growth: null } };
+  if (mode === "wide") {
+    const live = subreddit.numberOfSubscribers;
+    const subscribers = isKnownSubscriberCount(live) ? live : null;
+    if (subscribers === null) logUnknownSubscriberCount("post_view", "skipped");
+    const ctaActivity =
+      activity &&
+      (await finishWideActivity(postId, activity, activityDeadline));
+    return {
+      ...common,
+      ...(ctaActivity ? { ctaActivity } : {}),
+      subreddit: { name, display: "wide", subscribers, growth: null },
+    };
+  }
   const { subscribers } = await resolveSubscriberCount(
     redis,
     subreddit.numberOfSubscribers,

@@ -247,21 +247,38 @@ export const isRefreshResponse = (value: unknown): value is RefreshResponse =>
   (value.subscriptionAttemptConfirmed === undefined ||
     typeof value.subscriptionAttemptConfirmed === "boolean");
 
-// Only init can omit both hidden statistics. Complete refresh and subscribe
+// Only CTA init can omit growth. Complete refresh and subscribe
 // responses still require every field of the normal compact contract.
-function isButtonOnlyInit(value: unknown): value is CtaOnlyState {
+function isCompactCtaMetrics(value: Record<string, unknown>) {
+  const sub = value.subreddit;
+  if (
+    !isObject(sub) ||
+    typeof sub.name !== "string" ||
+    !sub.name ||
+    sub.growth !== null
+  )
+    return false;
+  if (sub.display === "wide")
+    return (
+      (sub.subscribers === null ||
+        (isFiniteNumber(sub.subscribers) && sub.subscribers > 0)) &&
+      (value.ctaActivity === undefined || isCtaActivity(value.ctaActivity))
+    );
+  return (
+    sub.display === undefined &&
+    sub.subscribers === null &&
+    value.ctaActivity === undefined
+  );
+}
+
+function isCompactCtaInit(value: unknown): value is CtaOnlyState {
   return (
     isObject(value) &&
     value.postHeight === "cta" &&
     hasValidSharedState(value) &&
     typeof value.promoSubreddit === "string" &&
     value.promoSubreddit.length > 0 &&
-    value.ctaActivity === undefined &&
-    isObject(value.subreddit) &&
-    typeof value.subreddit.name === "string" &&
-    value.subreddit.name.length > 0 &&
-    value.subreddit.subscribers === null &&
-    value.subreddit.growth === null
+    isCompactCtaMetrics(value)
   );
 }
 
@@ -270,7 +287,7 @@ export const isInitResponse = (value: unknown): value is InitResponse =>
   value.type === "init" &&
   typeof value.postId === "string" &&
   value.postId.length > 0 &&
-  (isSubGoalState(value.state) || isButtonOnlyInit(value.state));
+  (isSubGoalState(value.state) || isCompactCtaInit(value.state));
 
 export const isSubscribeResponse = (
   value: unknown,
