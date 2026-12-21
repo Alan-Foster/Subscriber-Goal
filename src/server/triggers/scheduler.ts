@@ -558,11 +558,12 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const run = await startCronRun(redis, "posts_updater");
   // R-S8-04, R-W8-01: how the previous run ended, in this run's summary.
   run.annotate(await observeCronRunStart(redis, "posts_updater", runStartedAt));
-  // A steady queue can consume the entire tick. Refresh the shared decision first.
-  await run.action(
-    "blacklist_refresh",
-    () => refreshSubredditBlacklist(reddit, redis, jobDeadlineMs),
-    typedOutcome,
+  // A steady queue can consume the whole tick. Refresh shared data first.
+  await runStartupRefresh(run, "blacklist_refresh", () =>
+    refreshSubredditBlacklist(reddit, redis, jobDeadlineMs),
+  );
+  await runStartupRefresh(run, "icon_refresh", () =>
+    refreshSubredditIcon(reddit, redis, context.subredditId, jobDeadlineMs),
   );
   await run.action(
     "milestone_recovery",
@@ -622,22 +623,29 @@ export async function onPostsUpdaterJob(): Promise<void> {
     permissionWorkAllowed,
     jobDeadlineMs,
   });
-  await run.action(
-    "icon_refresh",
-    () =>
-      refreshSubredditIcon(
-        reddit,
-        redis,
-        subreddit?.id ?? context.subredditId,
-        jobDeadlineMs,
-      ),
-    typedOutcome,
-  );
   await recordCronRunFinish(redis, "posts_updater", runStartedAt);
   await run.finish();
 }
 
 const typedOutcome = (outcome: CronActionOutcome): CronActionOutcome => outcome;
+
+async function runStartupRefresh(
+  run: CronRun,
+  name: "blacklist_refresh" | "icon_refresh",
+  refresh: () => Promise<CronActionOutcome>,
+) {
+  await run.action(
+    name,
+    async (fail) => {
+      const outcome = await refresh();
+      // Record a missed refresh in the existing repeat history, keeping its skip reason.
+      if (outcome.status === "skipped" && outcome.reason === "budget_exhausted")
+        fail(outcome.reason);
+      return outcome;
+    },
+    typedOutcome,
+  );
+}
 
 async function runLaterActions(
   run: CronRun,

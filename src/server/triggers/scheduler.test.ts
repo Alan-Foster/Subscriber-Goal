@@ -1,3 +1,4 @@
+import { savedIconKey } from "../utils/subredditIcon";
 import { resetDiagnosticOnceKeys } from "../../shared/diagnostics";
 import {
   blacklistLastKnownKey,
@@ -43,6 +44,7 @@ const baseSettings: ServerAppSettings = {
 
 const hoisted = vi.hoisted(() => ({
   context: {
+    subredditId: "t5_test",
     subredditName: undefined as string | undefined,
   },
   reddit: {
@@ -480,6 +482,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     expect(
       [
         "blacklist_refresh",
+        "icon_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -492,13 +495,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
-        "icon_refresh",
       ].filter((step) => !idle.includes(step)),
     ).toEqual(steps);
     expect(idle.length).toBeGreaterThan(0);
     expect([...steps, ...idle].sort()).toEqual(
       [
         "blacklist_refresh",
+        "icon_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -511,7 +514,6 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
-        "icon_refresh",
       ].sort(),
     );
   });
@@ -2178,6 +2180,41 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     );
   });
 
+  it("counts repeated budget skips for both startup refreshes", async () => {
+    const fake = wireFakeRedis();
+    const lines = captureAll();
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const get = fake.hGet.bind(fake);
+    let paused = false;
+    // Simulate a pause during run-start bookkeeping, before either action.
+    hoisted.redis.hGet = vi.fn(async (key: string, field: string) => {
+      if (!paused && field === "startedMs") {
+        paused = true;
+        now += 18_000;
+      }
+      return get(key, field);
+    });
+    try {
+      for (let count = 1; count <= 2; count++) {
+        paused = false;
+        lines.length = 0;
+        await onPostsUpdaterJob();
+        const summary = summaryOf(lines);
+        for (const name of ["blacklist_refresh", "icon_refresh"]) {
+          expect(summary["a_" + name]).toContain(
+            "failed(x" + count + " first recorded",
+          );
+          expect(summary["a_" + name]).toContain("skipped:budget_exhausted");
+        }
+      }
+      expect(hoisted.reddit.getWikiPage).not.toHaveBeenCalled();
+      expect(hoisted.reddit.getSubredditStyles).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("refreshes the blacklist on busy ticks before queued updates exhaust the budget", async () => {
     const fake = wireFakeRedis();
     const lines = captureAll();
@@ -2207,6 +2244,10 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
           /scheduler_post_updates_deferred.*budget_exhausted/,
         );
         expect(await fake.get(blacklistLastKnownKey)).toBe(expected);
+        expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalledWith(
+          "t5_test",
+        );
+        expect(await fake.get(savedIconKey("t5_test"))).toContain("/icon.png");
         expect(summaryOf(lines).a_blacklist_refresh).toMatch(
           /^acted\(updated\)/,
         );

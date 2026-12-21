@@ -27,7 +27,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/subredditIcon.ts:58",
+      "evidence": "src/server/utils/subredditIcon.ts:63",
       "note": "Optional icon and identity failures retain the goal without granting privileges. A failed required read returns 503 and a later read succeeds. The route test checks api_request_failed for init and the affected post (#481).",
       "by": "W1",
       "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: uses the bundled icon on a cold init without fetching styles; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
@@ -249,8 +249,8 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-S5-02", "R-W2-02", "R-W2-01"],
-      "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded",
-      "evidence": "src/server/routes/public/state.ts:160",
+      "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded; src/server/routes/publicApi.test.ts: bounds stalled %s lookup within the shared init budget",
+      "evidence": "src/server/routes/public/state.ts:157",
       "by": "W1"
     },
     "4.05": {
@@ -629,7 +629,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/subredditIcon.ts:58",
+      "evidence": "src/server/utils/subredditIcon.ts:63",
       "note": "Optional icon and identity failures retain the goal without granting privileges. A failed required read returns 503 and a later read succeeds. The route test checks api_request_failed for init and the affected post (#481).",
       "by": "S9",
       "test": "src/server/routes/public/postViews.test.ts: 13A %s survives unavailable styles and recovers; src/server/routes/public/postViews.test.ts: uses the bundled icon on a cold init without fetching styles; src/server/routes/public/postViews.test.ts: 13A %s denies privileges after both identity reads fail; src/server/routes/public/postViews.test.ts: 13A %s distinguishes required read failure from missing data"
@@ -736,8 +736,8 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded",
-      "evidence": "src/server/routes/public/state.ts:160",
+      "test": "src/server/routes/publicApi.test.ts: fails open when moderator promotion eligibility cannot be loaded; src/server/routes/publicApi.test.ts: bounds stalled %s lookup within the shared init budget",
+      "evidence": "src/server/routes/public/state.ts:157",
       "by": "W1"
     },
     "10.07": {
@@ -752,7 +752,7 @@
       "problem": "none",
       "output": "logged",
       "records": ["R-W1-01"],
-      "evidence": "src/server/utils/subredditIcon.ts:58",
+      "evidence": "src/server/utils/subredditIcon.ts:63",
       "note": "A 429 during background icon refresh leaves init usable with the bundled icon.",
       "by": "W1",
       "test": "src/server/routes/public/postViews.test.ts: 13A keeps a usable icon on a rate-limited styles request"

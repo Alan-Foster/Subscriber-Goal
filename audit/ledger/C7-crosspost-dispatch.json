@@ -511,7 +511,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/crosspost/dispatch.outcomes.test.ts: gives up on a hung Wiki read after 10 seconds and still sends due crossposts",
-      "evidence": "src/server/utils/redditUtils.ts:144",
+      "evidence": "src/server/utils/redditUtils.ts:148",
       "note": "Wiki reads stop after 10 s (break check: 20 s fails). Other Reddit calls have no timeout of their own; the 30-second request limit ends them, and the entry stays queued with its lock expiring by TTL.",
       "by": "S7"
     },

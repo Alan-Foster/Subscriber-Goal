@@ -8,7 +8,11 @@ export const savedIconKey = (id: string) => `subgoal:community-icon:v1:${id}`;
 const hourMs = 60 * 60 * 1000;
 const fallback = "/reddit_temp_logo.jpg";
 
-function decodeIcon(raw: string | undefined, subredditId: string) {
+function decodeIcon(
+  raw: string | undefined,
+  subredditId: string,
+  source: "viewer" | "cron",
+) {
   if (raw === undefined) return;
   try {
     const value = JSON.parse(raw) as {
@@ -27,12 +31,14 @@ function decodeIcon(raw: string | undefined, subredditId: string) {
     }
     throw new Error("Invalid saved icon");
   } catch {
-    logDiagnostic("warn", "subreddit_icon_failed", {
-      workflow: "post_view",
-      phase: "decode",
-      reason: "invalid_record",
-      subredditId,
-    });
+    // diagnostic-allow-silent: cron reports this shared record once per repair attempt, avoiding a warning per viewer.
+    if (source === "cron")
+      logDiagnostic("warn", "subreddit_icon_failed", {
+        workflow: "post_view",
+        phase: "decode",
+        reason: "invalid_record",
+        subredditId,
+      });
     return;
   }
 }
@@ -50,7 +56,7 @@ export async function getSavedSubredditIcon(
       250,
       "Saved icon read timed out",
     );
-    return decodeIcon(raw, id)?.icon ?? fallback;
+    return decodeIcon(raw, id, "viewer")?.icon ?? fallback;
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -76,6 +82,7 @@ export async function refreshSubredditIcon(
   const saved = decodeIcon(
     await withTimeout(redis.get(key), 500, "Icon freshness read timed out"),
     subredditId,
+    "cron",
   );
   if (saved && Date.now() - saved.checkedAt < hourMs) return { status: "idle" };
 

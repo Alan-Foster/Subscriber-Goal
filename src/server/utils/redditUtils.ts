@@ -29,12 +29,16 @@ function normalizeTimestampMs(value: number): number {
 export async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
-  timeoutMessage: string,
+  timeoutMessage: string | Error,
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(timeoutMessage));
+      reject(
+        typeof timeoutMessage === "string"
+          ? new Error(timeoutMessage)
+          : timeoutMessage,
+      );
     }, timeoutMs);
   });
 
