@@ -57,7 +57,7 @@ const app = express();
 app.use(userActionTimingLogger);
 registerInitRoutes(app);
 registerRefreshRoutes(app);
-async function read(route: string, eventId?: string) {
+async function read(route: string, eventId?: string, buttonOnly = false) {
   const server = app.listen(0);
   try {
     const response = await fetch(
@@ -65,7 +65,12 @@ async function read(route: string, eventId?: string) {
         (server.address() as AddressInfo).port +
         "/api/" +
         route,
-      { headers: eventId ? { "X-SG-Event-ID": eventId } : {} },
+      {
+        headers: {
+          ...(eventId ? { "X-SG-Event-ID": eventId } : {}),
+          ...(buttonOnly ? { "X-SG-CTA-Display": "button-only" } : {}),
+        },
+      },
     );
     return {
       timing: response.headers.get("Server-Timing"),
@@ -611,6 +616,44 @@ it("16G distinguishes an omitted attempt, matching receipt and missing post", as
   } finally {
     sdk.context.postId = post;
   }
+});
+it("skips hidden metrics only on opted-in standalone Action Button init", async () => {
+  await savedGoal("cta");
+  const activity = vi.spyOn(store, "zCard");
+  const stats = vi.spyOn(store, "hGetAll");
+  const compact = await read("init", undefined, true);
+  expect(compact).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        postHeight: "cta",
+        subreddit: { name: "ExampleSub", subscribers: null, growth: null },
+      },
+    },
+  });
+  expect(compact.body.state).not.toHaveProperty("ctaActivity");
+  expect(activity).not.toHaveBeenCalled();
+  expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
+  expect(sdk.reddit.getCurrentSubreddit).toHaveBeenCalledTimes(1);
+  for (const route of ["init", "refresh"]) {
+    expect(await read(route, undefined, route === "refresh")).toMatchObject({
+      body: {
+        state: {
+          ctaActivity: { kind: "posts" },
+          subreddit: { subscribers: 123 },
+        },
+      },
+    });
+  }
+  expect(activity).toHaveBeenCalled();
+  expect(stats).toHaveBeenCalledWith(subscriberDailyStatsKey);
+  await store.set(blacklistLastKnownKey, '["examplesub"]');
+  expect((await read("init", undefined, true)).status).toBe(403);
+  await store.set(blacklistLastKnownKey, "[]");
+  await savedGoal("tiny");
+  expect(await read("init", undefined, true)).toMatchObject({
+    body: { state: { postHeight: "tiny", subreddit: { subscribers: 123 } } },
+  });
 });
 async function savedGoal(height: string) {
   if (height !== "regular")

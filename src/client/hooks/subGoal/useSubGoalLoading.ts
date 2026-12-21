@@ -17,6 +17,17 @@ import {
 } from "../../analytics/statisticsAnalytics";
 import { isInitResponse } from "./stateValidation";
 
+import { isWideViewport } from "../useWideViewport";
+
+function initHeaders(eventId: string | null) {
+  return {
+    ...statisticsRequestHeaders(eventId ?? undefined),
+    ...(typeof window.matchMedia === "function" && !isWideViewport()
+      ? { "X-SG-CTA-Display": "button-only" }
+      : {}),
+  };
+}
+
 const initRetryOptions = {
   maxDurationMs: 10_000,
   initialDelayMs: 200,
@@ -62,9 +73,7 @@ export function useSubGoalLoading({
         "/api/init",
         {
           signal,
-          headers: statisticsRequestHeaders(
-            loadEventIdRef.current ?? undefined,
-          ),
+          headers: initHeaders(loadEventIdRef.current),
         },
         { ...initRetryOptions, validate: isInitResponse },
       );
@@ -130,9 +139,7 @@ export function useSubGoalLoading({
         "/api/init",
         {
           signal: controller.signal,
-          headers: statisticsRequestHeaders(
-            loadEventIdRef.current ?? undefined,
-          ),
+          headers: initHeaders(loadEventIdRef.current),
         },
         { ...initRetryOptions, validate: isInitResponse },
       );

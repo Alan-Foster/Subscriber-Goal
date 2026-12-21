@@ -101,6 +101,7 @@ type CurrentUserContext = {
 };
 
 type BuildStateDependencies = {
+  ctaMode?: "button-only" | "init";
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
   subscriberCountReadAtMs?: number;
@@ -246,6 +247,7 @@ export const buildState = async (
       postId,
       subGoalData,
       dependencies.subredditPromise,
+      dependencies.ctaMode,
     );
   }
 
@@ -514,12 +516,27 @@ export const buildCtaOnlyState = async (
   postId: string,
   subGoalData: SubGoalData,
   subredditPromise = reddit.getCurrentSubreddit(),
-  requireCompleteRefresh = false,
+  mode: "init" | "button-only" | "refresh" = "init",
 ): Promise<CtaOnlyState> => {
-  const activity = requireCompleteRefresh
-    ? undefined
-    : readViewActivity(postId, subGoalData.afterSubscribePreset);
+  const requireCompleteRefresh = mode === "refresh";
+  const activity =
+    mode !== "init"
+      ? undefined
+      : readViewActivity(postId, subGoalData.afterSubscribePreset);
   const subreddit = await subredditPromise;
+  const common = {
+    colorTheme: subGoalData.colorTheme,
+    afterSubscribeAction: effectiveGoalActions(subGoalData, subreddit).primary,
+    trackCtaClicks: isClickActivityPreset(subGoalData.afterSubscribePreset),
+    postHeight: "cta" as const,
+    promoSubreddit: getPublicAppSettings().promoSubreddit,
+    language: subGoalData.language,
+  };
+  const name = subGoalData.subredditDisplayName ?? subreddit.name;
+  // Narrow action posts have no statistic columns. The existing poll supplies
+  // complete metrics if the viewport later widens.
+  if (mode === "button-only")
+    return { ...common, subreddit: { name, subscribers: null, growth: null } };
   const { subscribers } = await resolveSubscriberCount(
     redis,
     subreddit.numberOfSubscribers,
@@ -539,15 +556,10 @@ export const buildCtaOnlyState = async (
       ),
   ]);
   return {
-    colorTheme: subGoalData.colorTheme,
-    afterSubscribeAction: effectiveGoalActions(subGoalData, subreddit).primary,
-    trackCtaClicks: isClickActivityPreset(subGoalData.afterSubscribePreset),
-    postHeight: "cta",
-    promoSubreddit: getPublicAppSettings().promoSubreddit,
+    ...common,
     ...(ctaActivity ? { ctaActivity } : {}),
-    language: subGoalData.language,
     subreddit: {
-      name: subGoalData.subredditDisplayName ?? subreddit.name,
+      name,
       subscribers,
       growth,
     },

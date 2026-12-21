@@ -19,7 +19,7 @@ const action = {
   url: "https://example.com/",
 } as const;
 
-const compact: CtaOnlyState = {
+const compact = {
   postHeight: "cta",
   colorTheme: "red",
   language: "en",
@@ -30,7 +30,7 @@ const compact: CtaOnlyState = {
     growth: { count: 1, period: "today" },
   },
   afterSubscribeAction: action,
-};
+} satisfies CtaOnlyState;
 const tiny: SubscribeOnlyState = {
   ...compact,
   postHeight: "tiny",

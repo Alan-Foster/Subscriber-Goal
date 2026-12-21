@@ -189,12 +189,14 @@ export type CtaOnlyState = SharedPostState & {
   postHeight: "cta";
   promoSubreddit: string;
   ctaActivity?: CompactCtaActivityMetric;
-  subreddit: Pick<BasicSubredditData, "name" | "subscribers"> & {
-    growth: {
-      count: number;
-      period: "today" | "week";
-    };
-  };
+  subreddit:
+    | { name: string; subscribers: null; growth: null }
+    | (Pick<BasicSubredditData, "name" | "subscribers"> & {
+        growth: {
+          count: number;
+          period: "today" | "week";
+        };
+      });
 };
 
 export type SubGoalState =
