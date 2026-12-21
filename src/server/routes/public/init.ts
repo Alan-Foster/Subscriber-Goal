@@ -6,6 +6,7 @@ import { getSubGoalData } from "../../data/subGoalData";
 import { isTrackedSubscriber } from "../../data/subscriberStats";
 import { getSubredditIcon } from "../../utils/redditUtils";
 import {
+  type PostKind,
   ctaOnlyPostKind,
   subscribeOnlyPostKind,
 } from "../../../shared/postKind";
@@ -17,6 +18,8 @@ import {
 } from "../../data/statisticsAnalytics";
 import {
   type InitTimings,
+  type CurrentSubreddit,
+  type SubGoalData,
   timedInitOperation,
   setInitServerTiming,
   loadCurrentUser,
@@ -69,32 +72,24 @@ async function handleInit(req: Request, res: Response): Promise<void> {
         return await isSubredditBlacklisted(reddit, subredditName);
       },
     );
-    const userContextPromise = goalDataPromise.then(async (subGoalData) =>
-      subGoalData.postKind !== subscribeOnlyPostKind &&
-      subGoalData.postKind !== ctaOnlyPostKind
-        ? await loadCurrentUser(initTimings)
-        : {
-            user: null,
-            moderatorInstallPromoEligible: false,
-            isModerator: false,
-            moderatedSubreddits: [],
-          },
-    );
-    const subredditIconPromise = Promise.all([
+    const { userContextPromise, subredditIconPromise } = startFullPostReads(
       goalDataPromise,
       subredditPromise,
-    ]).then(async ([subGoalData, subreddit]) =>
-      subGoalData.postKind !== subscribeOnlyPostKind &&
-      subGoalData.postKind !== ctaOnlyPostKind
-        ? await timedInitOperation(initTimings, "icon", () =>
-            getSubredditIcon(
-              reddit,
-              subreddit.id,
-              (subreddit as { settings?: { communityIcon?: string } }).settings,
-            ),
-          )
-        : null,
+      initTimings,
     );
+    // Compact activity only needs a permitted post and its preset. Pass the
+    // pending reads through so it can run while Reddit resolves the count.
+    const compactStatePromise = Promise.all([
+      goalDataPromise,
+      blacklistPromise,
+    ]).then(([subGoalData, blocked]) => {
+      if (blocked || !isCompactPost(subGoalData.postKind)) return undefined;
+      return buildState(postId, undefined, {
+        subGoalData,
+        subredditPromise,
+        trackedSubscriberPromise,
+      });
+    });
     const [
       blacklistResult,
       goalDataResult,
@@ -102,6 +97,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       subscriberResult,
       userContextResult,
       subredditIconResult,
+      compactStateResult,
     ] = await Promise.allSettled([
       blacklistPromise,
       goalDataPromise,
@@ -109,6 +105,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       trackedSubscriberPromise,
       userContextPromise,
       subredditIconPromise,
+      compactStatePromise,
     ]);
     if (blacklistResult.status === "rejected") {
       throw blacklistResult.reason;
@@ -133,21 +130,25 @@ async function handleInit(req: Request, res: Response): Promise<void> {
     if (subredditIconResult.status === "rejected") {
       throw subredditIconResult.reason;
     }
-    const state = await buildState(postId, undefined, {
-      subGoalData: goalDataResult.value,
-      subredditPromise: Promise.resolve(subredditResult.value),
-      subscriberCountReadAtMs,
-      trackedSubscriberPromise: Promise.resolve(subscriberResult.value),
-      ...(subredditIconResult.value === null
-        ? {}
-        : {
-            userContextPromise: Promise.resolve(userContextResult.value),
-            subredditIconPromise: Promise.resolve(subredditIconResult.value),
-          }),
-      timings: initTimings,
-      recoveryWorkflow: "init",
-      recoveryRoute: apiRoutes.init,
-    });
+    if (compactStateResult.status === "rejected")
+      throw compactStateResult.reason;
+    const state =
+      compactStateResult.value ??
+      (await buildState(postId, undefined, {
+        subGoalData: goalDataResult.value,
+        subredditPromise: Promise.resolve(subredditResult.value),
+        subscriberCountReadAtMs,
+        trackedSubscriberPromise: Promise.resolve(subscriberResult.value),
+        userContextPromise: Promise.resolve(userContextResult.value),
+        ...(subredditIconResult.value === null
+          ? {}
+          : {
+              subredditIconPromise: Promise.resolve(subredditIconResult.value),
+            }),
+        timings: initTimings,
+        recoveryWorkflow: "init",
+        recoveryRoute: apiRoutes.init,
+      }));
     setInitServerTiming(res, initTimings, initStartedAt);
     res.json({
       type: "init",
@@ -174,6 +175,42 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       .status(503)
       .json(localizedError("errors.api.initializationFailed", { operationId }));
   }
+}
+
+function isCompactPost(kind: PostKind) {
+  return kind === subscribeOnlyPostKind || kind === ctaOnlyPostKind;
+}
+
+function startFullPostReads(
+  goalDataPromise: Promise<SubGoalData>,
+  subredditPromise: Promise<CurrentSubreddit>,
+  initTimings: InitTimings,
+) {
+  const userContextPromise = goalDataPromise.then(async (subGoalData) =>
+    !isCompactPost(subGoalData.postKind)
+      ? await loadCurrentUser(initTimings)
+      : {
+          user: null,
+          moderatorInstallPromoEligible: false,
+          isModerator: false,
+          moderatedSubreddits: [],
+        },
+  );
+  const subredditIconPromise = Promise.all([
+    goalDataPromise,
+    subredditPromise,
+  ]).then(async ([subGoalData, subreddit]) =>
+    !isCompactPost(subGoalData.postKind)
+      ? await timedInitOperation(initTimings, "icon", () =>
+          getSubredditIcon(
+            reddit,
+            subreddit.id,
+            (subreddit as { settings?: { communityIcon?: string } }).settings,
+          ),
+        )
+      : null,
+  );
+  return { userContextPromise, subredditIconPromise };
 }
 
 async function recordInitStatistics(
