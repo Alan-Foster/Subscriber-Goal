@@ -103,6 +103,7 @@ export const ThanksPage = ({
             <div>{moderatorPromoMessages.body}</div>
           </>
         ) : (
+          state.subreddit.subscribers !== null &&
           messages.thanksBody({
             subscribersCount: state.subreddit.subscribers,
             subscribersText: formatSubscriberCount(state.subreddit.subscribers),

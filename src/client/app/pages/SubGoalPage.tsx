@@ -302,7 +302,9 @@ export const SubGoalPage = ({
         }
       />
       <ProgressBar
-        current={state.subreddit.subscribers}
+        {...(state.subreddit.subscribers
+          ? { current: state.subreddit.subscribers }
+          : {})}
         {...(state.goal === null ? {} : { end: state.goal })}
         start={0}
         showText

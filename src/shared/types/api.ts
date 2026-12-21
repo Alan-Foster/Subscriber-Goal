@@ -48,7 +48,10 @@ export type SubscriberGoalState = SharedPostState & {
   user: BasicUserData | null;
   authenticated?: boolean;
   appSettings: PublicAppSettings;
-  subreddit: BasicSubredditData;
+  detailsPending?: true;
+  subreddit: Omit<BasicSubredditData, "subscribers"> & {
+    subscribers: number | null;
+  };
 };
 
 export type StatisticsComparisonStatus =

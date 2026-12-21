@@ -1016,6 +1016,87 @@ it.each([true, false])(
     expect(control("Join").matches(":disabled")).toBe(false);
   },
 );
+async function pendingGoal(height: string) {
+  const body = await reply(height).json();
+  body.state.detailsPending = true;
+  body.state.subreddit.subscribers = null;
+  body.state.user = null;
+  return body;
+}
+it.each(["regular", "short"])(
+  "lets %s Join preserve consent and ignore a late detail response",
+  async (height) => {
+    const initial = await pendingGoal(height);
+    expect(isInitResponse(initial)).toBe(true);
+    expect(isRefreshResponse({ ...initial, type: "refresh" })).toBe(false);
+    let fill!: (response: Response) => void;
+    request
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockImplementation(async (url) =>
+        url === "/api/refresh"
+          ? new Promise<Response>((resolve) => {
+              fill = resolve;
+            })
+          : url === "/api/subscribe"
+            ? joined(height)
+            : Response.json({}),
+      );
+    await mount("regular");
+    expect(
+      new Headers(request.mock.calls[0]?.[1]?.headers).get("X-SG-Goal-Display"),
+    ).toBe("progressive");
+    expect(container.querySelector("[aria-valuenow]")).toBeNull();
+    expect(container.textContent).not.toContain("0 / 1,000");
+    const share = container.querySelector<HTMLInputElement>(
+      'input[type="checkbox"]',
+    );
+    expect(share?.checked).toBe(true);
+    await act(async () => share?.click());
+    await act(async () => control("Join").click());
+    expect(posts()).toEqual([
+      expect.objectContaining({ shareUsername: false }),
+    ]);
+    await act(async () => fill(reply(height, 99, "refresh")));
+    expect(container.textContent).toContain("Thanks for Joining!");
+    expect(posts()).toHaveLength(1);
+  },
+);
+it("fills regular progress without changing the Join action or replaying init", async () => {
+  request
+    .mockResolvedValueOnce(Response.json(await pendingGoal("regular")))
+    .mockResolvedValueOnce(reply("regular", 154, "refresh"));
+  await mount("regular");
+  expectCount("regular", 154);
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    "/api/init",
+    "/api/refresh",
+  ]);
+  expect(control("Join").matches(":disabled")).toBe(false);
+});
+it("rejects unsafe deferred goals and honors completion confirmed by the fill", async () => {
+  const body = await pendingGoal("regular");
+  for (const patch of [
+    { authenticated: undefined },
+    { subscribed: null },
+    { canViewStatistics: true },
+    { moderatorInstallPromoEligible: true },
+    { completedTime: 12345 },
+  ]) {
+    expect(
+      isInitResponse({ ...body, state: { ...body.state, ...patch } }),
+    ).toBe(false);
+  }
+  const fresh = await reply("regular", 1000, "refresh").json();
+  fresh.state.completedTime = 12345;
+  request
+    .mockResolvedValueOnce(Response.json(body))
+    .mockResolvedValueOnce(Response.json(fresh));
+  await mount("regular");
+  expect(
+    container.querySelector('[data-completion-text-background="headline"]'),
+  ).not.toBeNull();
+  expect(posts()).toHaveLength(0);
+});
 async function joined(height = "regular") {
   const body = await reply(height, 124, "subscribe").json();
   body.state.subscribed = true;

@@ -83,7 +83,7 @@ export function useSubGoalNotices(
         }
       }, 5000);
     }
-    if (recentSubscriber && state) {
+    if (recentSubscriber && state && state.subreddit.subscribers !== null) {
       announceSubscriber(recentSubscriber, state.subreddit.subscribers);
     }
   }, [announceSubscriber, postHeight, recentSubscriber, showNotice, state]);

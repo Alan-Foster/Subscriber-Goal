@@ -4,7 +4,10 @@ import type { InitResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
 import { getSubGoalData } from "../../data/subGoalData";
 import { isTrackedSubscriber } from "../../data/subscriberStats";
-import { getSavedSubredditIcon } from "../../utils/subredditIcon";
+import {
+  fallbackSubredditIcon,
+  getSavedSubredditIcon,
+} from "../../utils/subredditIcon";
 import {
   type PostKind,
   ctaOnlyPostKind,
@@ -78,11 +81,15 @@ async function handleInit(req: Request, res: Response): Promise<void> {
         return await isSubredditBlacklisted(redis, subredditName);
       },
     );
+    const progressive = req.header?.("X-SG-Goal-Display") === "progressive";
     const { userContextPromise, subredditIconPromise } = startFullPostReads(
       goalDataPromise,
       subredditPromise,
       initTimings,
     );
+    // Observe both speculative reads even if a required lookup fails first.
+    // Full posts await the original promises below, after eligibility is known.
+    void Promise.allSettled([userContextPromise, subredditIconPromise]);
     // Compact activity only needs a permitted post and its preset. Pass the
     // pending reads through so it can run while Reddit resolves the count.
     const compactStatePromise = Promise.all([
@@ -103,16 +110,12 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       goalDataResult,
       subredditResult,
       subscriberResult,
-      userContextResult,
-      subredditIconResult,
       compactStateResult,
     ] = await Promise.allSettled([
       blacklistPromise,
       goalDataPromise,
       subredditPromise,
       trackedSubscriberPromise,
-      userContextPromise,
-      subredditIconPromise,
       compactStatePromise,
     ]);
     if (blacklistResult.status === "rejected") {
@@ -132,12 +135,6 @@ async function handleInit(req: Request, res: Response): Promise<void> {
     if (subscriberResult.status === "rejected") {
       throw subscriberResult.reason;
     }
-    if (userContextResult.status === "rejected") {
-      throw userContextResult.reason;
-    }
-    if (subredditIconResult.status === "rejected") {
-      throw subredditIconResult.reason;
-    }
     if (compactStateResult.status === "rejected")
       throw compactStateResult.reason;
     const state =
@@ -147,12 +144,9 @@ async function handleInit(req: Request, res: Response): Promise<void> {
         subredditPromise: Promise.resolve(subredditResult.value),
         subscriberCountReadAtMs,
         trackedSubscriberPromise: Promise.resolve(subscriberResult.value),
-        userContextPromise: Promise.resolve(userContextResult.value),
-        ...(subredditIconResult.value === null
-          ? {}
-          : {
-              subredditIconPromise: Promise.resolve(subredditIconResult.value),
-            }),
+        userContextPromise,
+        subredditIconPromise,
+        progressive,
         timings: initTimings,
         recoveryWorkflow: "init",
         recoveryRoute: apiRoutes.init,
@@ -240,7 +234,7 @@ function startFullPostReads(
       ? await timedInitOperation(initTimings, "icon", () =>
           getSavedSubredditIcon(redis, subreddit),
         )
-      : null,
+      : fallbackSubredditIcon,
   );
   return { userContextPromise, subredditIconPromise };
 }
