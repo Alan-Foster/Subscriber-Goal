@@ -15,6 +15,7 @@ import { isTrackedSubscriber } from "../../data/subscriberStats";
 import {
   observeDailySubscriberCount,
   readDailySubscriberGrowth,
+  readGrowthBaseline,
   unknownSubscriberGrowth,
 } from "../../data/subscriberDailyStats";
 import {
@@ -391,6 +392,89 @@ async function resolveGoalAndCount(
   };
 }
 
+function tinyActionState(
+  data: SubGoalData,
+  subreddit: CurrentSubreddit,
+  subscribed: boolean,
+) {
+  const afterSubscribeAction = effectiveGoalActions(data, subreddit).primary;
+  return {
+    colorTheme: data.colorTheme,
+    afterSubscribeAction,
+    trackCtaClicks: isClickActivityPreset(data.afterSubscribePreset),
+    postHeight: "tiny" as const,
+    promoSubreddit: getPublicAppSettings().promoSubreddit,
+    language: data.language,
+    subscribed,
+    authenticated: Boolean(context.userId),
+  };
+}
+
+async function tinyGrowthBaseline(postId: string) {
+  try {
+    return await readGrowthBaseline(redis);
+  } catch (error) {
+    logDiagnostic(
+      "warn",
+      "subscriber_growth_read_failed",
+      { workflow: "post_view", phase: "growth", postId },
+      error,
+    );
+    return undefined;
+  }
+}
+
+// The display hint never supplies identity, membership or action configuration.
+export async function buildTinyInit(
+  postId: string,
+  data: SubGoalData,
+  subredditPromise: Promise<CurrentSubreddit>,
+  membership: Promise<boolean>,
+  display: "wide" | "button-only",
+): Promise<SubscribeOnlyState> {
+  const subscribed = await membership;
+  const deadline = Date.now() + 50;
+  const baseline =
+    display === "wide" && !subscribed ? tinyGrowthBaseline(postId) : undefined;
+  const subreddit = await subredditPromise;
+  const common = tinyActionState(data, subreddit, subscribed);
+  const name = data.subredditDisplayName ?? context.subredditName ?? "unknown";
+  if (display === "button-only")
+    return {
+      ...common,
+      subreddit: { display, name, subscribers: null, growth: null },
+    };
+  const live = subreddit.numberOfSubscribers;
+  const subscribers = isKnownSubscriberCount(live) ? live : null;
+  if (subscribers === null) logUnknownSubscriberCount("post_view", "skipped");
+  const pending = { display, name, subscribers, growth: null } as const;
+  if (subscribed && common.afterSubscribeAction.type !== "disabled") {
+    const ctaActivity = await finishWideMetric(
+      postId,
+      readViewActivity(postId, data.afterSubscribePreset),
+      Date.now() + 50,
+    );
+    return {
+      ...common,
+      ...(ctaActivity ? { ctaActivity } : {}),
+      subreddit: pending,
+    };
+  }
+  if (subscribers === null) return { ...common, subreddit: pending };
+  const growthFor = await finishWideMetric(
+    postId,
+    baseline ?? tinyGrowthBaseline(postId),
+    baseline ? deadline : Date.now() + 50,
+    "growth",
+  );
+  return {
+    ...common,
+    subreddit: growthFor
+      ? { name, subscribers, growth: growthFor(subscribers) }
+      : pending,
+  };
+}
+
 export const buildSubscribeOnlyState = async (
   postId: string,
   subGoalData: Awaited<ReturnType<typeof getSubGoalData>>,
@@ -444,14 +528,7 @@ export const buildSubscribeOnlyState = async (
       ),
   ]);
   return {
-    colorTheme: subGoalData.colorTheme,
-    afterSubscribeAction: effectiveGoalActions(subGoalData, subreddit).primary,
-    trackCtaClicks: isClickActivityPreset(subGoalData.afterSubscribePreset),
-    postHeight: "tiny",
-    promoSubreddit: getPublicAppSettings().promoSubreddit,
-    language: subGoalData.language,
-    subscribed,
-    authenticated: Boolean(context.userId),
+    ...tinyActionState(subGoalData, subreddit, subscribed),
     ...(ctaActivity ? { ctaActivity } : {}),
     subreddit: {
       name:
@@ -515,26 +592,31 @@ async function readViewActivity(
 
 // Start activity alongside Reddit. Once the community is known, a settled
 // read wins even with zero time left. Never restart the full allowance.
-async function finishWideActivity(
+async function finishWideMetric<T>(
   postId: string,
-  activity: ReturnType<typeof readViewActivity>,
+  metric: Promise<T>,
   deadline: number,
+  phase: "growth" | "activity" = "activity",
 ) {
-  const timeout = new Error("Wide CTA activity deferred");
+  const timeout = new Error("Compact metric deferred");
   try {
     return await withTimeout(
-      activity,
+      metric,
       Math.max(0, deadline - Date.now()),
       timeout,
     );
   } catch (error) {
     if (error !== timeout) throw error;
-    logDiagnostic("info", "cta_activity_deferred", {
-      workflow: "post_view",
-      phase: "activity",
-      postId,
-      reason: "deadline",
-    });
+    logDiagnostic(
+      "info",
+      phase === "growth" ? "tiny_growth_deferred" : "cta_activity_deferred",
+      {
+        workflow: "post_view",
+        phase,
+        postId,
+        reason: "deadline",
+      },
+    );
     return undefined;
   }
 }
@@ -570,8 +652,7 @@ export const buildCtaOnlyState = async (
     const subscribers = isKnownSubscriberCount(live) ? live : null;
     if (subscribers === null) logUnknownSubscriberCount("post_view", "skipped");
     const ctaActivity =
-      activity &&
-      (await finishWideActivity(postId, activity, activityDeadline));
+      activity && (await finishWideMetric(postId, activity, activityDeadline));
     return {
       ...common,
       ...(ctaActivity ? { ctaActivity } : {}),

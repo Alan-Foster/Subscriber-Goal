@@ -56,7 +56,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
-      "evidence": "src/server/routes/public/init.ts:240",
+      "evidence": "src/server/routes/public/init.ts:270",
       "by": "W1"
     },
     "1.07": {
@@ -204,7 +204,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: initializes CTA-only posts without subscriber state; src/client/clientRoots.test.ts: mounts SubscribeOnlyApp through the error boundary and reporter",
-      "evidence": "src/server/routes/public/init.ts:39",
+      "evidence": "src/server/routes/public/init.ts:45",
       "note": "The public router registers the init handler used to return CTA state. The root test checks the compact mount separately. The missing-post diagnostic requires a running handler and cannot detect absent registration.",
       "by": "S3",
       "rationale": "CTA init route registration and compact root mount are verified in publicApi.test.ts and clientRoots.test.ts; an entrypoint Reddit never loads cannot reach app code."
@@ -225,7 +225,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:39",
+      "evidence": "src/server/routes/public/init.ts:45",
       "by": "W1"
     },
     "4.03": {
@@ -310,7 +310,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal; src/server/routes/publicApi.test.ts: records $exposure for $postHeight with CTA=$enabled, tracked=$tracked, signedIn=$signedIn, completedTime=$completedTime",
-      "evidence": "src/server/routes/public/init.ts:201",
+      "evidence": "src/server/routes/public/init.ts:258",
       "note": "Repeated load IDs increment once and leave the goal intact. The public API test checks the post, exposure and visitor passed to the recorder.",
       "by": "S5"
     },
@@ -330,7 +330,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
-      "evidence": "src/server/routes/public/init.ts:201",
+      "evidence": "src/server/routes/public/init.ts:258",
       "note": "13A (#460). Repeated load IDs increment once with an expiring claim. Goal data stays intact.",
       "by": "S5"
     },
@@ -423,7 +423,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s",
       "by": "W1",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:139",
       "compensation": "client_init_recovery_exhausted (init_recovery, exhausted) reports the end of automatic recovery. The viewer can retry manually. Delivery to client_diagnostic can fail offline, is deduplicated and shares the five-report page limit."
     },
     "6.06": {
@@ -434,7 +434,7 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: marks a prohibited initialization as terminal without scheduling recovery; src/client/app/postViews.test.tsx: never retries prohibited %s startup; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request; src/client/app/postViews.test.tsx: handles repeated pre-fetch errors through %s",
       "by": "W1",
       "note": "A prohibited response ends startup without manual retry or an exhaustion warning. A 403 can report client_request_failed (init, non_retryable_status) at fetchWithRetry.ts:144.",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:139",
       "compensation": "client_init_recovery_exhausted (init_recovery, exhausted) reports the end of automatic recovery. The viewer can retry manually. Delivery to client_diagnostic can fail offline, is deduplicated and shares the five-report page limit."
     },
     "6.07": {
@@ -497,7 +497,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A %s deduplicates init loads with an expiring claim and retains the goal",
-      "evidence": "src/server/routes/public/init.ts:201",
+      "evidence": "src/server/routes/public/init.ts:258",
       "note": "Repeated CTA init requests sharing a load ID record one load. The test does not cover every startup side effect.",
       "by": "S7",
       "rationale": "Two init calls reuse one load ID and retain one expiring claim, one load and unchanged goal fields. This checks serial replay, leaving concurrent claims and expiry timing outside this control. Separate valid load IDs are not compared here."
@@ -508,7 +508,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:139",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Mounted 503 recovery stops automatically and offers a manual retry. Fake timers isolate the client deadline from host cancellation or a slow network."
@@ -635,7 +635,7 @@
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
       "note": "Bounded startup recovery reports exhaustion through client_init_recovery_exhausted. Browser forwarding is best effort (#415, #481).",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:118"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:139"
     },
     "9.05": {
       "tests": "covered",
@@ -654,7 +654,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:177",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:183",
       "compensation": "For CTA startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {
@@ -853,7 +853,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes.config.test.ts: keeps Tiny posts on a dedicated 100px entrypoint; src/server/core/post.test.ts: submits CTA-only posts through the 100px compact entrypoint; src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders CTA-only posts immediately without subscription UI",
-      "evidence": "src/server/routes/public/init.ts:39",
+      "evidence": "src/server/routes/public/init.ts:45",
       "note": "The CTA submitter selects the compact entry mapped to subscribe-only.html. The cited init diagnostic only reports a missing post ID after startup. There is no runtime diagnostic for an absent manifest entry.",
       "by": "S12",
       "rationale": "CTA 100px entrypoint mapping is verified statically in routes.config.test.ts and rendered in SubscribeOnlyApp.test.tsx; absent manifest registration has no runtime diagnostic."
@@ -910,7 +910,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:39",
+      "evidence": "src/server/routes/public/init.ts:45",
       "by": "W1"
     },
     "13.02": {

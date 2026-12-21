@@ -38,8 +38,7 @@ export const TinyActionLayout = ({
   const isWideViewport = useWideViewport();
   const { ctaActivity } = state;
   const subscriberLabel =
-    state.subreddit.subscribers === null ||
-    (state.postHeight === "cta" && state.subreddit.subscribers === 0)
+    state.subreddit.subscribers === null || state.subreddit.subscribers === 0
       ? ""
       : formatLocalizedSubscriberCount(
           state.language,
@@ -55,11 +54,13 @@ export const TinyActionLayout = ({
             formatSubscriberCount(ctaActivity.count),
           )
         : ""
-      : formatLocalizedSubscriberGrowth(
-          state.language,
-          state.subreddit.growth,
-          formatSubscriberCount(state.subreddit.growth.count),
-        );
+      : !state.subreddit.growth
+        ? ""
+        : formatLocalizedSubscriberGrowth(
+            state.language,
+            state.subreddit.growth,
+            formatSubscriberCount(state.subreddit.growth.count),
+          );
 
   const { layoutRef, leftStatisticRef, rightStatisticRef, fit } =
     useTinyActionFit(isWideViewport, children, subscriberLabel, activityLabel);

@@ -1,6 +1,7 @@
 import type {
   CtaOnlyState,
   InitResponse,
+  SubscribeOnlyState,
   RefreshResponse,
   SubGoalState,
   SubscribeResponse,
@@ -247,9 +248,9 @@ export const isRefreshResponse = (value: unknown): value is RefreshResponse =>
   (value.subscriptionAttemptConfirmed === undefined ||
     typeof value.subscriptionAttemptConfirmed === "boolean");
 
-// Only CTA init can omit growth. Complete refresh and subscribe
+// Only compact init can omit growth. Complete refresh and subscribe
 // responses still require every field of the normal compact contract.
-function isCompactCtaMetrics(value: Record<string, unknown>) {
+function isDeferredMetrics(value: Record<string, unknown>) {
   const sub = value.subreddit;
   if (
     !isObject(sub) ||
@@ -265,20 +266,27 @@ function isCompactCtaMetrics(value: Record<string, unknown>) {
       (value.ctaActivity === undefined || isCtaActivity(value.ctaActivity))
     );
   return (
-    sub.display === undefined &&
+    (value.postHeight === "tiny"
+      ? sub.display === "button-only"
+      : sub.display === undefined) &&
     sub.subscribers === null &&
     value.ctaActivity === undefined
   );
 }
 
-function isCompactCtaInit(value: unknown): value is CtaOnlyState {
+function isCompactInit(
+  value: unknown,
+): value is CtaOnlyState | SubscribeOnlyState {
   return (
     isObject(value) &&
-    value.postHeight === "cta" &&
+    (value.postHeight === "cta" ||
+      (value.postHeight === "tiny" &&
+        typeof value.subscribed === "boolean" &&
+        typeof value.authenticated === "boolean")) &&
     hasValidSharedState(value) &&
     typeof value.promoSubreddit === "string" &&
     value.promoSubreddit.length > 0 &&
-    isCompactCtaMetrics(value)
+    isDeferredMetrics(value)
   );
 }
 
@@ -287,7 +295,7 @@ export const isInitResponse = (value: unknown): value is InitResponse =>
   value.type === "init" &&
   typeof value.postId === "string" &&
   value.postId.length > 0 &&
-  (isSubGoalState(value.state) || isCompactCtaInit(value.state));
+  (isSubGoalState(value.state) || isCompactInit(value.state));
 
 export const isSubscribeResponse = (
   value: unknown,

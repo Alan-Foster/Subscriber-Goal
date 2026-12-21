@@ -24,6 +24,7 @@ import {
 import type { RedisClient } from "../../types";
 import { buildCtaOnlyState } from "./state";
 import { getSubGoalData } from "../../data/subGoalData";
+import { subscriberStatusByUserIdKey } from "../../data/subscriberStatsKeys";
 import { registerInitRoutes } from "./init";
 import { registerRefreshRoutes } from "./refresh";
 import { userActionTimingLogger } from "../../utils/requestErrorBoundary";
@@ -63,6 +64,7 @@ async function read(
   route: string,
   eventId?: string,
   buttonOnly: boolean | "wide" = false,
+  tiny?: "button-only" | "wide",
 ) {
   const server = app.listen(0);
   try {
@@ -74,6 +76,7 @@ async function read(
       {
         headers: {
           ...(eventId ? { "X-SG-Event-ID": eventId } : {}),
+          ...(tiny ? { "X-SG-Tiny-Display": tiny } : {}),
           ...(buttonOnly
             ? {
                 "X-SG-CTA-Display":
@@ -755,6 +758,92 @@ it("returns a wide CTA without a fabricated count while activity stalls", async 
   });
   expect(result.body.state).not.toHaveProperty("ctaActivity");
 }, 2000);
+it("skips hidden Tiny metrics but checks membership, access and legacy requests", async () => {
+  await savedGoal("tiny");
+  const activity = vi.spyOn(store, "zCard");
+  const stats = vi.spyOn(store, "hGetAll");
+  const init = () => read("init", undefined, false, "button-only");
+  expect(await init()).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        authenticated: true,
+        subscribed: false,
+        subreddit: { display: "button-only", subscribers: null, growth: null },
+      },
+    },
+  });
+  expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
+  expect(activity).not.toHaveBeenCalled();
+  await store.hSet(subscriberStatusByUserIdKey, { t2_view: "1" });
+  expect(await init()).toMatchObject({ body: { state: { subscribed: true } } });
+  expect(await read("init")).toMatchObject({
+    body: { state: { subreddit: { subscribers: 123 } } },
+  });
+  await store.set(blacklistLastKnownKey, '["examplesub"]');
+  expect((await init()).status).toBe(403);
+});
+it("never exposes Tiny Join when membership fails", async () => {
+  await savedGoal("tiny");
+  const get = store.hGet.bind(store);
+  vi.spyOn(store, "hGet").mockImplementation((key, field) =>
+    key === subscriberStatusByUserIdKey
+      ? Promise.reject(failure)
+      : get(key, field),
+  );
+  const result = await read("init", undefined, false, "wide");
+  expect(result.status).toBeGreaterThanOrEqual(500);
+  expect(result.body).not.toHaveProperty("state");
+});
+it("returns wide Tiny Join while growth stalls without fetching unused CTA activity", async () => {
+  await savedGoal("tiny");
+  const activity = vi.spyOn(store, "zCard");
+  const hash = store.hGetAll.bind(store);
+  vi.spyOn(store, "hGetAll").mockImplementation((key) =>
+    key === subscriberDailyStatsKey ? new Promise(() => {}) : hash(key),
+  );
+  expect(await read("init", undefined, false, "wide")).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        subscribed: false,
+        subreddit: { display: "wide", subscribers: 123, growth: null },
+      },
+    },
+  });
+  expect(activity).not.toHaveBeenCalled();
+}, 2000);
+it("uses the visible Tiny metric for members and nonmembers", async () => {
+  await savedGoal("tiny");
+  await store.hSet("subscriber_goals", {
+    t3_view_after_subscribe_preset: "top-post-day",
+    t3_view_after_subscribe_action: "top-post-day",
+    t3_view_after_subscribe_button_text: "Top post",
+  });
+  const init = () => read("init", undefined, false, "wide");
+  const activity = vi.spyOn(store, "zCard");
+  expect(await init()).toMatchObject({
+    body: {
+      state: {
+        subscribed: false,
+        subreddit: { subscribers: 123, growth: { period: "week" } },
+      },
+    },
+  });
+  expect(activity).not.toHaveBeenCalled();
+  await store.hSet(subscriberStatusByUserIdKey, { t2_view: "1" });
+  const stats = vi.spyOn(store, "hGetAll");
+  expect(await init()).toMatchObject({
+    body: {
+      state: {
+        subscribed: true,
+        afterSubscribeAction: { type: "top-post-day" },
+        ctaActivity: expect.any(Object),
+      },
+    },
+  });
+  expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
+});
 async function savedGoal(height: string) {
   if (height !== "regular")
     await store.hSet("subscriber_goals", {

@@ -24,10 +24,16 @@ import { isInitResponse, isRefreshResponse } from "./stateValidation";
 import { isWideViewport } from "../useWideViewport";
 
 function initHeaders(eventId: string | null) {
+  const display =
+    typeof window.matchMedia === "function"
+      ? isWideViewport()
+        ? "wide"
+        : "button-only"
+      : undefined;
   return {
     ...statisticsRequestHeaders(eventId ?? undefined),
-    ...(typeof window.matchMedia === "function"
-      ? { "X-SG-CTA-Display": isWideViewport() ? "wide" : "button-only" }
+    ...(display
+      ? { "X-SG-CTA-Display": display, "X-SG-Tiny-Display": display }
       : {}),
   };
 }
@@ -193,7 +199,7 @@ export function useSubGoalLoading({
     };
   }, [phase, loadError, prohibited, setError, setState, state]);
 
-  useWideCtaMetrics(state, setState, initResponse);
+  useWideMetrics(state, setState, initResponse);
 
   return {
     loading,
@@ -204,7 +210,7 @@ export function useSubGoalLoading({
   };
 }
 
-function useWideCtaMetrics(
+function useWideMetrics(
   state: SubGoalState | null,
   setState: Dispatch<SetStateAction<SubGoalState | null>>,
   initResponse: { current: InitResponse | undefined },
@@ -214,10 +220,14 @@ function useWideCtaMetrics(
     if (
       !initial ||
       state !== initial.state ||
-      state?.postHeight !== "cta" ||
+      (state?.postHeight !== "cta" && state?.postHeight !== "tiny") ||
       !("display" in state.subreddit) ||
       state.subreddit.display !== "wide" ||
-      (state.subreddit.subscribers !== null && state.ctaActivity)
+      (state.subreddit.subscribers !== null &&
+        (state.postHeight === "cta" ||
+          (state.subscribed &&
+            state.afterSubscribeAction.type !== "disabled")) &&
+        state.ctaActivity)
     )
       return;
     const controller = new AbortController();
@@ -252,18 +262,36 @@ async function fillWideMetrics(
     signal.aborted ||
     !data ||
     data.postId !== initial.postId ||
-    data.state.postHeight !== "cta"
+    data.state.postHeight !== initial.state.postHeight
   )
     return;
   const fresh = data.state;
   setState((current) => {
     if (
       current !== initial.state ||
-      current.postHeight !== "cta" ||
+      (current.postHeight !== "cta" && current.postHeight !== "tiny") ||
       !("display" in current.subreddit)
     )
       return current;
     const count = fresh.subreddit.subscribers;
+    if (current.postHeight === "tiny") {
+      if (fresh.postHeight !== "tiny") return current;
+      return {
+        ...current,
+        ...(!current.ctaActivity && fresh.ctaActivity
+          ? { ctaActivity: fresh.ctaActivity }
+          : {}),
+        subreddit:
+          count && fresh.subreddit.growth
+            ? {
+                name: current.subreddit.name,
+                subscribers: count,
+                growth: fresh.subreddit.growth,
+              }
+            : current.subreddit,
+      };
+    }
+    if (fresh.postHeight !== "cta") return current;
     return {
       ...current,
       ...(!current.ctaActivity && fresh.ctaActivity
