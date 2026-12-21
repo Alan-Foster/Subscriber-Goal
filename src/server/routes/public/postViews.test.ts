@@ -25,6 +25,7 @@ import type { RedisClient } from "../../types";
 import { buildCtaOnlyState } from "./state";
 import { getSubGoalData } from "../../data/subGoalData";
 import { subscriberStatusByUserIdKey } from "../../data/subscriberStatsKeys";
+import { registerAfterSubscribeTargetRoutes } from "./afterSubscribeTarget";
 import { registerInitRoutes } from "./init";
 import { registerRefreshRoutes } from "./refresh";
 import { userActionTimingLogger } from "../../utils/requestErrorBoundary";
@@ -37,6 +38,7 @@ const sdk = vi.hoisted(() => ({
     subredditName: "ExampleSub",
   },
   reddit: {
+    getTopPosts: vi.fn(),
     getWikiPage: vi.fn(),
     getCurrentUser: vi.fn(),
     getCurrentUsername: vi.fn(),
@@ -59,6 +61,7 @@ const store = redis as unknown as FakeRedisImpl;
 const app = express();
 app.use(userActionTimingLogger);
 registerInitRoutes(app);
+registerAfterSubscribeTargetRoutes(app);
 registerRefreshRoutes(app);
 async function read(
   route: string,
@@ -785,6 +788,81 @@ it("skips hidden Tiny metrics but checks membership, access and legacy requests"
   await store.set(blacklistLastKnownKey, '["examplesub"]');
   expect((await init()).status).toBe(403);
 });
+it("offers a working localized Top Post only while a legacy Tiny has no action fields", async () => {
+  await savedGoal("tiny");
+  await store.hDel("subscriber_goals", ["t3_view_goal"]);
+  await store.hSet("subscriber_goals", {
+    t3_view_language: "es",
+    t3_view_color_theme: "pink",
+  });
+  await store.hSet(subscriberStatusByUserIdKey, { t2_view: "1" });
+  const before = await store.hGetAll("subscriber_goals");
+  const target = {
+    url: "https://www.reddit.com/r/ExampleSub/comments/top",
+    permalink: "/r/ExampleSub/comments/top",
+  };
+  sdk.reddit.getTopPosts.mockReturnValue({
+    all: async () => [{ id: "t3_top", authorName: "Reader", ...target }],
+  });
+  expect(await read("init", undefined, false, "button-only")).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        subscribed: true,
+        afterSubscribeAction: {
+          type: "top-post-day",
+          buttonText: "Ver la publicación destacada de hoy",
+          colorTheme: "pink",
+        },
+      },
+    },
+  });
+  expect(await read("after-subscribe-target")).toMatchObject({
+    status: 200,
+    body: { target },
+  });
+  expect(await store.hGetAll("subscriber_goals")).toEqual(before);
+  await store.hSet("subscriber_goals", {
+    t3_view_after_subscribe_action: "disabled",
+  });
+  expect(await read("refresh")).toMatchObject({
+    body: { state: { afterSubscribeAction: { type: "disabled" } } },
+  });
+  expect((await read("after-subscribe-target")).status).toBe(400);
+  expect(sdk.reddit.getTopPosts).toHaveBeenCalledOnce();
+});
+
+it("distinguishes absent Tiny actions from partial, custom and malformed configurations", async () => {
+  await savedGoal("tiny");
+  const action = async (postData?: unknown) =>
+    (await getSubGoalData(redis, "t3_view", postData)).afterSubscribeAction;
+  expect(await action()).toMatchObject({ type: "top-post-day" });
+  expect(
+    await action({
+      postKind: "subscribe-only-v1",
+      goal: { afterSubscribeAction: { type: "disabled" } },
+    }),
+  ).toEqual({ type: "disabled" });
+  await store.hSet("subscriber_goals", {
+    t3_view_after_subscribe_preset: "create-post",
+  });
+  expect(await action()).toEqual({ type: "disabled" });
+  await store.hSet("subscriber_goals", {
+    t3_view_after_subscribe_action: "link",
+    t3_view_after_subscribe_button_text: "Our community",
+    t3_view_after_subscribe_url: "https://www.reddit.com/r/ExampleSub/",
+  });
+  expect(await action()).toMatchObject({
+    type: "link",
+    buttonText: "Our community",
+    url: "https://www.reddit.com/r/ExampleSub/",
+  });
+  await store.hSet("subscriber_goals", {
+    t3_view_after_subscribe_url: "invalid",
+  });
+  expect(await action()).toMatchObject({ type: "top-post-day" });
+});
+
 it("never exposes Tiny Join when membership fails", async () => {
   await savedGoal("tiny");
   const get = store.hGet.bind(store);
