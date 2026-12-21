@@ -19,6 +19,7 @@ import {
 } from "../../data/subscriberDailyStats";
 import {
   isKnownSubscriberCount,
+  logUnknownSubscriberCount,
   resolveSubscriberCount,
 } from "../../utils/subscriberCount";
 import { getSavedSubredditIcon } from "../../utils/subredditIcon";
@@ -101,7 +102,7 @@ type CurrentUserContext = {
 };
 
 type BuildStateDependencies = {
-  ctaMode?: "button-only" | "init";
+  ctaMode?: "button-only" | "wide" | "init";
   subGoalData?: SubGoalData;
   subredditPromise?: Promise<CurrentSubreddit>;
   subscriberCountReadAtMs?: number;
@@ -497,9 +498,14 @@ async function readViewActivity(
   postId: string,
   preset: SubGoalData["afterSubscribePreset"],
   requireCompleteRefresh = false,
+  wideInit = false,
 ) {
   try {
-    return await getCtaActivityMetric(redis, postId, preset);
+    const read = getCtaActivityMetric(redis, postId, preset);
+    // Count this allowance from the start of the parallel read, not after Reddit replies.
+    return await (wideInit
+      ? withTimeout(read, 50, "Wide CTA activity timed out")
+      : read);
   } catch (error) {
     logDiagnostic(
       "warn",
@@ -516,13 +522,18 @@ export const buildCtaOnlyState = async (
   postId: string,
   subGoalData: SubGoalData,
   subredditPromise = reddit.getCurrentSubreddit(),
-  mode: "init" | "button-only" | "refresh" = "init",
+  mode: "init" | "button-only" | "wide" | "refresh" = "init",
 ): Promise<CtaOnlyState> => {
   const requireCompleteRefresh = mode === "refresh";
   const activity =
-    mode !== "init"
+    mode === "button-only" || requireCompleteRefresh
       ? undefined
-      : readViewActivity(postId, subGoalData.afterSubscribePreset);
+      : readViewActivity(
+          postId,
+          subGoalData.afterSubscribePreset,
+          false,
+          mode === "wide",
+        );
   const subreddit = await subredditPromise;
   const common = {
     colorTheme: subGoalData.colorTheme,
@@ -537,6 +548,17 @@ export const buildCtaOnlyState = async (
   // complete metrics if the viewport later widens.
   if (mode === "button-only")
     return { ...common, subreddit: { name, subscribers: null, growth: null } };
+  if (mode === "wide") {
+    const live = subreddit.numberOfSubscribers;
+    const subscribers = isKnownSubscriberCount(live) ? live : null;
+    if (subscribers === null) logUnknownSubscriberCount("post_view", "skipped");
+    const ctaActivity = await activity;
+    return {
+      ...common,
+      ...(ctaActivity ? { ctaActivity } : {}),
+      subreddit: { name, display: "wide", subscribers, growth: null },
+    };
+  }
   const { subscribers } = await resolveSubscriberCount(
     redis,
     subreddit.numberOfSubscribers,

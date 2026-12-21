@@ -31,6 +31,11 @@ export function registerInitRoutes(router: Router): void {
   router.get(apiRoutes.init, handleInit);
 }
 
+function ctaDisplayMode(req: Request) {
+  const hint = req.header?.("X-SG-CTA-Display");
+  return hint === "wide" || hint === "button-only" ? hint : "init";
+}
+
 async function handleInit(req: Request, res: Response): Promise<void> {
   const initStartedAt = performance.now();
   const initTimings: InitTimings = {};
@@ -86,10 +91,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       if (blocked || !isCompactPost(subGoalData.postKind)) return undefined;
       return buildState(postId, undefined, {
         subGoalData,
-        ctaMode:
-          req.header?.("X-SG-CTA-Display") === "button-only"
-            ? "button-only"
-            : "init",
+        ctaMode: ctaDisplayMode(req),
         subredditPromise,
         trackedSubscriberPromise,
       });

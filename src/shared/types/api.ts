@@ -191,6 +191,12 @@ export type CtaOnlyState = SharedPostState & {
   ctaActivity?: CompactCtaActivityMetric;
   subreddit:
     | { name: string; subscribers: null; growth: null }
+    | {
+        name: string;
+        display: "wide";
+        subscribers: number | null;
+        growth: null;
+      }
     | (Pick<BasicSubredditData, "name" | "subscribers"> & {
         growth: {
           count: number;

@@ -840,6 +840,90 @@ it("waits for validated CTA init, navigates once and fills hidden counts on the 
     request.mock.calls.filter(([url]) => url === "/api/init"),
   ).toHaveLength(1);
 });
+it.each([true, false])(
+  "enables wide CTA before metrics and accepts only matching data (matching %s)",
+  async (matching) => {
+    vi.mocked(navigateTo).mockClear();
+    const body = await reply("cta").json();
+    body.state.subreddit = {
+      name: "ExampleSub",
+      display: "wide",
+      subscribers: 123,
+      growth: null,
+    };
+    let finish!: (response: Response) => void;
+    request
+      .mockResolvedValueOnce(Response.json(body))
+      .mockImplementation(async (url) =>
+        url === "/api/refresh"
+          ? new Promise<Response>((resolve) => {
+              finish = resolve;
+            })
+          : Response.json({}),
+      );
+    await mount("cta");
+    expect(
+      new Headers(request.mock.calls[0]?.[1]?.headers).get("X-SG-CTA-Display"),
+    ).toBe("wide");
+    expectCount("cta", 123);
+    expect(container.querySelector("[data-compact-activity]")).toBeNull();
+    await act(async () => control("Visit community").click());
+    expect(navigateTo).toHaveBeenCalledTimes(1);
+    const fresh = await reply("cta", 154, "refresh").json();
+    if (!matching) fresh.postId = "t3_other";
+    fresh.state.ctaActivity = { kind: "posts", count: 9, period: "week" };
+    fresh.state.afterSubscribeAction.buttonText = "Changed";
+    await act(async () => finish(Response.json(fresh)));
+    expect(Boolean(container.querySelector("[data-compact-activity]"))).toBe(
+      matching,
+    );
+    expect(control("Visit community").matches(":disabled")).toBe(false);
+    expect(navigateTo).toHaveBeenCalledTimes(1);
+    expect(
+      request.mock.calls.filter(([url]) => url === "/api/refresh"),
+    ).toHaveLength(1);
+  },
+);
+it.each([0, 154])(
+  "fills an unknown wide count only with a confirmed value (%i)",
+  async (count) => {
+    const body = await reply("cta").json();
+    body.state.subreddit = {
+      name: "ExampleSub",
+      display: "wide",
+      subscribers: null,
+      growth: null,
+    };
+    body.state.ctaActivity = { kind: "posts", count: 9, period: "week" };
+    request
+      .mockResolvedValueOnce(Response.json(body))
+      .mockResolvedValueOnce(reply("cta", count, "refresh"));
+    await mount("cta");
+    if (count) expectCount("cta", count);
+    else
+      expect(
+        container.querySelector("[data-subscriber-count]")?.textContent,
+      ).toBe("");
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(control("Visit community").matches(":disabled")).toBe(false);
+  },
+);
+
+it("uses ready wide CTA statistics without a second request", async () => {
+  const body = await reply("cta").json();
+  body.state.subreddit = {
+    name: "ExampleSub",
+    display: "wide",
+    subscribers: 123,
+    growth: null,
+  };
+  body.state.ctaActivity = { kind: "posts", count: 9, period: "week" };
+  request.mockResolvedValueOnce(Response.json(body));
+  await mount("cta");
+  expectCount("cta", 123);
+  expect(container.querySelector("[data-compact-activity]")).not.toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});
 async function joined(height = "regular") {
   const body = await reply(height, 124, "subscribe").json();
   body.state.subscribed = true;

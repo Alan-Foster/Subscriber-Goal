@@ -57,7 +57,11 @@ const app = express();
 app.use(userActionTimingLogger);
 registerInitRoutes(app);
 registerRefreshRoutes(app);
-async function read(route: string, eventId?: string, buttonOnly = false) {
+async function read(
+  route: string,
+  eventId?: string,
+  buttonOnly: boolean | "wide" = false,
+) {
   const server = app.listen(0);
   try {
     const response = await fetch(
@@ -68,7 +72,12 @@ async function read(route: string, eventId?: string, buttonOnly = false) {
       {
         headers: {
           ...(eventId ? { "X-SG-Event-ID": eventId } : {}),
-          ...(buttonOnly ? { "X-SG-CTA-Display": "button-only" } : {}),
+          ...(buttonOnly
+            ? {
+                "X-SG-CTA-Display":
+                  buttonOnly === "wide" ? "wide" : "button-only",
+              }
+            : {}),
         },
       },
     );
@@ -655,6 +664,42 @@ it("skips hidden metrics only on opted-in standalone Action Button init", async 
     body: { state: { postHeight: "tiny", subreddit: { subscribers: 123 } } },
   });
 });
+it("returns wide CTA metrics without growth and keeps eligibility checks", async () => {
+  await savedGoal("cta");
+  const stats = vi.spyOn(store, "hGetAll");
+  expect(await read("init", undefined, "wide")).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        postHeight: "cta",
+        ctaActivity: { kind: "posts" },
+        subreddit: { display: "wide", subscribers: 123, growth: null },
+      },
+    },
+  });
+  expect(stats).not.toHaveBeenCalledWith(subscriberDailyStatsKey);
+  await store.set(blacklistLastKnownKey, '["examplesub"]');
+  expect((await read("init", undefined, "wide")).status).toBe(403);
+});
+it("returns a wide CTA without a fabricated count while activity stalls", async () => {
+  await savedGoal("cta");
+  sdk.reddit.getCurrentSubreddit.mockResolvedValue({
+    ...(await sdk.reddit.getCurrentSubreddit()),
+    numberOfSubscribers: 0,
+  });
+  vi.spyOn(store, "zCard").mockImplementationOnce(() => new Promise(() => {}));
+  const result = await read("init", undefined, "wide");
+  expect(result).toMatchObject({
+    status: 200,
+    body: {
+      state: {
+        postHeight: "cta",
+        subreddit: { display: "wide", subscribers: null, growth: null },
+      },
+    },
+  });
+  expect(result.body.state).not.toHaveProperty("ctaActivity");
+}, 2000);
 async function savedGoal(height: string) {
   if (height !== "regular")
     await store.hSet("subscriber_goals", {

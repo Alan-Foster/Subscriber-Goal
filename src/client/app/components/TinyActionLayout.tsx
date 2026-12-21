@@ -38,7 +38,8 @@ export const TinyActionLayout = ({
   const isWideViewport = useWideViewport();
   const { ctaActivity } = state;
   const subscriberLabel =
-    state.subreddit.subscribers === null
+    state.subreddit.subscribers === null ||
+    (state.postHeight === "cta" && state.subreddit.subscribers === 0)
       ? ""
       : formatLocalizedSubscriberCount(
           state.language,
