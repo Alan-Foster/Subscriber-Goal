@@ -304,6 +304,14 @@ async function submitGoalOrUseRecoveredPost(
         textFallback,
         postHeight: options.postHeight,
         language: options.language,
+        snapshot: {
+          target: options.goal ?? null,
+          colorTheme: options.colorTheme,
+          headerText: options.headerText ?? null,
+          afterSubscribeAction:
+            options.afterSubscribeAction ?? defaultAfterSubscribeAction,
+          afterSubscribePreset: options.afterSubscribePreset ?? null,
+        },
         ...(recovery?.submissionMarker
           ? { submissionMarker: recovery.submissionMarker }
           : {}),

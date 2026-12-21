@@ -366,6 +366,13 @@ describe("createSubscriberGoal highlight handling", () => {
       ),
       postHeight: "regular",
       language: "en",
+      snapshot: {
+        target: 200,
+        colorTheme: "red",
+        headerText: null,
+        afterSubscribeAction: { type: "disabled" },
+        afterSubscribePreset: null,
+      },
       flairId: "flair_subgoal",
     });
     expect(post.approve).toHaveBeenCalled();
@@ -3038,6 +3045,13 @@ describe("createSubscriberGoal highlight handling", () => {
       ),
       postHeight: "regular",
       language: "en",
+      snapshot: {
+        target: 200,
+        colorTheme: "red",
+        headerText: null,
+        afterSubscribeAction: { type: "disabled" },
+        afterSubscribePreset: null,
+      },
       submitAsUser: true,
       flairId: "flair_subgoal",
     });
