@@ -79,7 +79,12 @@ export function registerRefreshRoutes(router: Router): void {
         res.json({
           type: "refresh",
           postId,
-          state: await buildCtaOnlyState(postId, subGoalData, undefined, true),
+          state: await buildCtaOnlyState(
+            postId,
+            subGoalData,
+            undefined,
+            "refresh",
+          ),
           ...attemptConfirmation,
         } satisfies RefreshResponse);
         return;

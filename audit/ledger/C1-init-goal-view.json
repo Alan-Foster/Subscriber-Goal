@@ -671,7 +671,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires",
       "by": "S9",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:163",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:170",
       "compensation": "For regular goal startup, an unexpected throw during recovery can reach client_diagnostic as client_async_handler_failed (init_recovery, unhandled). Duplicate reports are suppressed. It does not confirm the next retry ran. Each page sends at most five reports, so earlier failures can use up the limit and hide this one."
     },
     "9.07": {

@@ -86,6 +86,10 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       if (blocked || !isCompactPost(subGoalData.postKind)) return undefined;
       return buildState(postId, undefined, {
         subGoalData,
+        ctaMode:
+          req.header?.("X-SG-CTA-Display") === "button-only"
+            ? "button-only"
+            : "init",
         subredditPromise,
         trackedSubscriberPromise,
       });

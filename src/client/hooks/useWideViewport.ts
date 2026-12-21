@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 
 export const wideViewportMediaQuery = "(min-width: 640px)";
 
-const getMatches = (): boolean =>
+export const isWideViewport = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia(wideViewportMediaQuery).matches
     : false;
 
 export const useWideViewport = (): boolean => {
-  const [isWide, setIsWide] = useState(getMatches);
+  const [isWide, setIsWide] = useState(isWideViewport);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") {

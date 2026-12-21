@@ -1,4 +1,5 @@
 import type {
+  CtaOnlyState,
   InitResponse,
   RefreshResponse,
   SubGoalState,
@@ -246,12 +247,30 @@ export const isRefreshResponse = (value: unknown): value is RefreshResponse =>
   (value.subscriptionAttemptConfirmed === undefined ||
     typeof value.subscriptionAttemptConfirmed === "boolean");
 
+// Only init can omit both hidden statistics. Complete refresh and subscribe
+// responses still require every field of the normal compact contract.
+function isButtonOnlyInit(value: unknown): value is CtaOnlyState {
+  return (
+    isObject(value) &&
+    value.postHeight === "cta" &&
+    hasValidSharedState(value) &&
+    typeof value.promoSubreddit === "string" &&
+    value.promoSubreddit.length > 0 &&
+    value.ctaActivity === undefined &&
+    isObject(value.subreddit) &&
+    typeof value.subreddit.name === "string" &&
+    value.subreddit.name.length > 0 &&
+    value.subreddit.subscribers === null &&
+    value.subreddit.growth === null
+  );
+}
+
 export const isInitResponse = (value: unknown): value is InitResponse =>
   isObject(value) &&
   value.type === "init" &&
   typeof value.postId === "string" &&
   value.postId.length > 0 &&
-  isSubGoalState(value.state);
+  (isSubGoalState(value.state) || isButtonOnlyInit(value.state));
 
 export const isSubscribeResponse = (
   value: unknown,

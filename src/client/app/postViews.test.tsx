@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 import { navigateTo, showLoginPrompt, showToast } from "@devvit/web/client";
+import {
+  isInitResponse,
+  isRefreshResponse,
+} from "../hooks/subGoal/stateValidation";
 import * as goalView from "./GoalAppView";
 import * as compactView from "./components/TinyActionLayout";
 import { mountClientRoot } from "../mountClientRoot";
@@ -774,6 +778,68 @@ function control(name: string) {
   if (!button) throw new Error("Missing button " + name);
   return button;
 }
+it("accepts missing display metrics only for a valid standalone CTA init", async () => {
+  const body = await reply("cta").json();
+  body.state.subreddit = {
+    name: "ExampleSub",
+    subscribers: null,
+    growth: null,
+  };
+  expect(isInitResponse(body)).toBe(true);
+  expect(isRefreshResponse({ ...body, type: "refresh" })).toBe(false);
+  for (const patch of [
+    { postHeight: "tiny" },
+    {
+      afterSubscribeAction: {
+        ...body.state.afterSubscribeAction,
+        url: "javascript:void(0)",
+      },
+    },
+    { subreddit: { ...body.state.subreddit, subscribers: 123 } },
+  ]) {
+    expect(
+      isInitResponse({ ...body, state: { ...body.state, ...patch } }),
+    ).toBe(false);
+  }
+});
+
+it("waits for validated CTA init, navigates once and fills hidden counts on the normal poll", async () => {
+  const resize = viewport(false);
+  vi.mocked(navigateTo).mockClear();
+  const finish = holdInit(undefined);
+  await mount("cta");
+  expect(container.textContent).not.toContain("Visit community");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(
+    new Headers(request.mock.calls[0]?.[1]?.headers).get("X-SG-CTA-Display"),
+  ).toBe("button-only");
+  const body = await reply("cta").json();
+  body.state.subreddit = {
+    name: "ExampleSub",
+    subscribers: null,
+    growth: null,
+  };
+  request.mockImplementation(async (url) =>
+    url === "/api/refresh" ? reply("cta", 154, "refresh") : Response.json({}),
+  );
+  await act(async () => {
+    finish(Response.json(body));
+  });
+  await act(async () => control("Visit community").click());
+  expect(navigateTo).toHaveBeenCalledWith(
+    "https://www.reddit.com/r/ExampleSub/",
+  );
+  await resize(true);
+  expect(container.querySelector("[data-subscriber-count]")?.textContent).toBe(
+    "",
+  );
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expectCount("cta", 154);
+  expect(navigateTo).toHaveBeenCalledTimes(1);
+  expect(
+    request.mock.calls.filter(([url]) => url === "/api/init"),
+  ).toHaveLength(1);
+});
 async function joined(height = "regular") {
   const body = await reply(height, 124, "subscribe").json();
   body.state.subscribed = true;
