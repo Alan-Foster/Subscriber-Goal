@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { subscriberGoalPostKind } from "../../shared/postKind";
+import {
+  subscriberGoalPostKind,
+  subscribeOnlyPostKind,
+  ctaOnlyPostKind,
+} from "../../shared/postKind";
 import { saveCanonicalGoalPointer } from "../data/highlightManagement";
 import {
   autoCreateNextGoalSuccessorsKey,
@@ -59,6 +63,84 @@ async function seedFinishedClassicSourceGoal(
     [`${postId}${postCompletedTimeSuffix}`]: String(completedAtMs),
   });
 }
+
+describe("nested snapshot compatibility (#535)", () => {
+  it.each([
+    { snapshot: false, stored: false },
+    { snapshot: true, stored: false },
+    { snapshot: false, stored: true },
+    { snapshot: true, stored: true },
+  ])(
+    "preserves discovery and highlight choice with snapshot=$snapshot and stored=$stored",
+    async ({ snapshot, stored }) => {
+      const world = createFaultWorld();
+      const reddit = world.reddit as unknown as RedditClient;
+      const redis = world.redis as unknown as RedisClient;
+      const nowMs = Date.now();
+      const posts = [
+        ["t3_classic", subscriberGoalPostKind, "short"],
+        ["t3_tiny", subscribeOnlyPostKind, "tiny"],
+        ["t3_cta", ctaOnlyPostKind, "cta"],
+      ] as const;
+      for (const [index, [id, postKind, height]] of posts.entries()) {
+        const goal = {
+          v: 1,
+          target: height === "short" ? 999 : null,
+          postHeight: height,
+          colorTheme: "blue",
+          language: "en",
+          headerText: null,
+          afterSubscribeAction: {
+            type: "top-post-day",
+            buttonText: "View the Top Post Today",
+            colorTheme: "blue",
+          },
+          afterSubscribePreset: "top-post-day",
+        };
+        world.redditImpl.addPost({
+          id,
+          createdAt: new Date(nowMs - 3000 + index * 1000),
+          postData: { postKind, ...(snapshot ? { goal } : {}) },
+        });
+        if (!stored) continue;
+        await redis.hSet(subscriberGoalsKey, {
+          [id + postKindSuffix]: postKind,
+          [id + postHeightSuffix]: height,
+          ...(height === "short" ? { [id + postGoalSuffix]: "500" } : {}),
+        });
+      }
+      const result = await findValidSubscriberGoals(reddit, redis, nowMs);
+      expect(result.candidates).toHaveLength(3);
+      for (const [id, , height] of posts) {
+        const candidate = result.candidates.find(
+          (entry) => entry.postId === id,
+        );
+        if (!stored) {
+          expect(candidate?.classification).toBe("ambiguous");
+          continue;
+        }
+        expect(candidate).toMatchObject({
+          classification: height === "short" ? "classic" : height,
+          classificationConfidence: "migrated_consistent",
+          ...(height === "short" ? { goal: 500 } : {}),
+        });
+      }
+      const selected = await ensureExistingSubscriberGoalHighlighted({
+        reddit,
+        redis,
+        nowMs,
+      });
+      if (!stored) {
+        expect(world.redditImpl.highlights).toEqual([]);
+        return;
+      }
+      expect(selected.postId).toBe("t3_classic");
+      expect(
+        world.redditImpl.highlights.map((highlight) => highlight.postId),
+      ).toEqual(["t3_classic"]);
+    },
+  );
+});
 
 describe("goalDiscovery pagination and lag hardening (#512)", () => {
   it("paginates searchPosts past 100 app posts and finds a classic goal on page 2", async () => {

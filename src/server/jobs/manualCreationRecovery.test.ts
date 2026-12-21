@@ -168,6 +168,20 @@ describe("manualCreationRecovery (#208 F-01-1)", () => {
     const createdPost = [...rawReddit.posts.values()][0]!;
     createdPost.createdAt = new Date(t0);
 
+    expect(createdPost.postData).toMatchObject({
+      submissionMarker: expect.any(String),
+      goal: { v: 1, target: 2000, postHeight: "regular" },
+    });
+    // Keep the lookalike older: a newer classic goal legitimately supersedes this one.
+    rawReddit.addPost({
+      id: "t3_lookalike",
+      createdAt: new Date(t0 - 1000),
+      postData: {
+        ...createdPost.postData,
+        submissionMarker: "other-operation",
+      },
+    });
+
     // 100 newer posts push the created goal off page 1 of /new.
     for (let i = 1; i <= 100; i += 1) {
       rawReddit.addPost({
