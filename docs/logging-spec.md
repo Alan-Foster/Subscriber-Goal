@@ -81,10 +81,13 @@ warning omits the query string and user identity.
 Client refresh failures keep the validated view and report a warning
 through the existing bounded reporter. The server supplies the post ID.
 At startup, unavailable icon, username or compact activity data can
-degrade with a warning. Init shares 750 ms between the profile lookup and
+degrade with a warning. Init and post-Join response assembly each share 750 ms between the profile lookup and
 the fallback username lookup. If either uses the remaining budget,
 `username_lookup_failed` reports `profile_timeout` and the phase (`profile`
 or `username`). Authentication still comes from the request context.
+After an accepted Tiny Join, optional activity has until the later of 50 ms
+from its start and the required growth result. A deadline logs
+`cta_activity_deferred` at info level. Actual lookup failures still warn.
 Refresh rejects failed lookups so polling backs
 off and the viewer keeps the validated view.
 
