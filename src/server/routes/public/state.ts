@@ -365,11 +365,15 @@ export const buildSubscribeOnlyState = async (
       : Promise.resolve(false));
   const subredditPromise =
     dependencies.subredditPromise ?? reddit.getCurrentSubreddit();
+  const { requireCompleteRefresh } = dependencies;
+  const activity =
+    !requireCompleteRefresh && !options
+      ? readViewActivity(postId, subGoalData.afterSubscribePreset)
+      : undefined;
   const [subscribed, subreddit] = await Promise.all([
     subscribedPromise,
     subredditPromise,
   ]);
-  const { requireCompleteRefresh } = dependencies;
   const liveSubscribers =
     options?.observedSubscribers ?? subreddit?.numberOfSubscribers;
   const subscribers =
@@ -386,11 +390,12 @@ export const buildSubscribeOnlyState = async (
           ? "subscribe"
           : "init",
     ),
-    readViewActivity(
-      postId,
-      subGoalData.afterSubscribePreset,
-      requireCompleteRefresh,
-    ),
+    activity ??
+      readViewActivity(
+        postId,
+        subGoalData.afterSubscribePreset,
+        requireCompleteRefresh,
+      ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,
@@ -468,6 +473,9 @@ export const buildCtaOnlyState = async (
   subredditPromise = reddit.getCurrentSubreddit(),
   requireCompleteRefresh = false,
 ): Promise<CtaOnlyState> => {
+  const activity = requireCompleteRefresh
+    ? undefined
+    : readViewActivity(postId, subGoalData.afterSubscribePreset);
   const subreddit = await subredditPromise;
   const { subscribers } = await resolveSubscriberCount(
     redis,
@@ -480,11 +488,12 @@ export const buildCtaOnlyState = async (
       subscribers,
       requireCompleteRefresh ? "refresh" : "init",
     ),
-    readViewActivity(
-      postId,
-      subGoalData.afterSubscribePreset,
-      requireCompleteRefresh,
-    ),
+    activity ??
+      readViewActivity(
+        postId,
+        subGoalData.afterSubscribePreset,
+        requireCompleteRefresh,
+      ),
   ]);
   return {
     colorTheme: subGoalData.colorTheme,

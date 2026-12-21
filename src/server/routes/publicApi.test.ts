@@ -782,6 +782,7 @@ describe("publicApi routes", () => {
     expect(value).toMatch(/subreddit;dur=\d+\.\d/);
     expect(value).toMatch(/user;dur=\d+\.\d/);
     expect(value).toMatch(/subscriber_status;dur=\d+\.\d/);
+    expect(hoisted.getCtaActivityMetric).not.toHaveBeenCalled();
     expect(value).toMatch(/icon;dur=\d+\.\d/);
     expect(value).toMatch(/total;dur=\d+\.\d/);
   });
@@ -836,6 +837,83 @@ describe("publicApi routes", () => {
       expect(response.state.subreddit.isNsfw).toBe(expected);
     },
   );
+
+  it.each([
+    ["tiny", "subscribe-only-v1"],
+    ["cta", "cta-only-v1"],
+  ])(
+    "starts %s activity before Reddit returns and overlaps it with growth",
+    async (postHeight, postKind) => {
+      hoisted.getSubGoalData.mockResolvedValue({
+        postHeight,
+        postKind,
+        afterSubscribePreset: "discord",
+        language: "en",
+      });
+      let releaseSubreddit!: () => void;
+      hoisted.reddit.getCurrentSubreddit.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseSubreddit = () =>
+              resolve({
+                id: "t5_example",
+                name: "ExampleSub",
+                numberOfSubscribers: 100,
+                nsfw: false,
+              });
+          }),
+      );
+      const activity = { kind: "clicks", count: 17, period: "week" };
+      let releaseActivity!: () => void;
+      const pending = new Promise((resolve) => {
+        releaseActivity = () => resolve(activity);
+      });
+      hoisted.getCtaActivityMetric.mockReturnValue(pending);
+      const json = vi.fn();
+      const response = createRouteHarness().get(apiRoutes.init)!(
+        {} as Request,
+        { json } as unknown as Response,
+      );
+      try {
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(hoisted.getCtaActivityMetric).toHaveBeenCalledWith(
+          hoisted.redis,
+          "t3_post",
+          "discord",
+        );
+        expect(hoisted.readDailySubscriberGrowth).not.toHaveBeenCalled();
+        releaseSubreddit();
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(hoisted.readDailySubscriberGrowth).toHaveBeenCalledOnce();
+        expect(json).not.toHaveBeenCalled();
+      } finally {
+        releaseSubreddit();
+        releaseActivity();
+        await response;
+      }
+      expect(hoisted.getCtaActivityMetric).toHaveBeenCalledOnce();
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: expect.objectContaining({ postHeight, ctaActivity: activity }),
+        }),
+      );
+    },
+  );
+
+  it("skips activity on blocked compact posts", async () => {
+    hoisted.getSubGoalData.mockResolvedValue({
+      postKind: "cta-only-v1",
+      postHeight: "cta",
+    });
+    hoisted.isSubredditBlacklisted.mockResolvedValue(true);
+    const status = vi.fn().mockReturnValue({ json: vi.fn() });
+    await createRouteHarness().get(apiRoutes.init)!(
+      {} as Request,
+      { status } as unknown as Response,
+    );
+    expect(status).toHaveBeenCalledWith(403);
+    expect(hoisted.getCtaActivityMetric).not.toHaveBeenCalled();
+  });
 
   it("initializes tiny posts from persistent anonymous subscriber status", async () => {
     hoisted.context.userId = "t2_user";

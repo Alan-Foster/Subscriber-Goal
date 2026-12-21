@@ -28,7 +28,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: initializes tiny posts from persistent anonymous subscriber status",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Tiny skips the optional icon and user lookups.",
       "by": "W1"
     },
@@ -38,7 +38,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "1.05": {
@@ -47,7 +47,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: initializes tiny posts from persistent anonymous subscriber status",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "1.06": {
@@ -56,7 +56,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
-      "evidence": "src/server/routes/public/init.ts:199",
+      "evidence": "src/server/routes/public/init.ts:240",
       "by": "W1"
     },
     "1.07": {
@@ -202,7 +202,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/routes/public/postViews.test.ts: 13A %s renders the saved compact post",
-      "evidence": "src/server/routes/public/init.ts:36",
+      "evidence": "src/server/routes/public/init.ts:39",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
       "rationale": "Compact init route registration and rendering are verified in postViews.test.ts; an entrypoint Reddit never loads cannot reach app code."
@@ -213,7 +213,7 @@
       "output": "logged",
       "records": ["R-W2-02", "R-W2-01"],
       "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted Tiny CTA immediately on initial load",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "4.02": {
@@ -222,7 +222,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:36",
+      "evidence": "src/server/routes/public/init.ts:39",
       "by": "W1"
     },
     "4.03": {
@@ -263,7 +263,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/subscribe-only/SubscribeOnlyApp.test.tsx: renders the persisted disabled subscribed button immediately",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "4.08": {
@@ -279,7 +279,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "4.10": {
@@ -288,7 +288,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "5.01": {
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -317,7 +317,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A %s isolates post fields and preserves required daily observations",
-      "evidence": "src/server/routes/public/init.ts:160",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
@@ -368,7 +368,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: accepts complete state and rejects malformed variants; src/client/app/postViews.test.tsx: 13A %s exits loading on invalid startup and recovers",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -378,7 +378,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/public/postViews.test.ts: 13A %s isolates post fields and preserves required daily observations",
-      "evidence": "src/server/routes/public/init.ts:160",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "13A (#460). The route reads the intended post and leaves the other post untouched.",
       "by": "S5"
     },
@@ -447,7 +447,7 @@
       "output": "logged",
       "records": ["R-W2-01"],
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "7.01": {
@@ -455,7 +455,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "by": "S7"
@@ -466,7 +466,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: preserves completed state while recovering its reached count",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Tiny init state preservation and deduplication are verified in publicApi.test.ts and postViews.test.ts; multi-tab cross-client ordering is outside unit scope."
@@ -476,7 +476,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/routes/public/postViews.test.ts: handles simultaneous %s init requests without double-counting loads or corrupting state"
@@ -516,7 +516,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: opens Create Post when Reddit denies access to both existing-post sources",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "Unavailable style/identity and permission-denied fallbacks are tested in publicApi.test.ts and postViews.test.ts; live Reddit latency variance cannot be simulated in fakes."
@@ -572,7 +572,7 @@
       "output": "logged",
       "records": [],
       "test": "src/client/hooks/useSubGoal.test.tsx: stops retrying initialization after the recovery window expires; src/client/app/postViews.test.tsx: reports exhausted %s startup and retries only on user request",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md.",
       "by": "S8"
     },
@@ -613,7 +613,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: initializes tiny posts from persistent anonymous subscriber status",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Tiny skips the optional lookups.",
       "by": "S9"
     },
@@ -623,7 +623,7 @@
       "output": "logged",
       "records": ["R-S5-02", "R-W2-01"],
       "test": "src/client/app/viewSelection.test.ts: falls back for missing state or a disabled CTA; src/server/routes/public/postViews.test.ts: 16G honors the last confirmed Wiki decision on %s init",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Missing state falls back to a safe view; the server logs the failed load. The subreddit blacklist check fails open when the list can't be loaded (R-S5-02).",
       "by": "S9"
     },
@@ -694,7 +694,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps SFW Tiny usernames private while tracking, confirming, and broadcasting counts",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "10.04": {
@@ -704,7 +704,7 @@
       "records": ["R-S5-02", "R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: rejects initialization for a blacklisted subreddit; src/server/routes/public/postViews.test.ts: 16G distinguishes access failure from community type on %s init",
       "by": "W1",
-      "evidence": "src/server/routes/public/init.ts:162",
+      "evidence": "src/server/routes/public/init.ts:163",
       "compensation": "api_request_failed reports a rejected required subreddit read and init returns 503. It does not establish community visibility or distinguish every permission cause. The separate blacklist check uses the last good list."
     },
     "10.05": {
@@ -734,7 +734,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: initializes tiny posts from persistent anonymous subscriber status",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "10.09": {
@@ -743,7 +743,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps Tiny subscribed state during refresh",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "10.10": {
@@ -752,7 +752,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: reports init phase durations through Server-Timing",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "11.01": {
@@ -852,7 +852,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: rate-limits private-subreddit permission diagnostics across post IDs",
-      "evidence": "src/server/routes/public/init.ts:36",
+      "evidence": "src/server/routes/public/init.ts:39",
       "note": "Assessed from audit/reviews/s12-config.md.",
       "by": "S12",
       "rationale": "Compact 100px entrypoint routing is verified statically in routes.config.test.ts and at runtime in publicApi.test.ts; absent manifest registration has no runtime diagnostic."
@@ -876,7 +876,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/routes/public/postViews.test.ts: 13A %s renders the saved compact post",
@@ -887,7 +887,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
       "test": "src/client/app/postViews.test.tsx: 13A %s displays a validated refresh",
@@ -913,7 +913,7 @@
       "output": "logged",
       "records": ["R-W2-02"],
       "test": "src/server/routes/publicApi.test.ts: recovers missing goals for init, refresh, and subscribe responses",
-      "evidence": "src/server/routes/public/init.ts:36",
+      "evidence": "src/server/routes/public/init.ts:39",
       "by": "W1"
     },
     "13.02": {
@@ -922,7 +922,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "13.03": {
@@ -951,7 +951,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: reports init phase durations through Server-Timing",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "note": "Successful loads are not logged, by design, to save log volume.",
       "by": "W1"
     },
@@ -961,7 +961,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/routes/publicApi.test.ts: keeps init successful and logs a warning when recording fails",
-      "evidence": "src/server/routes/public/init.ts:158",
+      "evidence": "src/server/routes/public/init.ts:163",
       "by": "W1"
     },
     "13.07": {
