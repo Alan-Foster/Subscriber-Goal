@@ -291,15 +291,17 @@ await run.finish();
   those lines and the duration. That line also proves the job ran; the
   posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
-- **Community blacklist.** The posts updater checks `blacklist_refresh`
-  before `icon_refresh`. A valid saved list less than ten minutes old is
+- **Community blacklist.** The posts updater runs `blacklist_refresh` first
+  so queued updates cannot consume its budget. A valid saved list less than ten minutes old is
   idle. A successful Wiki refresh reports `acted(updated)`. Budget and
   concurrency skips use `budget_exhausted` and `already_refreshed`.
   Failed refreshes use the standard cron failure history. Invalid stored
   data and failed Wiki reads log `blacklist_check_degraded`.
   Init, creation and destination checks read only the saved list. A missing,
   invalid or unreadable list logs `blacklist_unavailable_allowed` under #344.
-  Valid reads are quiet, including during a Wiki outage.
+  The reasons are `no_last_known_list` for a missing key, `last_known_invalid`
+  for malformed JSON or invalid entries, and `last_known_read_failed` for a
+  Redis error. Valid reads are quiet, including during a Wiki outage.
 - **Community icon.** The final posts-updater action `icon_refresh` is idle
   for a saved icon less than an hour old. It reports `acted(updated)` or
   `acted(fallback)` after saving, skips for `budget_exhausted` or

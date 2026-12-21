@@ -97,19 +97,29 @@ describe("subreddit blacklist", () => {
     expect(await store.get(key)).toBeUndefined();
   });
 
-  it("logs unreadable records and repairs invalid lists even with fresh expiry", async () => {
-    await store.set(key, "{}", {
-      expiration: new Date(Date.now() + blacklistLastKnownTtlMs),
-    });
-    expect(await isSubredditBlacklisted(store, "rape")).toBe(false);
-    await refresh();
-    vi.spyOn(store, "get").mockRejectedValueOnce(new Error("redis offline"));
-    expect(await isSubredditBlacklisted(store, "rape")).toBe(false);
-    expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining("last_known_read_failed"),
-    );
-    expect(await isSubredditBlacklisted(store, "rape")).toBe(true);
-  });
+  it.each(["not-json", "{}", "[42]"])(
+    "distinguishes damaged data %s from a Redis outage and repairs it",
+    async (raw) => {
+      await store.set(key, raw, {
+        expiration: new Date(Date.now() + blacklistLastKnownTtlMs),
+      });
+      expect(await isSubredditBlacklisted(store, "rape")).toBe(false);
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining('"reason":"last_known_invalid"'),
+      );
+      await refresh();
+      expect(vi.mocked(console.warn).mock.calls.flat().join(" ")).not.toContain(
+        "not-json",
+      );
+      vi.mocked(console.warn).mockClear();
+      vi.spyOn(store, "get").mockRejectedValueOnce(new Error("redis offline"));
+      expect(await isSubredditBlacklisted(store, "rape")).toBe(false);
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("last_known_read_failed"),
+      );
+      expect(await isSubredditBlacklisted(store, "rape")).toBe(true);
+    },
+  );
 
   it("does not let an older response undo a concurrent block", async () => {
     let release!: (p: ReturnType<typeof page>) => void;

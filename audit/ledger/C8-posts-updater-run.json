@@ -505,7 +505,7 @@
       "problem": "suspected",
       "output": "partial",
       "records": ["R-W8-01", "R-S8-01"],
-      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary; src/server/triggers/scheduler.test.ts: reports icon refresh failures on each tick and recovers; src/server/triggers/scheduler.test.ts: counts repeated blacklist failures and refreshes on the next healthy tick",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary; src/server/triggers/scheduler.test.ts: reports icon refresh failures on each tick and recovers; src/server/triggers/scheduler.test.ts: counts repeated blacklist failures and refreshes on the next healthy tick; src/server/triggers/scheduler.test.ts: refreshes the blacklist on busy ticks before queued updates exhaust the budget",
       "note": "Assessed from audit/reviews/s8-cron-rule.md and audit/scheduled-jobs.md. 01A accounts for the three installed manager filters and unfiltered jobs in the due repair worker. Scheduler delivery and registration remain separate evidence. 06A (#413): missed and unfinished runs now show in the next summary (missedRuns, previousRun); R-S8-04's cause is still unknown.",
       "by": "S8",
       "evidence": "src/server/utils/cronRun.ts:285",
@@ -870,7 +870,7 @@
       "output": "logged",
       "records": [],
       "by": "W8",
-      "evidence": "src/server/triggers/scheduler.ts:624",
+      "evidence": "src/server/triggers/scheduler.ts:637",
       "note": "Since the one-line change there is no start line: each run ends with cron_run_summary, and a run that stopped before it shows as previousRun=unfinished in the next summary (R-W8-01).",
       "test": "src/server/triggers/scheduler.test.ts: prints no start line; the summary shows the run"
     },

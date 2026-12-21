@@ -479,6 +479,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .map((key) => key.slice(2));
     expect(
       [
+        "blacklist_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -491,13 +492,13 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
-        "blacklist_refresh",
         "icon_refresh",
       ].filter((step) => !idle.includes(step)),
     ).toEqual(steps);
     expect(idle.length).toBeGreaterThan(0);
     expect([...steps, ...idle].sort()).toEqual(
       [
+        "blacklist_refresh",
         "milestone_recovery",
         "post_retirement",
         "recovery_gate",
@@ -510,7 +511,6 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "automatic_goal_retry",
         "queued_post_updates",
         "goal_health",
-        "blacklist_refresh",
         "icon_refresh",
       ].sort(),
     );
@@ -2176,6 +2176,45 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect.anything(),
       "t3_busy",
     );
+  });
+
+  it("refreshes the blacklist on busy ticks before queued updates exhaust the budget", async () => {
+    const fake = wireFakeRedis();
+    const lines = captureAll();
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    hoisted.context.subredditName = "CorporateGifts";
+    hoisted.reddit.getWikiPage
+      .mockResolvedValueOnce({ content: '[{"name":"CorporateGifts"}]' })
+      .mockResolvedValueOnce({ content: "[]" });
+    hoisted.getQueuedUpdates.mockResolvedValue(["t3_first", "t3_second"]);
+    hoisted.getSubGoalData.mockResolvedValue({
+      goal: 1_000_000,
+      completedTime: 0,
+      postHeight: "regular",
+      colorTheme: "red",
+      language: "en",
+    });
+    hoisted.reddit.getPostById.mockImplementation(async (id: string) => {
+      now += 20_000;
+      return { id };
+    });
+    try {
+      for (const expected of ['["corporategifts"]', "[]"]) {
+        lines.length = 0;
+        await onPostsUpdaterJob();
+        expect(lines.join(" ")).toMatch(
+          /scheduler_post_updates_deferred.*budget_exhausted/,
+        );
+        expect(await fake.get(blacklistLastKnownKey)).toBe(expected);
+        expect(summaryOf(lines).a_blacklist_refresh).toMatch(
+          /^acted\(updated\)/,
+        );
+        now += 11 * 60_000;
+      }
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("stops queued post updates at the run deadline and logs the deferred count (R-S7-07, #348)", async () => {

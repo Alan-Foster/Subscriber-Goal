@@ -51,8 +51,9 @@ export async function getSubredditBlacklistStatus(
   store: BlacklistStore,
   subredditName: string,
 ): Promise<SubredditBlacklistStatus> {
+  let raw: string | undefined;
   try {
-    const raw = await store.get(blacklistLastKnownKey);
+    raw = await store.get(blacklistLastKnownKey);
     if (raw !== undefined)
       return decodeList(raw).includes(normalizeSubredditName(subredditName))
         ? "blacklisted"
@@ -69,9 +70,11 @@ export async function getSubredditBlacklistStatus(
       {
         workflow: "subreddit_blacklist",
         phase: "saved_list",
-        reason: "last_known_read_failed",
+        reason:
+          raw === undefined ? "last_known_read_failed" : "last_known_invalid",
       },
-      error,
+      // A JSON parse error can contain part of the stored list.
+      raw === undefined ? error : undefined,
     );
   }
   return "allowed";
@@ -87,13 +90,11 @@ async function isFresh(store: RedisClient): Promise<boolean> {
   if (raw === undefined) return false;
   try {
     decodeList(raw);
-  } catch (error) {
-    logDiagnostic(
-      "warn",
-      "blacklist_check_degraded",
-      { workflow: "subreddit_blacklist", phase: "invalid_saved_list" },
-      error,
-    );
+  } catch {
+    logDiagnostic("warn", "blacklist_check_degraded", {
+      workflow: "subreddit_blacklist",
+      phase: "invalid_saved_list",
+    });
     return false;
   }
   const age = Date.now() - (expires * 1000 - blacklistLastKnownTtlMs);

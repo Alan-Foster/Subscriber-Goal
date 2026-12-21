@@ -347,7 +347,7 @@
       "output": "logged",
       "records": ["R-S5-02"],
       "test": "src/server/utils/subredditBlacklist.test.ts: uses the last known list when %s; src/server/routes/publicApi.test.ts: returns a service error when Reddit cannot resolve the target",
-      "evidence": "src/server/utils/subredditBlacklist.ts:55",
+      "evidence": "src/server/utils/subredditBlacklist.ts:56",
       "note": "The destination uses the saved list. Wiki failures leave it intact. No saved list permits access under #344.",
       "by": "S5"
     },
