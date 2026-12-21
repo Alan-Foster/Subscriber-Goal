@@ -168,7 +168,7 @@ const summarizeGrowth = (
 /** The growth to show when there are no readings to compute it from. */
 export const unknownSubscriberGrowth = summarizeGrowth({ today: 0, week: 0 });
 
-/** Growth from the stored readings, for when Reddit returned no count. */
+/** Compute growth for the displayed count without changing the stored readings. */
 export async function readDailySubscriberGrowth(
   redis: RedisClient,
   displayedSubscribers: number,
