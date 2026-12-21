@@ -295,6 +295,10 @@ await run.finish();
   those lines and the duration. That line also proves the job ran; the
   posts updater prints no start line. It's `warn` when any
   action failed, `info` otherwise.
+- **Startup refresh retries.** Each stale refresh checks its own cron failure
+  expiry before contacting Reddit. For three minutes after a recorded failure
+  it reports `skipped(recent_failure)` without extending the cooldown.
+  Budget exhaustion is unusual before queue work and still counts as a failure.
 - **Community blacklist.** The posts updater runs `blacklist_refresh` first
   so queued updates cannot consume its budget. A valid saved list less than ten minutes old is
   idle. A successful Wiki refresh reports `acted(updated)`. Budget and

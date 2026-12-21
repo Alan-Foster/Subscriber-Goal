@@ -1,7 +1,7 @@
 import { prohibitedContentMessage } from "../../shared/contentPolicy";
 import type { RedditClient, RedisClient } from "../types";
 import { logDiagnostic } from "../../shared/diagnostics";
-import type { CronActionOutcome } from "./cronRun";
+import { startupRefreshCoolingDown, type CronActionOutcome } from "./cronRun";
 import { withTimeout } from "./redditUtils";
 import { runWatchedTransaction } from "./watchedTransaction";
 
@@ -106,10 +106,12 @@ export async function refreshSubredditBlacklist(
   store: RedisClient,
   deadlineMs: number,
 ): Promise<CronActionOutcome> {
-  if (deadlineMs - Date.now() < 6000)
+  if (deadlineMs - Date.now() < 6250)
     return { status: "skipped", reason: "budget_exhausted" };
   if (await withTimeout(isFresh(store), 500, "Blacklist age check timed out"))
     return { status: "idle" };
+  if (await startupRefreshCoolingDown(store, "blacklist_refresh"))
+    return { status: "skipped", reason: "recent_failure" };
   const names = await fetchBlacklistNames(reddit, 3000);
 
   // Don't hold WATCH across the network read. If another tick refreshed

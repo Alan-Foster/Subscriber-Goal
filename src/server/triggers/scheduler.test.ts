@@ -3075,37 +3075,93 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       expect(hoisted.dispatchScheduledJobs).toHaveBeenCalledOnce();
     });
 
-    it("counts repeated blacklist failures and refreshes on the next healthy tick", async () => {
+    it("leaves later work its budget between stalled startup refresh attempts", async () => {
+      vi.useFakeTimers();
+      try {
+        wireFakeRedis();
+        const lines = capture();
+        hoisted.reddit.getWikiPage.mockImplementation(
+          () => new Promise(() => {}),
+        );
+        hoisted.reddit.getSubredditStyles.mockImplementation(
+          () => new Promise(() => {}),
+        );
+        for (let tick = 0; tick < 5; tick++) {
+          const start = Date.now();
+          const pending = onPostsUpdaterJob();
+          await vi.advanceTimersByTimeAsync(6000);
+          await pending;
+          const summary = lastSummary(lines);
+          const attempts = tick < 4 ? 1 : 2;
+          expect(hoisted.reddit.getWikiPage).toHaveBeenCalledTimes(attempts);
+          expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalledTimes(
+            attempts,
+          );
+          expect(hoisted.reddit.getCurrentSubreddit).toHaveBeenCalledTimes(
+            tick + 1,
+          );
+          for (const name of ["blacklist_refresh", "icon_refresh"]) {
+            expect(summary["a_" + name]).toContain(
+              tick === 0 || tick === 4
+                ? "failed(x" + attempts
+                : "skipped(recent_failure)",
+            );
+          }
+          vi.setSystemTime(start + 60000);
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("counts repeated blacklist failures and refreshes after cooldown", async () => {
       const fake = wireFakeRedis();
       hoisted.reddit.getWikiPage
         .mockRejectedValueOnce(new Error("unavailable"))
         .mockRejectedValueOnce(new Error("unavailable"))
         .mockResolvedValue({ content: '[{"name":"ExampleSub"}]' });
+      let now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+      onTestFinished(() => {
+        clock.mockRestore();
+      });
       const lines = capture();
       await onPostsUpdaterJob();
+      now += 240000;
       await onPostsUpdaterJob();
+      now += 240000;
       expect(lastSummary(lines).a_blacklist_refresh).toMatch(
         /^failed\(x2 first recorded/,
       );
       expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalled();
       await onPostsUpdaterJob();
+      now += 240000;
       expect(lastSummary(lines).a_blacklist_refresh).toMatch(
         /^acted\(updated\)/,
       );
       expect(await fake.get(blacklistLastKnownKey)).toBe('["examplesub"]');
       await onPostsUpdaterJob();
+      now += 240000;
       expect(lastSummary(lines).idle).toContain("blacklist_refresh");
       expect(hoisted.reddit.getWikiPage).toHaveBeenCalledTimes(3);
     });
 
-    it("reports icon refresh failures on each tick and recovers", async () => {
+    it("reports icon refresh failures on each attempt and recovers", async () => {
+      wireFakeRedis();
       hoisted.context.subredditName = "CorporateGifts";
       hoisted.reddit.getSubredditStyles
         .mockRejectedValueOnce(new Error("styles unavailable"))
         .mockRejectedValueOnce(new Error("styles unavailable"));
+      let now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+      onTestFinished(() => {
+        clock.mockRestore();
+      });
       const lines = capture();
       await onPostsUpdaterJob();
+      now += 240000;
       await onPostsUpdaterJob();
+      now += 240000;
       expect(
         events(lines, "cron_action_failed").filter(
           (event) => event.phase === "icon_refresh",
@@ -3113,6 +3169,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       ).toHaveLength(2);
       expect(lastSummary(lines).a_icon_refresh).toMatch(/^failed\(/);
       await onPostsUpdaterJob();
+      now += 240000;
       expect(lastSummary(lines).a_icon_refresh).toMatch(/^acted\(updated\)/);
       expect(hoisted.reddit.getSubredditStyles).toHaveBeenCalledWith("t5_test");
     });

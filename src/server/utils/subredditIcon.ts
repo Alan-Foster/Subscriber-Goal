@@ -1,6 +1,6 @@
 import { logDiagnostic } from "../../shared/diagnostics";
 import { isSubredditId, type RedditClient, type RedisClient } from "../types";
-import type { CronActionOutcome } from "./cronRun";
+import { startupRefreshCoolingDown, type CronActionOutcome } from "./cronRun";
 import { withTimeout } from "./redditUtils";
 
 // Separate from the Cache Helper key used by explicit fresh refreshes.
@@ -76,7 +76,7 @@ export async function refreshSubredditIcon(
 ): Promise<CronActionOutcome> {
   if (!subredditId || !isSubredditId(subredditId))
     return { status: "skipped", reason: "missing_subreddit" };
-  if (deadlineMs - Date.now() < 3000)
+  if (deadlineMs - Date.now() < 3250)
     return { status: "skipped", reason: "budget_exhausted" };
   const key = savedIconKey(subredditId);
   const saved = decodeIcon(
@@ -86,7 +86,9 @@ export async function refreshSubredditIcon(
   );
   if (saved && Date.now() - saved.checkedAt < hourMs) return { status: "idle" };
 
-  // This action runs last. Bound each call separately so a late styles
+  if (await startupRefreshCoolingDown(redis, "icon_refresh"))
+    return { status: "skipped", reason: "recent_failure" };
+  // Bound each call separately so a late styles
   // response cannot start a write after the action has timed out.
   const checkedAt = Date.now();
   const styles = await withTimeout(

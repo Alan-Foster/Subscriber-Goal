@@ -116,7 +116,11 @@ type BuildStateDependencies = {
 // Leave most of the client's five-second init attempt for the rest of the card.
 const initProfileTimeoutMs = 750;
 // Match only our deadline, even if the SDK rejects with a similar message.
-const initProfileTimeout = new Error("Init identity lookup timed out");
+class InitIdentityTimeoutError extends Error {
+  constructor() {
+    super("Init identity lookup timed out");
+  }
+}
 
 export const loadCurrentUser = async (
   timings: InitTimings | undefined,
@@ -145,13 +149,17 @@ export const loadCurrentUser = async (
     const lookup = async <T>(read: () => Promise<T>): Promise<T> => {
       if (route !== "init") return await read();
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw initProfileTimeout;
-      return await withTimeout(read(), remaining, initProfileTimeout);
+      if (remaining <= 0) throw new InitIdentityTimeoutError();
+      return await withTimeout(
+        read(),
+        remaining,
+        new InitIdentityTimeoutError(),
+      );
     };
     try {
       const currentUser = await lookup(() => reddit.getCurrentUser()).catch(
         (error: unknown) => {
-          if (error === initProfileTimeout) throw error;
+          if (error instanceof InitIdentityTimeoutError) throw error;
           logDiagnostic(
             "warn",
             "moderator_install_promo_eligibility_failed",
@@ -194,7 +202,7 @@ export const loadCurrentUser = async (
           workflow: "post_view",
           phase,
           postId: context.postId,
-          ...(error === initProfileTimeout
+          ...(error instanceof InitIdentityTimeoutError
             ? { reason: "profile_timeout" }
             : {}),
         },
