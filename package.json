@@ -32,20 +32,20 @@
     "verify": "npm run assets:check && npm run audit:validate && npm run format:check && npm run lint:ci && npm run type-check && npm run type-check:tests && npm run i18n:check && npm run test:coverage && npm run build && npm run bundle:check && npm run size:check"
   },
   "dependencies": {
-    "@devvit/analytics": "0.15.8",
-    "@devvit/notifications": "0.15.8",
-    "@devvit/protos": "0.15.8",
-    "@devvit/shared-types": "0.15.8",
-    "@devvit/start": "0.15.8",
-    "@devvit/web": "0.15.8",
+    "@devvit/analytics": "0.15.9",
+    "@devvit/notifications": "0.15.9",
+    "@devvit/protos": "0.15.9",
+    "@devvit/shared-types": "0.15.9",
+    "@devvit/start": "0.15.9",
+    "@devvit/web": "0.15.9",
     "express": "5.3.0",
     "intl-messageformat": "10.7.18",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@devvit/reddit": "0.15.8",
-    "@devvit/test": "0.15.8",
+    "@devvit/reddit": "0.15.9",
+    "@devvit/test": "0.15.9",
     "@eslint/js": "10.0.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
@@ -56,7 +56,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "@vitest/coverage-v8": "5.1.2",
-    "devvit": "0.15.8",
+    "devvit": "0.15.9",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.8",
@@ -79,6 +79,12 @@
     }
   },
   "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.19"
+    },
+    "jsdom": {
+      "parse5": "8.1.1"
+    },
     "tmp": "0.2.7"
   }
 }
