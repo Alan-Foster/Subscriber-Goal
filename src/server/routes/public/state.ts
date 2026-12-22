@@ -469,7 +469,7 @@ async function resolveGoalAndCount(
 
 function tinyActionState(
   data: SubGoalData,
-  subreddit: CurrentSubreddit,
+  subreddit: { name: string; nsfw?: boolean },
   subscribed: boolean,
 ) {
   const afterSubscribeAction = effectiveGoalActions(data, subreddit).primary;
@@ -499,6 +499,29 @@ async function tinyGrowthBaseline(postId: string) {
   }
 }
 
+/**
+ * Phone-width compact posts show no count, and an NSFW community replaces only
+ * the Top Post button. Every other button can skip the wait once its name is known.
+ */
+async function buttonOnlyCommunity(
+  postId: string,
+  data: SubGoalData,
+  name: string | null | undefined,
+  subredditPromise: Promise<CurrentSubreddit>,
+): Promise<{ name: string; nsfw?: boolean }> {
+  if (!name || data.afterSubscribeAction?.type === "top-post-day")
+    return await subredditPromise;
+  void subredditPromise.catch((error: unknown) => {
+    logDiagnostic(
+      "warn",
+      "subreddit_lookup_failed",
+      { workflow: "post_view", phase: "button_only", postId },
+      error,
+    );
+  });
+  return { name };
+}
+
 // The display hint never supplies identity, membership or action configuration.
 export async function buildTinyInit(
   postId: string,
@@ -508,17 +531,24 @@ export async function buildTinyInit(
   display: "wide" | "button-only",
 ): Promise<SubscribeOnlyState> {
   const subscribed = await membership;
-  const deadline = Date.now() + 50;
-  const baseline =
-    display === "wide" && !subscribed ? tinyGrowthBaseline(postId) : undefined;
-  const subreddit = await subredditPromise;
-  const common = tinyActionState(data, subreddit, subscribed);
-  const name = data.subredditDisplayName ?? context.subredditName ?? "unknown";
-  if (display === "button-only")
+  const savedName = data.subredditDisplayName ?? context.subredditName;
+  const name = savedName ?? "unknown";
+  if (display === "button-only") {
+    const community = await buttonOnlyCommunity(
+      postId,
+      data,
+      savedName,
+      subredditPromise,
+    );
     return {
-      ...common,
+      ...tinyActionState(data, community, subscribed),
       subreddit: { display, name, subscribers: null, growth: null },
     };
+  }
+  const deadline = Date.now() + 50;
+  const baseline = subscribed ? undefined : tinyGrowthBaseline(postId);
+  const subreddit = await subredditPromise;
+  const common = tinyActionState(data, subreddit, subscribed);
   const live = subreddit.numberOfSubscribers;
   const subscribers = isKnownSubscriberCount(live) ? live : null;
   if (subscribers === null) logUnknownSubscriberCount("post_view", "skipped");
@@ -714,20 +744,32 @@ export const buildCtaOnlyState = async (
     mode === "button-only" || requireCompleteRefresh
       ? undefined
       : readViewActivity(postId, subGoalData.afterSubscribePreset);
-  const subreddit = await subredditPromise;
-  const common = {
+  const commonState = (community: { name: string; nsfw?: boolean }) => ({
     colorTheme: subGoalData.colorTheme,
-    afterSubscribeAction: effectiveGoalActions(subGoalData, subreddit).primary,
+    afterSubscribeAction: effectiveGoalActions(subGoalData, community).primary,
     trackCtaClicks: isClickActivityPreset(subGoalData.afterSubscribePreset),
     postHeight: "cta" as const,
     promoSubreddit: getPublicAppSettings().promoSubreddit,
     language: subGoalData.language,
-  };
-  const name = subGoalData.subredditDisplayName ?? subreddit.name;
+  });
   // Narrow action posts have no statistic columns. The existing poll supplies
   // complete metrics if the viewport later widens.
-  if (mode === "button-only")
-    return { ...common, subreddit: { name, subscribers: null, growth: null } };
+  if (mode === "button-only") {
+    const community = await buttonOnlyCommunity(
+      postId,
+      subGoalData,
+      subGoalData.subredditDisplayName,
+      subredditPromise,
+    );
+    const name = subGoalData.subredditDisplayName ?? community.name;
+    return {
+      ...commonState(community),
+      subreddit: { name, subscribers: null, growth: null },
+    };
+  }
+  const subreddit = await subredditPromise;
+  const common = commonState(subreddit);
+  const name = subGoalData.subredditDisplayName ?? subreddit.name;
   if (mode === "wide") {
     const live = subreddit.numberOfSubscribers;
     const subscribers = isKnownSubscriberCount(live) ? live : null;
@@ -771,7 +813,7 @@ export const buildCtaOnlyState = async (
 
 export function effectiveGoalActions(
   data: SubGoalData,
-  subreddit: Pick<CurrentSubreddit, "name" | "nsfw">,
+  subreddit: { name: string; nsfw?: boolean },
 ) {
   return getEffectiveAfterSubscribeActions(
     data.afterSubscribeAction ?? defaultAfterSubscribeAction,
