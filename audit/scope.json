@@ -124,7 +124,7 @@
       "yieldsTo": [],
       "selectors": [
         "server/{app,index,types}.ts",
-        "server/routes/{internalSystem,internalUi,publicApi}.ts",
+        "server/routes/{internalSystem,internalUi,internalUi.postDataProbe,publicApi}.ts",
         "server/routes/public/{request,clientDiagnostic}.ts",
         "server/triggers/postUpdateFailures.ts",
         "server/triggers/scheduler.ts",
@@ -134,7 +134,7 @@
         "server/core/communityGoalLeaseDiagnostics.ts",
         "server/data/{legacyAfterSubscribeActionMigration,legacyAfterSubscribeActionMigrationRetry,postKindMigration}.ts",
         "server/utils/{actorAuthorization,cronRun,cronRunMarks,lockTtl,redisOwnedLock,requestErrorBoundary,runtimeValidation,subredditBlacklist,subredditSafety,timeBudget,watchedTransaction}.ts",
-        "shared/{clientDiagnosticReport,contentPolicy,diagnostics,postKind,routes}.ts",
+        "shared/{clientDiagnosticReport,contentPolicy,diagnostics,goalPreview,postKind,routes}.ts",
         "shared/{types,i18n}/**"
       ]
     }

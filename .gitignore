@@ -12,3 +12,4 @@ cursor
 reports/
 .stryker-tmp/
 coverage/
+/devvit.probe.json

@@ -7,68 +7,18 @@ import type {
   SubscribeResponse,
 } from "../../../shared/types/api";
 
-import { isAfterSubscribePreset } from "../../../shared/afterSubscribeAction";
 import {
-  resolvePostKindFromPostData,
-  subscriberGoalPostKind,
-  ctaOnlyPostKind,
-  subscribeOnlyPostKind,
-} from "../../../shared/postKind";
-import { resolveSubGoalPostHeight } from "../../../shared/subGoalPostHeight";
-import {
-  isSubGoalColorTheme,
-  resolveSubGoalColorTheme,
-} from "../../../shared/subGoalColorTheme";
-import {
-  resolveSubGoalLanguage,
-  subGoalLanguages,
-} from "../../../shared/subGoalPostI18n";
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object";
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
+  isObject,
+  isFiniteNumber,
+  isAfterSubscribeAction,
+  hasValidSharedState,
+} from "../../../shared/goalPreview";
+export { getGoalPreview } from "../../../shared/goalPreview";
 const isNullableFiniteNumber = (value: unknown): boolean =>
   value === null || isFiniteNumber(value);
 
 const isNullableString = (value: unknown): boolean =>
   value === null || typeof value === "string";
-
-const isHttpUrl = (value: unknown): value is string => {
-  if (typeof value !== "string" || value.length === 0) return false;
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "https:" || url.protocol === "http:") &&
-      url.hostname.length > 0
-    );
-  } catch {
-    // diagnostic-allow-silent: URL parsing is an expected validation probe.
-    return false;
-  }
-};
-
-const isAfterSubscribeAction = (value: unknown): boolean => {
-  if (!isObject(value) || typeof value.type !== "string") return false;
-  if (value.type === "disabled") return true;
-  if (
-    value.type !== "link" &&
-    value.type !== "top-post-day" &&
-    value.type !== "newest-post"
-  ) {
-    return false;
-  }
-  if (
-    typeof value.buttonText !== "string" ||
-    value.buttonText.length === 0 ||
-    !isSubGoalColorTheme(value.colorTheme)
-  ) {
-    return false;
-  }
-  return value.type !== "link" || isHttpUrl(value.url);
-};
 
 const isCtaActivity = (value: unknown): boolean =>
   isObject(value) &&
@@ -86,76 +36,6 @@ const isCompactSubreddit = (value: unknown): boolean =>
   isObject(value.growth) &&
   isFiniteNumber(value.growth.count) &&
   (value.growth.period === "today" || value.growth.period === "week");
-
-const hasValidSharedState = (value: Record<string, unknown>): boolean =>
-  isSubGoalColorTheme(value.colorTheme) &&
-  subGoalLanguages.includes(
-    value.language as (typeof subGoalLanguages)[number],
-  ) &&
-  isAfterSubscribeAction(value.afterSubscribeAction) &&
-  (value.trackCtaClicks === undefined ||
-    typeof value.trackCtaClicks === "boolean");
-
-function isSnapshotHeader(value: unknown): value is string | null {
-  // Match the maximum custom header accepted by developerCommands.
-  return (
-    value === null ||
-    (typeof value === "string" &&
-      value.trim().length > 0 &&
-      value.length <= 120)
-  );
-}
-
-// Only return presentation fields. A snapshot cannot stand in for live state.
-export function getGoalPreview(data: unknown, compact: boolean) {
-  if (!isObject(data) || !isObject(data.goal)) return;
-  const goal = data.goal;
-  if (
-    goal.v !== 1 ||
-    !hasValidSharedState(goal) ||
-    (goal.afterSubscribePreset !== null &&
-      !isAfterSubscribePreset(goal.afterSubscribePreset))
-  )
-    return;
-
-  const kind = resolvePostKindFromPostData(data);
-  const postHeight = resolveSubGoalPostHeight(goal.postHeight);
-  if (postHeight !== goal.postHeight) return;
-  const colorTheme = resolveSubGoalColorTheme(goal.colorTheme);
-  const language = resolveSubGoalLanguage(goal.language);
-
-  if (postHeight === "tiny" || postHeight === "cta") {
-    const cta = postHeight === "cta";
-    if (
-      !compact ||
-      kind !== (cta ? ctaOnlyPostKind : subscribeOnlyPostKind) ||
-      goal.target !== null ||
-      goal.headerText !== null ||
-      (cta &&
-        isObject(goal.afterSubscribeAction) &&
-        goal.afterSubscribeAction.type === "disabled")
-    )
-      return;
-    return { postHeight, colorTheme, language, target: null, headerText: null };
-  }
-
-  if (
-    compact ||
-    kind !== subscriberGoalPostKind ||
-    !isFiniteNumber(goal.target) ||
-    !Number.isSafeInteger(goal.target) ||
-    goal.target <= 0 ||
-    !isSnapshotHeader(goal.headerText)
-  )
-    return;
-  return {
-    postHeight,
-    colorTheme,
-    language,
-    target: goal.target,
-    headerText: goal.headerText,
-  };
-}
 
 function hasValidCompactState(value: Record<string, unknown>): boolean {
   return (

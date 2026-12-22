@@ -1450,7 +1450,11 @@
     "category": 8,
     "title": "Server routes and manifest registration",
     "entry": "server startup",
-    "endpoints": ["/api/client-diagnostic"],
+    "endpoints": [
+      "/api/client-diagnostic",
+      "/internal/menu/post-data-probe",
+      "/internal/form/post-data-probe"
+    ],
     "steps": [
       {
         "at": "src/server/app.ts:registerPublicApiRoutes",
@@ -1463,6 +1467,7 @@
     ],
     "outcome": "Every devvit.json endpoint has a handler and vice versa",
     "tests": [
+      "src/server/routes/internalUi.postDataProbe.test.ts",
       "src/server/routes.config.test.ts",
       "src/server/manifestDispatch.test.ts",
       "src/server/dependencyPolicy.test.ts"

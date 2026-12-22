@@ -108,6 +108,60 @@ async function dispatch(path: string, body: unknown = {}) {
   return result.data;
 }
 
+it("returns a reusable comparison code only to an authorized probe submission", async () => {
+  const postId = "t3_probe";
+  world.redditImpl.addPost({
+    id: postId,
+    postData: {
+      postKind: "subscribe-only-v1",
+      submissionMarker: "not-for-display",
+      goal: {
+        v: 1,
+        postHeight: "tiny",
+        colorTheme: "blue",
+        target: null,
+        headerText: null,
+        language: "en",
+        afterSubscribePreset: null,
+        afterSubscribeAction: { type: "disabled" },
+      },
+    },
+  });
+  const item = await dispatch("/internal/menu/post-data-probe");
+  expect(item.showForm?.name).toBe("postDataProbe");
+  const endpoint = "/internal/form/post-data-probe";
+  const actor = { id: callbacks.context.userId, username: "Moderator" };
+  world.redditImpl.currentUser = actor;
+  expect(await dispatch(endpoint, { postId })).toEqual({
+    showToast: "Post Data — unauthorized",
+  });
+  world.redditImpl.moderators.push({ ...actor, permissions: ["posts"] });
+  const first = await dispatch(endpoint, { postId });
+  const baseline = first.showForm?.form.fields.find(
+    (field) => field.name === "baseline",
+  )?.defaultValue;
+  expect(baseline).toMatch(/^[0-9a-f]{16}$/);
+  expect(JSON.stringify(first)).not.toContain("not-for-display");
+  const second = await dispatch(endpoint, { postId, baseline });
+  expect(second.showForm?.form).toMatchObject({
+    description: expect.stringContaining("· match."),
+  });
+  const changed = await dispatch(endpoint, {
+    postId,
+    baseline: "aaaaaaaaaaaaaaaa",
+  });
+  expect(changed.showForm?.form).toMatchObject({
+    description: expect.stringContaining("· changed."),
+  });
+  expect(
+    changed.showForm?.form.fields.find((field) => field.name === "baseline")
+      ?.defaultValue,
+  ).toBe("aaaaaaaaaaaaaaaa");
+  expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(
+    baseline,
+  );
+});
+
 const menus = [
   ["create-goal", "createGoalSetupForm", "regular"],
   ["create-cta", "createGoalSetupForm", "cta"],
