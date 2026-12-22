@@ -1,3 +1,4 @@
+import { offerReinstallRecovery } from "../core/reinstallRecovery";
 import { isAutomaticGoalEligibilityUncertain } from "../core/automaticGoalEligibility";
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { ensureSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
@@ -145,7 +146,7 @@ async function setUpLifecycleOnboarding(
 ): Promise<void> {
   const automaticOnboardingEnabled =
     shouldInitializeReleaseOnboarding(lifecycleSource);
-  const eligibility = await runLifecyclePhase(
+  const { eligibility, subreddit } = await runLifecyclePhase(
     lifecycleSource,
     "onboarding_eligibility",
     () =>
@@ -194,13 +195,17 @@ async function setUpLifecycleOnboarding(
       record: "R-S9-17",
     });
   }
+  const needsReview =
+    reconciliation.status === "unchanged" &&
+    reconciliation.reason === "post_data_only";
   if (
     automaticOnboardingEnabled &&
-    !(
-      reconciliation.status === "unchanged" &&
-      reconciliation.reason === "post_data_only"
-    )
+    needsReview &&
+    lifecycleSource === "install"
   ) {
+    await offerReinstallRecovery(reddit, redis, subreddit, eligibility);
+  }
+  if (automaticOnboardingEnabled && !needsReview) {
     await initializeLifecycleOnboarding(lifecycleSource, eligibility);
   }
   await runLifecyclePhase(lifecycleSource, "onboarding_state_report", () =>
@@ -236,7 +241,7 @@ async function checkLifecycleOnboardingEligibility(
   console.info(
     `[appChanged] onboarding eligibility: source=${lifecycleSource} subscriberCount=${eligibility.subscriberCount} minimumSubscriberCount=${onboardingMinimumSubscriberCount} subredditType=${eligibility.subredditType} safetyStatus=${eligibility.safetyStatus} isSfw=${eligibility.isSfw} eligible=${eligibility.eligible} reason=${eligibility.reason ?? "none"}`,
   );
-  return eligibility;
+  return { eligibility, subreddit: currentSubreddit };
 }
 
 async function initializeLifecycleOnboarding(

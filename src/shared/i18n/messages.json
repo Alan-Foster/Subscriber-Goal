@@ -1575,6 +1575,42 @@
       "placeholders": {},
       "protectedTokens": []
     },
+    "outbound.reinstall.subject": {
+      "description": "Moderator reinstall notice subject",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "outbound.reinstall.intro": {
+      "description": "Moderator reinstall notice intro",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "outbound.reinstall.review": {
+      "description": "Moderator reinstall notice review",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "outbound.reinstall.minimum": {
+      "description": "Moderator reinstall notice minimum",
+      "policy": "fallback",
+      "placeholders": { "minimum": "Minimum members for automatic onboarding" },
+      "protectedTokens": []
+    },
+    "outbound.reinstall.manual": {
+      "description": "Moderator reinstall notice manual",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": []
+    },
+    "outbound.reinstall.steps": {
+      "description": "Moderator reinstall notice steps",
+      "policy": "fallback",
+      "placeholders": {},
+      "protectedTokens": ["Sub Goal - Create a New Goal"]
+    },
     "outbound.onboarding.installIntro": {
       "description": "Outbound moderator or member message: Onboarding install Intro",
       "policy": "fallback",
@@ -2570,6 +2606,12 @@
         "outbound.highlight.subjectMissing": "Action Required - SubGoal Not Highlighted in r/{subredditName}",
         "accessibility.document.appTitle": "Subscriber Goal",
         "accessibility.document.joinTitle": "Join",
+        "outbound.reinstall.subject": "Check your Subscriber Goal posts after reinstalling",
+        "outbound.reinstall.intro": "Subscriber Goal found earlier posts but could not verify that their cards still load. Open the original posts and check Community Highlights for a working replacement. If a goal works, keep it. If it was completed or intentionally removed, leave it alone.",
+        "outbound.reinstall.review": "Automatic setup is paused to avoid creating a duplicate.",
+        "outbound.reinstall.minimum": "Automatic setup requires at least {minimum} members. Moderators can still create a goal manually.",
+        "outbound.reinstall.manual": "Automatic setup is unavailable or eligibility could not be verified. Review your community settings before creating a goal manually.",
+        "outbound.reinstall.steps": "If an active goal stays blank and no replacement exists, open the community menu and choose **Sub Goal - Create a New Goal** once. If submission is interrupted, check for a new post before trying again. Verify that the new card loads and appears in Community Highlights before unpinning the broken post. If all slots are full, review them manually. Keep the original post and its comments.",
         "outbound.onboarding.installIntro": "Welcome to Subscriber Goal for r/{subredditName}!",
         "outbound.onboarding.upgradeIntro": "Subscriber Goal has been updated in r/{subredditName}.",
         "outbound.onboarding.info": "You can find more information about creating a Subscriber Goal at https://developers.reddit.com/apps/subscriber-goal.",

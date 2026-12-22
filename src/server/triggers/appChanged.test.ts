@@ -7,6 +7,7 @@ const hoisted = vi.hoisted(() => ({
     appVersion: "1.2.3",
   },
   getCurrentSubreddit: vi.fn(),
+  offerRecovery: vi.fn(),
   readRedisHash: vi.fn(),
   ensureSavedSubredditDisplayName: vi.fn(),
   getOnboardingSubscriberGoalState: vi.fn(),
@@ -30,6 +31,10 @@ const hoisted = vi.hoisted(() => ({
   recordLifecycleAndScheduleRecovery: vi.fn(),
   checkAppAccountHealth: vi.fn(),
   scheduleAppRepair: vi.fn(),
+}));
+
+vi.mock("../core/reinstallRecovery", () => ({
+  offerReinstallRecovery: hoisted.offerRecovery,
 }));
 
 vi.mock("@devvit/web/server", () => ({
@@ -177,6 +182,7 @@ describe("onAppChanged", () => {
   beforeEach(() => {
     hoisted.context.subredditName = undefined;
     hoisted.context.subredditId = undefined;
+    hoisted.offerRecovery.mockReset();
     hoisted.getCurrentSubreddit.mockReset();
     hoisted.readRedisHash.mockReset().mockResolvedValue({});
     hoisted.getCurrentSubreddit.mockResolvedValue({
@@ -303,6 +309,43 @@ describe("onAppChanged", () => {
     expect(hoisted.initializeOnboardingSubscriberGoal).not.toHaveBeenCalled();
     expect(hoisted.scheduleOnboardingReminder).not.toHaveBeenCalled();
   });
+
+  it.each([2, 1500])(
+    "offers recovery on install only for unresolved posts at %i members",
+    async (count) => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.getCurrentSubreddit.mockResolvedValue({
+        id: "t5_subgoal",
+        name: "SubGoal",
+        type: "public",
+        numberOfSubscribers: count,
+      });
+      hoisted.reconcileOnboardingForLifecycle.mockResolvedValue({
+        status: "unchanged",
+        reason: "post_data_only",
+      });
+      await onAppChanged({ lifecycleSource: "install" });
+      expect(hoisted.offerRecovery).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ id: "t5_subgoal" }),
+        expect.objectContaining({ eligible: count >= 1000 }),
+      );
+      await onAppChanged({ lifecycleSource: "upgrade" });
+      expect(hoisted.offerRecovery).toHaveBeenCalledTimes(1);
+      expect(hoisted.scheduleOnboardingReminder).not.toHaveBeenCalled();
+      expect(hoisted.initializeOnboardingSubscriberGoal).not.toHaveBeenCalled();
+    },
+  );
+  it.each(["existing", "completed"])(
+    "does not suggest replacement for %s goals",
+    async (status) => {
+      hoisted.context.subredditName = "SubGoal";
+      hoisted.reconcileOnboardingForLifecycle.mockResolvedValueOnce({ status });
+      await onAppChanged({ lifecycleSource: "install" });
+      expect(hoisted.offerRecovery).not.toHaveBeenCalled();
+    },
+  );
 
   it("initializes onboarding for installations", async () => {
     hoisted.context.subredditName = "SubGoal";

@@ -39,6 +39,12 @@ Celebrate the growth of your subreddit using Subscriber Goals!
 
 ![Select Create a New Goal from the dropdown next to Mod Tools](https://i.redd.it/qqrxpxt094af1.jpeg)
 
+## Recovering a goal after reinstalling
+
+Open the original posts and check Community Highlights. If a working goal already exists, keep it. Leave completed or intentionally removed goals alone.
+
+If a goal stays blank and no replacement exists, choose **Sub Goal - Create a New Goal** once from the community menu. If submission is interrupted, check for a new post before retrying. Confirm the replacement loads and is highlighted before unpinning the broken post. If all highlight slots are full, review them manually. Keep the original post and its comments.
+
 ## Changelog
 
 - 2.9.1 - Silent-error audit, clearer error logs and broader test coverage. Many changes and fixes which can be found in the [2.9.1 No Silent Errors Update](https://www.reddit.com/r/SubGoal/comments/1yfj5ph/subscriber_goal_291_no_silent_errors_update/). Devvit 0.15.7
