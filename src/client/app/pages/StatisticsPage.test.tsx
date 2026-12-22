@@ -9,6 +9,7 @@ import type {
   StatisticsResponse,
 } from "../../../shared/types/api";
 import { showToast } from "@devvit/web/client";
+import * as view from "./loadStatisticsView";
 import { StatisticsPage } from "./StatisticsPage";
 import { getStatisticsMetricGroups } from "./statisticsMetricGroups";
 
@@ -167,10 +168,12 @@ describe("StatisticsPage", () => {
   let root: ReturnType<typeof createRoot>;
   const fetchReport = vi.fn<typeof fetch>();
 
-  const renderPage = () =>
-    act(async () => {
+  const renderPage = async () => {
+    await act(async () => {
       root.render(<StatisticsPage onReturn={vi.fn()} language="en" />);
     });
+    await act(async () => vi.dynamicImportSettled());
+  };
 
   const metricValues = (metric: string) => {
     const row = Array.from(container.querySelectorAll("tbody tr")).find(
@@ -194,6 +197,79 @@ describe("StatisticsPage", () => {
     await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function holdView() {
+    const module = await import("./statisticsContent");
+    let finish!: (result: typeof module) => void;
+    vi.spyOn(view, "loadStatisticsView").mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    return () => finish(module);
+  }
+
+  it("starts data while the view loads and ignores a late module after Return", async () => {
+    const finish = await holdView();
+    fetchReport.mockResolvedValue(Response.json(emptyReport));
+    await act(async () =>
+      root.render(
+        <StatisticsPage
+          onReturn={() => root.render(<p>Goal</p>)}
+          language="en"
+        />,
+      ),
+    );
+    expect(fetchReport).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("Loading statistics…");
+    await act(async () => container.querySelector("button")?.click());
+    await act(async () => finish());
+    expect(container.textContent).toBe("Goal");
+    expect(fetchReport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  it("ignores a late 24-hour load after switching to 7 Days", async () => {
+    const finish = await holdView();
+    fetchReport
+      .mockResolvedValueOnce(Response.json(emptyReport))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...emptyReport,
+          period: { ...emptyReport.period, hours: 168 },
+        }),
+      );
+    await renderPage();
+    const week = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "7 Days",
+    );
+    await act(async () => week?.click());
+    const exported = () =>
+      container.querySelector<HTMLInputElement>("input")?.value;
+    expect(exported()).toContain('"hours":168');
+    await act(async () => finish());
+    expect(exported()).toContain('"hours":168');
+  });
+
+  it("reports a chunk failure and retries without losing Return", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const load = vi
+      .spyOn(view, "loadStatisticsView")
+      .mockRejectedValueOnce(new Error("chunk unavailable"));
+    fetchReport.mockImplementation(async () => Response.json(emptyReport));
+    await renderPage();
+    expect(container.textContent).toContain("Couldn’t load statistics");
+    expect(container.textContent).toContain("Return");
+    expect(warn.mock.calls.flat().join(" ")).toContain(
+      "statistics_load_failed",
+    );
+    const retry = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "Retry",
+    );
+    await act(async () => retry?.click());
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(container.querySelector("table")).not.toBeNull();
   });
 
   it("shows loading while the request is pending and aborts on unmount", async () => {
