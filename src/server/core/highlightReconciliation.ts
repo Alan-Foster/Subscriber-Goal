@@ -161,7 +161,7 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
   if (blockingRemovedGoals.length === 0)
     return {
       ...liveResult,
-      unknownPostIds,
+      unknownPostIds: [...unknownPostIds, ...(liveResult.unknownPostIds ?? [])],
       ...(discoveryIncomplete ? { discoveryIncomplete: true } : {}),
     };
   const selected =
@@ -331,13 +331,41 @@ async function summarizeUnselectedHighlight(
   highlighted: OnboardingGoalCandidate[],
   base: HighlightInventory,
 ): Promise<OnboardingHighlightEnsuranceResult> {
+  const otherCandidates = candidates.filter(
+    (candidate) => !candidate.postDataOnly,
+  );
+  if (!otherCandidates.length) {
+    const ids = candidates.map((candidate) => candidate.postId);
+    logDiagnostic("info", "goal_recovery_review_required", {
+      workflow: "onboarding_highlight_ensurance",
+      phase: "reconcile",
+      reconciliationContext,
+      reason: "post_data_only",
+      candidateCount: ids.length,
+      highlightedCount: highlighted.length,
+      action: "check_post_before_manual_replacement",
+    });
+    // Reuse the existing unknown-identity guards, including counted repair
+    // skips. Missing here means no confirmed goal, never permission to post.
+    return {
+      ...base,
+      status: "missing",
+      postDataOnly: true,
+      unknownPostIds: ids,
+    };
+  }
   const repairState =
     reconciliationContext === "repair"
       ? await redis.hGetAll(appRepairStateKey)
       : {};
+  const knownHighlights = otherCandidates.filter(
+    (candidate) => candidate.isHighlighted,
+  );
   const selected =
-    candidates.find(({ postId }) => postId === repairState.targetPostId) ??
-    newestGoalCandidate(highlighted.length ? highlighted : candidates);
+    otherCandidates.find(({ postId }) => postId === repairState.targetPostId) ??
+    newestGoalCandidate(
+      knownHighlights.length ? knownHighlights : otherCandidates,
+    );
   await clearActiveHighlightFailureIncident(redis);
   return {
     ...base,

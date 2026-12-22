@@ -527,7 +527,7 @@ describe("onboarding subscriber goal", () => {
       id: "t3_tiny",
       authorName: "subscriber-goal",
       subredditId: "t5_example",
-      postData: { postKind: "subscribe-only-v1" },
+      postData: { postKind: "subscribe-only-v1", postHeight: "tiny" },
     });
     await expect(
       processDueOnboardingSubscriberGoal({
@@ -901,7 +901,7 @@ describe("onboarding subscriber goal", () => {
             subredditId: "t5_example",
             stickied: false,
             createdAt: new Date(nowMs + onboardingGoalBaseDelayMs - 1),
-            postData: { postKind: "subscriber-goal-v1" },
+            postData: { postKind: "subscriber-goal-v1", postHeight: "regular" },
           },
         ]),
       });

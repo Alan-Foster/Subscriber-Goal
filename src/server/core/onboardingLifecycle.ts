@@ -304,8 +304,13 @@ async function reconcileOnboardingForLifecycleUnderLease(
 
 function uncertainLifecycleDiscoveryReason(
   highlighted: LifecycleHighlights,
-): "goal_identity_unknown" | "goal_discovery_incomplete" | undefined {
+):
+  | "post_data_only"
+  | "goal_identity_unknown"
+  | "goal_discovery_incomplete"
+  | undefined {
   if (highlighted.status !== "missing") return undefined;
+  if (highlighted.postDataOnly) return "post_data_only";
   if (highlighted.unknownPostIds?.length) return "goal_identity_unknown";
   if (highlighted.discoveryIncomplete) return "goal_discovery_incomplete";
   return undefined;

@@ -77,7 +77,7 @@ function createReddit({
     subredditId: "t5_example",
     subredditName: "ExampleSub",
     createdAt: new Date(nowMs - 60_000),
-    postData: { postKind: "subscriber-goal-v1" },
+    postData: { postKind: "subscriber-goal-v1", postHeight: "regular" },
     isHighlighted: async () => true,
     highlight: vi.fn(async () => undefined),
     unhighlight: vi.fn(async () => undefined),

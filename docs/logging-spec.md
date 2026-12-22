@@ -213,6 +213,13 @@ and a stable `reason`, and never logs the request body or the user.
 
 ## Onboarding recovery
 
+When only ambiguous app posts with Post Data and no stored goal configuration
+remain, `goal_recovery_review_required` reports `post_data_only` and counts.
+A pin confirms placement only. Ask a moderator to open the original posts
+and check for a working successor before manually creating a replacement.
+Keep uncertain pins in place. Repair uses the existing unknown-identity
+counter and a pending creation uses the existing bounded deferral.
+
 An unreadable onboarding goal hash logs `stored_state_conflict` once per
 process. The due workflow reports `onboarding_subscriber_goal:state_unparseable`
 through the cron failure counter each time it cannot proceed. If the creation

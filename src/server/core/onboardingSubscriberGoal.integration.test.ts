@@ -136,25 +136,24 @@ async function legacyGoalFixture(
   };
 }
 
-for (const [name, source, resultStatus] of [
-  ["A1", "highlighted", "existing"],
-  ["A2", "search", "existing_not_highlighted"],
+for (const [name, source] of [
+  ["A1", "highlighted"],
+  ["A2", "search"],
 ] as const) {
-  test(`${name} recognizes a legacy goal from ${source}`, async ({
+  test(`${name} recognizes a legacy goal from ${source} and defers without installation data`, async ({
     subredditName,
   }) => {
     const fixture = await legacyGoalFixture(subredditName, source);
-
-    await expect(fixture.run()).resolves.toMatchObject({
-      status: "existing",
-      existingSource: source,
-      postId: fixture.id,
-    });
-    await expect(fixture.state()).resolves.toMatchObject({
-      status: "complete",
-      resultStatus,
-      postId: fixture.id,
-    });
+    const info = vi.spyOn(console, "info");
+    await expect(fixture.run()).resolves.toMatchObject({ status: "failed" });
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining('"postIds":"' + fixture.id + '"'),
+    );
+    const state = await fixture.state();
+    expect(state.status).toBe("pending");
+    expect(Number(state.nextRunAt)).toBeGreaterThan(fixture.nowMs);
+    await expect(fixture.run()).resolves.toMatchObject({ status: "not_due" });
+    await expect(fixture.state()).resolves.toEqual(state);
     await fixture.expectPreserved();
   });
 }
