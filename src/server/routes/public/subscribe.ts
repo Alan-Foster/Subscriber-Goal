@@ -1,3 +1,4 @@
+import { getPostViewData } from "./postViewData";
 import type { Request, Response, Router } from "express";
 import { context, reddit, redis, realtime } from "@devvit/web/server";
 import type {
@@ -6,7 +7,7 @@ import type {
   SubscribeResponse,
 } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
-import { checkCompletionStatus, getSubGoalData } from "../../data/subGoalData";
+import { checkCompletionStatus } from "../../data/subGoalData";
 import { resolveShareUsername } from "../../utils/usernameSharePolicy";
 import {
   ctaOnlyPostKind,
@@ -78,7 +79,7 @@ export function registerSubscribeRoutes(router: Router): void {
 
     try {
       logSubscribePhase(operationId, postId, "started");
-      const subGoalData = await getSubGoalData(redis, postId, context.postData);
+      const subGoalData = await getPostViewData(postId);
       const body = req.body as SubscribeRequest | undefined;
       const attemptId = body?.attemptId;
       if (attemptId !== undefined && !isValidSubscriptionAttemptId(attemptId)) {
@@ -415,6 +416,7 @@ async function sendSubscribeResponse({
   if (
     subscriberCreated &&
     subGoalData.postKind !== subscribeOnlyPostKind &&
+    !subGoalData.fromSnapshot &&
     subGoalData.goal &&
     newSubscriberCount >= subGoalData.goal
   ) {

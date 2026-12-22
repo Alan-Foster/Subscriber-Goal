@@ -1,3 +1,4 @@
+import { getPostViewData } from "./postViewData";
 import {
   defaultAfterSubscribeAction,
   getEffectiveAfterSubscribeActions,
@@ -10,7 +11,7 @@ import type {
   SubscribeOnlyState,
 } from "../../../shared/types/api";
 import { getPublicAppSettings } from "../../settings";
-import { getSubGoalData } from "../../data/subGoalData";
+
 import { isTrackedSubscriber } from "../../data/subscriberStats";
 import {
   observeDailySubscriberCount,
@@ -95,7 +96,7 @@ export type CurrentSubreddit = Awaited<
   ReturnType<typeof reddit.getCurrentSubreddit>
 >;
 
-export type SubGoalData = Awaited<ReturnType<typeof getSubGoalData>>;
+export type SubGoalData = Awaited<ReturnType<typeof getPostViewData>>;
 
 type CurrentUserContext = {
   user: { id: string; username: string } | null;
@@ -237,8 +238,7 @@ export const buildState = async (
   dependencies: BuildStateDependencies = {},
 ): Promise<SubGoalState> => {
   const subGoalData =
-    dependencies.subGoalData ??
-    (await getSubGoalData(redis, postId, context.postData));
+    dependencies.subGoalData ?? (await getPostViewData(postId));
   if (subGoalData.postKind === subscribeOnlyPostKind) {
     return await buildSubscribeOnlyState(postId, subGoalData, undefined, {
       subredditPromise: dependencies.subredditPromise,
@@ -552,7 +552,7 @@ export async function buildTinyInit(
 
 export const buildSubscribeOnlyState = async (
   postId: string,
-  subGoalData: Awaited<ReturnType<typeof getSubGoalData>>,
+  subGoalData: Awaited<ReturnType<typeof getPostViewData>>,
   options?: {
     subscribersOverride?: number;
     observedSubscribers?: number;

@@ -1,3 +1,4 @@
+import { getPostViewData } from "./postViewData";
 import {
   createDefaultCreatePostAction,
   dynamicAfterSubscribeActionTypes,
@@ -10,7 +11,7 @@ import type {
 } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
 import { getPublicAppSettings } from "../../settings";
-import { getSubGoalData } from "../../data/subGoalData";
+
 import { isSubredditBlacklisted } from "../../utils/subredditBlacklist";
 import { getRecentCommunityPostIds } from "../../data/ctaActivity";
 import { logDiagnostic } from "../../../shared/diagnostics";
@@ -58,11 +59,7 @@ export function registerAfterSubscribeTargetRoutes(router: Router): void {
         return;
       }
       try {
-        const subGoalData = await getSubGoalData(
-          redis,
-          postId,
-          context.postData,
-        );
+        const subGoalData = await getPostViewData(postId);
         const subreddit = await reddit.getCurrentSubreddit();
         const actions = effectiveGoalActions(subGoalData, subreddit);
         // Follow-up actions never require joining: every viewer, joined or

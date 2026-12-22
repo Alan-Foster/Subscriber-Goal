@@ -1,8 +1,9 @@
+import { getPostViewData } from "./postViewData";
 import type { Router } from "express";
 import { context, redis } from "@devvit/web/server";
 import type { RecordCtaClickResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
-import { getSubGoalData } from "../../data/subGoalData";
+
 import { isClickActivityPreset, recordCtaClick } from "../../data/ctaActivity";
 import { getUtcDayStartMs } from "../../data/subscriberDailyStats";
 import { logDiagnostic, logDiagnosticOnce } from "../../../shared/diagnostics";
@@ -25,7 +26,7 @@ export function registerCtaClickRoutes(router: Router): void {
       return;
     }
     try {
-      const subGoalData = await getSubGoalData(redis, postId, context.postData);
+      const subGoalData = await getPostViewData(postId);
       if (
         subGoalData.afterSubscribeAction.type === "disabled" ||
         !isClickActivityPreset(subGoalData.afterSubscribePreset)
