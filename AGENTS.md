@@ -119,6 +119,36 @@ Add to this list only from the docs or from a confirmed answer by the Devvit AI 
 - Never run `npm run deploy` or `npm run launch`. Never run `devvit upload` or `devvit publish`.
 - Regenerate `package-lock.json` only when dependencies change, and confirm the diff has no unrelated changes (an older npm once dropped `libc` fields from it).
 
+### Temporary workspaces
+
+Keep temporary worktrees and files together **outside OneDrive**. On Windows use
+`%USERPROFILE%\AppData\Local\Subscriber-Goal\work`. On other systems use
+`${XDG_CACHE_HOME:-$HOME/.cache}/Subscriber-Goal/work`. Verify the resolved
+root is outside synced folders and the repository. If the sandbox blocks that
+location, request access. Never fall back to the app, its parent or a synced Desktop.
+
+Use one unique task directory per PR, issue, card or experiment. For example,
+in PowerShell 7, replace `audit-123` with the task name and check the path before creation.
+
+```powershell
+$workRoot = Join-Path $env:USERPROFILE 'AppData\Local\Subscriber-Goal\work'
+$task = Join-Path $workRoot ("audit-123-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$headTree = Join-Path $task 'head'
+$baseTree = Join-Path $task 'base'
+$artifacts = Join-Path $task 'artifacts'
+New-Item -ItemType Directory -Path $artifacts -ErrorAction Stop | Out-Null
+```
+
+- Use absolute paths for `git worktree add`. Put the working checkout in `head`, any comparison checkout in `base`, and logs, snapshots, probes, scratch scripts and benchmark results in `artifacts`. Run builds and tests inside the task checkout. Keep requested deliverables where the user asked for them.
+- Prefer an independent `npm ci` in a fresh checkout. For matching manifests, lockfiles and runtime, a task may reference an existing compatible `node_modules` via a junction or symlink for read-only use. Record the link and target. Redirect tool caches outside shared dependencies. Use an isolated install for dependency changes or tools that write there. Never run an install, prune, clean or recursive delete through a shared link.
+
+#### Safe worktree cleanup
+
+1. On completion or interruption, stop task-owned processes. Check `git worktree list --porcelain`, `git status --short --branch --untracked-files=all` and ignored files in each checkout. Preserve unsaved work, unpushed commits and unique evidence. Keep resumable work and report its path. Recheck retained worktrees when their PR merges or closes.
+2. Before **any** removal, including `git worktree remove`, verify the exact registered path belongs to this task and lies under the resolved workspace root. Inspect the path, its ancestors and contents for junctions, symlinks and other reparse points without following them. Git status can hide an ignored `node_modules` link.
+3. For a verified task-owned Windows junction, confirm the link path, type and expected target with `Get-Item -Force -LiteralPath $link`, then detach **only the junction** with `[System.IO.Directory]::Delete($link, $false)`. For a symlink, unlink only the link. Verify the link is gone and the target is intact. Stop and report unexpected links, mismatched paths or failed checks. Never recurse through a link or delete its target.
+4. From outside the checkout, remove each clean, disposable worktree with `git worktree remove -- "<absolute-path>"`. Never force removal or recursively delete the task root as a shortcut. Remove only verified disposable artifacts and empty task directories. Confirm the result with `git worktree list` and report anything retained. Leave the owner's dependencies, coverage, stashes and unrelated worktrees alone.
+
 ### Keep local main current
 
 The **main checkout** is the folder that has `main` checked out (`git worktree list` shows it). The repository owner edits there and expects it to match `origin/main`.

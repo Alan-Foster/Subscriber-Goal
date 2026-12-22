@@ -43,23 +43,21 @@ A resumed run follows the same steps, with the changes in "Resuming".
    example, approve running outside the sandbox or with write access), then
    run it again. Do all of these before step 1:
    - Fetch: `git fetch origin`.
-   - Create your worktree and branch from the latest `main`, next to the
-     starting folder:
-     `git worktree add ../card-<N> -b agent/card-<N> origin/main`. If the
+   - Follow [Temporary workspaces](../AGENTS.md#temporary-workspaces) to
+     create one `card-<N>-<unique-id>` task directory outside OneDrive.
+     Use that guide's PowerShell variables and save output in `$artifacts`.
+     Create the worktree with
+     `git worktree add -b agent/card-<N> "$headTree" origin/main`. If the
      branch or folder already exists and the request didn't say "Resume",
      stop and report: a previous run left it, and the maintainer decides
      whether to resume it or delete it. When resuming, don't create
      anything: see "Resuming".
    - Reach GitHub: `gh auth status` and `gh issue view <N>`.
    - Push, from the worktree: `git push --dry-run origin agent/card-<N>`.
-   - Install and run, in the worktree: `npm ci`, then
-     `npx vitest --version`. (Optional on Windows, to skip `npm ci`: link
-     the starting folder's modules with
-     `cmd /c mklink /J ..\card-<N>\node_modules <starting folder>\node_modules`.
-     Remove a link only with `cmd /c rmdir`, never `rm -rf`, which would
-     delete the real folder's contents.)
+   - Set up dependencies per the workspace guide and run
+     `npx vitest --version` in the worktree.
 
-   From here on, run every command in `../card-<N>`.
+   Run commands in `$headTree` except for the baseline run and cleanup.
 
    If a permission is still refused after you've asked, stop and report which
    check failed and the exact error.
@@ -98,14 +96,14 @@ A resumed run follows the same steps, with the changes in "Resuming".
    stubbed" lists. Include the positive control and the replay case.
 5. **Run them on the baseline** in a separate, temporary worktree. Never
    check out the baseline in your own worktree or the starting folder.
-   - `git worktree add --detach ../card-<N>-baseline <baseline>`
+   - `git worktree add --detach "$baseTree" <baseline>`
    - Copy only your new test files into it (no fix code), give it
      `node_modules` the same way as in step 0, and run the focused command
      there.
    - Every regression case must fail for the reason the card gives, and
      every guard must pass. Save the output.
-   - Remove it: remove a `node_modules` link with `cmd /c rmdir` first, then
-     `git worktree remove --force ../card-<N>-baseline`.
+   - Remove only the test copies you added. Follow
+     [Safe worktree cleanup](../AGENTS.md#safe-worktree-cleanup) for the base checkout.
    - If a regression passes on the baseline, the behavior already holds:
      don't fix anything for it, and say so in the report.
    - If it fails for a different reason, that's a discrepancy: handle it
@@ -194,7 +192,7 @@ Use this only when the request says "Resume". The card may have changed
 since the last run, so treat it as new.
 
 - **Step 0:** find the existing worktree with `git worktree list` (the one on
-  `agent/card-<N>`; it may not be at `../card-<N>`). Don't create a new one.
+  `agent/card-<N>`). Recover the task paths from its location. Don't create a new one.
   If none exists, stop and report. In it, confirm `git status` is clean and
   the branch is pushed or can be (`git push --dry-run`). Run the other step 0
   checks as usual. Don't rebase or merge `main`: the card's baseline commit
@@ -231,6 +229,7 @@ End with these sections, in this order. Write "None" where empty.
 
 ## Cleanup (maintainer, after the PR is merged or closed)
 
-Don't clean up after a stop you plan to resume. From the starting folder: remove a `node_modules` link with
-`cmd /c rmdir ..\card-<N>\node_modules` if one was made, then
-`git worktree remove ../card-<N>` and `git branch -D agent/card-<N>`.
+Keep resumable work. Otherwise follow
+[Safe worktree cleanup](../AGENTS.md#safe-worktree-cleanup), including the
+shared dependency link checks. Only delete an authorized, merged local branch
+with `git branch -d agent/card-<N>`. Preserve unmerged branches.

@@ -42,11 +42,14 @@ model from the one that wrote the PR.
 ## Steps
 
 0. **Set up.** Record the PR number, the base commit and the head commit
-   (`gh pr view <N> --json baseRefOid,headRefOid,files`). Create a
-   temporary worktree at the head commit next to the starting folder:
-   `git fetch origin pull/<N>/head` then
-   `git worktree add --detach ../audit-<N> <head commit>`. In it, run
-   `npm ci`. Run every later command there.
+   (`gh pr view <N> --json baseRefOid,headRefOid,files`). Follow
+   [Temporary workspaces](../AGENTS.md#temporary-workspaces) to create one
+   `audit-<N>-<unique-id>` directory outside OneDrive. Keep both checkouts and
+   all temporary output there. The commands below use that guide's PowerShell variables.
+   Run `git fetch origin pull/<N>/head`, then
+   `git worktree add --detach "$headTree" <head-commit>`. Verify the checked-out
+   commit matches the recorded head. Set up dependencies per the guide.
+   Run checks in the head checkout and save logs in `$artifacts`.
 
 1. **Read the spec.** Open the linked issue or card, and any issue it links.
    List each behavior it promises, including edge cases and acceptance
@@ -79,8 +82,9 @@ model from the one that wrote the PR.
       `stryker.config.json`'s `mutate` list, also run
       `npx stryker run --mutate <file>` and list mutants that survived on
       changed lines.
-   3. **Bug fixes.** Copy the PR's new tests into a second temporary
-      worktree at the base commit and run them. Each regression test must
+   3. **Bug fixes.** Run `git worktree add --detach "$baseTree" <base-commit>`.
+      Set up dependencies for that revision, copy the PR's new tests into
+      the base checkout and run them there. Each regression test must
       fail there for the reason the issue gives. One that passes doesn't test
       the fix.
    4. **Test quality.** Check the PR's tests against `docs/testing.md`. Look
@@ -104,9 +108,11 @@ model from the one that wrote the PR.
    and each agent default. If a claim changes a finding, update the finding
    and say why.
 
-6. **Report** (below), then remove the worktrees
-   (`git worktree remove --force ../audit-<N>`, and the base worktree if you
-   made one).
+6. **Report and clean up.** Save the findings and evidence for the report below.
+   Undo only your deliberate breaks and remove only the test copies you added.
+   Follow [Safe worktree cleanup](../AGENTS.md#safe-worktree-cleanup) for both
+   checkouts, including on early exit. Detach verified shared dependency links
+   before invoking Git removal. Report any retained paths and the reason.
 
 ## Report
 
