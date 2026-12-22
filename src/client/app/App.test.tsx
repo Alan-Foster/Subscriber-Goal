@@ -92,6 +92,7 @@ vi.mock("./notificationFeatureFlags", () => ({
 }));
 
 import { App } from "./App";
+import * as statisticsView from "./pages/loadStatisticsView";
 
 describe("App", () => {
   const statisticsMetric = {
@@ -298,6 +299,28 @@ describe("App", () => {
     container.remove();
   });
 
+  it("keeps the report module out of ineligible and unopened goals", async () => {
+    const load = vi.spyOn(statisticsView, "loadStatisticsView");
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(<App />));
+      expect(container.querySelector('[aria-label="Statistics"]')).toBeNull();
+      hoisted.state = {
+        ...hoisted.createState(),
+        canViewStatistics: true,
+      } as SubGoalState;
+      await act(async () => root.render(<App />));
+      expect(
+        container.querySelector('[aria-label="Statistics"]'),
+      ).not.toBeNull();
+      expect(load).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      load.mockRestore();
+    }
+  });
+
   it("shows the private statistics page only when eligible and returns to main", async () => {
     hoisted.state = {
       ...hoisted.createState(),
@@ -324,6 +347,7 @@ describe("App", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
+    await act(async () => vi.dynamicImportSettled());
     expect(
       container.querySelector('[data-statistics-page="true"]'),
     ).not.toBeNull();

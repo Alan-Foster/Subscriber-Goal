@@ -8,7 +8,7 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
       "compensation": "statistics_load_failed reports a rejected request or HTTP failure for the requested period. Unmount aborts deliberately stay quiet."
     },
     "1.02": {
@@ -18,7 +18,7 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: renders unavailable values for a report with no data; src/client/app/pages/StatisticsPage.test.tsx: shows the load error, not values, for %s",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
       "compensation": "A parse failure uses the same warning as a transport error. A wrong value passing validation can still render."
     },
     "1.03": {
@@ -56,8 +56,8 @@
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
       "note": "The page's load error stays in the browser.",
       "by": "W3",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "1.07": {
       "tests": "not_relevant",
@@ -82,8 +82,8 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "2.02": {
       "tests": "covered",
@@ -92,8 +92,8 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "2.03": {
       "tests": "not_relevant",
@@ -137,7 +137,7 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
       "compensation": "A failed load logs the requested hours. The test sees a retry for the same period, but the warning cannot detect a disabled or missing retry action."
     },
     "2.09": {
@@ -147,8 +147,8 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "3.01": {
       "tests": "not_relevant",
@@ -629,8 +629,8 @@
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
       "note": "A failed load shows an error, not zeros; missing data shows as unavailable.",
       "by": "S9",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "9.04": {
       "tests": "covered",
@@ -831,8 +831,8 @@
       "records": ["R-W2-01"],
       "by": "W3",
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
-      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:72 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
+      "compensation": "Failed report loads log statistics_load_failed at StatisticsPage.tsx:43 (forwarded via POST /api/client-diagnostic, capped at 5 reports/page); silent visual or disabled-control issues cannot emit a runtime diagnostic."
     },
     "11.09": {
       "tests": "covered",
@@ -942,7 +942,7 @@
       "records": ["R-W2-01"],
       "test": "src/client/app/pages/StatisticsPage.test.tsx: shows the load error and retries the same period",
       "by": "W3",
-      "evidence": "src/client/app/pages/StatisticsPage.tsx:72",
+      "evidence": "src/client/app/pages/StatisticsPage.tsx:43",
       "compensation": "The dashboard warning may be forwarded subject to the client reporting budget. Renaming the warning survived the load-error tests, which assert visible recovery only."
     },
     "13.05": {

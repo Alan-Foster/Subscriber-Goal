@@ -1,8 +1,73 @@
-import type { RefObject } from "react";
+import { useRef } from "react";
+import { showToast } from "@devvit/web/client";
+import { logDiagnostic } from "../../../shared/diagnostics";
 import type { StatisticsResponse } from "../../../shared/types/api";
 import { translate } from "../../../shared/i18n/catalog";
 import type { SubGoalLanguage } from "../../../shared/subGoalPostI18n";
 import { StatisticsTable } from "./StatisticsTable";
+
+const writeClipboard = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard" },
+      cause,
+    );
+    return false;
+  }
+};
+
+/** Selects the JSON, which stays selected for a manual copy if this fails. */
+const copySelection = (input: HTMLInputElement | null): boolean => {
+  input?.focus();
+  input?.select();
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Keep copying available when the webview denies Clipboard API access.
+    return document.execCommand("copy");
+  } catch (cause) {
+    logDiagnostic(
+      "warn",
+      "statistics_copy_failed",
+      { workflow: "statistics", phase: "clipboard_fallback" },
+      cause,
+    );
+    return false;
+  }
+};
+
+const useStatisticsExport = (
+  report: StatisticsResponse,
+  language: SubGoalLanguage,
+) => {
+  const jsonInputRef = useRef<HTMLInputElement>(null);
+  const json = JSON.stringify(report);
+  const copyJson = async () => {
+    const copied =
+      (await writeClipboard(json)) || copySelection(jsonInputRef.current);
+    try {
+      showToast({
+        text: translate(
+          language,
+          copied ? "statistics.copied" : "statistics.copyFailed",
+        ),
+        appearance: copied ? "success" : "neutral",
+      });
+    } catch (cause) {
+      logDiagnostic(
+        "warn",
+        "statistics_copy_failed",
+        { workflow: "statistics", phase: "toast" },
+        cause,
+      );
+    }
+  };
+
+  return { json, jsonInputRef, copyJson };
+};
 
 const coverageSummary = (coverage: StatisticsResponse["coverage"]): string =>
   (
@@ -22,16 +87,14 @@ const coverageSummary = (coverage: StatisticsResponse["coverage"]): string =>
 export const StatisticsReport = ({
   report,
   language,
-  json,
-  jsonInputRef,
-  copyJson,
 }: {
   report: StatisticsResponse;
   language: SubGoalLanguage;
-  json: string;
-  jsonInputRef: RefObject<HTMLInputElement | null>;
-  copyJson: () => Promise<void>;
 }) => {
+  const { json, jsonInputRef, copyJson } = useStatisticsExport(
+    report,
+    language,
+  );
   return (
     <>
       <StatisticsTable metrics={report.metrics} />
