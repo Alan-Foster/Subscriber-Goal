@@ -27,7 +27,7 @@ type ProbeResult = {
     | "unavailable"
     | "denied"
     | "read_failed"
-    | "missing"
+    | "no_data"
     | "kind_only"
     | "invalid"
     | "unsupported"
@@ -44,12 +44,13 @@ function compareSnapshot(
   id: string,
   baseline: string,
 ): ProbeResult {
+  // Devvit 0.15.8 can return undefined for an unreadable response as well as absent data.
   if (
     data === undefined ||
     data === null ||
     (isObject(data) && Object.keys(data).length === 0)
   )
-    return { outcome: "missing" };
+    return { outcome: "no_data" };
   const kind = resolvePostKindFromPostData(data);
   if (!kind || !isObject(data)) return { outcome: "invalid" };
   if (!("goal" in data)) return { outcome: "kind_only" };
@@ -218,7 +219,12 @@ export function registerPostDataProbe(router: Router) {
         layout,
       });
       if (!code) {
-        res.json({ showToast: "Post Data — " + outcome });
+        res.json({
+          showToast:
+            outcome === "no_data"
+              ? "Post Data — no_data (absent or unreadable)"
+              : "Post Data — " + outcome,
+        });
         return;
       }
       const input = parseInput(req.body);

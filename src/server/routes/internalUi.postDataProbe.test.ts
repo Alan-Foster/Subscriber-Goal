@@ -90,10 +90,16 @@ it.each([
     expect((await check("other", first.code)).outcome).toBe("changed");
   },
 );
-it("separates missing data, kind-only legacy data, incomplete and future snapshots", async () => {
+it("treats undefined from the SDK as inconclusive even when the post itself is readable", async () => {
+  vi.spyOn(world.redditImpl, "getPostData").mockResolvedValueOnce(undefined);
+  expect(await check()).toEqual({ outcome: "no_data" });
+  expect((await check()).outcome).toBe("baseline");
+});
+
+it("separates empty data, kind-only legacy data, incomplete and future snapshots", async () => {
   const post = world.redditImpl.posts.get(postId)!;
   for (const [data, outcome] of [
-    [{}, "missing"],
+    [{}, "no_data"],
     [{ postKind: snapshot.postKind }, "kind_only"],
     [{ ...snapshot, goal: { v: 1 } }, "invalid"],
     [{ ...snapshot, goal: { ...goal, v: 2 } }, "unsupported"],
