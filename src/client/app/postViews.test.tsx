@@ -1600,3 +1600,83 @@ it("ends a hanging init and bounded recovery with a manual retry", async () => {
   expect(request).toHaveBeenCalledTimes(attempts);
   expect(container.querySelector("button")?.textContent).toBe("Try again");
 });
+it.each(["regular", "short", "tiny", "cta"])(
+  "starts one %s init before render and adopts it through Strict Mode",
+  async (height) => {
+    const compact = height === "tiny" || height === "cta";
+    const finish = holdInit(undefined);
+    await act(async () => root.unmount());
+    onTestFinished(() => setDiagnosticReporter(undefined));
+    const calls = () =>
+      request.mock.calls.filter(([url]) => url === "/api/init");
+    let beforeRender = 0;
+    await act(async () => {
+      root = mountClientRoot(
+        container,
+        compact ? SubscribeOnlyApp : App,
+        compact ? "subscribe_only_app" : "goal_app",
+      );
+      beforeRender = calls().length;
+      finish(reply(height));
+    });
+    expect(beforeRender).toBe(1);
+    expect(calls()).toHaveLength(1);
+    expect(calls()[0]?.[1]?.headers).toMatchObject({
+      "X-SG-Event-ID": expect.any(String),
+      "X-SG-Goal-Display": "progressive",
+      "X-SG-Tiny-Display": "wide",
+      "X-SG-CTA-Display": "wide",
+    });
+    expect(
+      control(height === "cta" ? "Visit community" : "Join").matches(
+        ":disabled",
+      ),
+    ).toBe(false);
+  },
+);
+
+it("aborts the adopted init on unmount without restarting it", async () => {
+  await act(async () => root.unmount());
+  onTestFinished(() => setDiagnosticReporter(undefined));
+  holdInit(undefined);
+  await act(async () => {
+    root = mountClientRoot(container, App, "goal_app");
+  });
+  const calls = request.mock.calls.filter(([url]) => url === "/api/init");
+  expect(calls).toHaveLength(1);
+  const signal = calls[0]?.[1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  await act(async () => root.unmount());
+  expect(signal?.aborted).toBe(true);
+});
+
+it("recovers an early rejection with the same load event", async () => {
+  await act(async () => root.unmount());
+  onTestFinished(() => setDiagnosticReporter(undefined));
+  const headers = vi
+    .spyOn(analytics, "statisticsRequestHeaders")
+    .mockImplementationOnce(() => {
+      throw new Error("header failure");
+    });
+  const error = vi.spyOn(console, "error");
+  request.mockImplementation(async (url) =>
+    url === "/api/init" ? reply("regular") : Response.json({}),
+  );
+  await act(async () => {
+    root = mountClientRoot(container, App, "goal_app");
+    expect(headers).toHaveBeenCalledTimes(1);
+  });
+  expect(error.mock.calls.flat().join(" ")).toContain(
+    "client_async_handler_failed",
+  );
+  expect(container.textContent).toContain(
+    getSubGoalPostMessages("en").loadError,
+  );
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
+  const init = request.mock.calls.filter(([url]) => url === "/api/init");
+  expect(init).toHaveLength(1);
+  expect(init[0]?.[1]?.headers).toMatchObject({
+    "X-SG-Event-ID": headers.mock.calls[0]?.[0],
+  });
+  expectCount("regular", 123);
+});

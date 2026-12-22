@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -14,38 +15,9 @@ import type {
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { localizeError } from "../../../shared/i18n/errors";
 import { requestJsonWithRetry } from "../../utils/fetchWithRetry";
-import { markInitEnd, markInitStart } from "../../utils/startupPerformance";
-import {
-  createStatisticsEventId,
-  statisticsRequestHeaders,
-} from "../../analytics/statisticsAnalytics";
-import { isInitResponse, isRefreshResponse } from "./stateValidation";
-
-import { isWideViewport } from "../useWideViewport";
-
-function initHeaders(eventId: string | null) {
-  const display =
-    typeof window.matchMedia === "function"
-      ? isWideViewport()
-        ? "wide"
-        : "button-only"
-      : undefined;
-  return {
-    ...statisticsRequestHeaders(eventId ?? undefined),
-    "X-SG-Goal-Display": "progressive",
-    ...(display
-      ? { "X-SG-CTA-Display": display, "X-SG-Tiny-Display": display }
-      : {}),
-  };
-}
-
-const initRetryOptions = {
-  maxDurationMs: 10_000,
-  initialDelayMs: 200,
-  delayMultiplier: 2,
-  maxDelayMs: 1500,
-  attemptTimeoutMs: 5_000,
-} as const;
+import { createStatisticsEventId } from "../../analytics/statisticsAnalytics";
+import { isRefreshResponse } from "./stateValidation";
+import { InitialRequestContext, requestInit } from "./initialRequest";
 
 const recoveryWindowMs = 30000;
 const recoveryIntervalMs = 5000;
@@ -70,25 +42,20 @@ export function useSubGoalLoading({
   );
   const loading = phase === "loading";
   const initResponse = useRef<InitResponse | undefined>(undefined);
-  const loadEventIdRef = useRef<string | null>(null);
-  loadEventIdRef.current ??= createStatisticsEventId();
+  const initial = useContext(InitialRequestContext);
+  const [eventId] = useState(
+    () => initial?.eventId ?? createStatisticsEventId(),
+  );
 
   useEffect(() => {
     if (!loading) return;
+    const early = initial?.attach();
     const controller = new AbortController();
-    const { signal } = controller;
     let cancelled = false;
 
     const runInit = async () => {
-      markInitStart();
-      const result = await requestJsonWithRetry<InitResponse>(
-        "/api/init",
-        {
-          signal,
-          headers: initHeaders(loadEventIdRef.current),
-        },
-        { ...initRetryOptions, validate: isInitResponse },
-      );
+      const result = await (early?.response ??
+        requestInit(eventId, controller.signal));
       if (cancelled || result.aborted) {
         return;
       }
@@ -97,7 +64,6 @@ export function useSubGoalLoading({
         setPhase("settled");
         return;
       }
-      markInitEnd();
       initResponse.current = result.data ?? undefined;
       setState(result.data?.state ?? null);
       setError(null);
@@ -118,9 +84,10 @@ export function useSubGoalLoading({
 
     return () => {
       cancelled = true;
+      early?.release();
       controller.abort();
     };
-  }, [loading, setError, setState]);
+  }, [initial, eventId, loading, setError, setState]);
 
   useEffect(() => {
     if (phase !== "settled" || state !== null || prohibited) {
@@ -148,14 +115,7 @@ export function useSubGoalLoading({
         return;
       }
 
-      const result = await requestJsonWithRetry<InitResponse>(
-        "/api/init",
-        {
-          signal: controller.signal,
-          headers: initHeaders(loadEventIdRef.current),
-        },
-        { ...initRetryOptions, validate: isInitResponse },
-      );
+      const result = await requestInit(eventId, controller.signal);
       if (controller.signal.aborted || result.aborted) {
         return;
       }
@@ -169,7 +129,6 @@ export function useSubGoalLoading({
         return;
       }
 
-      markInitEnd();
       initResponse.current = result.data ?? undefined;
       setState(nextState);
       setError(null);
@@ -198,7 +157,7 @@ export function useSubGoalLoading({
         window.clearTimeout(timeoutId);
       }
     };
-  }, [phase, loadError, prohibited, setError, setState, state]);
+  }, [eventId, phase, loadError, prohibited, setError, setState, state]);
 
   useDeferredDetails(state, setState, initResponse);
 
