@@ -108,13 +108,11 @@ async function handleInit(req: Request, res: Response): Promise<void> {
     const [
       blacklistResult,
       goalDataResult,
-      subredditResult,
       subscriberResult,
       compactStateResult,
     ] = await Promise.allSettled([
       blacklistPromise,
       goalDataPromise,
-      subredditPromise,
       trackedSubscriberPromise,
       compactStatePromise,
     ]);
@@ -129,19 +127,17 @@ async function handleInit(req: Request, res: Response): Promise<void> {
     if (goalDataResult.status === "rejected") {
       throw goalDataResult.reason;
     }
-    if (subredditResult.status === "rejected") {
-      throw subredditResult.reason;
-    }
     if (subscriberResult.status === "rejected") {
       throw subscriberResult.reason;
     }
     if (compactStateResult.status === "rejected")
       throw compactStateResult.reason;
+    // Compact posts await the community themselves, only when they need it.
     const state =
       compactStateResult.value ??
       (await buildState(postId, undefined, {
         subGoalData: goalDataResult.value,
-        subredditPromise: Promise.resolve(subredditResult.value),
+        subredditPromise: Promise.resolve(await subredditPromise),
         subscriberCountReadAtMs,
         trackedSubscriberPromise: Promise.resolve(subscriberResult.value),
         userContextPromise,

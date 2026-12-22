@@ -1288,3 +1288,136 @@ it.each(["tiny", "cta"])(
     expect((await read("refresh")).status).toBe(503);
   },
 );
+
+const community = { id: "t5_example", name: "ExampleSub", nsfw: false };
+async function savedButton(height: "tiny" | "cta", type: string) {
+  await savedGoal(height);
+  await store.hSet("subscriber_goals", {
+    t3_view_subreddit_display_name: "EXAMPLEsub",
+    t3_view_after_subscribe_action: type,
+    t3_view_after_subscribe_button_text: "Open the page",
+    ...(type === "link"
+      ? { t3_view_after_subscribe_url: "https://example.com/" }
+      : {}),
+  });
+}
+const buttonOnlyInit = (height: "tiny" | "cta", eventId?: string) =>
+  height === "cta"
+    ? read("init", eventId, true)
+    : read("init", eventId, false, "button-only");
+const settledSoon = async <T>(pending: Promise<T>) =>
+  await Promise.race([
+    pending,
+    new Promise<"waiting">((resolve) =>
+      setTimeout(() => resolve("waiting"), 150),
+    ),
+  ]);
+
+it.each([
+  ["tiny", "link"],
+  ["tiny", "newest-post"],
+  ["tiny", "disabled"],
+  ["cta", "link"],
+  ["cta", "newest-post"],
+] as const)(
+  "serves a button-only %s post with a %s action while the community read stalls (#577)",
+  async (height, type) => {
+    await savedButton(height, type);
+    sdk.reddit.getCurrentSubreddit.mockReturnValue(new Promise(() => {}));
+    expect(await settledSoon(buttonOnlyInit(height, attempt))).toMatchObject({
+      status: 200,
+      body: {
+        state: {
+          postHeight: height,
+          afterSubscribeAction: { type },
+          subreddit: { name: "EXAMPLEsub", subscribers: null, growth: null },
+        },
+      },
+    });
+    expect(sdk.reddit.getCurrentSubreddit).toHaveBeenCalledTimes(1);
+    await store.set(blacklistLastKnownKey, '["examplesub"]');
+    expect(await settledSoon(buttonOnlyInit(height))).toMatchObject({
+      status: 403,
+    });
+  },
+);
+
+it.each([
+  ["tiny", false, "top-post-day"],
+  ["tiny", true, "link"],
+  ["tiny", undefined, "link"],
+  ["cta", false, "top-post-day"],
+  ["cta", true, "link"],
+  ["cta", undefined, "link"],
+] as const)(
+  "holds a button-only %s Top Post button until NSFW (%s) is known, then shows %s (#577)",
+  async (height, nsfw, shown) => {
+    await savedButton(height, "top-post-day");
+    let finish!: (value: unknown) => void;
+    sdk.reddit.getCurrentSubreddit.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pending = buttonOnlyInit(height);
+    expect(await settledSoon(pending)).toBe("waiting");
+    finish({ ...community, nsfw });
+    expect(await pending).toMatchObject({
+      status: 200,
+      body: { state: { afterSubscribeAction: { type: shown } } },
+    });
+  },
+);
+
+it.each(["regular", "tiny", "cta"] as const)(
+  "keeps wide and full %s init waiting for the community (#577)",
+  async (height) => {
+    if (height !== "regular") await savedButton(height, "newest-post");
+    let finish!: (value: unknown) => void;
+    sdk.reddit.getCurrentSubreddit.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pending = read("init", undefined, "wide", "wide", true);
+    expect(await settledSoon(pending)).toBe("waiting");
+    finish({ ...community, numberOfSubscribers: 123 });
+    expect(await pending).toMatchObject({
+      status: 200,
+      body: { state: { subreddit: { subscribers: 123 } } },
+    });
+  },
+);
+
+it("waits for the community when an Action Button post has no saved name (#577)", async () => {
+  await savedButton("cta", "newest-post");
+  await store.hDel("subscriber_goals", ["t3_view_subreddit_display_name"]);
+  let finish!: (value: unknown) => void;
+  sdk.reddit.getCurrentSubreddit.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const pending = buttonOnlyInit("cta");
+  expect(await settledSoon(pending)).toBe("waiting");
+  finish(community);
+  expect(await pending).toMatchObject({
+    body: { state: { subreddit: { name: "ExampleSub" } } },
+  });
+});
+
+it.each(["tiny", "cta"] as const)(
+  "logs a failed community read behind a usable %s button but still fails Top Post (#577)",
+  async (height) => {
+    const warn = vi.spyOn(console, "warn");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sdk.reddit.getCurrentSubreddit.mockRejectedValue(failure);
+    await savedButton(height, "newest-post");
+    expect((await buttonOnlyInit(height)).status).toBe(200);
+    expect(diagnosticLines(warn, "subreddit_lookup_failed")).toEqual([
+      expect.objectContaining({ workflow: "post_view", phase: "button_only" }),
+    ]);
+    await savedButton(height, "top-post-day");
+    expect((await buttonOnlyInit(height)).status).toBe(503);
+  },
+);
