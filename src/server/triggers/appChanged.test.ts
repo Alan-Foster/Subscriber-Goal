@@ -290,6 +290,20 @@ describe("onAppChanged", () => {
     ).not.toHaveBeenCalled();
   });
 
+  it("leaves onboarding timers off when only prior Post Data is available", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    hoisted.reconcileOnboardingForLifecycle.mockResolvedValueOnce({
+      status: "unchanged",
+      reason: "post_data_only",
+    });
+    await onAppChanged({
+      lifecycleSource: "install",
+      installerUsername: "InstallingMod",
+    });
+    expect(hoisted.initializeOnboardingSubscriberGoal).not.toHaveBeenCalled();
+    expect(hoisted.scheduleOnboardingReminder).not.toHaveBeenCalled();
+  });
+
   it("initializes onboarding for installations", async () => {
     hoisted.context.subredditName = "SubGoal";
 

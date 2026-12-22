@@ -194,7 +194,13 @@ async function setUpLifecycleOnboarding(
       record: "R-S9-17",
     });
   }
-  if (automaticOnboardingEnabled) {
+  if (
+    automaticOnboardingEnabled &&
+    !(
+      reconciliation.status === "unchanged" &&
+      reconciliation.reason === "post_data_only"
+    )
+  ) {
     await initializeLifecycleOnboarding(lifecycleSource, eligibility);
   }
   await runLifecyclePhase(lifecycleSource, "onboarding_state_report", () =>

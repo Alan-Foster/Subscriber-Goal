@@ -129,6 +129,7 @@ export type OnboardingGoalCandidate = {
   completedTime?: number;
   autoCreateNextGoal?: boolean;
   autoCreateNextGoalConfigured?: boolean;
+  postDataOnly?: boolean;
   discoveryOrder: number;
 };
 
@@ -136,6 +137,7 @@ export type OnboardingHighlightEnsuranceResult =
   OnboardingDetectionDiagnostics & {
     status: "missing" | "existing" | "existing_not_highlighted" | "completed";
     unknownPostIds?: readonly LinkId[];
+    postDataOnly?: boolean;
     discoveryIncomplete?: boolean;
     postId?: string;
     source?: OnboardingExistingSource;
@@ -420,6 +422,13 @@ function createGoalInspector({
       source,
       ...(createdAtMs === undefined ? {} : { createdAtMs }),
       isHighlighted,
+      // Registry membership is rebuilt during discovery. It cannot prove the
+      // installation still has a configuration for a kind-only candidate.
+      ...(!candidate.data.hasPersistedGoal &&
+      metadata.classification === "ambiguous" &&
+      !metadata.postHeight
+        ? { postDataOnly: true }
+        : {}),
       ...metadata,
       ...(goalData?.goal === undefined ? {} : { goal: goalData.goal }),
       ...(goalData?.completedTime === undefined
