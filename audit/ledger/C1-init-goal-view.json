@@ -400,7 +400,7 @@
       "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer.",
       "by": "W1",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:79"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -682,7 +682,7 @@
       "note": "Unmounting clears the scheduled timer and aborts an active recovery fetch or retry delay. Mounted regular-view tests check for further requests and diagnostic noise. A mounted post can recover from an earlier failure.",
       "by": "S9",
       "test": "src/client/hooks/useSubGoal.test.tsx: clears the scheduled initialization recovery on unmount; src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/app/postViews.test.tsx: cancels recovery during %s on unmount",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91"
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:79"
     },
     "9.08": {
       "tests": "not_relevant",
@@ -802,7 +802,7 @@
       "records": ["R-W2-01", "R-S9-14"],
       "by": "W1",
       "test": "src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:79",
       "note": "After a startup exception the mounted view reports client_async_handler_failed, displays the localized load error and recovers on the next timer."
     },
     "11.04": {
@@ -963,7 +963,7 @@
       "records": ["R-W2-01", "R-S9-14"],
       "test": "src/client/app/postViews.test.tsx: keeps recovering when startup and the first retry both throw; src/client/app/postViews.test.tsx: 13A %s recovers when init throws before fetch; src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/utils/clientDiagnosticReporter.test.ts: posts the report to the client diagnostic route by default; src/server/routes/public/clientDiagnostic.integration.test.ts: re-emits a valid report with only allowlisted fields",
       "by": "W1",
-      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:91",
+      "evidence": "src/client/hooks/subGoal/useSubGoalLoading.ts:79",
       "note": "13A (#460). Unexpected startup and recovery exceptions keep the bounded recovery timer active. Separate tests show that the client root forwards diagnostics, the reporter posts them to the server route and that route re-emits them to the logs. No single test runs the whole chain."
     },
     "13.05": {
