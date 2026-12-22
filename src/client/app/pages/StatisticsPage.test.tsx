@@ -13,7 +13,15 @@ import * as view from "./loadStatisticsView";
 import { StatisticsPage } from "./StatisticsPage";
 import { getStatisticsMetricGroups } from "./statisticsMetricGroups";
 
-vi.mock("@devvit/web/client", () => ({ showToast: vi.fn() }));
+const devvit = vi.hoisted(() => ({
+  context: undefined as { appVersion?: string } | undefined,
+}));
+vi.mock("@devvit/web/client", () => ({
+  showToast: vi.fn(),
+  get context() {
+    return devvit.context;
+  },
+}));
 
 const unavailable: StatisticsComparableValue = {
   value: null,
@@ -188,6 +196,7 @@ describe("StatisticsPage", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", fetchReport);
     fetchReport.mockReset();
+    devvit.context = { appVersion: "2.9.1" };
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -304,6 +313,22 @@ describe("StatisticsPage", () => {
       "CTR invariant coverage: unavailable (0/24 hours). Post-join coverage: partial (3/24 hours).",
     );
   });
+
+  it.each([
+    ["the installed version", { appVersion: "2.9.1" }, "Statistics - 2.9.1"],
+    ["a later version", { appVersion: "3.0.0.4" }, "Statistics - 3.0.0.4"],
+    ["no version", {}, "Statistics"],
+    ["no context", undefined, "Statistics"],
+  ])(
+    "titles the page for %s, even when the report fails",
+    async (_, context, title) => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      devvit.context = context;
+      fetchReport.mockResolvedValue(new Response(null, { status: 503 }));
+      await renderPage();
+      expect(container.querySelector("h1")?.textContent).toBe(title);
+    },
+  );
 
   it("shows the load error and retries the same period", async () => {
     fetchReport.mockResolvedValueOnce(new Response(null, { status: 503 }));

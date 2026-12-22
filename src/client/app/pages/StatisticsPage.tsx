@@ -1,9 +1,9 @@
 import { useEffect, type ReactElement, useState } from "react";
+import { context } from "@devvit/web/client";
 import { apiRoutes } from "../../../shared/routes";
 import { logDiagnostic } from "../../../shared/diagnostics";
 import { translate } from "../../../shared/i18n/catalog";
 import type { SubGoalLanguage } from "../../../shared/subGoalPostI18n";
-
 import { loadStatisticsView } from "./loadStatisticsView";
 
 type Props = { onReturn: () => void; language: SubGoalLanguage };
@@ -65,6 +65,8 @@ const useStatisticsReport = (language: SubGoalLanguage) => {
 export const StatisticsPage = ({ onReturn, language }: Props) => {
   const { hours, setHours, report, loading, error, retry } =
     useStatisticsReport(language);
+  // The installed version, or a playtest version such as 2.9.1.4.
+  const version = context?.appVersion;
 
   return (
     <div
@@ -75,13 +77,15 @@ export const StatisticsPage = ({ onReturn, language }: Props) => {
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            className="cursor-pointer rounded-full border border-[color:var(--sg-border)] px-3 py-1 text-xs font-semibold"
+            className="cursor-pointer whitespace-nowrap rounded-full border border-[color:var(--sg-border)] px-3 py-1 text-xs font-semibold"
             onClick={onReturn}
           >
             {ui.return}
           </button>
-          <h1 className="text-base font-bold">{ui.title}</h1>
-          <div className="flex rounded-full border border-[color:var(--sg-border)] p-0.5 text-xs">
+          <h1 className="text-center text-base font-bold">
+            {version ? `${ui.title} - ${version}` : ui.title}
+          </h1>
+          <div className="flex whitespace-nowrap rounded-full border border-[color:var(--sg-border)] p-0.5 text-xs">
             {([24, 168] as const).map((period) => (
               <button
                 key={period}
