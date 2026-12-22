@@ -91,14 +91,3 @@ Changes marked #427 landed in that combined audit PR.
 This would have added false failures to the production logs for every community with a completed goal.
 
 **Fix:** the runner now returns `rescheduled` when its own run still owns the record and a new due time was saved. The cron summary lists it without counting a failure. If another run took over the record, the result is still `retry`. The app account gates and `processDueAppRepair` treat `rescheduled` as they treated `retry`, so no behavior changed.
-
-## Permanent tests
-
-`src/server/upgradeFrom282.test.ts` loads Redis state written by the real 2.8.2 server (`src/server/testing/fixtures/redis-2.8.2.json`) and drives the current server through its routes:
-
-- An active goal loads with its saved values, and an existing subscriber isn't counted twice.
-- The upgrade runs twice without losing a saved goal field, posting again or logging a cron failure.
-- One subscriber is erased from every 2.8.2 record, including the old log. The other subscriber's data stays.
-- A goal completed on 2.8.2 gets one successor, not before 24 hours, without a false cron failure.
-
-Changing the stored name of the subscriber rows, the old log, the goal hash or the completion time makes these tests fail. Changing the AutoGoal queue's name doesn't, because the app rebuilds a missing queue entry from the saved completion time.
