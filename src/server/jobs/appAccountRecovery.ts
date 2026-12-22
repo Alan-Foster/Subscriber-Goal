@@ -160,7 +160,9 @@ export async function resolveAppAccountRecoveryGate({
     ...(deadlineMs === undefined ? {} : { deadlineMs }),
   });
   const current = await redis.hGetAll(appAccountRecoveryStateKey);
-  if (result.get(recoveryJob.id) === "retry") return { status: "locked" };
+  const outcome = result.get(recoveryJob.id);
+  if (outcome === "retry" || outcome === "rescheduled")
+    return { status: "locked" };
   if (!current.incidentToken) return { status: "stale" };
   return {
     status: toRecoveryResultStatus(current.status),

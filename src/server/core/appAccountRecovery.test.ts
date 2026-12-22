@@ -214,6 +214,27 @@ describe("app account recovery", () => {
     );
   });
 
+  it("stays locked when its job is scheduled again during a successful recovery (#506)", async () => {
+    const dueAt = 60_000;
+    await redis.hSet(appAccountRecoveryStateKey, {
+      status: "pending",
+      incidentToken: "removal",
+      subredditName: "ExampleSub",
+      reason: "removal",
+      removedBy: "RemovingMod",
+      attempts: "1",
+      dueAt: String(dueAt),
+    });
+    moderatorResponses = [[moderator()]];
+    reddit.sendPrivateMessage.mockImplementationOnce(async () => {
+      await redis.hSet("app_account_recovery_job_v1_state", {
+        status: "pending",
+      });
+    });
+    await expect(tick(dueAt)).resolves.toEqual({ status: "locked" });
+    expect(reddit.sendPrivateMessage).toHaveBeenCalledOnce();
+  });
+
   it("resumes a retry from the stored deadline after one-off scheduling fails", async () => {
     const dueAt = 60_000;
     await redis.hSet(appAccountRecoveryStateKey, {

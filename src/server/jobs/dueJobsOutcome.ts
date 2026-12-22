@@ -6,8 +6,9 @@ import type { RunResult } from "./runner";
  * so the run summary shows which workers ran and how. A job that failed this
  * run (`retry`) or ran out of attempts (`exhausted`) is reported through
  * `fail`, which gives a recurring failure its repeat count. The runner has
- * already logged each of these. A saved deferral (`deferred`) is a normal
- * outcome and is only listed. A `budget` entry (keyed by the job, or by
+ * already logged each of these. A saved deferral (`deferred`) and a new due
+ * time saved while the job ran (`rescheduled`, #506) are normal outcomes and
+ * are only listed. A `budget` entry (keyed by the job, or by
  * `jobRunnerBudgetEntry` when the deadline passed before due jobs were known)
  * shows the run deferred work.
  */
