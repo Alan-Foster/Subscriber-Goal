@@ -24,6 +24,7 @@ export type RunResult =
   | "busy"
   | "complete"
   | "deferred"
+  | "rescheduled"
   | "retry"
   | "exhausted"
   | "budget";
@@ -345,13 +346,16 @@ async function persistJobOutcome<T extends JobRecord>(
   const { activeRunId, startedAt } = claim;
   if (outcome.status === "retry")
     return retryJob(redis, storage, claim, backoff, outcome.message);
+  let rescheduled = false;
   const finished = await updateJobRecord(redis, storage, (current) => {
-    if (
-      current.version !== storage.version ||
-      current.activeRunId !== activeRunId ||
-      current.status !== "processing"
-    )
-      return;
+    const ownsRecord =
+      current.version === storage.version &&
+      current.activeRunId === activeRunId;
+    // Assigned on every attempt, because the transaction can run this again.
+    // The handler or a concurrent request asked for another run and saved its
+    // due time. The work itself succeeded, so this isn't a failed attempt.
+    rescheduled = ownsRecord && current.status === "pending";
+    if (!ownsRecord || current.status !== "processing") return;
     if (outcome.status === "remove") return null;
     return outcome.status === "defer"
       ? {
@@ -367,7 +371,7 @@ async function persistJobOutcome<T extends JobRecord>(
           activeRunId: "",
         };
   });
-  if (!finished) return "retry";
+  if (!finished) return rescheduled ? "rescheduled" : "retry";
   return outcome.status === "defer" ? "deferred" : "complete";
 }
 

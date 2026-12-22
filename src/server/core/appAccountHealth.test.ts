@@ -423,6 +423,28 @@ describe("app account health", () => {
     ).toBeUndefined();
   });
 
+  it("keeps the gate closed when its job is scheduled again during a healthy check (#506)", async () => {
+    await redis.hSet(appAccountHealthRetryStateKey, {
+      status: "pending",
+      attempts: "1",
+      nextRunAt: "1000",
+      subredditName: "ExampleSub",
+    });
+    reddit.getAppUser.mockImplementationOnce(async () => {
+      await redis.hSet("app_account_health_job_v1_state", {
+        status: "pending",
+      });
+      return {
+        username: "subscriber-goal",
+        getModPermissionsForSubreddit: async () => ["posts"],
+      };
+    });
+    await expect(tick(1_000)).resolves.toMatchObject({
+      status: "unknown",
+      healthy: false,
+    });
+  });
+
   it("keeps the gate closed when the scheduler budget defers a due retry", async () => {
     await redis.hSet(appAccountHealthRetryStateKey, {
       status: "pending",

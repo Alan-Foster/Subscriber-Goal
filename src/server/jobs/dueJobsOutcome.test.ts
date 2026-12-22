@@ -123,6 +123,14 @@ describe("dueJobsOutcome", () => {
     expect(fail).not.toHaveBeenCalled();
   });
 
+  it("lists a job scheduled again while it ran without counting it as a failure (#506)", () => {
+    const fail = vi.fn();
+    expect(
+      dueJobsOutcome(new Map([["app_repair", "rescheduled"]]), fail),
+    ).toEqual({ status: "acted", detail: "app_repair:rescheduled" });
+    expect(fail).not.toHaveBeenCalled();
+  });
+
   it("reports a run that hit its deadline as deferred work, not an empty queue", async () => {
     const redis = new FakeRedisImpl() as unknown as RedisClient;
     await due(redis, "late_job");

@@ -102,7 +102,12 @@ export async function resolveAppAccountHealthGate({
   });
   const retry = await readAppAccountHealthRetry(redis);
   if (result && !result.healthy) return result;
-  if (isActiveHealthRetry(retry) || outcomes.get(healthJob.id) === "retry") {
+  const outcome = outcomes.get(healthJob.id);
+  if (
+    isActiveHealthRetry(retry) ||
+    outcome === "retry" ||
+    outcome === "rescheduled"
+  ) {
     return {
       status:
         retry.lastError === "missing_posts_permission"

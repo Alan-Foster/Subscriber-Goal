@@ -295,6 +295,46 @@ describe("due job dispatcher", () => {
     expect(await impl.zScore(dueJobsKey, "failed")).toBeUndefined();
   });
 
+  it("tells a run whose job was scheduled again from one whose claim was taken over (#506)", async () => {
+    const impl = new FakeRedisImpl();
+    const redis = impl as unknown as RedisClient;
+    const now = Date.now();
+    const again = now + 60_000;
+    // A handler that saves a new due time for its own job, as the highlight
+    // repair does while a completed goal is on display.
+    const rescheduling = vi.fn(async () => {
+      await updateJobRecord(redis, storage("again"), () => ({
+        status: "pending",
+        nextRunAt: again,
+      }));
+      return { status: "complete" as const };
+    });
+    // Another run owns the record, so this run can't tell what was saved.
+    const replaced = vi.fn(async () => {
+      await updateJobRecord(redis, storage("replaced"), () => ({
+        status: "pending",
+        nextRunAt: again,
+        activeRunId: "other-run",
+      }));
+      return { status: "complete" as const };
+    });
+    await enqueue(redis, "again", now - 1);
+    await enqueue(redis, "replaced", now);
+    const results = await dispatchDueJobs(
+      redis,
+      [worker("again", rescheduling), worker("replaced", replaced)],
+      { now: () => now },
+    );
+    expect(results.get("again")).toBe("rescheduled");
+    expect(results.get("replaced")).toBe("retry");
+    expect(await impl.zScore(dueJobsKey, "again")).toBe(again);
+    expect(await impl.hGetAll(storage("again").stateKey)).toMatchObject({
+      status: "pending",
+      attempts: "0",
+      nextRunAt: String(again),
+    });
+  });
+
   it("counts a killed claim as an attempt, retries it, and exhausts it at the cap (#349)", async () => {
     const impl = new FakeRedisImpl();
     const redis = impl as unknown as RedisClient;

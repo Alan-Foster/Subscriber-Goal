@@ -338,7 +338,8 @@ await run.finish();
   `acted(open:<reason>)` or `skipped(gate_closed:<reason>)`. Actions that
   dispatch due jobs pass the runner's result map to `dueJobsOutcome`
   (`src/server/jobs/dueJobsOutcome.ts`): each result is listed, a saved
-  deferral is `deferred` (not a failure), all-busy is `skipped(lock_busy)`,
+  deferral is `deferred` (not a failure), a job given a new due time while it
+  ran is `rescheduled` (not a failure), all-busy is `skipped(lock_busy)`,
   a deadline before any job finished is `skipped(budget_exhausted)`, and
   `retry` or `exhausted` calls `fail`. When an action reports a failure, its
   typed detail stays in the summary:

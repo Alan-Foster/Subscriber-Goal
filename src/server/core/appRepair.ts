@@ -100,7 +100,7 @@ export async function processDueAppRepair({
   const outcome = outcomes.get(worker.id);
   if (outcome === "complete" || outcome === "retry") return outcome;
   // A saved deferral reschedules the repair, as "retry" did before 06A.
-  if (outcome === "deferred") return "retry";
+  if (outcome === "deferred" || outcome === "rescheduled") return "retry";
   return "not_due";
 }
 
