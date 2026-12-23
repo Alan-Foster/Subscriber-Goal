@@ -273,7 +273,7 @@ describe("App", () => {
     },
   );
 
-  it("routes logged-out title and progress activation to the native login prompt", async () => {
+  it("opens the subreddit from the title and ignores progress clicks when logged out", async () => {
     hoisted.state = { ...hoisted.createState(), user: null } as SubGoalState;
     const container = document.createElement("div");
     document.body.append(container);
@@ -286,15 +286,15 @@ describe("App", () => {
         ?.click();
     });
     await act(async () => {
-      container
-        .querySelector<HTMLButtonElement>(
-          'button[aria-label="Join r/ExampleSub using the progress bar"]',
-        )
-        ?.click();
+      container.querySelector<HTMLElement>('[role="progressbar"]')?.click();
     });
 
-    expect(hoisted.showLoginPrompt).toHaveBeenCalledTimes(2);
-    expect(hoisted.recordStatisticsEvent).toHaveBeenCalledTimes(2);
+    expect(hoisted.navigateTo.mock.calls).toEqual([
+      ["https://www.reddit.com/r/ExampleSub/"],
+    ]);
+    expect(hoisted.showLoginPrompt).not.toHaveBeenCalled();
+    expect(hoisted.recordStatisticsEvent).not.toHaveBeenCalled();
+    expect(hoisted.subscribe).not.toHaveBeenCalled();
     await act(async () => root.unmount());
     container.remove();
   });

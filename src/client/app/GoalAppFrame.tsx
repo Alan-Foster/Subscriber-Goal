@@ -21,6 +21,11 @@ import {
   type PageName,
 } from "./viewSelection";
 
+/** The progress bar only replays its fill, so a click there tracks nothing. */
+const isReplayOnlyTarget = (target: EventTarget) =>
+  target instanceof Element &&
+  target.closest('[data-replay-only="true"]') !== null;
+
 export function GoalAppFrame({
   state,
   page,
@@ -61,6 +66,7 @@ export function GoalAppFrame({
         interactiveState
           ? (event) => {
               interactionHandlers.onClickCapture(event);
+              if (isReplayOnlyTarget(event.target)) return;
               goalJourneyAnalytics.committedInteraction();
               if (!isCelebrationInteractiveTarget(event.target)) {
                 goalJourneyAnalytics.celebrationTriggered(

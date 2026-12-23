@@ -803,7 +803,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: grows back to 18px when a narrow desktop embed widens; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: grows back to 18px when a narrow desktop embed widens; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
       "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
@@ -833,7 +833,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "test": "src/shared/i18n/catalog.test.ts: rejects missing and unused values; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation",
       "note": "Covered for the catalog; the UI falls back to English for a missing key.",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
       "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
@@ -844,7 +844,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/components/TinyActionLayout.test.tsx: shrinks long translated labels to the same largest fitting size; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "test": "src/client/app/components/TinyActionLayout.test.tsx: shrinks long translated labels to the same largest fitting size; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation",
       "evidence": "src/client/ClientErrorBoundary.tsx:28",
       "compensation": "ClientErrorBoundary logs client_render_failed (forwarded via POST /api/client-diagnostic to client_diagnostic, capped at 5 reports per page) on React render exceptions; silent visual, layout, or locale defects cannot emit a runtime diagnostic."
     },
@@ -877,7 +877,7 @@
       "records": ["R-W1-03"],
       "by": "W2",
       "note": "No error boundary; a render crash is untested. 06B (#415): both roots render under ClientErrorBoundary, which shows the English load error and logs client_render_failed; the client reporter forwards it to devvit logs.",
-      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "test": "src/client/mountClientRoot.test.tsx: shows the localized load error and reports one bounded render failure; src/client/clientRoots.test.ts: mounts App through the error boundary and reporter; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation",
       "evidence": "src/client/ClientErrorBoundary.tsx:40"
     },
     "12.01": {
@@ -927,7 +927,7 @@
       "evidence": "src/server/routes/public/subscribe.ts:172",
       "note": "CI runs the build and assets:check; no test inspects the built client bundle.",
       "by": "S12",
-      "test": "src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation",
+      "test": "src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation",
       "rationale": "CI runs npm run build, assets:check, and bundle:check on the built client/server bundles; unit tests run against source modules rather than the minified bundle."
     },
     "12.06": {

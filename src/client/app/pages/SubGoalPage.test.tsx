@@ -97,7 +97,7 @@ describe("SubGoalPage", () => {
     expect(html).not.toContain('viewBox="0 0 20 20"');
   });
 
-  it("makes only regular goal titles and progress bars accessible subscription controls", () => {
+  it("links only regular goal titles to the subreddit and never offers joining by progress bar", () => {
     const regularHtml = renderToStaticMarkup(
       <SubGoalPage state={baseState} {...commonProps} />,
     );
@@ -105,7 +105,9 @@ describe("SubGoalPage", () => {
       <SubGoalPage state={tinyState} {...commonProps} />,
     );
 
-    expect(regularHtml).toContain("Join r/ExampleSub using the progress bar");
+    expect(regularHtml).toContain("data-subgoal-subreddit-link");
+    expect(regularHtml).not.toContain("progress bar");
+    expect(tinyHtml).not.toContain("data-subgoal-subreddit-link");
     expect(regularHtml).toContain('role="progressbar"');
     expect(regularHtml).toContain('aria-valuenow="123"');
     expect(regularHtml).toContain("r/ExampleSub</span>");

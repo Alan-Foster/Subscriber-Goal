@@ -91,7 +91,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/app/pages/SubGoalPage.test.tsx: makes only regular goal titles and progress bars accessible subscription controls; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login",
+      "test": "src/client/app/pages/SubGoalPage.test.tsx: links only regular goal titles to the subreddit and never offers joining by progress bar; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation; src/client/app/postViews.test.tsx: 16H logged-out %s only opens login",
       "evidence": "src/server/routes/public/subscribe.ts:191",
       "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
@@ -139,7 +139,7 @@
       "output": "partial",
       "records": ["R-W2-01"],
       "by": "W2",
-      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out; src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
+      "test": "src/client/hooks/useSubGoal.test.tsx: keeps prior state and permits another attempt after reconciliation times out; src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
       "evidence": "src/server/routes/public/subscribe.ts:191",
       "compensation": "Subscribe route failures log api_request_failed at subscribe.ts:191 and client errors forward via POST /api/client-diagnostic (capped at 5 reports/page); silent visual or dropped-network issues without a response cannot log."
     },
@@ -525,7 +525,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "test": "src/client/app/postViews.test.tsx: 16H submits once through %s and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
+      "test": "src/client/app/postViews.test.tsx: 16H submits once through Join (%s) and waits for confirmation; src/client/app/postViews.test.tsx: 16H allows a fresh Join after explicit rejection",
       "evidence": "src/client/app/hooks/useGoalAppSubscription.ts:131",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",

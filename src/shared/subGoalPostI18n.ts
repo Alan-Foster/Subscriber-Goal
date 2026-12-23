@@ -50,7 +50,7 @@ export type SubGoalPostMessages = {
   subscribedButton: (params: SubredditNameParams) => string;
   signUpButton: string;
   logInButton: string;
-  progressSubscribeAriaLabel: (params: SubredditNameParams) => string;
+  progressAriaLabel: string;
   shareUsernameLabel: string;
   thanksTitle: string;
   thanksBody: (params: SubscribersParams) => string;
@@ -101,8 +101,7 @@ const buildRawPostMessages = (
       translate(language, "post.joinedButton", values),
     signUpButton: translate(language, "post.signUpButton"),
     logInButton: translate(language, "post.logInButton"),
-    progressSubscribeAriaLabel: (values) =>
-      translate(language, "post.progressSubscribeAriaLabel", values),
+    progressAriaLabel: translate(language, "post.progressAriaLabel"),
     shareUsernameLabel: translate(language, "post.shareUsername"),
     thanksTitle: translate(language, "post.thanksTitle"),
     thanksBody: ({ subscribersCount, subscribersText }) =>
