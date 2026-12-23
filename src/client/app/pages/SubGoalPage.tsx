@@ -194,13 +194,13 @@ const GoalActionArea = ({
 
 const GoalHeader = ({
   state,
-  onSubscribe,
+  onVisitSubreddit,
   notice,
-  isDisabled,
+  isSubmitting,
   balanceShareUsernameControlOnDesktop,
-}: Pick<SubGoalPageProps, "onSubscribe" | "notice"> & {
+}: Pick<SubGoalPageProps, "notice" | "isSubmitting"> & {
   state: SubscriberGoalState;
-  isDisabled: boolean;
+  onVisitSubreddit: () => void;
   balanceShareUsernameControlOnDesktop: boolean;
 }) => {
   const showNotice = Boolean(notice);
@@ -212,28 +212,33 @@ const GoalHeader = ({
       }`}
     >
       <div className="relative h-10 w-full" data-subgoal-header="true">
-        <button
-          type="button"
-          aria-hidden={showNotice}
-          disabled={showNotice || isDisabled}
-          onClick={showNotice || isDisabled ? undefined : onSubscribe}
+        <div
           className={`absolute inset-0 flex items-center justify-center text-xl font-bold leading-7 text-[color:var(--sg-text-primary)] transition-opacity duration-500 whitespace-nowrap motion-reduce:transition-none ${
             showNotice ? "pointer-events-none opacity-0" : "opacity-100"
-          } border-0 bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sg-border-strong)] disabled:cursor-default`}
+          }`}
         >
-          <span
-            className="sg-header-group flex max-w-full items-center justify-center gap-2.5"
-            data-subgoal-header-group="true"
+          <button
+            type="button"
+            aria-hidden={showNotice}
+            disabled={showNotice || isSubmitting}
+            onClick={onVisitSubreddit}
+            className="max-w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--sg-border-strong)] disabled:cursor-default"
+            data-subgoal-subreddit-link="true"
           >
-            <SubredditIcon
-              iconUrl={state.subreddit.icon}
-              size={40}
-              hoverable={false}
-              interactive={!state.subscribed}
-            />
-            <ResponsiveHeaderText text={headerText} />
-          </span>
-        </button>
+            <span
+              className="sg-header-group flex max-w-full items-center justify-center gap-2.5"
+              data-subgoal-header-group="true"
+            >
+              <SubredditIcon
+                iconUrl={state.subreddit.icon}
+                size={40}
+                hoverable={false}
+                interactive
+              />
+              <ResponsiveHeaderText text={headerText} />
+            </span>
+          </button>
+        </div>
         <div
           aria-live="polite"
           className={`absolute inset-0 flex items-center justify-center gap-1 text-xl font-bold leading-7 text-[color:var(--sg-text-primary)] transition-opacity duration-500 whitespace-nowrap motion-reduce:transition-none ${
@@ -294,9 +299,13 @@ export const SubGoalPage = ({
       />
       <GoalHeader
         state={state}
-        onSubscribe={onSubscribe}
+        onVisitSubreddit={() =>
+          onAfterSubscribeNavigate(
+            `https://www.reddit.com/r/${state.subreddit.name}/`,
+          )
+        }
         notice={notice}
-        isDisabled={isDisabled}
+        isSubmitting={isSubmitting}
         balanceShareUsernameControlOnDesktop={
           balanceShareUsernameControlOnDesktop
         }
@@ -309,11 +318,6 @@ export const SubGoalPage = ({
         start={0}
         showText
         width="70%"
-        onActivate={onSubscribe}
-        activationLabel={messages.progressSubscribeAriaLabel({
-          subredditName: state.subreddit.name,
-        })}
-        disabled={isDisabled}
       />
       <GoalActionArea
         state={state}

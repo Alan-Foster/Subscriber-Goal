@@ -1158,7 +1158,6 @@ it.each(["tiny", "cta"])(
   },
 );
 
-const progressLabel = "Join r/ExampleSub using the progress bar";
 function requestBody(init?: RequestInit) {
   if (typeof init?.body !== "string")
     throw new Error("Expected a JSON request body");
@@ -1172,43 +1171,44 @@ function posts() {
       return requestBody(init);
     });
 }
-it.each([false, true])(
-  "16H handles one community icon click once (authenticated=%s)",
-  async (authenticated) => {
+const icon = 'img[alt="Subreddit icon"]';
+const title = '[data-subgoal-header-label="true"]';
+it.each([
+  ["title", title, true, 1],
+  ["title", title, false, 1],
+  ["icon", icon, true, 1],
+  ["icon", icon, false, 1],
+  ["header space", '[data-subgoal-header="true"]', true, 0],
+  ["progress bar", '[role="progressbar"]', true, 0],
+  ["progress bar", '[role="progressbar"]', false, 0],
+])(
+  "16H never subscribes from the %s (%s, authenticated=%s)",
+  async (_, selector, authenticated, visits) => {
     vi.mocked(showLoginPrompt).mockClear();
+    vi.mocked(navigateTo).mockClear();
     const initial = await reply("regular").json();
     initial.state.authenticated = authenticated;
+    initial.state.headerText = "Help us grow!";
     if (!authenticated) initial.state.user = null;
     request
       .mockResolvedValueOnce(Response.json(initial))
-      .mockImplementation(async (url) =>
-        url === "/api/subscribe" ? joined() : Response.json({}),
-      );
+      .mockImplementation(async () => Response.json({}));
     await mount("regular");
-    const icon = control("r/ExampleSub").querySelector<HTMLImageElement>(
-      'img[alt="Subreddit icon"]',
+    const target = container.querySelector<HTMLElement>(selector);
+    if (!target) throw new Error("Missing " + selector);
+    await act(async () => target.click());
+    expect(posts()).toEqual([]);
+    expect(showLoginPrompt).not.toHaveBeenCalled();
+    expect(
+      request.mock.calls.filter(([url]) => url === "/api/statistics-event"),
+    ).toEqual([]);
+    expect(vi.mocked(navigateTo).mock.calls).toEqual(
+      visits ? [["https://www.reddit.com/r/ExampleSub/"]] : [],
     );
-    if (!icon) throw new Error("Missing community icon");
-    expect(icon.dataset.celebrationInteractive).toBe("true");
-    await act(async () => icon.click());
-    const clicks = request.mock.calls
-      .filter(([url]) => url === "/api/statistics-event")
-      .map(([, init]) => requestBody(init))
-      .filter((event) => event.type === "join_click");
-    expect(showLoginPrompt).toHaveBeenCalledTimes(authenticated ? 0 : 1);
-    expect(clicks).toHaveLength(1);
-    if (authenticated) {
-      expect(posts()).toEqual([
-        expect.objectContaining({ attemptId: clicks[0].eventId }),
-      ]);
-      expect(container.textContent).toContain("Thanks for Joining!");
-    } else {
-      expect(posts()).toEqual([]);
-      expect(container.textContent).toContain("Log In");
-    }
+    expect(container.textContent).toContain(authenticated ? "Join" : "Log In");
   },
 );
-it.each(["r/ExampleSub", progressLabel, "Log In", "Sign Up"])(
+it.each(["Log In", "Sign Up"])(
   "16H logged-out %s only opens login",
   async (name) => {
     vi.mocked(showLoginPrompt).mockClear();
@@ -1225,13 +1225,9 @@ it.each(["r/ExampleSub", progressLabel, "Log In", "Sign Up"])(
     expect(container.textContent).toContain("Log In");
   },
 );
-it.each([
-  ["r/ExampleSub", "share"],
-  [progressLabel, "nsfw"],
-  ["Join", "opt-out"],
-])(
-  "16H submits once through %s and waits for confirmation",
-  async (name, policy) => {
+it.each(["share", "nsfw", "opt-out"])(
+  "16H submits once through Join (%s) and waits for confirmation",
+  async (policy) => {
     const initial = await reply("regular").json();
     initial.state.subreddit.isNsfw = policy === "nsfw";
     let confirm!: (response: Response) => void;
@@ -1251,7 +1247,7 @@ it.each([
     if (policy === "opt-out") await act(async () => checkbox!.click());
     document.body.append(container);
     onTestFinished(() => container.remove());
-    const button = control(name);
+    const button = control("Join");
     button.focus();
     expect(document.activeElement).toBe(button);
     expect(button.tabIndex).toBe(0);
@@ -1262,6 +1258,8 @@ it.each([
     });
     expect(button.disabled).toBe(true);
     await act(async () => button.click());
+    // The title link must not interrupt a pending join.
+    expect(control("r/ExampleSub").disabled).toBe(true);
     expect(container.textContent).not.toContain("Thanks for Joining!");
     expect(posts()).toEqual([
       { shareUsername: policy === "share", attemptId: expect.any(String) },
