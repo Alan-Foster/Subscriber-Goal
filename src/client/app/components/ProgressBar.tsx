@@ -3,6 +3,7 @@ import { formatSubscriberCount } from "../../../shared/numberFormat";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 
 type ProgressBarProps = {
+  label: string;
   start?: number;
   end?: number;
   current?: number;
@@ -11,6 +12,7 @@ type ProgressBarProps = {
 };
 
 export const ProgressBar = ({
+  label,
   start,
   end,
   current,
@@ -56,6 +58,7 @@ export const ProgressBar = ({
       className="sg-hover-grow relative"
       style={{ width }}
       data-celebration-interactive="true"
+      data-replay-only="true"
       onClick={replayFill}
     >
       <div
@@ -63,6 +66,7 @@ export const ProgressBar = ({
         {...(!isInvalid
           ? {
               role: "progressbar",
+              "aria-label": label,
               "aria-valuemin": start,
               "aria-valuemax": end,
               "aria-valuenow": current,

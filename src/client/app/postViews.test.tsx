@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { navigateTo, showLoginPrompt, showToast } from "@devvit/web/client";
+import { telemetry } from "@devvit/analytics/client/reddit";
 import {
   isInitResponse,
   isRefreshResponse,
@@ -39,7 +40,7 @@ vi.mock("@devvit/analytics/client/reddit", () => ({
   telemetry: {
     // Join reaches the Journey SDK before sending its HTTP request.
     appReady: vi.fn(async () => ({ receipt })),
-    startJourney: async () => ({ journeyId: "journey-1", receipt }),
+    startJourney: vi.fn(async () => ({ journeyId: "journey-1", receipt })),
     getActiveJourneyId: () => "journey-1",
     interaction: async () => ({ receipt }),
     progress: async () => ({ receipt }),
@@ -1206,6 +1207,32 @@ it.each([
       visits ? [["https://www.reddit.com/r/ExampleSub/"]] : [],
     );
     expect(container.textContent).toContain(authenticated ? "Join" : "Log In");
+  },
+);
+it.each([
+  ["regular", "en", "Subscriber goal progress"],
+  ["short", "es", "Progreso hacia la meta de suscriptores"],
+])(
+  "16H starts a Journey from Join but not the named %s progress bar (%s)",
+  async (postHeight, language, name) => {
+    vi.mocked(telemetry.startJourney).mockClear();
+    const initial = await reply("regular", 123, "init", language).json();
+    initial.state.postHeight = postHeight;
+    request
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockImplementation(async (url) =>
+        url === "/api/subscribe" ? joined() : Response.json({}),
+      );
+    await mount("regular");
+    const bar = container.querySelector<HTMLElement>('[role="progressbar"]')!;
+    expect(bar.getAttribute("aria-label")).toBe(name);
+    await act(async () => bar.click());
+    await act(async () => (bar.firstElementChild as HTMLElement).click());
+    await act(async () => (bar.nextElementSibling as HTMLElement).click());
+    expect(telemetry.startJourney).not.toHaveBeenCalled();
+    await act(async () => control("Join").click());
+    expect(telemetry.startJourney).toHaveBeenCalled();
+    expect(posts()).toHaveLength(1);
   },
 );
 it.each(["Log In", "Sign Up"])(

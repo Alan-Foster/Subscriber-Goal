@@ -311,6 +311,7 @@ export const SubGoalPage = ({
         }
       />
       <ProgressBar
+        label={messages.progressAriaLabel}
         {...(state.subreddit.subscribers
           ? { current: state.subreddit.subscribers }
           : {})}

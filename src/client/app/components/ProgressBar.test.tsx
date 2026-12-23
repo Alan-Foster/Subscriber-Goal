@@ -8,7 +8,13 @@ import { ProgressBar } from "./ProgressBar";
 describe("ProgressBar", () => {
   it("formats subscriber counts with shared display rules", () => {
     const html = renderToStaticMarkup(
-      <ProgressBar current={12632} end={15000} start={0} showText />,
+      <ProgressBar
+        label="Goal progress"
+        current={12632}
+        end={15000}
+        start={0}
+        showText
+      />,
     );
 
     expect(html).toContain("12632 / 15k");
@@ -16,11 +22,11 @@ describe("ProgressBar", () => {
 
   it("exposes progress semantics without being a button", () => {
     const html = renderToStaticMarkup(
-      <ProgressBar current={50} end={100} start={0} />,
+      <ProgressBar label="Goal progress" current={50} end={100} start={0} />,
     );
 
     expect(html).not.toContain("<button");
-    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('role="progressbar" aria-label="Goal progress"');
     expect(html).toContain('aria-valuemin="0"');
     expect(html).toContain('aria-valuemax="100"');
     expect(html).toContain('aria-valuenow="50"');
@@ -52,7 +58,9 @@ describe("ProgressBar replay", () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     await act(async () =>
-      root.render(<ProgressBar current={50} end={100} start={0} />),
+      root.render(
+        <ProgressBar label="Goal progress" current={50} end={100} start={0} />,
+      ),
     );
     expect(animate).not.toHaveBeenCalled();
     const bar = container.querySelector<HTMLElement>('[role="progressbar"]')!;
