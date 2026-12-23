@@ -1,8 +1,9 @@
+import { getPostViewData } from "./postViewData";
 import type { Router } from "express";
 import { context, reddit, redis } from "@devvit/web/server";
 import type { RefreshResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
-import { checkCompletionStatus, getSubGoalData } from "../../data/subGoalData";
+import { checkCompletionStatus } from "../../data/subGoalData";
 import {
   ctaOnlyPostKind,
   subscribeOnlyPostKind,
@@ -63,7 +64,7 @@ export function registerRefreshRoutes(router: Router): void {
         subscriptionAttemptConfirmed === undefined
           ? {}
           : { subscriptionAttemptConfirmed };
-      const subGoalData = await getSubGoalData(redis, postId, context.postData);
+      const subGoalData = await getPostViewData(postId);
       if (subGoalData.postKind === subscribeOnlyPostKind) {
         res.json({
           type: "refresh",
@@ -89,7 +90,11 @@ export function registerRefreshRoutes(router: Router): void {
         } satisfies RefreshResponse);
         return;
       }
-      if (subGoalData.goal && !subGoalData.completedTime) {
+      if (
+        !subGoalData.fromSnapshot &&
+        subGoalData.goal &&
+        !subGoalData.completedTime
+      ) {
         const subreddit = await reddit.getCurrentSubreddit();
         if (subreddit.numberOfSubscribers >= subGoalData.goal) {
           await checkCompletionStatus(reddit, redis, postId);

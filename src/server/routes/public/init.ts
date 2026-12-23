@@ -1,8 +1,9 @@
+import { getPostViewData } from "./postViewData";
 import type { Request, Response, Router } from "express";
 import { context, reddit, redis } from "@devvit/web/server";
 import type { InitResponse } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
-import { getSubGoalData } from "../../data/subGoalData";
+
 import { isTrackedSubscriber } from "../../data/subscriberStats";
 import {
   fallbackSubredditIcon,
@@ -62,7 +63,7 @@ async function handleInit(req: Request, res: Response): Promise<void> {
       reddit.getCurrentSubreddit(),
     );
     const goalDataPromise = timedInitOperation(initTimings, "goal_data", () =>
-      getSubGoalData(redis, postId, context.postData),
+      getPostViewData(postId),
     );
     const trackedSubscriberPromise = timedInitOperation(
       initTimings,

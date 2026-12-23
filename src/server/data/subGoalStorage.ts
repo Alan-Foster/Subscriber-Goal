@@ -1,3 +1,4 @@
+import { recoverPostView } from "./postViewRecovery";
 import type { RedisClient } from "../types";
 import { logDiagnostic, logDiagnosticOnce } from "../../shared/diagnostics";
 import { execWatchedTransaction } from "../utils/watchedTransaction";
@@ -102,6 +103,7 @@ export const parsePersistedSubscriberGoal = (
 };
 
 export type SubGoalData = {
+  fromSnapshot?: true;
   postKind: PostKind;
   goal: number;
   recentSubscriber: string | null;
@@ -129,8 +131,17 @@ export async function getSubGoalData(
   redis: RedisClient,
   postId: string,
   customPostData?: unknown,
+  mode?: "post_view",
 ): Promise<SubGoalData> {
   const stored = await readStoredSubGoalFields(redis, postId);
+  // A join can save a recent subscriber and display name independently of
+  // the goal. Preserve both, and never overlay even partial configuration.
+  const recovered =
+    mode === "post_view" &&
+    stored.goal === null &&
+    lacksStoredConfiguration(stored)
+      ? recoverPostView(customPostData, postId)
+      : undefined;
   const parsedGoal = parsePersistedSubscriberGoal(stored.goal);
   // Tiny and CTA posts store "0"; anything else that doesn't parse is corrupt.
   // Detection only: the parsed value (0) is still returned (R-W5-17).
@@ -218,6 +229,7 @@ export async function getSubGoalData(
       stored.afterSubscribePreset,
       afterSubscribeAction,
     ),
+    ...recovered,
   };
 }
 
@@ -295,6 +307,15 @@ async function readStoredSubGoalFields(redis: RedisClient, postId: string) {
 }
 
 type StoredSubGoalFields = Awaited<ReturnType<typeof readStoredSubGoalFields>>;
+
+function lacksStoredConfiguration(stored: StoredSubGoalFields) {
+  return Object.entries(stored).every(
+    ([field, value]) =>
+      field === "recentSubscriber" ||
+      field === "subredditDisplayName" ||
+      value === null,
+  );
+}
 
 function resolveStoredPostFormat(
   { goal, storedPostKind, postHeight }: StoredSubGoalFields,

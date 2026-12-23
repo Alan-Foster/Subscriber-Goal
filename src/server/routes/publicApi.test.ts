@@ -2482,6 +2482,39 @@ describe("publicApi routes", () => {
     );
   });
 
+  it.each([apiRoutes.refresh, apiRoutes.subscribe])(
+    "does not run completion from a recovered target on %s",
+    async (route) => {
+      hoisted.context.userId = "t2_user";
+      hoisted.isTrackedSubscriber.mockResolvedValue(true);
+      hoisted.getSubGoalData.mockResolvedValue({
+        postKind: "subscriber-goal-v1",
+        goal: 99,
+        fromSnapshot: true,
+        recentSubscriber: null,
+        completedTime: 0,
+        subredditDisplayName: "ExampleSub",
+        headerText: null,
+        colorTheme: "red",
+        postHeight: "regular",
+        language: "en",
+        afterSubscribeAction: { type: "disabled" },
+      });
+      const routes = createRouteHarness();
+      const json = vi.fn();
+      await routes.get(route)?.(
+        { body: { shareUsername: true } } as Request,
+        { json } as unknown as Response,
+      );
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: expect.objectContaining({ goal: 99 }),
+        }),
+      );
+      expect(hoisted.checkCompletionStatus).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps regular subscription success when completion checking fails", async () => {
     hoisted.context.userId = "t2_user";
     hoisted.isTrackedSubscriber.mockResolvedValue(true);

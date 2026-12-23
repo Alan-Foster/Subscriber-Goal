@@ -1,3 +1,4 @@
+import { getPostViewData } from "./postViewData";
 import type { Request, Router } from "express";
 import { context, reddit, redis } from "@devvit/web/server";
 import type {
@@ -6,7 +7,7 @@ import type {
   StatisticsResponse,
 } from "../../../shared/types/api";
 import { apiRoutes } from "../../../shared/routes";
-import { getSubGoalData } from "../../data/subGoalData";
+
 import { isTrackedSubscriber } from "../../data/subscriberStats";
 import {
   ctaOnlyPostKind,
@@ -80,7 +81,7 @@ export function registerStatisticsRoutes(router: Router): void {
           res.status(400).json(localizedError("errors.api.postIdRequired"));
           return;
         }
-        const data = await getSubGoalData(redis, postId, context.postData);
+        const data = await getPostViewData(postId);
         const trackedSubscriber = context.userId
           ? await isTrackedSubscriber(redis, context.userId)
           : false;
@@ -104,7 +105,7 @@ export function registerStatisticsRoutes(router: Router): void {
           res.status(400).json(localizedError("errors.api.postIdRequired"));
           return;
         }
-        const data = await getSubGoalData(redis, postId, context.postData);
+        const data = await getPostViewData(postId);
         if (!(await recordActionClick(req, body, postId, data))) {
           res
             .status(400)
