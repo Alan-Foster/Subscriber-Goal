@@ -102,6 +102,7 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock("@devvit/web/server", () => ({
+  settings: { get: async () => false },
   context: hoisted.context,
   reddit: hoisted.reddit,
   redis: hoisted.redis,
@@ -488,6 +489,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "recovery_gate",
         "community_activity",
         "health_gate",
+        "goal_refresh",
         "permission_gated_jobs",
         "crosspost_dispatch",
         "maintenance_migrations",
@@ -507,6 +509,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "recovery_gate",
         "community_activity",
         "health_gate",
+        "goal_refresh",
         "permission_gated_jobs",
         "crosspost_dispatch",
         "maintenance_migrations",
@@ -587,6 +590,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       a_community_activity: expect.stringMatching(/^acted\(subscribers=10\)/),
     });
     expect(summary.idle).toContain("queued_post_updates");
+    expect(summary.a_goal_refresh).toContain("disabled");
   });
 
   it("prints a line for a slow sub-step and its counts on their own line", async () => {

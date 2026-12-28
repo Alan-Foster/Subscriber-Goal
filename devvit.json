@@ -48,6 +48,16 @@
       "asUser": ["SUBSCRIBE_TO_SUBREDDIT", "SUBMIT_POST"]
     }
   },
+  "settings": {
+    "subreddit": {
+      "refresh": {
+        "type": "boolean",
+        "label": "Refresh",
+        "defaultValue": true,
+        "helpText": "Delete and repost the active goal after seven days if more than 25 subscribers remain. Settings and progress carry over. The new post has a different link and does not inherit votes or comments."
+      }
+    }
+  },
   "menu": {
     "items": [
       {

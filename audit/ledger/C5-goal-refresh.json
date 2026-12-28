@@ -1,0 +1,888 @@
+{
+  "path": "C5-goal-refresh",
+  "cells": {
+    "1.01": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "No browser requests, client responses or third-party integrations in this server workflow.",
+      "output": null,
+      "problem": "none"
+    },
+    "1.02": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "No browser requests, client responses or third-party integrations in this server workflow.",
+      "output": null,
+      "problem": "none"
+    },
+    "1.03": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "1.04": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "1.05": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:245",
+      "problem": "none"
+    },
+    "1.06": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "1.07": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "No browser requests, client responses or third-party integrations in this server workflow.",
+      "output": null,
+      "problem": "none"
+    },
+    "1.08": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: defers on malformed recovery data without a destructive call",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:150",
+      "problem": "none"
+    },
+    "2.01": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.02": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.03": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.04": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.05": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.06": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "2.07": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks the toggle before deletion when an eligible post becomes disabled",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "2.08": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks age on enable and replaces one manual goal across duplicate deliveries",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "2.09": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker reads a saved installation setting and has no direct UI event, navigation, button or form handler.",
+      "output": null,
+      "problem": "none"
+    },
+    "3.01": {
+      "tests": "not_relevant",
+      "by": "S3",
+      "note": "No installation seed or uninstall callback is required. The setting has a manifest default and deadlines use post timestamps.",
+      "output": null,
+      "problem": "none"
+    },
+    "3.02": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/triggers/appChanged.test.ts: checks Refresh after upgrade and defers failure without replaying onboarding",
+      "output": "logged",
+      "evidence": "src/server/triggers/appChanged.ts:79",
+      "problem": "none"
+    },
+    "3.03": {
+      "tests": "not_relevant",
+      "by": "S3",
+      "note": "No installation seed or uninstall callback is required. The setting has a manifest default and deadlines use post timestamps.",
+      "output": null,
+      "problem": "none"
+    },
+    "3.04": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "3.05": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence; src/server/core/goalRefresh.test.ts: leaves the source registered while a deletion is uncertain",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "3.06": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/core/goalRefresh.test.ts: protects the original on a stale pointer, active moderator removal or invalid clone settings",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "3.07": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "3.08": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/core/goalRefresh.test.ts: leaves Tiny and Action Button posts untouched",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "3.09": {
+      "tests": "covered",
+      "by": "S3",
+      "test": "src/server/routes.config.test.ts: maps triggers to the same internal endpoints",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.01": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks the toggle before deletion when an eligible post becomes disabled",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.02": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: skips an exhausted request budget before any Reddit call",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.03": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: leaves completed and queued goals intact",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.04": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: protects a goal with 99975 of 100000 subscribers",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.05": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: deduplicates permission incidents and never deletes without posts permission",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "4.06": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks the toggle before deletion when an eligible post becomes disabled",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.07": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/routes.config.test.ts: exposes only the default-on Refresh installation toggle with a deletion warning",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.08": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "The worker does not dispatch on switch cases.",
+      "output": null,
+      "problem": "none"
+    },
+    "4.09": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: protects a goal with 99975 of 100000 subscribers",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "4.10": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.01": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.02": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: blocks deletion for an onboarding lock, a failed settings read or lost snapshot",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.03": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.04": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.05": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: protects the original on a stale pointer, active moderator removal or invalid clone settings",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "5.06": {
+      "tests": "not_relevant",
+      "by": "S5",
+      "note": "No legacy data format or key is migrated.",
+      "output": null,
+      "problem": "none"
+    },
+    "5.07": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "5.08": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:231",
+      "problem": "none"
+    },
+    "5.09": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: defers on malformed recovery data without a destructive call",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:150",
+      "problem": "none"
+    },
+    "5.10": {
+      "tests": "covered",
+      "by": "S5",
+      "test": "src/server/core/goalRefresh.test.ts: isolates a recovered snapshot from another subreddit",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "6.01": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/triggers/appChanged.test.ts: checks Refresh after upgrade and defers failure without replaying onboarding",
+      "output": "logged",
+      "evidence": "src/server/triggers/appChanged.ts:79",
+      "problem": "none"
+    },
+    "6.02": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks age on enable and replaces one manual goal across duplicate deliveries",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "6.03": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the first completion deadline when the goal is reached during replacement",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "6.04": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: preserves a secondary goal and indexes the copied join",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "6.05": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "6.06": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:231",
+      "problem": "none"
+    },
+    "6.07": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "6.08": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "7.01": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "7.02": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks age on enable and replaces one manual goal across duplicate deliveries",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "7.03": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: preserves a secondary goal and indexes the copied join",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "7.04": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the source when the community lease is held by another worker",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:80",
+      "problem": "none"
+    },
+    "7.05": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks age on enable and replaces one manual goal across duplicate deliveries",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "7.06": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "7.07": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "7.08": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:231",
+      "problem": "none"
+    },
+    "7.09": {
+      "tests": "covered",
+      "by": "S7",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "8.01": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/routes.config.test.ts: maps scheduler task endpoint to the same internal endpoint",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "8.02": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "8.03": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: leaves completed and queued goals intact",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "8.04": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: repeats from the new publication time in a small community without sharing settings",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "8.05": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "8.06": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "8.07": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "8.08": {
+      "tests": "covered",
+      "by": "S8",
+      "test": "src/server/core/goalRefresh.test.ts: repeats from the new publication time in a small community without sharing settings",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "9.01": {
+      "tests": "not_relevant",
+      "by": "S9",
+      "note": "No empty catch blocks in the worker.",
+      "output": null,
+      "problem": "none"
+    },
+    "9.02": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "9.03": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "9.04": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "9.05": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:245",
+      "problem": "none"
+    },
+    "9.06": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "9.07": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "9.08": {
+      "tests": "covered",
+      "by": "S9",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.01": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: blocks an ambiguous or hidden marker until the listing confirms the original clone",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.02": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: resumes marker search beyond the first listing page",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.03": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps restricted and adult community goals local without crossposting",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.04": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps restricted and adult community goals local without crossposting",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.05": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.06": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: deduplicates permission incidents and never deletes without posts permission",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.07": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "10.08": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: defers temporary permission lookup failures without an incident",
+      "output": "logged",
+      "evidence": "src/server/core/appAccountHealth.ts:173",
+      "problem": "none"
+    },
+    "10.09": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: protects a goal with 99975 of 100000 subscribers",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "10.10": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:245",
+      "problem": "none"
+    },
+    "11.01": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.02": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.03": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.04": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.05": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.06": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.07": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.08": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "11.09": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "Refresh creates a standard goal and supplies no separate client view.",
+      "output": null,
+      "problem": "none"
+    },
+    "12.01": {
+      "tests": "covered",
+      "by": "S12",
+      "test": "src/server/routes.config.test.ts: exposes only the default-on Refresh installation toggle with a deletion warning",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "12.02": {
+      "tests": "not_relevant",
+      "by": "S12",
+      "note": "The feature uses the existing runtime, dependencies and build. Production rollout is outside the worker.",
+      "output": null,
+      "problem": "none"
+    },
+    "12.03": {
+      "tests": "covered",
+      "by": "S12",
+      "test": "src/server/triggers/appChanged.test.ts: checks Refresh after upgrade and defers failure without replaying onboarding",
+      "output": "logged",
+      "evidence": "src/server/triggers/appChanged.ts:79",
+      "problem": "none"
+    },
+    "12.04": {
+      "tests": "not_relevant",
+      "by": "S12",
+      "note": "The feature uses the existing runtime, dependencies and build. Production rollout is outside the worker.",
+      "output": null,
+      "problem": "none"
+    },
+    "12.05": {
+      "tests": "not_relevant",
+      "by": "S12",
+      "note": "The feature uses the existing runtime, dependencies and build. Production rollout is outside the worker.",
+      "output": null,
+      "problem": "none"
+    },
+    "12.06": {
+      "tests": "not_relevant",
+      "by": "S12",
+      "note": "The feature uses the existing runtime, dependencies and build. Production rollout is outside the worker.",
+      "output": null,
+      "problem": "none"
+    },
+    "12.07": {
+      "tests": "covered",
+      "by": "S12",
+      "test": "src/server/core/goalRefresh.test.ts: rechecks the toggle before deletion when an eligible post becomes disabled",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "13.01": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "13.02": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "13.03": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: runs every cron step in order, as listed in the run summary",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "13.04": {
+      "tests": "not_relevant",
+      "by": "W5",
+      "note": "This is a server-only action.",
+      "output": null,
+      "problem": "none"
+    },
+    "13.05": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/triggers/scheduler.test.ts: prints exactly one line, the summary, on a healthy quiet run",
+      "output": "logged",
+      "evidence": "src/server/utils/cronRun.ts:299",
+      "problem": "none"
+    },
+    "13.06": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:179",
+      "problem": "none"
+    },
+    "13.07": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "13.08": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:47",
+      "problem": "none"
+    },
+    "13.09": {
+      "tests": "covered",
+      "by": "W5",
+      "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
+      "output": "logged",
+      "evidence": "src/server/core/goalRefresh.ts:231",
+      "problem": "none"
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { AutomaticGoalPrerequisiteError } from "./automaticGoalRetry";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalLanguage } from "../../shared/subGoalPostI18n";
+import { goalRefreshKey } from "../data/goalRefresh";
 import { isCrosspostDispatchResult } from "../data/crosspostDispatchResult";
 import { parseStoredJson } from "../utils/runtimeValidation";
 import { isLinkId } from "../types";
@@ -198,6 +199,16 @@ async function createSubscriberGoalUnderCommunityLease({
   };
 }): Promise<CreateSubscriberGoalResult> {
   const operationId = options.operationId?.trim();
+  if (
+    options.reconciliationContext === "automatic_successor" ||
+    options.reconciliationContext === "onboarding"
+  ) {
+    if (
+      (await redis.hGet(goalRefreshKey, "source")) &&
+      !(await redis.hGet(goalRefreshKey, "exhausted"))
+    )
+      throw new SubscriberGoalCreationInProgressError(options.language);
+  }
   if (!operationId) {
     return createSubscriberGoalInternal({
       reddit,
@@ -559,6 +570,11 @@ function creationRecoveryCallbacks(
     submissionMarker,
     onSubmissionStarted: async (subredditName, subredditId) => {
       const reconciliationNowMs = options.reconciliationNowMs ?? Date.now();
+      if (options.refresh) {
+        if (await redis.hGet(goalRefreshKey, "marker"))
+          throw new Error("Refresh submission already attempted");
+        await redis.hSet(goalRefreshKey, { marker: submissionMarker });
+      }
       await writeCreationOperation(redis, operationKey, {
         status: "submitting",
         subredditName,

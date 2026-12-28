@@ -22,7 +22,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
-      "evidence": "src/server/triggers/appChanged.ts:166"
+      "evidence": "src/server/triggers/appChanged.ts:195"
     },
     "1.04": {
       "tests": "covered",
@@ -31,7 +31,7 @@
       "records": ["R-W5-13", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: reports %s onboarding setup failure and leaves the due worker to recover",
-      "evidence": "src/server/triggers/appChanged.ts:68",
+      "evidence": "src/server/triggers/appChanged.ts:97",
       "note": "Redis failures in the first phase abort the whole setup; the route logs internal_trigger_failed at error. 05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks. 07B (#422): an S7 after the repair marker logs app_changed_phase_failed with phase onboarding_reconciliation and the lifecycle source. The due worker recovers the arm and sends one warning without trigger redelivery. Earlier evidence: src/server/routes/internalSystem.ts:46."
     },
     "1.05": {
@@ -51,7 +51,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails",
-      "evidence": "src/server/triggers/appChanged.ts:106"
+      "evidence": "src/server/triggers/appChanged.ts:135"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -67,7 +67,7 @@
       "records": ["R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: preserves malformed non-empty state instead of overwriting it",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "Unparseable state is reported as missing_or_unparseable in the setup line."
     },
     "2.01": {
@@ -217,7 +217,7 @@
       "records": ["R-W5-12", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility."
     },
     "4.02": {
@@ -227,7 +227,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context",
-      "evidence": "src/server/triggers/appChanged.ts:55",
+      "evidence": "src/server/triggers/appChanged.ts:63",
       "note": "The no-context skip prints a console.info line with its reason."
     },
     "4.03": {
@@ -237,7 +237,7 @@
       "records": ["R-S9-17", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/onboardingLifecycle.test.ts: returns a busy defer instead of throwing, keeping the other run's lock and the state (B1)",
-      "evidence": "src/server/triggers/appChanged.ts:138",
+      "evidence": "src/server/triggers/appChanged.ts:167",
       "note": "05C (#350): a busy community lease, workflow lock or legacy workflow now returns a classified defer; the trigger logs it at info and hands it to app repair through optional fields on the existing app-repair record, which retries it at the 5-minute base delay and ends it with an error log after 48 hours (R-S9-17)."
     },
     "4.04": {
@@ -247,7 +247,7 @@
       "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "note": "Install has no uncertainty check: subredditType 'unknown' marks onboarding ineligible for good.",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subredditType and eligibility; uncertain community metadata can still produce an info-only ineligible decision."
     },
@@ -265,7 +265,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: uses the automation flag for lifecycle initialization",
-      "evidence": "src/server/triggers/appChanged.ts:340"
+      "evidence": "src/server/triggers/appChanged.ts:369"
     },
     "4.07": {
       "tests": "partial",
@@ -274,7 +274,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "installerUsername falls back to 'unknown' in the log.",
       "rationale": "Install test verifies onboarding setup, while missing installerUsername falls back to 'unknown' in the setup log."
     },
@@ -292,7 +292,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "note": "!(count >= min) treats a missing count as ineligible.",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility.",
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)"
     },
@@ -303,7 +303,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "goalState?.status etc. only feed the setup log.",
       "rationale": "Install test verifies onboarding setup; optional goalState fields feed the setup log without every missing-field permutation asserted."
     },
@@ -411,7 +411,7 @@
       "records": ["R-S9-17"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
-      "evidence": "src/server/triggers/appChanged.ts:340"
+      "evidence": "src/server/triggers/appChanged.ts:369"
     },
     "6.02": {
       "tests": "not_relevant",
@@ -472,7 +472,7 @@
       "records": ["R-W5-11"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
-      "evidence": "src/server/triggers/appChanged.ts:340"
+      "evidence": "src/server/triggers/appChanged.ts:369"
     },
     "7.01": {
       "tests": "covered",
@@ -632,7 +632,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/appChanged.test.ts: does not arm install onboarding when eligibility lookup fails",
-      "evidence": "src/server/triggers/appChanged.ts:166",
+      "evidence": "src/server/triggers/appChanged.ts:195",
       "note": "An eligibility lookup failure is kept apart from a Redis failure, which aborts setup.",
       "by": "S9"
     },
@@ -642,7 +642,7 @@
       "output": "logged",
       "records": ["R-W5-11"],
       "test": "src/server/triggers/appChanged.test.ts: initializes onboarding for installations",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "installerUsername falls back to 'unknown', in the log only.",
       "by": "S9"
     },
@@ -661,7 +661,7 @@
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
       "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only. 03B (#339): an unusable count no longer marks onboarding ineligible. An unknown subreddit type at install is not changed here. #344: an unknown subreddit type no longer marks onboarding ineligible either.",
       "by": "S9",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility."
     },
     "9.06": {
@@ -672,7 +672,7 @@
       "test": "src/server/core/onboardingLifecycle.test.ts: re-arms prerequisite exhaustion with the same operation and a fresh window",
       "note": "Re-arming runs only in this trigger; a busy community lease skips it until the next upgrade, and Devvit's retry of a failed trigger is unconfirmed.",
       "by": "S9",
-      "evidence": "src/server/triggers/appChanged.ts:187",
+      "evidence": "src/server/triggers/appChanged.ts:216",
       "compensation": "Busy lease deferrals log onboarding_lifecycle_reconciliation_skipped at info (:187) and phase failures log app_changed_phase_failed (:68); platform trigger redelivery after a 503 remains unverified locally."
     },
     "9.07": {
@@ -693,7 +693,7 @@
       "note": "The trigger returns success when reconciliation was skipped for a busy lease; the skip's reason is dropped. 05C (#350): the skip is logged with its reason and the recovery owner (app_repair); the deferral is durable state that app repair resumes.",
       "by": "S9",
       "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
-      "evidence": "src/server/triggers/appChanged.ts:151"
+      "evidence": "src/server/triggers/appChanged.ts:180"
     },
     "10.01": {
       "tests": "not_relevant",
@@ -716,7 +716,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: arms onboarding and the reminder for a public NSFW subreddit",
-      "evidence": "src/server/triggers/appChanged.ts:216"
+      "evidence": "src/server/triggers/appChanged.ts:245"
     },
     "10.04": {
       "tests": "covered",
@@ -725,7 +725,7 @@
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
       "note": "A subredditType of 'unknown' at install ends onboarding as ineligible.",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility.",
       "test": "src/server/triggers/appChanged.test.ts: marks %s onboarding terminally ineligible for a %s subreddit"
     },
@@ -757,7 +757,7 @@
       "records": ["R-W5-13"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log",
-      "evidence": "src/server/triggers/appChanged.ts:166",
+      "evidence": "src/server/triggers/appChanged.ts:195",
       "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); the deferred reconciliation is capped at 48 hours."
     },
     "10.09": {
@@ -767,7 +767,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; unexpected safety metadata is not elevated to warn."
     },
     "10.10": {
@@ -776,7 +776,7 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount, subredditType and eligible; ineligible outcomes also log onboarding_lifecycle_ineligible_skipped (:254/:280), while info-level filtering can hide permanent ineligibility.",
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when Reddit returns no usable subscriber count: %s (R-W5-12, #541)"
     },
@@ -917,7 +917,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails",
-      "evidence": "src/server/triggers/appChanged.ts:68",
+      "evidence": "src/server/triggers/appChanged.ts:97",
       "rationale": "Phase failures after try entry log app_changed_phase_failed at appChanged.ts:68; throws before handler entry rely on requestErrorBoundary."
     },
     "13.03": {
@@ -955,7 +955,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "The setup line reports reconciliation, next action and state, success or not.",
       "rationale": "Setup completion logs onboarding_lifecycle_setup_complete at appChanged.ts:340; no dedicated install test asserts every failure-branch setup field.",
       "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails"
@@ -966,7 +966,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "State is re-read after setup and printed.",
       "rationale": "Post-setup state is re-read and logged at appChanged.ts:340; no dedicated install test asserts postcondition drift after a silent write drop.",
       "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails"

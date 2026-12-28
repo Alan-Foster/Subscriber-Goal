@@ -1,6 +1,13 @@
 import { refreshSubredditBlacklist } from "../utils/subredditBlacklist";
 import { refreshSubredditIcon } from "../utils/subredditIcon";
-import { context, reddit, redis, scheduler } from "@devvit/web/server";
+import { runGoalRefresh } from "../core/goalRefresh";
+import {
+  context,
+  reddit,
+  redis,
+  scheduler,
+  settings,
+} from "@devvit/web/server";
 import { getAppSettings, type ServerAppSettings } from "../settings";
 import { isCrosspostAuthorityInstall } from "../crosspost/bookkeeping";
 import { processCrosspostDispatchQueue } from "../crosspost/dispatch";
@@ -587,6 +594,19 @@ export async function onPostsUpdaterJob(): Promise<void> {
     jobDeadlineMs,
   );
   const currentSubredditName = context.subredditName ?? subreddit?.name;
+  if (permissionWorkAllowed)
+    await run.action(
+      "goal_refresh",
+      () =>
+        runGoalRefresh({
+          reddit,
+          redis,
+          deadlineMs: jobDeadlineMs,
+          enabled: async () => (await settings.get("refresh")) === true,
+        }),
+      typedOutcome,
+    );
+  else run.skip("goal_refresh", "permission_work_paused");
   await run.action(
     "permission_gated_jobs",
     (fail) =>

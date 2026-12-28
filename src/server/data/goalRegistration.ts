@@ -69,7 +69,7 @@ export async function registerNewSubGoalPost(
   crosspost: boolean,
   subredditDisplayName: string,
   colorTheme: SubGoalColorTheme = defaultSubGoalColorTheme,
-  _autoCreateNextGoal = true,
+  autoCreateNextGoal: boolean | { refreshAuto: string | undefined } = true,
   language: SubGoalLanguage = defaultSubGoalLanguage,
   headerText?: string,
   postHeight: Exclude<SubGoalPostHeight, "tiny" | "cta"> = "regular",
@@ -91,7 +91,10 @@ export async function registerNewSubGoalPost(
     [`${post.id}${postSubredditDisplayNameSuffix}`]: subredditDisplayName,
     [`${post.id}${postHeaderTextSuffix}`]: headerText ?? "",
     [`${post.id}${postColorThemeSuffix}`]: resolveSubGoalColorTheme(colorTheme),
-    [`${post.id}${postAutoCreateNextGoalSuffix}`]: "true",
+    [`${post.id}${postAutoCreateNextGoalSuffix}`]:
+      typeof autoCreateNextGoal === "boolean"
+        ? "true"
+        : (autoCreateNextGoal.refreshAuto ?? "true"),
     [`${post.id}${postAutomaticSuccessorSuppressionSuffix}`]: "",
     [`${post.id}${postLanguageSuffix}`]: resolveSubGoalLanguage(language),
     [`${post.id}${postHeightSuffix}`]: resolveSubGoalPostHeight(postHeight),

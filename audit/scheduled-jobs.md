@@ -11,6 +11,8 @@ Sweep #240 (S8), "Scheduled-job inventory and legacy wind-down". Record
 | `app-account-recovery-job`   | `scheduler.runJob` in `src/server/core/appAccountRecovery.ts` (3 call sites)     | `USER`        | one-off   | `/internal/scheduler/app-account-recovery-job`   |
 | `milestone-notification-job` | `scheduler.runJob` in `src/server/core/milestoneNotifications.ts` (3 call sites) | `USER`        | one-off   | `/internal/scheduler/milestone-notification-job` |
 
+The `goal_refresh` action runs inside `posts-updater-job` and checks due age from the publication timestamp. It adds no recurring task or one-off job.
+
 No `runJob` call passes `cron`, so the current code never creates a recurring
 runtime job. **Any recurring job other than `posts-updater-job` is unknown.**
 

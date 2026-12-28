@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const refresh = vi.hoisted(() =>
+  vi.fn(async () => ({ status: "skipped", reason: "disabled" })),
+);
+vi.mock("../core/goalRefresh", () => ({ runGoalRefresh: refresh }));
 const hoisted = vi.hoisted(() => ({
   context: {
     subredditName: undefined as string | undefined,
@@ -175,6 +179,7 @@ describe("onAppChanged", () => {
     expect(shouldInitializeReleaseOnboarding("install", false)).toBe(false);
   });
   beforeEach(() => {
+    refresh.mockClear();
     hoisted.context.subredditName = undefined;
     hoisted.context.subredditId = undefined;
     hoisted.getCurrentSubreddit.mockReset();
@@ -424,6 +429,20 @@ describe("onAppChanged", () => {
     );
   });
 
+  it("checks Refresh after upgrade and defers failure without replaying onboarding", async () => {
+    hoisted.context.subredditName = "SubGoal";
+    refresh.mockRejectedValueOnce(new Error("settings unavailable"));
+    const warn = vi.spyOn(console, "warn");
+    try {
+      await onAppChanged({ lifecycleSource: "upgrade" });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls.flat().join(" ")).toContain(
+        "goal_refresh_upgrade_deferred",
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
   it("initializes release-scoped onboarding during upgrades", async () => {
     hoisted.context.subredditName = "SubGoal";
     const reminderNextRunAt = Date.parse("2026-09-17T14:00:00.000Z");

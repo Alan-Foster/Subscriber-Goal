@@ -963,6 +963,49 @@
     ]
   },
   {
+    "id": "C5-goal-refresh",
+    "category": 5,
+    "title": "Replace an unfinished highlighted goal after seven days",
+    "entry": "upgrade or posts-updater-job",
+    "steps": [
+      {
+        "at": "src/server/triggers/appChanged.ts:onAppChanged",
+        "handoff": "internal"
+      },
+      {
+        "at": "src/server/triggers/scheduler.ts:onPostsUpdaterJob",
+        "handoff": "scheduled_action"
+      },
+      {
+        "at": "src/server/core/goalRefresh.ts:runGoalRefresh",
+        "handoff": "redis_read"
+      },
+      {
+        "at": "src/server/core/goalRefreshEligibility.ts:prepareRefresh",
+        "handoff": "reddit_api"
+      },
+      {
+        "at": "src/server/core/goalRefresh.ts:advance",
+        "handoff": "reddit_api"
+      },
+      {
+        "at": "src/server/core/createSubscriberGoal.ts:createSubscriberGoal",
+        "handoff": "reddit_api"
+      },
+      {
+        "at": "src/server/data/goalRefresh.ts:copyRefreshJoin",
+        "handoff": "redis_txn"
+      }
+    ],
+    "outcome": "Replacement registered and highlighted, or preserved recovery evidence",
+    "tests": [
+      "src/server/core/goalRefresh.test.ts",
+      "src/server/routes.config.test.ts",
+      "src/server/triggers/appChanged.test.ts",
+      "src/server/triggers/scheduler.test.ts"
+    ]
+  },
+  {
     "id": "C5-retirement",
     "category": 5,
     "title": "Completed or missing goals are retired",

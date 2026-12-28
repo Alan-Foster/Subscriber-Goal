@@ -159,14 +159,15 @@ export async function createSubscriberGoalInternal(
     { isTinyPost, isCtaOnlyPost, afterSubscribePresetArgs },
     recovery,
   );
-  await updateOlderGoalPosts(
-    input,
-    subreddit,
-    post,
-    existingClassicGoalPostIds,
-    isCompactActionPost,
-    recovery,
-  );
+  if (!options.refresh)
+    await updateOlderGoalPosts(
+      input,
+      subreddit,
+      post,
+      existingClassicGoalPostIds,
+      isCompactActionPost,
+      recovery,
+    );
   const highlightResult = await approveAndHighlightGoal(
     input,
     subreddit,
@@ -182,7 +183,11 @@ export async function createSubscriberGoalInternal(
     isCompactActionPost,
   );
 
-  if (options.cancelPendingAutoCreateGoals && !recovery?.recoveredPost) {
+  if (
+    !options.refresh &&
+    options.cancelPendingAutoCreateGoals &&
+    !recovery?.recoveredPost
+  ) {
     await cancelAllAutoCreateNextGoals(redis);
   }
 
@@ -239,6 +244,10 @@ async function checkCreationPermissionsAndPrepareFlair(
     );
   }
 
+  if (options.refresh)
+    return options.refresh.flairId
+      ? { status: "applied", flairId: options.refresh.flairId }
+      : { status: "omitted", reason: "source_without_flair" };
   return prepareSubscriberGoalFlair({
     reddit,
     redis,
@@ -409,7 +418,7 @@ async function registerCreatedGoal(
 ): Promise<CrosspostDispatchResult> {
   await applyGoalPostFrameStyle(post, options.postHeight);
 
-  if (!recovery?.recoveredPost) {
+  if (!options.refresh && !recovery?.recoveredPost) {
     await setSavedSubredditDisplayName(redis, options.subredditDisplayName);
   }
   const replayedRegistrationResult = isCtaOnlyPost
@@ -445,10 +454,12 @@ async function registerCreatedGoal(
           options.goal as number,
           recovery?.recoveredCrosspostDispatchResult
             ? false
-            : options.crosspost,
+            : !options.refresh && options.crosspost,
           options.subredditDisplayName,
           options.colorTheme,
-          options.autoCreateNextGoal,
+          options.refresh
+            ? { refreshAuto: options.refresh.auto }
+            : options.autoCreateNextGoal,
           options.language,
           options.headerText,
           options.postHeight as Exclude<SubGoalPostHeight, "tiny" | "cta">,

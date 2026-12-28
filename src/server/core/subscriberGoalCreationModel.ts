@@ -29,6 +29,11 @@ export type CreateSubscriberGoalOptions = {
   postHeight: SubGoalPostHeight;
   autoCreateNextGoal: boolean;
   language: SubGoalLanguage;
+  refresh?: {
+    sourceId: string;
+    flairId: string | undefined;
+    auto: string | undefined;
+  };
   cancelPendingAutoCreateGoals?: boolean;
   submitAsUser?: boolean;
   headerText?: string;
@@ -136,7 +141,8 @@ export type SubscriberGoalFlairResult =
   | { status: "applied"; flairId: string }
   | {
       status: "omitted";
-      reason: "missing_permission" | "preparation_failed";
+      reason:
+        "missing_permission" | "preparation_failed" | "source_without_flair";
     };
 
 export function isSubscriberGoalFlairResult(
@@ -146,6 +152,7 @@ export function isSubscriberGoalFlairResult(
   if (value.status === "applied") return typeof value.flairId === "string";
   if (value.status === "omitted") {
     return (
+      value.reason === "source_without_flair" ||
       value.reason === "missing_permission" ||
       value.reason === "preparation_failed"
     );

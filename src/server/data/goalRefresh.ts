@@ -1,0 +1,87 @@
+import type { RedisClient } from "../types";
+import {
+  subscriberGoalsKey,
+  postRecentSubscriberSuffix,
+  postRecentSubscriberOrderSuffix,
+} from "./subGoalStorage";
+import {
+  recentSubscriberPostsByUsernameKey,
+  parsePostIdList,
+  stringifyPostIdList,
+} from "./recentSubscribers";
+import { parseRecentSubscriberOrder } from "./recentSubscriberOrder";
+import {
+  recentSubscriberOrderPostsByUserIdKey,
+  planOrderIndexMove,
+  writeOrderIndexUpdates,
+} from "./recentSubscriberOrderIndex";
+import { runWatchedTransaction } from "../utils/watchedTransaction";
+
+// One installation-local handoff, removed after verification. Keep exhausted
+// evidence for repair rather than expiring the only remaining copy of a goal.
+export const goalRefreshKey = "subscriber_goal_refresh_v1";
+
+export async function copyRefreshJoin(
+  redis: RedisClient,
+  source: string,
+  target: string,
+) {
+  await runWatchedTransaction({
+    redis,
+    attempts: 3,
+    keys: [
+      subscriberGoalsKey,
+      recentSubscriberPostsByUsernameKey,
+      recentSubscriberOrderPostsByUserIdKey,
+      goalRefreshKey,
+    ],
+    exhaustedError: () => new Error("Refresh join changed during transfer"),
+    prepare: async () => {
+      const [name, raw, current, order, copied] = await Promise.all([
+        redis.hGet(subscriberGoalsKey, source + postRecentSubscriberSuffix),
+        redis.hGet(
+          subscriberGoalsKey,
+          source + postRecentSubscriberOrderSuffix,
+        ),
+        redis.hGet(subscriberGoalsKey, target + postRecentSubscriberSuffix),
+        redis.hGet(
+          subscriberGoalsKey,
+          target + postRecentSubscriberOrderSuffix,
+        ),
+        redis.hGet(goalRefreshKey, "copied"),
+      ]);
+      if (copied || current || order || (!name && !raw))
+        return { result: false };
+      const parsed = parseRecentSubscriberOrder(raw);
+      if (raw && !parsed) throw new Error("Invalid source join");
+      const key = name?.trim().toLowerCase();
+      const posts = key
+        ? parsePostIdList(
+            await redis.hGet(recentSubscriberPostsByUsernameKey, key),
+          )
+        : [];
+      if (key && !posts.includes(source)) return { result: false };
+      const changes = await planOrderIndexMove(
+        redis,
+        target,
+        parsed?.userId,
+        undefined,
+      );
+      return {
+        result: true,
+        write: async (tx) => {
+          await tx.hSet(subscriberGoalsKey, {
+            [target + postRecentSubscriberSuffix]: name ?? "",
+            [target + postRecentSubscriberOrderSuffix]: raw ?? "",
+          });
+          if (key)
+            await tx.hSet(recentSubscriberPostsByUsernameKey, {
+              [key]: stringifyPostIdList([...posts, target]),
+            });
+          await writeOrderIndexUpdates(tx, changes);
+          await tx.hSet(goalRefreshKey, { copied: "yes" });
+        },
+      };
+    },
+  });
+}

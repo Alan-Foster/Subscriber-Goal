@@ -164,8 +164,15 @@ describe("devvit.json route alignment", () => {
     expect(selfEraseItem).not.toHaveProperty("nsfw");
   });
 
-  it("does not expose subreddit installation settings", () => {
-    expect(devvitConfig.settings?.subreddit).toBeUndefined();
+  it("exposes only the default-on Refresh installation toggle with a deletion warning", () => {
+    expect(devvitConfig.settings?.subreddit).toEqual({
+      refresh: {
+        type: "boolean",
+        label: "Refresh",
+        defaultValue: true,
+        helpText: expect.stringContaining("Delete and repost"),
+      },
+    });
   });
 
   it("includes required runAs user scopes", () => {
