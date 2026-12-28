@@ -38,6 +38,7 @@ import {
 } from "../data/goalRefresh";
 import { getPostAvailability } from "../utils/postStatus";
 
+const maxRefreshAttempts = 12;
 const skip = (reason: string): CronActionOutcome => ({
   status: "skipped",
   reason,
@@ -106,6 +107,17 @@ function readSnapshot(state: Record<string, string>, id: LinkId) {
     !["attempted", "confirmed", "verified"].includes(state.phase ?? "")
   )
     throw new Error("Invalid Refresh handoff");
+  // Both retry fields are written with String(number). Reject malformed values
+  // before they can bypass the retry cap or defer recovery indefinitely.
+  for (const value of [state.attempts, state.next]) {
+    if (
+      value !== undefined &&
+      (!/^(0|[1-9]\d*)$/.test(value) || !Number.isSafeInteger(Number(value)))
+    )
+      throw new Error("Invalid Refresh retry metadata");
+  }
+  if (Number(state.attempts ?? 0) >= maxRefreshAttempts)
+    throw new Error("Invalid Refresh retry count");
   const snapshot = JSON.parse(state.snapshot) as RefreshSnapshot;
   if (
     snapshot.sourceId !== id ||
@@ -133,6 +145,9 @@ async function readHandoff(redis: RedisClient) {
     "next",
     "ack",
     "replacement",
+    "marker",
+    "started",
+    "copied",
   ];
   await Promise.all(
     fields.map(async (field) => {
@@ -152,11 +167,11 @@ async function continueHandoff(
     throw new Error("Incomplete Refresh record");
   if (state.source && state.source !== id) return skip("source_changed");
   if (state.exhausted) return skip("repair_required");
-  if (Number(state.next) > Date.now()) return skip("retry_pending");
   let snapshot: RefreshSnapshot;
   if (state.source) {
     try {
       snapshot = readSnapshot(state, id);
+      if (Number(state.next) > Date.now()) return skip("retry_pending");
     } catch (error) {
       await redis.hSet(goalRefreshKey, { exhausted: "yes" });
       logDiagnostic("error", "goal_refresh_invalid_state", {
@@ -247,7 +262,7 @@ async function resumeReplacement(
 
 async function recordFailure(redis: RedisClient, id: LinkId, attempts: number) {
   const retry = getJobRetry(
-    { baseMs: 60000, maxMs: 3600000, maxAttempts: 12 },
+    { baseMs: 60000, maxMs: 3600000, maxAttempts: maxRefreshAttempts },
     attempts,
   );
   await redis.hSet(goalRefreshKey, {
@@ -266,7 +281,8 @@ async function recordFailure(redis: RedisClient, id: LinkId, attempts: number) {
 
 async function confirmed({ reddit }: Run, id: LinkId, ack: boolean) {
   try {
-    return (await reddit.getPostById(id)).removedByCategory === "deleted";
+    const source = await reddit.getPostById(id);
+    return source.id === id && source.removedByCategory === "deleted";
   } catch (error) {
     const status = classifyPostLookupError(error, id).status;
     logDiagnostic(

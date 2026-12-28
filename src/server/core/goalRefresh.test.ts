@@ -715,3 +715,72 @@ it("resumes verified cleanup without touching a replacement moderated later", as
   expect(remove).toHaveBeenCalledTimes(1);
   expect(world.redditImpl.posts.size).toBe(2);
 });
+
+it("keeps a changed text-only flair intact at the final eligibility check", async () => {
+  const { source, remove } = await seed();
+  let reads = 0;
+  const run = () =>
+    runGoalRefresh({
+      redis,
+      reddit: world.reddit as unknown as RedditClient,
+      enabled: async () => {
+        if (++reads === 2)
+          Object.assign(source, { flair: { text: "New flair" } });
+        return true;
+      },
+      deadlineMs: Date.now() + 28000,
+    });
+  await run();
+  expect(remove).not.toHaveBeenCalled();
+  expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+  Object.assign(source, { flair: undefined });
+  await tick();
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it("ignores a deleted marker for another post after an uncertain delete", async () => {
+  const { source, remove } = await seed();
+  remove.mockRejectedValueOnce(new Error("timeout"));
+  await expect(tick()).rejects.toThrow("deletion unconfirmed");
+  const other = world.redditImpl.addPost({ removedByCategory: "deleted" });
+  vi.spyOn(world.redditImpl, "getPostById").mockResolvedValueOnce(other);
+  vi.advanceTimersByTime(60000);
+  await expect(tick()).rejects.toThrow("deletion unconfirmed");
+  expect(await redis.hGet(goalRefreshKey, "phase")).toBe("attempted");
+  expect(world.redditImpl.posts.size).toBe(2);
+  expect(remove).toHaveBeenCalledOnce();
+  expect(source.removedByCategory).toBeUndefined();
+});
+
+it.each(["marker", "copied", "started"])(
+  "protects the source when only %s remains from a prior handoff",
+  async (field) => {
+    const { remove } = await seed();
+    await redis.hSet(goalRefreshKey, { [field]: "prior" });
+    await expect(tick()).rejects.toThrow("Incomplete Refresh record");
+    expect(remove).not.toHaveBeenCalled();
+    expect(await redis.hGet(goalRefreshKey, field)).toBe("prior");
+    expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+  },
+);
+
+it.each([
+  ["attempts", "NaN"],
+  ["attempts", "-1"],
+  ["next", "Infinity"],
+])(
+  "stops corrupted retry metadata %s=%s before resuming",
+  async (field, value) => {
+    const { source, remove } = await seed();
+    remove.mockRejectedValueOnce(new Error("timeout"));
+    await expect(tick()).rejects.toThrow("deletion unconfirmed");
+    await redis.hSet(goalRefreshKey, { [field]: value });
+    source.removedByCategory = "deleted";
+    vi.advanceTimersByTime(60000);
+    await expect(tick()).rejects.toThrow("Invalid Refresh retry");
+    expect(await tick()).toMatchObject({ reason: "repair_required" });
+    expect(await redis.hGet(goalRefreshKey, "source")).toBe(source.id);
+    expect(world.redditImpl.posts.size).toBe(1);
+    expect(remove).toHaveBeenCalledOnce();
+  },
+);

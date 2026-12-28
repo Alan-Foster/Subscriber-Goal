@@ -213,6 +213,7 @@ export async function stillCurrent(
     post.authorId === (await reddit.getAppUser())?.id &&
     post.title === snapshot.title &&
     post.flair?.templateId === snapshot.flairId &&
+    (snapshot.flairId || !post.flair?.text) &&
     post.subredditId === subredditId &&
     sub.id === subredditId &&
     eligible(post, sub.numberOfSubscribers, settings.goal) &&
