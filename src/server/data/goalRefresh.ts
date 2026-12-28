@@ -1,4 +1,4 @@
-import type { RedisClient } from "../types";
+import type { LinkId, RedditClient, RedisClient } from "../types";
 import {
   subscriberGoalsKey,
   postRecentSubscriberSuffix,
@@ -84,4 +84,58 @@ export async function copyRefreshJoin(
       };
     },
   });
+}
+// Never strand a marker without a corresponding creation operation. A failed
+// transaction leaves the claimed operation eligible for its first submission.
+export async function reserveRefreshSubmission(
+  redis: RedisClient,
+  operationKey: string,
+  sourceId: string,
+  marker: string,
+  fields: Record<string, string>,
+) {
+  await runWatchedTransaction({
+    redis,
+    keys: [goalRefreshKey, operationKey],
+    attempts: 3,
+    exhaustedError: () => new Error("Refresh submission reservation contended"),
+    prepare: async () => {
+      const [source, phase, existing, status, claimedMarker] =
+        await Promise.all([
+          redis.hGet(goalRefreshKey, "source"),
+          redis.hGet(goalRefreshKey, "phase"),
+          redis.hGet(goalRefreshKey, "marker"),
+          redis.hGet(operationKey, "status"),
+          redis.hGet(operationKey, "submissionMarker"),
+        ]);
+      if (
+        source !== sourceId ||
+        phase !== "confirmed" ||
+        existing !== undefined ||
+        status !== "claimed" ||
+        claimedMarker !== marker
+      )
+        throw new Error("Refresh submission reservation changed");
+      return {
+        result: true,
+        write: async (tx) => {
+          await tx.hSet(goalRefreshKey, { marker });
+          await tx.hSet(operationKey, fields);
+        },
+      };
+    },
+  });
+}
+
+export async function verifyRefreshMarker(
+  redis: RedisClient,
+  reddit: RedditClient,
+  id: LinkId,
+) {
+  const [expected, actual] = await Promise.all([
+    redis.hGet(goalRefreshKey, "marker"),
+    reddit.getPostData(id),
+  ]);
+  if (!expected || actual?.submissionMarker !== expected)
+    throw new Error("Unconfirmed Refresh submission marker");
 }

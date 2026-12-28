@@ -985,11 +985,19 @@
         "handoff": "reddit_api"
       },
       {
-        "at": "src/server/core/goalRefresh.ts:advance",
+        "at": "src/server/core/goalRefresh.ts:continueHandoff",
         "handoff": "reddit_api"
       },
       {
         "at": "src/server/core/createSubscriberGoal.ts:createSubscriberGoal",
+        "handoff": "reddit_api"
+      },
+      {
+        "at": "src/server/data/goalRefresh.ts:reserveRefreshSubmission",
+        "handoff": "redis_txn"
+      },
+      {
+        "at": "src/server/data/goalRefresh.ts:verifyRefreshMarker",
         "handoff": "reddit_api"
       },
       {

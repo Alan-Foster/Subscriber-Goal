@@ -20,7 +20,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "1.04": {
@@ -28,7 +28,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "1.05": {
@@ -36,7 +36,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:245",
+      "evidence": "src/server/core/goalRefresh.ts:274",
       "problem": "none"
     },
     "1.06": {
@@ -44,7 +44,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "1.07": {
@@ -59,7 +59,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: defers on malformed recovery data without a destructive call",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:150",
+      "evidence": "src/server/core/goalRefresh.ts:162",
       "problem": "none"
     },
     "2.01": {
@@ -154,7 +154,7 @@
       "by": "S3",
       "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "3.05": {
@@ -162,7 +162,7 @@
       "by": "S3",
       "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence; src/server/core/goalRefresh.test.ts: leaves the source registered while a deletion is uncertain",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "3.06": {
@@ -234,7 +234,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: deduplicates permission incidents and never deletes without posts permission",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "4.06": {
@@ -273,7 +273,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.01": {
@@ -281,15 +281,15 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.02": {
       "tests": "covered",
       "by": "S5",
-      "test": "src/server/core/goalRefresh.test.ts: blocks deletion for an onboarding lock, a failed settings read or lost snapshot",
+      "test": "src/server/core/goalRefresh.test.ts: blocks deletion for an onboarding lock, a failed settings read or lost snapshot; src/server/core/goalRefresh.test.ts: retries a failed submission reservation without losing the deleted goal",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.03": {
@@ -297,7 +297,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.04": {
@@ -305,7 +305,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.05": {
@@ -328,7 +328,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "5.08": {
@@ -336,7 +336,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:231",
+      "evidence": "src/server/core/goalRefresh.ts:260",
       "problem": "none"
     },
     "5.09": {
@@ -344,7 +344,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: defers on malformed recovery data without a destructive call",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:150",
+      "evidence": "src/server/core/goalRefresh.ts:162",
       "problem": "none"
     },
     "5.10": {
@@ -352,7 +352,7 @@
       "by": "S5",
       "test": "src/server/core/goalRefresh.test.ts: isolates a recovered snapshot from another subreddit",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "6.01": {
@@ -384,7 +384,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: preserves a secondary goal and indexes the copied join",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "6.05": {
@@ -392,7 +392,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "6.06": {
@@ -400,7 +400,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:231",
+      "evidence": "src/server/core/goalRefresh.ts:260",
       "problem": "none"
     },
     "6.07": {
@@ -408,7 +408,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "6.08": {
@@ -416,7 +416,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "7.01": {
@@ -424,7 +424,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "7.02": {
@@ -440,7 +440,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: preserves a secondary goal and indexes the copied join",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "7.04": {
@@ -448,7 +448,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: keeps the source when the community lease is held by another worker",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:80",
+      "evidence": "src/server/core/goalRefresh.ts:92",
       "problem": "none"
     },
     "7.05": {
@@ -464,7 +464,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "7.07": {
@@ -472,7 +472,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "7.08": {
@@ -480,7 +480,7 @@
       "by": "S7",
       "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:231",
+      "evidence": "src/server/core/goalRefresh.ts:260",
       "problem": "none"
     },
     "7.09": {
@@ -528,7 +528,7 @@
       "by": "S8",
       "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "8.06": {
@@ -536,15 +536,15 @@
       "by": "S8",
       "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "8.07": {
       "tests": "covered",
       "by": "S8",
-      "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable",
+      "test": "src/server/core/goalRefresh.test.ts: does not repeat an ambiguous delete and resumes on confirmation after disable; src/server/core/goalRefresh.test.ts: preserves recovery attempts when the scheduler cannot fit creation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "8.08": {
@@ -567,7 +567,7 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "9.03": {
@@ -575,7 +575,7 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "9.04": {
@@ -583,7 +583,7 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: recovers a marker after creation evidence expires without another submission",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "9.05": {
@@ -591,7 +591,7 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:245",
+      "evidence": "src/server/core/goalRefresh.ts:274",
       "problem": "none"
     },
     "9.06": {
@@ -599,15 +599,15 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "9.07": {
       "tests": "covered",
       "by": "S9",
-      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence",
+      "test": "src/server/core/goalRefresh.test.ts: retires only the verified source and drops its recovery evidence; src/server/core/goalRefresh.test.ts: resumes verified cleanup without touching a replacement moderated later",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "9.08": {
@@ -615,7 +615,7 @@
       "by": "S9",
       "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.01": {
@@ -623,7 +623,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: blocks an ambiguous or hidden marker until the listing confirms the original clone",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.02": {
@@ -631,7 +631,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: resumes marker search beyond the first listing page",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.03": {
@@ -639,7 +639,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps restricted and adult community goals local without crossposting",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.04": {
@@ -647,7 +647,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps restricted and adult community goals local without crossposting",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.05": {
@@ -655,7 +655,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.06": {
@@ -663,7 +663,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: deduplicates permission incidents and never deletes without posts permission",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.07": {
@@ -671,7 +671,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: defers an unverified app identity and a failed post lookup",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "10.08": {
@@ -695,7 +695,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps a missing source without acknowledgement pending",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:245",
+      "evidence": "src/server/core/goalRefresh.ts:274",
       "problem": "none"
     },
     "11.01": {
@@ -826,7 +826,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: stops on a failed Redis read before deletion and recovers on the next tick",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "13.03": {
@@ -857,15 +857,15 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: backs off after a timeout and logs the original failure",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:179",
+      "evidence": "src/server/core/goalRefresh.ts:191",
       "problem": "none"
     },
     "13.07": {
       "tests": "covered",
       "by": "W5",
-      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification",
+      "test": "src/server/core/goalRefresh.test.ts: keeps the replacement after a lost pin acknowledgement and retries only verification; src/server/core/goalRefresh.test.ts: rejects the wrong replacement marker before moving joins or highlighting",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "13.08": {
@@ -873,7 +873,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: keeps a lost submission response on the same operation",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:47",
+      "evidence": "src/server/core/goalRefresh.ts:55",
       "problem": "none"
     },
     "13.09": {
@@ -881,7 +881,7 @@
       "by": "W5",
       "test": "src/server/core/goalRefresh.test.ts: stops after bounded verification attempts without replaying deletion",
       "output": "logged",
-      "evidence": "src/server/core/goalRefresh.ts:231",
+      "evidence": "src/server/core/goalRefresh.ts:260",
       "problem": "none"
     }
   }

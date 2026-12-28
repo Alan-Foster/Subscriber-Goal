@@ -620,3 +620,98 @@ it("keeps the first completion deadline when the goal is reached during replacem
     now + 86400000,
   );
 });
+it("retries a failed submission reservation without losing the deleted goal", async () => {
+  const { source, remove } = await seed();
+  const op = "subscriber_goal_creation_v1:refresh-v1:" + source.id;
+  for (const method of ["hSet", "tx.hSet"]) {
+    world.plan.add({
+      target: "redis",
+      method,
+      match: ([key, fields]) =>
+        key === op &&
+        (fields as Record<string, string>).status === "submitting",
+    });
+  }
+  await expect(tick()).rejects.toThrow();
+  expect(world.redditImpl.posts.size).toBe(1);
+  expect(await redis.hGet(goalRefreshKey, "marker")).toBeUndefined();
+  vi.advanceTimersByTime(120000);
+  await tick();
+  expect(world.redditImpl.posts.size).toBe(2);
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+});
+
+it("preserves recovery attempts when the scheduler cannot fit creation", async () => {
+  const { remove } = await seed();
+  world.plan.add({
+    target: "redis",
+    method: "hSet",
+    match: ([key, fields]) =>
+      key === goalRefreshKey &&
+      (fields as Record<string, string>).phase === "confirmed",
+    mode: "commit-then-throw",
+  });
+  await expect(tick()).rejects.toThrow();
+  vi.advanceTimersByTime(120000);
+  const result = await runGoalRefresh({
+    redis,
+    reddit: world.reddit as never,
+    enabled: async () => false,
+    deadlineMs: Date.now() + 7000,
+  });
+  expect(result).toMatchObject({ status: "skipped", reason: "budget" });
+  expect(await redis.hGet(goalRefreshKey, "attempts")).toBe("1");
+  await tick();
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(world.redditImpl.posts.size).toBe(2);
+});
+
+it("rejects the wrong replacement marker before moving joins or highlighting", async () => {
+  const { source } = await seed();
+  world.plan.add({
+    target: "redis",
+    method: "hSet",
+    match: ([key, fields]) =>
+      key === goalRefreshKey &&
+      !!(fields as Record<string, string>).replacement,
+    mode: "commit-then-throw",
+  });
+  await expect(tick()).rejects.toThrow();
+  const clone = [...world.redditImpl.posts.values()].at(-1)!;
+  await clone.unhighlight();
+  const marker = clone.postData.submissionMarker;
+  clone.postData.submissionMarker = "different";
+  vi.advanceTimersByTime(120000);
+  await expect(tick()).rejects.toThrow("marker");
+  expect(await clone.isHighlighted()).toBe(false);
+  expect(await redis.hGet(goalRefreshKey, "source")).toBe(source.id);
+  clone.postData.submissionMarker = marker;
+  vi.advanceTimersByTime(240000);
+  await tick();
+  expect(await clone.isHighlighted()).toBe(true);
+  expect(world.redditImpl.posts.size).toBe(2);
+});
+
+it("resumes verified cleanup without touching a replacement moderated later", async () => {
+  const { source, remove } = await seed();
+  world.plan.add({
+    target: "redis",
+    method: "del",
+    match: (args) => args.includes(goalRefreshKey),
+  });
+  await expect(tick()).rejects.toThrow();
+  expect(await redis.hGet(goalRefreshKey, "phase")).toBe("verified");
+  const clone = [...world.redditImpl.posts.values()].at(-1)!;
+  clone.removedByCategory = "moderator";
+  await clone.unhighlight();
+  vi.advanceTimersByTime(120000);
+  await tick();
+  expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+  expect(await clone.isHighlighted()).toBe(false);
+  expect(
+    await redis.zScore(subscriberGoalPostRegistryKey, source.id),
+  ).toBeUndefined();
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(world.redditImpl.posts.size).toBe(2);
+});

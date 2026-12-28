@@ -2,7 +2,11 @@ import { AutomaticGoalPrerequisiteError } from "./automaticGoalRetry";
 import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalLanguage } from "../../shared/subGoalPostI18n";
-import { goalRefreshKey } from "../data/goalRefresh";
+import {
+  goalRefreshKey,
+  reserveRefreshSubmission,
+  verifyRefreshMarker,
+} from "../data/goalRefresh";
 import { isCrosspostDispatchResult } from "../data/crosspostDispatchResult";
 import { parseStoredJson } from "../utils/runtimeValidation";
 import { isLinkId } from "../types";
@@ -338,6 +342,10 @@ async function runCreationUnderOperationLock(
     if (recovered.terminal) return recovered.terminal;
     recoveredPost = recovered.post;
   }
+  // Recovered IDs can point at an unrelated post. Verify before registration,
+  // approval or any highlight changes, even when the title and target match.
+  if (options.refresh && recoveredPost)
+    await verifyRefreshMarker(redis, reddit, recoveredPost.id);
   const result = await createSubscriberGoalInternal(
     input,
     creationRecoveryCallbacks(
@@ -570,17 +578,23 @@ function creationRecoveryCallbacks(
     submissionMarker,
     onSubmissionStarted: async (subredditName, subredditId) => {
       const reconciliationNowMs = options.reconciliationNowMs ?? Date.now();
-      if (options.refresh) {
-        if (await redis.hGet(goalRefreshKey, "marker"))
-          throw new Error("Refresh submission already attempted");
-        await redis.hSet(goalRefreshKey, { marker: submissionMarker });
-      }
-      await writeCreationOperation(redis, operationKey, {
+      const fields = {
         status: "submitting",
         subredditName,
         subredditId,
         updatedAt: String(reconciliationNowMs),
-      });
+      };
+      if (options.refresh) {
+        await reserveRefreshSubmission(
+          redis,
+          operationKey,
+          options.refresh.sourceId,
+          submissionMarker,
+          fields,
+        );
+      } else {
+        await writeCreationOperation(redis, operationKey, fields);
+      }
     },
     onPostSubmitted: async (postId) => {
       await writeCreationOperation(redis, operationKey, {

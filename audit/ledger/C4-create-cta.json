@@ -433,7 +433,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
-      "evidence": "src/server/core/createSubscriberGoal.ts:474",
+      "evidence": "src/server/core/createSubscriberGoal.ts:482",
       "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "W4"
     },
@@ -641,7 +641,7 @@
       "output": "logged",
       "records": ["R-S9-11", "R-W4-04", "R-S9-19"],
       "test": "src/server/core/createSubscriberGoal.test.ts: keeps a $status operation on an unconfirmed $shape miss (D13, #346); src/server/core/createSubscriberGoal.test.ts: still retires a $status operation on $category without submitting a replacement",
-      "evidence": "src/server/core/createSubscriberGoal.ts:474",
+      "evidence": "src/server/core/createSubscriberGoal.ts:482",
       "note": "#445: a missing-post error retires the submitted post only after confirmPostDeleted reads it as deleted a second time (createSubscriberGoal.ts:463, D13); an unconfirmed miss keeps the operation. Mutation check: forcing retirement without confirmation fails both D13 cases. Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445).",
       "by": "S9"
     },
@@ -905,7 +905,7 @@
       "by": "W4",
       "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
       "note": "05A (#348): a busy operation lock logs goal_creation_operation_busy.",
-      "evidence": "src/server/core/createSubscriberGoal.ts:226",
+      "evidence": "src/server/core/createSubscriberGoal.ts:230",
       "compensation": "A busy operation lock logs goal_creation_operation_busy at info with operationId and reason lock_busy; competing owner metadata is not logged."
     },
     "13.04": {
@@ -923,7 +923,7 @@
       "note": "Busy-lock and expired-form outcomes are visible only in the info [timing] line. 05A (#348): the busy operation lock is named in an info line, not only in the [timing] line (R-W4-01).",
       "by": "W4",
       "test": "src/server/core/createSubscriberGoal.test.ts: makes zero Reddit submissions when the atomic operation claim fails",
-      "evidence": "src/server/core/createSubscriberGoal.ts:226",
+      "evidence": "src/server/core/createSubscriberGoal.ts:230",
       "compensation": "Operation lock contention logs goal_creation_operation_busy at info; expired-form outcomes remain info-level and excluded from error filters."
     },
     "13.06": {

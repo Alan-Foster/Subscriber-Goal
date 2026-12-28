@@ -27,7 +27,15 @@ import {
   type RefreshInput,
   type RefreshSnapshot,
 } from "./goalRefreshEligibility";
-import { goalRefreshKey, copyRefreshJoin } from "../data/goalRefresh";
+import {
+  budgetedCreationStepBlocker,
+  goalCreationFinishReserveMs,
+} from "./subscriberGoalCreationModel";
+import {
+  goalRefreshKey,
+  copyRefreshJoin,
+  verifyRefreshMarker,
+} from "../data/goalRefresh";
 import { getPostAvailability } from "../utils/postStatus";
 
 const skip = (reason: string): CronActionOutcome => ({
@@ -66,7 +74,11 @@ async function dispatchRefresh(
     if (created !== undefined && Date.now() - created <= refreshAgeMs)
       return skip("not_due");
   }
-  if (!pending && Date.now() + 14000 >= input.deadlineMs) return skip("budget");
+  if (
+    !pending &&
+    Date.now() + goalCreationFinishReserveMs + 2000 >= input.deadlineMs
+  )
+    return skip("budget");
   try {
     return await withCommunityGoalMutationLease(
       redis,
@@ -159,7 +171,7 @@ async function continueHandoff(
     snapshot = prepared.snapshot;
     if (
       !(await stillCurrent(run, snapshot)) ||
-      Date.now() + 14000 >= run.deadlineMs
+      Date.now() + goalCreationFinishReserveMs + 2000 >= run.deadlineMs
     )
       return skip("changed_or_budget");
     if ((await redis.get(lease.key)) !== lease.token) return skip("lost_lease");
@@ -200,10 +212,27 @@ async function resumeReplacement(
     }
     if ((await redis.get(lease.key)) !== lease.token)
       throw new Error("Refresh lease lost");
+    // A scheduled run can reach this point with less time than the creation
+    // reserve. Yield without spending a retry or issuing a submission.
+    if (
+      !state.replacement &&
+      budgetedCreationStepBlocker({ requestDeadlineMs: run.deadlineMs })
+    )
+      return skip("budget");
+    if (state.phase === "verified" && !state.replacement)
+      throw new Error("Verified Refresh missing its replacement");
     const replacement = state.replacement ?? (await replace(run, snapshot));
     if (!isLinkId(replacement) || replacement === id)
       throw new Error("Invalid replacement");
-    await finish(run, id, replacement, snapshot);
+    if (state.phase !== "verified")
+      await finish(run, id, replacement, snapshot);
+    // Once verified, moderator changes to the new post are authoritative.
+    // A retry after a lost cleanup acknowledgement may only retire the source.
+    await retireSubscriberGoalPost(redis, id, "goal_refresh");
+    await redis.del(
+      "subscriber_goal_creation_v1:refresh-v1:" + id,
+      goalRefreshKey,
+    );
     return {
       status: "acted",
       detail: "replaced " + id + " with " + replacement,
@@ -322,6 +351,7 @@ async function finish(
   const post = await reddit.getPostById(replacement);
   if (post.id !== replacement || getPostAvailability(post).status !== "active")
     throw new Error("Refresh clone no longer active");
+  await verifyRefreshMarker(redis, reddit, replacement);
   const data = await getSubGoalData(redis, replacement);
   if (
     data.goal !== snapshot.settings.goal ||
@@ -354,9 +384,4 @@ async function finish(
     reconciledAt: Date.now(),
   });
   await redis.hSet(goalRefreshKey, { phase: "verified" });
-  await retireSubscriberGoalPost(redis, id, "goal_refresh");
-  await redis.del(
-    "subscriber_goal_creation_v1:refresh-v1:" + id,
-    goalRefreshKey,
-  );
 }
