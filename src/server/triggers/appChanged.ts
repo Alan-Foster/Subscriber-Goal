@@ -1,5 +1,12 @@
 import { isAutomaticGoalEligibilityUncertain } from "../core/automaticGoalEligibility";
-import { context, reddit, redis, scheduler } from "@devvit/web/server";
+import { runGoalRefresh } from "../core/goalRefresh";
+import {
+  context,
+  reddit,
+  redis,
+  scheduler,
+  settings,
+} from "@devvit/web/server";
 import { ensureSavedSubredditDisplayName } from "../data/subredditDisplayNameData";
 import {
   getOnboardingEligibility,
@@ -37,6 +44,7 @@ export async function onAppChanged({
   lifecycleSource?: LifecycleSource;
   installerUsername?: string;
 } = {}): Promise<void> {
+  const deadlineMs = Date.now() + 28000;
   const community = await resolveLifecycleCommunity();
   if (!community) return;
 
@@ -54,6 +62,27 @@ export async function onAppChanged({
       installerUsername,
       community.currentSubreddit,
     );
+  }
+  if (lifecycleSource === "upgrade") {
+    try {
+      const outcome = await runGoalRefresh({
+        reddit,
+        redis,
+        deadlineMs,
+        enabled: async () => (await settings.get("refresh")) === true,
+      });
+      logDiagnostic("info", "goal_refresh_upgrade", {
+        workflow: "goal_refresh",
+        reason: outcome.status === "skipped" ? outcome.reason : outcome.status,
+      });
+    } catch (error) {
+      logDiagnostic(
+        "warn",
+        "goal_refresh_upgrade_deferred",
+        { workflow: "goal_refresh" },
+        error,
+      );
+    }
   }
 }
 

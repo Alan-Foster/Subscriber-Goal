@@ -33,7 +33,7 @@
       "records": ["R-W5-13", "R-W5-02", "R-W5-11"],
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/triggers/appChanged.test.ts: still fails the trigger when an ineligible mark fails for another reason; src/server/core/upgradeReplay.test.ts: reports %s onboarding setup failure and leaves the due worker to recover; src/server/triggers/appChanged.test.ts: reports a single %s failure with phase %s",
-      "evidence": "src/server/triggers/appChanged.ts:68",
+      "evidence": "src/server/triggers/appChanged.ts:97",
       "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13). A busy ineligible mark no longer throws between the reminder and goal marks. 07B (#422): an S7 after the repair marker logs app_changed_phase_failed with phase onboarding_reconciliation and the lifecycle source. The due worker recovers the arm and sends one warning without trigger redelivery. Earlier evidence: src/server/routes/internalSystem.ts:75. The trigger now distinguishes repair scheduling and the reminder write from the goal-arm and reconciliation calls."
     },
     "1.05": {
@@ -53,7 +53,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails",
-      "evidence": "src/server/triggers/appChanged.ts:106"
+      "evidence": "src/server/triggers/appChanged.ts:135"
     },
     "1.07": {
       "tests": "not_relevant",
@@ -217,7 +217,7 @@
       "records": ["R-W5-14", "R-W5-11", "R-W5-12"],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: turns an active workflow terminal when a highlighted goal is found",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "4.02": {
@@ -238,7 +238,7 @@
       "records": ["R-S9-17", "R-W5-04", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/onboardingLifecycle.test.ts: returns a busy defer instead of throwing, keeping the other run's lock and the state (B1)",
-      "evidence": "src/server/triggers/appChanged.ts:138",
+      "evidence": "src/server/triggers/appChanged.ts:167",
       "note": "05C (#350): a busy community lease, workflow lock or legacy workflow now returns a classified defer; the trigger logs it at info and hands it to app repair through optional fields on the existing app-repair record, which retries it at the 5-minute base delay and ends it with an error log after 48 hours (R-S9-17)."
     },
     "4.04": {
@@ -248,7 +248,7 @@
       "records": ["R-W5-01", "R-W5-12", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info; uncertain community metadata during upgrade is not elevated to warn."
     },
     "4.05": {
@@ -291,7 +291,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "note": "!(count >= min) treats a missing count as ineligible.",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state.",
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)"
     },
@@ -444,7 +444,7 @@
       "by": "W5",
       "test": "src/server/core/upgradeReplay.test.ts: recovers an install whose arm write failed through the due worker, without a second trigger (R-W5-13); src/server/core/onboardingLifecycle.test.ts: keeps the deferral when the reconciliation fails partway, and finishes it on the retry; src/server/core/onboardingLifecycle.test.ts: resumes exhausted onboarding lookup only with complete original metadata (safe=%s); src/server/core/onboardingLifecycle.test.ts: defers migration and releases the workflow lock when the old warning lock is busy",
       "note": "05C (#350): a failed arm write is recovered by the due onboarding worker on the next posts-updater tick, without a second trigger (R-W5-13); a failure partway through a deferred reconciliation keeps the deferral for the retry. 07C (#426): blocked legacy warning migration and pending or unrearmable submission reconciliation emit their exact unchanged reasons. Submission skips include the original operation ID. Contention omits uninspected state and retains live legacy lock ownership.",
-      "evidence": "src/server/triggers/appChanged.ts:68",
+      "evidence": "src/server/triggers/appChanged.ts:97",
       "compensation": "Failed upgrade arm writes log app_changed_phase_failed at appChanged.ts:68 and recover via the due onboarding worker; trigger-level retries remain unverified locally."
     },
     "6.06": {
@@ -664,7 +664,7 @@
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when the subreddit type is unknown (R-W5-12, #344)",
       "note": "An uncertain subreddit type or one subscriber-count read can end onboarding as ineligible, logged at info only. 03B (#339): an unusable count no longer marks onboarding ineligible. An unknown subreddit type at upgrade is not changed here. #344: an unknown subreddit type no longer marks onboarding ineligible either.",
       "by": "S9",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state."
     },
     "9.06": {
@@ -675,7 +675,7 @@
       "test": "src/server/core/upgradeReplay.test.ts: restores goal creation once for an install that ended as delivery_unknown, without a warning (R-W5-21)",
       "note": "Re-arming runs only in this trigger; a busy community lease skips it until the next upgrade, and Devvit's retry of a failed trigger is unconfirmed.",
       "by": "S9",
-      "evidence": "src/server/triggers/appChanged.ts:187",
+      "evidence": "src/server/triggers/appChanged.ts:216",
       "compensation": "Busy lease deferrals log onboarding_lifecycle_reconciliation_skipped at info (:187) and hand off to app repair; platform trigger redelivery after a 503 remains unverified locally."
     },
     "9.07": {
@@ -696,7 +696,7 @@
       "note": "The trigger returns success when reconciliation was skipped for a busy lease; the skip's reason is dropped. 05C (#350): the skip is logged with its reason and the recovery owner (app_repair); the deferral is durable state that app repair resumes.",
       "by": "S9",
       "test": "src/server/triggers/appChanged.test.ts: hands an upgrade reconciliation deferred by %s to app repair and logs it as contention (R-S9-17, #209); src/server/core/appRepair.test.ts: defers at the base delay without counting a failure while the lock stays busy",
-      "evidence": "src/server/triggers/appChanged.ts:151"
+      "evidence": "src/server/triggers/appChanged.ts:180"
     },
     "10.01": {
       "tests": "covered",
@@ -724,7 +724,7 @@
       "records": [],
       "by": "W5",
       "test": "src/server/core/onboardingLifecycle.test.ts: recovers legacy NSFW onboarding once across repeated upgrades",
-      "evidence": "src/server/triggers/appChanged.ts:216"
+      "evidence": "src/server/triggers/appChanged.ts:245"
     },
     "10.04": {
       "tests": "covered",
@@ -733,7 +733,7 @@
       "records": ["R-W5-12", "R-W5-11", "R-W5-01"],
       "by": "W5",
       "note": "subredditType 'unknown' at upgrade ends onboarding as ineligible.",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state.",
       "test": "src/server/triggers/appChanged.test.ts: marks %s onboarding terminally ineligible for a %s subreddit"
     },
@@ -782,7 +782,7 @@
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
       "test": "src/server/triggers/appChanged.test.ts: does not re-arm a community that is still below the minimum",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked with isSfw and safetyStatus at info; unexpected safety metadata is not elevated to warn."
     },
     "10.10": {
@@ -791,7 +791,7 @@
       "output": "partial",
       "records": ["R-W5-01", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:216",
+      "evidence": "src/server/triggers/appChanged.ts:245",
       "compensation": "appChanged.ts:216 logs onboarding_eligibility_checked at info with subscriberCount and subredditType; info-level filtering can hide permanent ineligibility or preserved unparseable state.",
       "test": "src/server/triggers/appChanged.test.ts: keeps %s onboarding pending when Reddit returns no usable subscriber count: %s (R-W5-12, #541)"
     },
@@ -974,7 +974,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "rationale": "Upgrade setup logs onboarding_lifecycle_setup_complete at appChanged.ts:340; no dedicated test asserts every failure-branch setup field.",
       "test": "src/server/triggers/appChanged.test.ts: continues independent initialization after an early phase fails"
     },
@@ -984,7 +984,7 @@
       "output": "logged",
       "records": [],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:340",
+      "evidence": "src/server/triggers/appChanged.ts:369",
       "note": "State is re-read after reconciliation and printed.",
       "rationale": "Post-reconciliation state is re-read and logged at appChanged.ts:340; no dedicated test asserts postcondition drift after a silent write drop.",
       "test": "src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails"
@@ -995,7 +995,7 @@
       "output": "logged",
       "records": ["R-W5-13", "R-S9-17", "R-W5-11"],
       "by": "W5",
-      "evidence": "src/server/triggers/appChanged.ts:138",
+      "evidence": "src/server/triggers/appChanged.ts:167",
       "note": "A skipped or failed upgrade reconciliation waits for the next upgrade. 05C (#350): a skipped reconciliation is resumed by app repair instead of waiting for the next upgrade; exhaustion is logged once.",
       "test": "src/server/core/upgradeReplay.test.ts: hands an upgrade that meets a busy workflow lock to app repair, which restores the goal once the lock frees (#209); src/server/core/onboardingLifecycle.test.ts: keeps a deferred install due in app repair while the lock is busy, then arms onboarding once; src/server/core/onboardingLifecycle.test.ts: ends a deferral that stays busy for 48 hours with an error log"
     },

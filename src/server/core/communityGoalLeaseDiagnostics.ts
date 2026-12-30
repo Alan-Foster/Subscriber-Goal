@@ -23,6 +23,7 @@ export const communityLeaseLabels = [
   "completion_check",
   "delete_goal",
   "goal_creation",
+  "goal_refresh",
   "highlight_reconciliation",
   "onboarding_lifecycle",
   "onboarding_reminder",

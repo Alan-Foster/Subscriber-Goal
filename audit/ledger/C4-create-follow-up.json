@@ -906,7 +906,7 @@
       "output": "logged",
       "records": ["R-W4-04"],
       "test": "src/server/routes/internalUi.color-theme.test.ts: reconciles an ambiguous submission while the original draft is valid",
-      "evidence": "src/server/core/createSubscriberGoal.ts:385",
+      "evidence": "src/server/core/createSubscriberGoal.ts:404",
       "by": "W4",
       "note": "Out of scope for 10B (#445): the one open suspicion here is R-W4-04, a manual submit with an unknown outcome that the moderator never resubmits stays unregistered. 10A extends the Redis draft lifetime. Whether Reddit delivers a callback after the documented 10-minute moderator-form window is unverified (#444). A valid resubmit that reaches the handler and stays pending or exhausted logs create_goal_submission_unresolved (#445)."
     },

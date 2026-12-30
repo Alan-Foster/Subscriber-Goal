@@ -61,6 +61,7 @@ const hoisted = vi.hoisted(() => ({
     zRange: vi.fn(),
     set: vi.fn(),
     hGet: vi.fn(),
+    hLen: vi.fn(),
     hGetAll: vi.fn(),
     hSet: vi.fn(),
     del: vi.fn(),
@@ -102,6 +103,7 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock("@devvit/web/server", () => ({
+  settings: { get: async () => false },
   context: hoisted.context,
   reddit: hoisted.reddit,
   redis: hoisted.redis,
@@ -321,6 +323,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     hoisted.redis.set.mockReset();
     hoisted.redis.zRange.mockReset().mockResolvedValue([]);
     hoisted.redis.hGet.mockReset();
+    hoisted.redis.hLen.mockReset();
     hoisted.redis.hGetAll.mockReset();
     hoisted.redis.hSet.mockReset();
     hoisted.redis.del.mockReset();
@@ -409,6 +412,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       async (_redis: unknown, operation: () => Promise<unknown>) => operation(),
     );
     hoisted.redis.hGet.mockResolvedValue(undefined);
+    hoisted.redis.hLen.mockResolvedValue(0);
     hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
       id: "t5_test",
       name: "CorporateGifts",
@@ -481,13 +485,14 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .map((key) => key.slice(2));
     expect(
       [
+        "recovery_gate",
+        "community_activity",
+        "health_gate",
+        "goal_refresh",
         "blacklist_refresh",
         "icon_refresh",
         "milestone_recovery",
         "post_retirement",
-        "recovery_gate",
-        "community_activity",
-        "health_gate",
         "permission_gated_jobs",
         "crosspost_dispatch",
         "maintenance_migrations",
@@ -507,6 +512,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
         "recovery_gate",
         "community_activity",
         "health_gate",
+        "goal_refresh",
         "permission_gated_jobs",
         "crosspost_dispatch",
         "maintenance_migrations",
@@ -587,6 +593,25 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       a_community_activity: expect.stringMatching(/^acted\(subscribers=10\)/),
     });
     expect(summary.idle).toContain("queued_post_updates");
+    expect(summary.a_goal_refresh).toContain("disabled");
+  });
+
+  it("prioritizes pending goal_refresh recovery before startup refreshes and retirement queues (#590 F2/R4)", async () => {
+    healthyRun();
+    await hoisted.redis.hSet("subscriber_goal_refresh_v1", {
+      source: "t3_pending",
+      phase: "confirmed",
+    });
+    const lines = captureAll();
+    await onPostsUpdaterJob();
+    const summary = summaryOf(lines);
+    const actionKeys = Object.keys(summary).filter((key) =>
+      key.startsWith("a_"),
+    );
+    const refreshIdx = actionKeys.indexOf("a_goal_refresh");
+    const retirementIdx = actionKeys.indexOf("a_post_retirement");
+    expect(refreshIdx).toBeGreaterThanOrEqual(0);
+    expect(retirementIdx).toBeGreaterThan(refreshIdx);
   });
 
   it("prints a line for a slow sub-step and its counts on their own line", async () => {

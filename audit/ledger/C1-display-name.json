@@ -28,7 +28,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: stores and retrieves saved display name",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Callers log a failed write.",
       "by": "W1"
     },
@@ -128,7 +128,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
       "test": "src/server/triggers/appChanged.test.ts: uses subredditName from context and resolves the subreddit for lifecycle repairs; src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
@@ -138,7 +138,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s3-events.md.",
       "by": "S3",
       "test": "src/server/triggers/appChanged.test.ts: skips gracefully when lifecycle trigger has no subreddit context; src/server/triggers/appChanged.test.ts: requests a lifecycle retry when subreddit resolution fails"
@@ -208,7 +208,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: initializes default display name only when missing",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "by": "W1"
     },
     "4.03": {
@@ -245,7 +245,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: returns null when no saved value exists",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "by": "W1"
     },
     "4.08": {
@@ -277,7 +277,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
-      "evidence": "src/server/triggers/appChanged.ts:133",
+      "evidence": "src/server/triggers/appChanged.ts:162",
       "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
       "by": "S5"
     },
@@ -287,7 +287,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: stores and retrieves saved display name",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -297,7 +297,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: stores and retrieves saved display name",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s5-data-storage.md.",
       "by": "S5"
     },
@@ -314,7 +314,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
-      "evidence": "src/server/triggers/appChanged.ts:133",
+      "evidence": "src/server/triggers/appChanged.ts:162",
       "note": "13A (#460). Lifecycle read failure preserves absence. SET NX preserves a concurrent custom save on replay. Separate Redis fixtures model installation isolation.",
       "by": "S5"
     },
@@ -365,7 +365,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: initializes default display name only when missing",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "by": "W1"
     },
     "6.02": {
@@ -416,7 +416,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: initializes default display name only when missing",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Read-then-write is harmless: both writers store the subreddit's own name.",
       "by": "W1"
     },
@@ -425,7 +425,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "ESLint no-floating-promises also blocks new unawaited promises.",
       "test": "src/shared/diagnosticsAudit.test.ts: does not discard promise rejections; src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers",
       "by": "S7"
@@ -436,7 +436,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
-      "evidence": "src/server/triggers/appChanged.ts:131",
+      "evidence": "src/server/triggers/appChanged.ts:160",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "rationale": "The lifecycle fixture inserts a custom name between read and default write. Removing NX overwrites it. This isolates installation initialization and leaves concurrent moderator edits outside the fixture."
@@ -446,7 +446,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save"
@@ -463,7 +463,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers"
@@ -473,7 +473,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Assessed from audit/reviews/s7-*.md and audit/lock-map.md.",
       "by": "S7",
       "test": "src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers"
@@ -561,7 +561,7 @@
       "output": "logged",
       "records": [],
       "test": "src/shared/diagnosticsAudit.test.ts: does not contain unreported catch handlers; src/server/triggers/appChanged.test.ts: logs and recovers cleanly when display-name initialization fails under concurrent lifecycle triggers",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "by": "S9"
     },
     "9.02": {
@@ -577,7 +577,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: returns null when no saved value exists",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "null means no saved value; callers fall back to the subreddit name.",
       "by": "S9"
     },
@@ -775,7 +775,7 @@
       "problem": "none",
       "output": "logged",
       "records": [],
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "note": "Tests mock the Devvit clients, so a behavior change in @devvit/* wouldn't fail them; versions are pinned to 0.15.x.",
       "by": "S12",
       "test": "src/server/dependencyPolicy.test.ts: keeps exact Devvit pins aligned with the lockfile; src/server/triggers/appChanged.test.ts: 13A preserves the installation name across read failure and concurrent save",
@@ -815,7 +815,7 @@
       "output": "logged",
       "records": [],
       "test": "src/server/data/subredditDisplayNameData.test.ts: stores and retrieves saved display name",
-      "evidence": "src/server/triggers/appChanged.ts:106",
+      "evidence": "src/server/triggers/appChanged.ts:135",
       "by": "W1"
     },
     "13.03": {

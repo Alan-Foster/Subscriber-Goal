@@ -40,9 +40,11 @@ import {
   scheduleHighlightRepair,
 } from "../data/highlightRepair";
 import {
+  CommunityGoalMutationInProgressError,
   withCommunityGoalMutationLease,
   type CommunityGoalMutationLease,
 } from "./communityGoalMutation";
+import { hasActiveGoalRefreshHandoff } from "../data/goalRefresh";
 import {
   type OnboardingDetectionDiagnostics,
   type OnboardingGoalCandidate,
@@ -75,6 +77,7 @@ export async function ensureExistingSubscriberGoalHighlighted({
   highlightVerification,
   reconciliationContext = "onboarding",
   mutationLease,
+  allowDuringRefresh = false,
 }: {
   reddit: RedditClient;
   redis: RedisClient;
@@ -84,6 +87,7 @@ export async function ensureExistingSubscriberGoalHighlighted({
   highlightVerification?: Partial<HighlightVerificationOptions>;
   reconciliationContext?: HighlightReconciliationContext;
   mutationLease?: CommunityGoalMutationLease;
+  allowDuringRefresh?: boolean;
 }): Promise<OnboardingHighlightEnsuranceResult> {
   return withCommunityGoalMutationLease(
     redis,
@@ -97,6 +101,7 @@ export async function ensureExistingSubscriberGoalHighlighted({
         ...(highlightVerification ? { highlightVerification } : {}),
         reconciliationContext,
         mutationLease: lease,
+        allowDuringRefresh,
       }),
     mutationLease,
     undefined,
@@ -113,6 +118,7 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
   highlightVerification,
   reconciliationContext,
   mutationLease,
+  allowDuringRefresh,
 }: {
   reddit: RedditClient;
   redis: RedisClient;
@@ -122,7 +128,11 @@ async function ensureExistingSubscriberGoalHighlightedUnderLease({
   highlightVerification?: Partial<HighlightVerificationOptions>;
   reconciliationContext: HighlightReconciliationContext;
   mutationLease: CommunityGoalMutationLease;
+  allowDuringRefresh: boolean;
 }): Promise<OnboardingHighlightEnsuranceResult> {
+  if (!allowDuringRefresh && (await hasActiveGoalRefreshHandoff(redis))) {
+    throw new CommunityGoalMutationInProgressError();
+  }
   const discovery = await findValidSubscriberGoals(reddit, redis, nowMs);
   const {
     candidates,

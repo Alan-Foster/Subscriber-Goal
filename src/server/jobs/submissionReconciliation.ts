@@ -4,6 +4,7 @@ import {
   SubscriberGoalCreationOutcomeUnknownError,
   submissionReconciliationDelayMs,
   type GoalPost,
+  type SubmissionReconciliationOutcome,
 } from "../core/subscriberGoalCreationModel";
 import type { RedditClient } from "../types";
 import { getJobRetry } from "./backoff";
@@ -25,6 +26,22 @@ type MarkerScanResult =
       reason: "budget_exhausted" | "page_limit" | "incomplete_read";
     }
   | { status: "not_found"; scanned: number; hitListingLimit: boolean };
+
+function savedReconciliationOutcome(
+  reason: string | undefined,
+): SubmissionReconciliationOutcome {
+  if (reason === "not_found_complete") return "not_found_complete";
+  if (reason === "ambiguous_matches") return "ambiguous";
+  return "incomplete";
+}
+
+function scanReconciliationOutcome(
+  scan: Exclude<MarkerScanResult, { status: "matched" | "ambiguous" }>,
+): SubmissionReconciliationOutcome {
+  return scan.status === "not_found" && !scan.hitListingLimit
+    ? "not_found_complete"
+    : "incomplete";
+}
 
 // Invoked by the parent workflow while it holds the creation operation lock.
 export async function reconcileAmbiguousSubmissionUnderLock({
@@ -52,11 +69,13 @@ export async function reconcileAmbiguousSubmissionUnderLock({
   const throwUnknown = (
     status: "pending" | "exhausted",
     nextAt?: number,
+    outcome?: SubmissionReconciliationOutcome,
   ): never => {
     throw new SubscriberGoalCreationOutcomeUnknownError(language, {
       status,
       attempts,
       ...(nextAt === undefined ? {} : { nextAt }),
+      ...(outcome === undefined ? {} : { outcome }),
     });
   };
   if (!marker || !expectedSubredditName || !expectedSubredditId) {
@@ -70,10 +89,14 @@ export async function reconcileAmbiguousSubmissionUnderLock({
       });
     }
     await exhaustUnverifiableSubmission(persist, attempts, nowMs);
-    return throwUnknown("exhausted");
+    return throwUnknown("exhausted", undefined, "incomplete");
   }
   if (raw.reconciliationStatus === "exhausted") {
-    return throwUnknown("exhausted");
+    return throwUnknown(
+      "exhausted",
+      undefined,
+      savedReconciliationOutcome(raw.reconciliationReason),
+    );
   }
   const nextAt = await getSubmissionReconciliationDueAt(
     persist,
@@ -135,21 +158,25 @@ export async function reconcileAmbiguousSubmissionUnderLock({
     throw new SubscriberGoalCreationOutcomeUnknownError(language, {
       status: reservation.status,
       attempts: reservation.attempts,
+      outcome: "ambiguous",
       ...(reservation.nextAt === undefined
         ? {}
         : { nextAt: reservation.nextAt }),
     });
   }
+  const outcome = scanReconciliationOutcome(scan);
   await persistScanCursor(
     persist,
     scan.status === "deferred" ? scan.nextAfter : "",
     scan.status === "deferred" ? scan.pagesScanned : 0,
+    reservation.status === "exhausted" ? outcome : undefined,
   );
   logReconciliationOutcome(expectedSubredditName, reservation);
 
   throw new SubscriberGoalCreationOutcomeUnknownError(language, {
     status: reservation.status,
     attempts: reservation.attempts,
+    outcome,
     ...(reservation.nextAt === undefined ? {} : { nextAt: reservation.nextAt }),
   });
 }
@@ -308,11 +335,13 @@ async function persistScanCursor(
   persist: PersistOperation,
   after: string,
   pagesScanned: number,
+  exhaustedOutcome?: SubmissionReconciliationOutcome,
 ): Promise<void> {
   try {
     await persist({
       reconciliationScanAfter: after,
       reconciliationScanPages: String(pagesScanned),
+      ...(exhaustedOutcome ? { reconciliationReason: exhaustedOutcome } : {}),
       updatedAt: String(Date.now()),
     });
   } catch (error) {

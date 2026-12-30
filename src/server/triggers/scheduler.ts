@@ -1,6 +1,13 @@
 import { refreshSubredditBlacklist } from "../utils/subredditBlacklist";
 import { refreshSubredditIcon } from "../utils/subredditIcon";
-import { context, reddit, redis, scheduler } from "@devvit/web/server";
+import { runGoalRefresh } from "../core/goalRefresh";
+import {
+  context,
+  reddit,
+  redis,
+  scheduler,
+  settings,
+} from "@devvit/web/server";
 import { getAppSettings, type ServerAppSettings } from "../settings";
 import { isCrosspostAuthorityInstall } from "../crosspost/bookkeeping";
 import { processCrosspostDispatchQueue } from "../crosspost/dispatch";
@@ -558,7 +565,27 @@ export async function onPostsUpdaterJob(): Promise<void> {
   const run = await startCronRun(redis, "posts_updater");
   // R-S8-04, R-W8-01: how the previous run ended, in this run's summary.
   run.annotate(await observeCronRunStart(redis, "posts_updater", runStartedAt));
-  // A steady queue can consume the whole tick. Refresh shared data first.
+  // Run permission gates and goal_refresh before startup refreshes and queues
+  // so Refresh deletion and post-delete recovery get the full tick budget.
+  const { subreddit, permissionWorkAllowed } = await runPermissionGates(
+    run,
+    jobDeadlineMs,
+  );
+  const currentSubredditName = context.subredditName ?? subreddit?.name;
+  if (permissionWorkAllowed)
+    await run.action(
+      "goal_refresh",
+      () =>
+        runGoalRefresh({
+          reddit,
+          redis,
+          deadlineMs: jobDeadlineMs,
+          enabled: async () => (await settings.get("refresh")) === true,
+        }),
+      typedOutcome,
+    );
+  else run.skip("goal_refresh", "permission_work_paused");
+  // A steady queue can consume the whole tick. Refresh shared data next.
   await runStartupRefresh(run, "blacklist_refresh", () =>
     refreshSubredditBlacklist(reddit, redis, jobDeadlineMs),
   );
@@ -582,11 +609,6 @@ export async function onPostsUpdaterJob(): Promise<void> {
     (fail) => processPostRetirements(redis, jobDeadlineMs, fail),
     typedOutcome,
   );
-  const { subreddit, permissionWorkAllowed } = await runPermissionGates(
-    run,
-    jobDeadlineMs,
-  );
-  const currentSubredditName = context.subredditName ?? subreddit?.name;
   await run.action(
     "permission_gated_jobs",
     (fail) =>

@@ -1,3 +1,4 @@
+import { goalRefreshKey } from "../data/goalRefresh";
 import { logDiagnostic } from "../../shared/diagnostics";
 import {
   finishRetirementCleanup,
@@ -104,6 +105,17 @@ export async function retireSubscriberGoalPost(
   nowMs = Date.now(),
 ): Promise<void> {
   try {
+    if (
+      reason !== "goal_refresh" &&
+      (await redis.hGet(goalRefreshKey, "source")) === postId
+    ) {
+      logDiagnostic("info", "retirement_deferred_for_refresh", {
+        workflow: "post_retirement",
+        postId,
+        reason: "refresh_pending",
+      });
+      return;
+    }
     await enqueueRetirement(redis, postId, reason, nowMs);
     let failure: Error | undefined;
     const job = retirementJob(redis, postId, false, (error) => {
