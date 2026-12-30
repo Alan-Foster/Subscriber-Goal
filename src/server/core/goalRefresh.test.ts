@@ -18,12 +18,17 @@ import { saveCanonicalGoalPointer } from "../data/highlightManagement";
 import {
   registerNewSubGoalPost,
   subscriberGoalsKey,
+  postAutoCreateNextGoalSuffix,
   postCompletedTimeSuffix,
   postGoalSuffix,
   autoCreateNextGoalQueueKey,
   autoCreateNextGoalSuccessorsKey,
   getSubGoalData,
 } from "../data/subGoalData";
+import {
+  createSubscriberGoal,
+  SubscriberGoalCreationInProgressError,
+} from "./createSubscriberGoal";
 import { runGoalRefresh } from "./goalRefresh";
 import type { RedisClient, RedditClient } from "../types";
 vi.mock("@devvit/web/server", async () =>
@@ -753,16 +758,279 @@ it("ignores a deleted marker for another post after an uncertain delete", async 
 });
 
 it.each(["marker", "copied", "started"])(
-  "protects the source when only %s remains from a prior handoff",
+  "protects the source and marks exhausted when only %s remains from a prior handoff (#590 F1)",
   async (field) => {
     const { remove } = await seed();
     await redis.hSet(goalRefreshKey, { [field]: "prior" });
     await expect(tick()).rejects.toThrow("Incomplete Refresh record");
+    expect(await redis.hGet(goalRefreshKey, "exhausted")).toBe("yes");
+    expect(await tick()).toEqual({
+      status: "skipped",
+      reason: "repair_required",
+    });
     expect(remove).not.toHaveBeenCalled();
     expect(await redis.hGet(goalRefreshKey, field)).toBe("prior");
     expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
   },
 );
+
+it("detects a partial handoff without source even when Refresh is disabled or the canonical goal is not due (#590 F1)", async () => {
+  await seed(week - 10_000);
+  enabled = false;
+  await redis.hSet(goalRefreshKey, { marker: "prior" });
+  await expect(tick()).rejects.toThrow("Incomplete Refresh record");
+  expect(await redis.hGet(goalRefreshKey, "exhausted")).toBe("yes");
+  expect(await tick()).toEqual({
+    status: "skipped",
+    reason: "repair_required",
+  });
+});
+
+it("honors reconciliationNextAt after prior retries so scan 6 adopts a delayed clone before exhaustion (#590 F2)", async () => {
+  const { source, remove } = await seed();
+  remove.mockRejectedValueOnce(new Error("timeout"));
+  // Burn 3 deletion-confirmation retries before deletion confirms.
+  for (let i = 0; i < 3; i++) {
+    await expect(tick()).rejects.toThrow("deletion unconfirmed");
+    const next = Number(await redis.hGet(goalRefreshKey, "next"));
+    vi.advanceTimersByTime(Math.max(0, next - Date.now()) + 1);
+  }
+  source.removedByCategory = "deleted";
+  await source.unhighlight();
+
+  // Lose submitCustomPost response and hide the created post until scan 6 (minute 231).
+  world.plan.add({
+    target: "reddit",
+    method: "submitCustomPost",
+    mode: "commit-then-throw",
+  });
+  await expect(tick()).rejects.toThrow();
+  const clone = [...world.redditImpl.posts.values()].find(
+    (p) => p.id !== source.id,
+  )!;
+  expect(clone).toBeDefined();
+  world.redditImpl.hiddenFromListing.add(clone.id);
+
+  // Advance strictly by Refresh's stored `next` across scans 1..5.
+  for (let scan = 1; scan <= 5; scan++) {
+    const opKey = "subscriber_goal_creation_v1:refresh-v1:" + source.id;
+    const recNext = Number(await redis.hGet(opKey, "reconciliationNextAt"));
+    const refreshNext = Number(await redis.hGet(goalRefreshKey, "next"));
+    expect(refreshNext).toBeGreaterThanOrEqual(recNext);
+    vi.advanceTimersByTime(Math.max(0, refreshNext - Date.now()) + 1);
+    await expect(tick()).rejects.toThrow();
+  }
+
+  // Make the clone visible right before scan 6; Refresh must still have retry
+  // budget remaining and adopt it cleanly without a second submission.
+  world.redditImpl.hiddenFromListing.clear();
+  const finalNext = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.advanceTimersByTime(Math.max(0, finalNext - Date.now()) + 1);
+  expect(await tick()).toMatchObject({ status: "acted" });
+  expect(world.redditImpl.posts.size).toBe(2);
+  expect(await clone.isHighlighted()).toBe(true);
+});
+
+it("logs repeat count, firstSeenAt, phase, and replacement on retries and exhaustion (#590 F3)", async () => {
+  const { source, remove } = await seed();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    remove.mockRejectedValueOnce(new Error("timeout"));
+    for (let i = 0; i < 12; i++) {
+      await expect(tick()).rejects.toThrow("deletion unconfirmed");
+      vi.advanceTimersByTime(3600001);
+    }
+    const retryLogs = warn.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("goal_refresh_retry_scheduled"));
+    expect(retryLogs.length).toBe(11);
+    const firstRetry = JSON.parse(
+      retryLogs[0]!.replace(/^\[diagnostic\]\s*/, ""),
+    ) as Record<string, unknown>;
+    const secondRetry = JSON.parse(
+      retryLogs[1]!.replace(/^\[diagnostic\]\s*/, ""),
+    ) as Record<string, unknown>;
+    expect(firstRetry).toMatchObject({
+      postId: source.id,
+      phase: "attempted",
+      attempts: 1,
+    });
+    expect(typeof firstRetry.firstSeenAt).toBe("string");
+    expect(secondRetry).toMatchObject({
+      postId: source.id,
+      phase: "attempted",
+      attempts: 2,
+      firstSeenAt: firstRetry.firstSeenAt,
+    });
+
+    const exhaustedLogs = error.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("goal_refresh_exhausted"));
+    expect(exhaustedLogs).toHaveLength(1);
+    const exhausted = JSON.parse(
+      exhaustedLogs[0]!.replace(/^\[diagnostic\]\s*/, ""),
+    ) as Record<string, unknown>;
+    expect(exhausted).toMatchObject({
+      postId: source.id,
+      phase: "attempted",
+      attempts: 12,
+      firstSeenAt: firstRetry.firstSeenAt,
+    });
+  } finally {
+    warn.mockRestore();
+    error.mockRestore();
+  }
+});
+
+it("rejects missing or mismatched author in finish() and accepts case-insensitive match (#590 F4)", async () => {
+  await seed();
+  world.plan.add({
+    target: "redis",
+    method: "hSet",
+    match: ([key, fields]) =>
+      key === goalRefreshKey &&
+      !!(fields as Record<string, string>).replacement,
+    mode: "commit-then-throw",
+  });
+  await expect(tick()).rejects.toThrow();
+  const replacement = (await redis.hGet(goalRefreshKey, "replacement"))!;
+  const clone = world.redditImpl.posts.get(replacement)!;
+
+  // 1. Both post.authorName and getAppUser() undefined must NOT pass.
+  const origAuthor = clone.authorName;
+  (clone as { authorName: string | undefined }).authorName = undefined;
+  const appSpy = vi
+    .spyOn(world.redditImpl, "getAppUser")
+    .mockResolvedValueOnce(undefined as never);
+  vi.advanceTimersByTime(120000);
+  await expect(tick()).rejects.toThrow("Unverified Refresh replacement");
+  appSpy.mockRestore();
+
+  // 2. Mismatched author must NOT pass.
+  clone.authorName = "different-user";
+  vi.advanceTimersByTime(240000);
+  await expect(tick()).rejects.toThrow("Unverified Refresh replacement");
+
+  // 3. Case-insensitive matching app username succeeds.
+  clone.authorName = origAuthor.toUpperCase();
+  vi.advanceTimersByTime(480000);
+  expect(await tick()).toMatchObject({ status: "acted" });
+});
+
+it("handles undefined getPostById cleanly during deletion confirmation without TypeError (#590 F6)", async () => {
+  const { remove } = await seed();
+  remove.mockRejectedValueOnce(new Error("timeout"));
+  await expect(tick()).rejects.toThrow("deletion unconfirmed");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    vi.spyOn(world.redditImpl, "getPostById").mockResolvedValueOnce(
+      undefined as never,
+    );
+    vi.advanceTimersByTime(60000);
+    await expect(tick()).rejects.toThrow("deletion unconfirmed");
+    const lookupLogs = warn.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("goal_refresh_source_lookup"));
+    expect(
+      lookupLogs.some((line) => line.includes('"lookupOutcome":"empty"')),
+    ).toBe(true);
+    expect(lookupLogs.some((line) => line.includes("TypeError"))).toBe(false);
+    expect(world.redditImpl.posts.size).toBe(1);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("fences automatic_successor and onboarding creation while Refresh is active, and lifts fence when exhausted (#590 F5)", async () => {
+  const { source } = await seed();
+  await redis.hSet(goalRefreshKey, { source: source.id, phase: "attempted" });
+  const baseOptions = {
+    title: "Competing goal",
+    goal: 3000,
+    subredditDisplayName: "TestSub",
+    crosspost: false,
+    colorTheme: "blue" as const,
+    postHeight: "regular" as const,
+    language: "en" as const,
+    autoCreateNextGoal: true,
+    operationId: "competing-op",
+  };
+  for (const reconciliationContext of [
+    "automatic_successor",
+    "onboarding",
+  ] as const) {
+    await expect(
+      createSubscriberGoal({
+        reddit: world.reddit as never,
+        redis,
+        appSettings: getAppSettings(),
+        options: { ...baseOptions, reconciliationContext },
+      }),
+    ).rejects.toBeInstanceOf(SubscriberGoalCreationInProgressError);
+  }
+
+  // Once exhausted, the fence no longer blocks Onboarding / AutoGoal.
+  await redis.hSet(goalRefreshKey, { exhausted: "yes" });
+  const created = await createSubscriberGoal({
+    reddit: world.reddit as never,
+    redis,
+    appSettings: getAppSettings(),
+    options: { ...baseOptions, reconciliationContext: "onboarding" },
+  });
+  expect(created.outcome).toBe("created");
+});
+
+it("preserves autoCreateNextGoal=false on refreshed clones and does not cancel unrelated AutoGoal timers (#590 F5)", async () => {
+  const { source } = await seed();
+  await redis.hSet(subscriberGoalsKey, {
+    [source.id + postAutoCreateNextGoalSuffix]: "false",
+  });
+  await tick();
+  const clone = [...world.redditImpl.posts.values()].find(
+    (p) => p.id !== source.id,
+  )!;
+  expect(
+    await redis.hGet(
+      subscriberGoalsKey,
+      clone.id + postAutoCreateNextGoalSuffix,
+    ),
+  ).toBe("false");
+
+  // Direct createSubscriberGoal in Refresh mode must not bulk-cancel unrelated
+  // queued AutoGoal timers even if cancelPendingAutoCreateGoals is passed.
+  await redis.zAdd(autoCreateNextGoalQueueKey, {
+    member: "t3_unrelated",
+    score: now + 50_000,
+  });
+  const opSource = "t3_unrelated_src";
+  await redis.hSet(goalRefreshKey, {
+    source: opSource,
+    phase: "confirmed",
+  });
+  const created = await createSubscriberGoal({
+    reddit: world.reddit as never,
+    redis,
+    appSettings: getAppSettings(),
+    options: {
+      title: "Refresh direct",
+      goal: 2000,
+      subredditDisplayName: "TestSub",
+      crosspost: false,
+      colorTheme: "blue",
+      postHeight: "regular",
+      language: "en",
+      autoCreateNextGoal: false,
+      cancelPendingAutoCreateGoals: true,
+      operationId: "refresh-v1:" + opSource,
+      refresh: { sourceId: opSource, flairId: undefined, auto: "false" },
+    },
+  });
+  expect(created.outcome).toBe("created");
+  expect(await redis.zScore(autoCreateNextGoalQueueKey, "t3_unrelated")).toBe(
+    now + 50_000,
+  );
+});
 
 it.each([
   ["attempts", "NaN"],

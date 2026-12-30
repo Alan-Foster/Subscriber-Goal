@@ -30,6 +30,7 @@ import {
 import {
   budgetedCreationStepBlocker,
   goalCreationFinishReserveMs,
+  SubscriberGoalCreationOutcomeUnknownError,
 } from "./subscriberGoalCreationModel";
 import {
   goalRefreshKey,
@@ -65,25 +66,32 @@ async function dispatchRefresh(
 ): Promise<CronActionOutcome> {
   const { redis } = input;
   if (Date.now() + 4000 >= input.deadlineMs) return skip("budget");
-  const pending = await redis.hGet(goalRefreshKey, "source");
-  if (!pending && !(await input.enabled())) return skip("disabled");
+  const handoff = await readHandoff(redis);
+  if (handoff.exhausted) return skip("repair_required");
+  const pending = handoff.source;
+  const hasPartialHandoff = !pending && Object.keys(handoff).length > 0;
+  if (!pending && !hasPartialHandoff && !(await input.enabled()))
+    return skip("disabled");
   const source =
     pending ?? (await getCanonicalGoalPointer(redis))?.canonicalPostId;
-  if (!source || !isLinkId(source)) return skip("no_active_goal");
-  if (!pending) {
+  if (!hasPartialHandoff && (!source || !isLinkId(source)))
+    return skip("no_active_goal");
+  if (!pending && !hasPartialHandoff && source) {
     const created = await redis.zScore(subscriberGoalPostRegistryKey, source);
     if (created !== undefined && Date.now() - created <= refreshAgeMs)
       return skip("not_due");
   }
   if (
     !pending &&
+    !hasPartialHandoff &&
     Date.now() + goalCreationFinishReserveMs + 2000 >= input.deadlineMs
   )
     return skip("budget");
+  const targetSource = source && isLinkId(source) ? source : undefined;
   try {
     return await withCommunityGoalMutationLease(
       redis,
-      (lease) => advance({ ...input, lease }, source),
+      (lease) => advance({ ...input, lease }, targetSource),
       undefined,
       undefined,
       "goal_refresh",
@@ -92,7 +100,7 @@ async function dispatchRefresh(
     if (error instanceof CommunityGoalMutationInProgressError) {
       logDiagnostic("info", "goal_refresh_deferred", {
         workflow: "goal_refresh",
-        postId: source,
+        ...(targetSource ? { postId: targetSource } : {}),
         reason: "busy",
       });
       return skip("busy");
@@ -130,7 +138,10 @@ function readSnapshot(state: Record<string, string>, id: LinkId) {
     throw new Error("Invalid Refresh snapshot");
   return snapshot;
 }
-async function advance(run: Run, id: LinkId): Promise<CronActionOutcome> {
+async function advance(
+  run: Run,
+  id: LinkId | undefined,
+): Promise<CronActionOutcome> {
   const state = await readHandoff(run.redis);
   return continueHandoff(run, id, state);
 }
@@ -142,6 +153,7 @@ async function readHandoff(redis: RedisClient) {
     "phase",
     "exhausted",
     "attempts",
+    "firstFailedAt",
     "next",
     "ack",
     "replacement",
@@ -159,14 +171,28 @@ async function readHandoff(redis: RedisClient) {
 }
 async function continueHandoff(
   run: Run,
-  id: LinkId,
+  id: LinkId | undefined,
   state: Record<string, string>,
 ): Promise<CronActionOutcome> {
   const { redis, lease } = run;
-  if (!state.source && Object.keys(state).length)
-    throw new Error("Incomplete Refresh record");
-  if (state.source && state.source !== id) return skip("source_changed");
   if (state.exhausted) return skip("repair_required");
+  if (!state.source && Object.keys(state).length) {
+    const error = new Error("Incomplete Refresh record");
+    await redis.hSet(goalRefreshKey, { exhausted: "yes" });
+    logDiagnostic(
+      "error",
+      "goal_refresh_invalid_state",
+      {
+        workflow: "goal_refresh",
+        reason: "incomplete_record",
+        fields: Object.keys(state).sort().join(","),
+      },
+      error,
+    );
+    throw error;
+  }
+  if (!id) return skip("no_active_goal");
+  if (state.source && state.source !== id) return skip("source_changed");
   let snapshot: RefreshSnapshot;
   if (state.source) {
     try {
@@ -174,10 +200,12 @@ async function continueHandoff(
       if (Number(state.next) > Date.now()) return skip("retry_pending");
     } catch (error) {
       await redis.hSet(goalRefreshKey, { exhausted: "yes" });
-      logDiagnostic("error", "goal_refresh_invalid_state", {
-        workflow: "goal_refresh",
-        postId: id,
-      });
+      logDiagnostic(
+        "error",
+        "goal_refresh_invalid_state",
+        { workflow: "goal_refresh", postId: id },
+        error,
+      );
       throw error;
     }
   } else {
@@ -255,33 +283,92 @@ async function resumeReplacement(
   } catch (error) {
     // A lost response to the final DEL must not recreate an orphan retry record.
     if ((await redis.hGet(goalRefreshKey, "source")) === id)
-      await recordFailure(redis, id, Number(state.attempts ?? 0) + 1);
+      await recordFailure(redis, id, state, error);
     throw error;
   }
 }
 
-async function recordFailure(redis: RedisClient, id: LinkId, attempts: number) {
+async function recordFailure(
+  redis: RedisClient,
+  id: LinkId,
+  state: Record<string, string>,
+  error: unknown,
+) {
+  const nowMs = Date.now();
+  const attempts = Number(state.attempts ?? 0) + 1;
+  const firstSeenAt = state.firstFailedAt ?? new Date(nowMs).toISOString();
   const retry = getJobRetry(
     { baseMs: 60000, maxMs: 3600000, maxAttempts: maxRefreshAttempts },
     attempts,
   );
+  const reconciliationExhausted =
+    error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+    error.reconciliationStatus === "exhausted";
+  const exhausted = retry.exhausted || reconciliationExhausted;
+  let nextAtMs = retry.exhausted ? nowMs : nowMs + retry.delayMs;
+  if (
+    !exhausted &&
+    error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+    error.reconciliationNextAt !== undefined &&
+    Number.isFinite(error.reconciliationNextAt) &&
+    error.reconciliationNextAt > nextAtMs
+  ) {
+    nextAtMs = error.reconciliationNextAt;
+  }
+  const [currentPhase, currentReplacement] = await Promise.all([
+    redis.hGet(goalRefreshKey, "phase"),
+    redis.hGet(goalRefreshKey, "replacement"),
+  ]);
+  const phase = currentPhase ?? state.phase ?? "unknown";
+  const replacement = currentReplacement ?? state.replacement;
   await redis.hSet(goalRefreshKey, {
     attempts: String(attempts),
-    ...(retry.exhausted
-      ? { exhausted: "yes" }
-      : { next: String(Date.now() + retry.delayMs) }),
+    firstFailedAt: firstSeenAt,
+    ...(exhausted ? { exhausted: "yes" } : { next: String(nextAtMs) }),
   });
-  if (retry.exhausted)
-    logDiagnostic("error", "goal_refresh_exhausted", {
-      workflow: "goal_refresh",
-      postId: id,
-      attempts,
-    });
+  if (exhausted) {
+    logDiagnostic(
+      "error",
+      "goal_refresh_exhausted",
+      {
+        workflow: "goal_refresh",
+        postId: id,
+        phase,
+        attempts,
+        firstSeenAt,
+        ...(replacement ? { replacement } : {}),
+      },
+      error,
+    );
+  } else {
+    logDiagnostic(
+      "warn",
+      "goal_refresh_retry_scheduled",
+      {
+        workflow: "goal_refresh",
+        postId: id,
+        phase,
+        attempts,
+        firstSeenAt,
+        nextAt: new Date(nextAtMs).toISOString(),
+        ...(replacement ? { replacement } : {}),
+      },
+      error,
+    );
+  }
 }
 
 async function confirmed({ reddit }: Run, id: LinkId, ack: boolean) {
   try {
     const source = await reddit.getPostById(id);
+    if (!source) {
+      logDiagnostic("warn", "goal_refresh_source_lookup", {
+        workflow: "goal_refresh",
+        postId: id,
+        lookupOutcome: "empty",
+      });
+      return false;
+    }
     return source.id === id && source.removedByCategory === "deleted";
   } catch (error) {
     const status = classifyPostLookupError(error, id).status;
@@ -369,11 +456,17 @@ async function finish(
     throw new Error("Refresh clone no longer active");
   await verifyRefreshMarker(redis, reddit, replacement);
   const data = await getSubGoalData(redis, replacement);
+  const appUsername = (await reddit.getAppUser())?.username
+    ?.trim()
+    .toLowerCase();
+  const postAuthor = post.authorName?.trim().toLowerCase();
   if (
     data.goal !== snapshot.settings.goal ||
     post.title !== snapshot.title ||
     post.subredditId !== snapshot.subredditId ||
-    post.authorName !== (await reddit.getAppUser())?.username
+    !appUsername ||
+    !postAuthor ||
+    postAuthor !== appUsername
   )
     throw new Error("Unverified Refresh replacement");
   await copyRefreshJoin(redis, id, replacement);
