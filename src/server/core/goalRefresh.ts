@@ -146,6 +146,7 @@ async function advance(
   return continueHandoff(run, id, state);
 }
 async function readHandoff(redis: RedisClient) {
+  if ((await redis.hLen(goalRefreshKey)) === 0) return {};
   const state: Record<string, string> = {};
   const fields = [
     "source",

@@ -509,7 +509,7 @@ it("stops on a failed Redis read before deletion and recovers on the next tick",
   const { remove } = await seed();
   world.plan.add({
     target: "redis",
-    method: "hGet",
+    method: "hLen",
     match: ([key]) => key === goalRefreshKey,
   });
   const log = vi.spyOn(console, "error");

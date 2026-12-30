@@ -61,6 +61,7 @@ const hoisted = vi.hoisted(() => ({
     zRange: vi.fn(),
     set: vi.fn(),
     hGet: vi.fn(),
+    hLen: vi.fn(),
     hGetAll: vi.fn(),
     hSet: vi.fn(),
     del: vi.fn(),
@@ -322,6 +323,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     hoisted.redis.set.mockReset();
     hoisted.redis.zRange.mockReset().mockResolvedValue([]);
     hoisted.redis.hGet.mockReset();
+    hoisted.redis.hLen.mockReset();
     hoisted.redis.hGetAll.mockReset();
     hoisted.redis.hSet.mockReset();
     hoisted.redis.del.mockReset();
@@ -410,6 +412,7 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       async (_redis: unknown, operation: () => Promise<unknown>) => operation(),
     );
     hoisted.redis.hGet.mockResolvedValue(undefined);
+    hoisted.redis.hLen.mockResolvedValue(0);
     hoisted.reddit.getCurrentSubreddit.mockResolvedValue({
       id: "t5_test",
       name: "CorporateGifts",
