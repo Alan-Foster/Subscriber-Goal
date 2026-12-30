@@ -21,6 +21,14 @@ import { runWatchedTransaction } from "../utils/watchedTransaction";
 // evidence for repair rather than expiring the only remaining copy of a goal.
 export const goalRefreshKey = "subscriber_goal_refresh_v1";
 
+export async function hasActiveGoalRefreshHandoff(
+  redis: RedisClient,
+): Promise<boolean> {
+  const source = await redis.hGet(goalRefreshKey, "source");
+  if (!source) return false;
+  return (await redis.hGet(goalRefreshKey, "exhausted")) === undefined;
+}
+
 export async function copyRefreshJoin(
   redis: RedisClient,
   source: string,

@@ -3,7 +3,7 @@ import type { ServerAppSettings } from "../settings";
 import type { RedditClient, RedisClient } from "../types";
 import type { SubGoalLanguage } from "../../shared/subGoalPostI18n";
 import {
-  goalRefreshKey,
+  hasActiveGoalRefreshHandoff,
   reserveRefreshSubmission,
   verifyRefreshMarker,
 } from "../data/goalRefresh";
@@ -207,10 +207,7 @@ async function createSubscriberGoalUnderCommunityLease({
     options.reconciliationContext === "automatic_successor" ||
     options.reconciliationContext === "onboarding"
   ) {
-    if (
-      (await redis.hGet(goalRefreshKey, "source")) &&
-      !(await redis.hGet(goalRefreshKey, "exhausted"))
-    )
+    if (await hasActiveGoalRefreshHandoff(redis))
       throw new SubscriberGoalCreationInProgressError(options.language);
   }
   if (!operationId) {

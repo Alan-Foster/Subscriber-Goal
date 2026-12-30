@@ -30,6 +30,8 @@ import {
 import {
   budgetedCreationStepBlocker,
   goalCreationFinishReserveMs,
+  submissionReconciliationDelayMs,
+  SubscriberGoalCreationInProgressError,
   SubscriberGoalCreationOutcomeUnknownError,
 } from "./subscriberGoalCreationModel";
 import {
@@ -40,11 +42,52 @@ import {
 import { getPostAvailability } from "../utils/postStatus";
 
 const maxRefreshAttempts = 12;
+const maxRefreshSubmissionRetries = 1;
+const freshDeleteReserveMs = goalCreationFinishReserveMs + 5000;
 const skip = (reason: string): CronActionOutcome => ({
   status: "skipped",
   reason,
 });
 type Run = RefreshInput & { lease: CommunityGoalMutationLease };
+
+function effectiveMaxRefreshAttempts(state: Record<string, string>): number {
+  return Number(state.submissionRetries ?? 0) > 0
+    ? maxRefreshAttempts + submissionReconciliationDelayMs.length + 1
+    : maxRefreshAttempts;
+}
+
+function refreshOperationId(sourceId: LinkId, submissionRetries: number) {
+  return submissionRetries > 0
+    ? "refresh-v1:" + sourceId + ":r" + submissionRetries
+    : "refresh-v1:" + sourceId;
+}
+
+async function recordBudgetDeferral(
+  redis: RedisClient,
+  id: LinkId,
+  state: Record<string, string>,
+  deadlineMs: number,
+): Promise<CronActionOutcome> {
+  const nowMs = Date.now();
+  const deferrals = Number(state.budgetDeferrals ?? 0) + 1;
+  const firstSeenAt =
+    state.firstBudgetDeferredAt ?? new Date(nowMs).toISOString();
+  const storedPhase = await redis.hGet(goalRefreshKey, "phase");
+  const phase = storedPhase ?? state.phase ?? "unknown";
+  await redis.hSet(goalRefreshKey, {
+    budgetDeferrals: String(deferrals),
+    firstBudgetDeferredAt: firstSeenAt,
+  });
+  logDiagnostic("warn", "goal_refresh_budget_deferred", {
+    workflow: "goal_refresh",
+    postId: id,
+    phase,
+    deferrals,
+    firstSeenAt,
+    remainingMs: Math.max(0, deadlineMs - nowMs),
+  });
+  return skip("budget");
+}
 
 export async function runGoalRefresh(
   input: RefreshInput,
@@ -65,29 +108,24 @@ async function dispatchRefresh(
   input: RefreshInput,
 ): Promise<CronActionOutcome> {
   const { redis } = input;
-  if (Date.now() + 4000 >= input.deadlineMs) return skip("budget");
   const handoff = await readHandoff(redis);
   if (handoff.exhausted) return skip("repair_required");
   const pending = handoff.source;
-  const hasPartialHandoff = !pending && Object.keys(handoff).length > 0;
-  if (!pending && !hasPartialHandoff && !(await input.enabled()))
-    return skip("disabled");
-  const source =
-    pending ?? (await getCanonicalGoalPointer(redis))?.canonicalPostId;
-  if (!hasPartialHandoff && (!source || !isLinkId(source)))
-    return skip("no_active_goal");
-  if (!pending && !hasPartialHandoff && source) {
-    const created = await redis.zScore(subscriberGoalPostRegistryKey, source);
-    if (created !== undefined && Date.now() - created <= refreshAgeMs)
-      return skip("not_due");
+  const hasInvalidSource = pending !== undefined && !isLinkId(pending);
+  const hasPartialHandoff =
+    hasInvalidSource || (!pending && Object.keys(handoff).length > 0);
+  if (Date.now() + 4000 >= input.deadlineMs) {
+    return pending && isLinkId(pending)
+      ? recordBudgetDeferral(redis, pending, handoff, input.deadlineMs)
+      : skip("budget");
   }
-  if (
-    !pending &&
-    !hasPartialHandoff &&
-    Date.now() + goalCreationFinishReserveMs + 2000 >= input.deadlineMs
-  )
-    return skip("budget");
-  const targetSource = source && isLinkId(source) ? source : undefined;
+  const resolved = await resolveDispatchTarget(
+    input,
+    pending,
+    hasPartialHandoff,
+  );
+  if ("skipReason" in resolved) return skip(resolved.skipReason);
+  const targetSource = resolved.targetSource;
   try {
     return await withCommunityGoalMutationLease(
       redis,
@@ -109,22 +147,50 @@ async function dispatchRefresh(
   }
 }
 
+async function resolveDispatchTarget(
+  input: RefreshInput,
+  pending: string | undefined,
+  hasPartialHandoff: boolean,
+): Promise<{ targetSource: LinkId | undefined } | { skipReason: string }> {
+  const { redis } = input;
+  if (hasPartialHandoff) return { targetSource: undefined };
+  if (!pending && !(await input.enabled())) return { skipReason: "disabled" };
+  const source =
+    pending ?? (await getCanonicalGoalPointer(redis))?.canonicalPostId;
+  if (!source || !isLinkId(source)) return { skipReason: "no_active_goal" };
+  if (!pending) {
+    const created = await redis.zScore(subscriberGoalPostRegistryKey, source);
+    if (created !== undefined && Date.now() - created <= refreshAgeMs)
+      return { skipReason: "not_due" };
+    if (Date.now() + freshDeleteReserveMs >= input.deadlineMs)
+      return { skipReason: "budget" };
+  }
+  return { targetSource: source };
+}
+
 function readSnapshot(state: Record<string, string>, id: LinkId) {
   if (
     !state.snapshot ||
     !["attempted", "confirmed", "verified"].includes(state.phase ?? "")
   )
     throw new Error("Invalid Refresh handoff");
-  // Both retry fields are written with String(number). Reject malformed values
-  // before they can bypass the retry cap or defer recovery indefinitely.
-  for (const value of [state.attempts, state.next]) {
+  // Retry and deferral counters are written with String(number). Reject
+  // malformed values before they can bypass caps or defer recovery indefinitely.
+  for (const value of [
+    state.attempts,
+    state.next,
+    state.submissionRetries,
+    state.budgetDeferrals,
+  ]) {
     if (
       value !== undefined &&
       (!/^(0|[1-9]\d*)$/.test(value) || !Number.isSafeInteger(Number(value)))
     )
       throw new Error("Invalid Refresh retry metadata");
   }
-  if (Number(state.attempts ?? 0) >= maxRefreshAttempts)
+  if (Number(state.submissionRetries ?? 0) > maxRefreshSubmissionRetries)
+    throw new Error("Invalid Refresh submission retry count");
+  if (Number(state.attempts ?? 0) >= effectiveMaxRefreshAttempts(state))
     throw new Error("Invalid Refresh retry count");
   const snapshot = JSON.parse(state.snapshot) as RefreshSnapshot;
   if (
@@ -161,6 +227,9 @@ async function readHandoff(redis: RedisClient) {
     "marker",
     "started",
     "copied",
+    "submissionRetries",
+    "budgetDeferrals",
+    "firstBudgetDeferredAt",
   ];
   await Promise.all(
     fields.map(async (field) => {
@@ -177,15 +246,21 @@ async function continueHandoff(
 ): Promise<CronActionOutcome> {
   const { redis, lease } = run;
   if (state.exhausted) return skip("repair_required");
-  if (!state.source && Object.keys(state).length) {
-    const error = new Error("Incomplete Refresh record");
+  if (
+    (!state.source && Object.keys(state).length) ||
+    (state.source !== undefined && !isLinkId(state.source))
+  ) {
+    const reason = state.source ? "invalid_source" : "incomplete_record";
+    const error = new Error(
+      state.source ? "Invalid Refresh source" : "Incomplete Refresh record",
+    );
     await redis.hSet(goalRefreshKey, { exhausted: "yes" });
     logDiagnostic(
       "error",
       "goal_refresh_invalid_state",
       {
         workflow: "goal_refresh",
-        reason: "incomplete_record",
+        reason,
         fields: Object.keys(state).sort().join(","),
       },
       error,
@@ -215,7 +290,7 @@ async function continueHandoff(
     snapshot = prepared.snapshot;
     if (
       !(await stillCurrent(run, snapshot)) ||
-      Date.now() + goalCreationFinishReserveMs + 2000 >= run.deadlineMs
+      Date.now() + freshDeleteReserveMs >= run.deadlineMs
     )
       return skip("changed_or_budget");
     if ((await redis.get(lease.key)) !== lease.token) return skip("lost_lease");
@@ -257,12 +332,13 @@ async function resumeReplacement(
     if ((await redis.get(lease.key)) !== lease.token)
       throw new Error("Refresh lease lost");
     // A scheduled run can reach this point with less time than the creation
-    // reserve. Yield without spending a retry or issuing a submission.
+    // reserve. Yield without spending a retry or issuing a submission, and
+    // record a counted warning so repeated deferrals after deletion are visible.
     if (
       !state.replacement &&
       budgetedCreationStepBlocker({ requestDeadlineMs: run.deadlineMs })
     )
-      return skip("budget");
+      return recordBudgetDeferral(redis, id, state, run.deadlineMs);
     if (state.phase === "verified" && !state.replacement)
       throw new Error("Verified Refresh missing its replacement");
     const replacement = state.replacement ?? (await replace(run, snapshot));
@@ -275,6 +351,7 @@ async function resumeReplacement(
     await retireSubscriberGoalPost(redis, id, "goal_refresh");
     await redis.del(
       "subscriber_goal_creation_v1:refresh-v1:" + id,
+      "subscriber_goal_creation_v1:refresh-v1:" + id + ":r1",
       goalRefreshKey,
     );
     return {
@@ -282,6 +359,38 @@ async function resumeReplacement(
       detail: "replaced " + id + " with " + replacement,
     };
   } catch (error) {
+    if (
+      error instanceof SubscriberGoalCreationInProgressError &&
+      budgetedCreationStepBlocker({ requestDeadlineMs: run.deadlineMs })
+    ) {
+      if ((await redis.hGet(goalRefreshKey, "source")) === id) {
+        const nowMs = Date.now();
+        const deferrals = Number(state.budgetDeferrals ?? 0) + 1;
+        const firstSeenAt =
+          state.firstBudgetDeferredAt ?? new Date(nowMs).toISOString();
+        const storedPhase = await redis.hGet(goalRefreshKey, "phase");
+        const phase = storedPhase ?? state.phase ?? "unknown";
+        await redis.hSet(goalRefreshKey, {
+          budgetDeferrals: String(deferrals),
+          firstBudgetDeferredAt: firstSeenAt,
+        });
+        logDiagnostic("warn", "goal_refresh_budget_deferred", {
+          workflow: "goal_refresh",
+          postId: id,
+          phase,
+          deferrals,
+          firstSeenAt,
+          remainingMs: Math.max(0, run.deadlineMs - nowMs),
+        });
+        return skip("budget");
+      }
+      logDiagnostic("info", "goal_refresh_deferred", {
+        workflow: "goal_refresh",
+        postId: id,
+        reason: "budget",
+      });
+      return skip("budget");
+    }
     // A lost response to the final DEL must not recreate an orphan retry record.
     if ((await redis.hGet(goalRefreshKey, "source")) === id)
       await recordFailure(redis, id, state, error);
@@ -298,8 +407,50 @@ async function recordFailure(
   const nowMs = Date.now();
   const attempts = Number(state.attempts ?? 0) + 1;
   const firstSeenAt = state.firstFailedAt ?? new Date(nowMs).toISOString();
+  const submissionRetries = Number(state.submissionRetries ?? 0);
+  const [currentPhase, currentReplacement] = await Promise.all([
+    redis.hGet(goalRefreshKey, "phase"),
+    redis.hGet(goalRefreshKey, "replacement"),
+  ]);
+  const phase = currentPhase ?? state.phase ?? "unknown";
+  const replacement = currentReplacement ?? state.replacement;
+  if (
+    error instanceof SubscriberGoalCreationOutcomeUnknownError &&
+    error.reconciliationStatus === "exhausted" &&
+    error.reconciliationOutcome === "not_found_complete" &&
+    submissionRetries < maxRefreshSubmissionRetries
+  ) {
+    const nextSubmissionRetries = submissionRetries + 1;
+    const nextAtMs = nowMs + 60000;
+    await redis.hDel(goalRefreshKey, ["marker"]);
+    await redis.hSet(goalRefreshKey, {
+      attempts: String(attempts),
+      firstFailedAt: firstSeenAt,
+      submissionRetries: String(nextSubmissionRetries),
+      next: String(nextAtMs),
+    });
+    logDiagnostic(
+      "warn",
+      "goal_refresh_submission_retry_reset",
+      {
+        workflow: "goal_refresh",
+        postId: id,
+        phase,
+        attempts,
+        firstSeenAt,
+        submissionRetries: nextSubmissionRetries,
+        nextAt: new Date(nextAtMs).toISOString(),
+      },
+      error,
+    );
+    return;
+  }
   const retry = getJobRetry(
-    { baseMs: 60000, maxMs: 3600000, maxAttempts: maxRefreshAttempts },
+    {
+      baseMs: 60000,
+      maxMs: 3600000,
+      maxAttempts: effectiveMaxRefreshAttempts(state),
+    },
     attempts,
   );
   const reconciliationExhausted =
@@ -316,12 +467,6 @@ async function recordFailure(
   ) {
     nextAtMs = error.reconciliationNextAt;
   }
-  const [currentPhase, currentReplacement] = await Promise.all([
-    redis.hGet(goalRefreshKey, "phase"),
-    redis.hGet(goalRefreshKey, "replacement"),
-  ]);
-  const phase = currentPhase ?? state.phase ?? "unknown";
-  const replacement = currentReplacement ?? state.replacement;
   await redis.hSet(goalRefreshKey, {
     attempts: String(attempts),
     firstFailedAt: firstSeenAt,
@@ -386,7 +531,9 @@ async function confirmed({ reddit }: Run, id: LinkId, ack: boolean) {
 async function replace(run: Run, snapshot: RefreshSnapshot) {
   const { reddit, redis, lease } = run;
   const { settings, sourceId } = snapshot;
-  const operationId = "refresh-v1:" + sourceId;
+  const storedRetries = await redis.hGet(goalRefreshKey, "submissionRetries");
+  const submissionRetries = storedRetries ? Number(storedRetries) : 0;
+  const operationId = refreshOperationId(sourceId, submissionRetries);
   const marker = await redis.hGet(goalRefreshKey, "marker");
   const operationKey = "subscriber_goal_creation_v1:" + operationId;
   const sub = await reddit.getCurrentSubreddit();
@@ -477,6 +624,7 @@ async function finish(
       redis,
       mutationLease: lease,
       reconciliationContext: "repair",
+      allowDuringRefresh: true,
     });
     if (result.postId !== replacement || !result.selectedVerifiedHighlighted)
       throw new Error("Refresh pin pending");

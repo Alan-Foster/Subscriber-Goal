@@ -485,14 +485,14 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
       .map((key) => key.slice(2));
     expect(
       [
-        "blacklist_refresh",
-        "icon_refresh",
-        "milestone_recovery",
-        "post_retirement",
         "recovery_gate",
         "community_activity",
         "health_gate",
         "goal_refresh",
+        "blacklist_refresh",
+        "icon_refresh",
+        "milestone_recovery",
+        "post_retirement",
         "permission_gated_jobs",
         "crosspost_dispatch",
         "maintenance_migrations",
@@ -594,6 +594,24 @@ describe("onPostsUpdaterJob crosspost scheduling", () => {
     });
     expect(summary.idle).toContain("queued_post_updates");
     expect(summary.a_goal_refresh).toContain("disabled");
+  });
+
+  it("prioritizes pending goal_refresh recovery before startup refreshes and retirement queues (#590 F2/R4)", async () => {
+    healthyRun();
+    await hoisted.redis.hSet("subscriber_goal_refresh_v1", {
+      source: "t3_pending",
+      phase: "confirmed",
+    });
+    const lines = captureAll();
+    await onPostsUpdaterJob();
+    const summary = summaryOf(lines);
+    const actionKeys = Object.keys(summary).filter((key) =>
+      key.startsWith("a_"),
+    );
+    const refreshIdx = actionKeys.indexOf("a_goal_refresh");
+    const retirementIdx = actionKeys.indexOf("a_post_retirement");
+    expect(refreshIdx).toBeGreaterThanOrEqual(0);
+    expect(retirementIdx).toBeGreaterThan(refreshIdx);
   });
 
   it("prints a line for a slow sub-step and its counts on their own line", async () => {

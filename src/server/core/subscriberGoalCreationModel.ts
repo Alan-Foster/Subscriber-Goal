@@ -186,10 +186,14 @@ export class SubscriberGoalCreationInProgressError extends Error {
   }
 }
 
+export type SubmissionReconciliationOutcome =
+  "not_found_complete" | "incomplete" | "ambiguous";
+
 export class SubscriberGoalCreationOutcomeUnknownError extends Error {
   readonly reconciliationStatus: "pending" | "exhausted";
   readonly reconciliationAttempts: number;
   readonly reconciliationNextAt?: number;
+  readonly reconciliationOutcome?: SubmissionReconciliationOutcome;
 
   constructor(
     language?: SubGoalLanguage,
@@ -197,6 +201,7 @@ export class SubscriberGoalCreationOutcomeUnknownError extends Error {
       status: "pending" | "exhausted";
       attempts: number;
       nextAt?: number;
+      outcome?: SubmissionReconciliationOutcome;
     } = { status: "pending", attempts: 0 },
   ) {
     super(translate(language, "errors.create.outcomeUnknown"));
@@ -205,6 +210,9 @@ export class SubscriberGoalCreationOutcomeUnknownError extends Error {
     this.reconciliationAttempts = reconciliation.attempts;
     if (reconciliation.nextAt !== undefined) {
       this.reconciliationNextAt = reconciliation.nextAt;
+    }
+    if (reconciliation.outcome !== undefined) {
+      this.reconciliationOutcome = reconciliation.outcome;
     }
   }
 }

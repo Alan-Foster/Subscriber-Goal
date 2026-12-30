@@ -5,7 +5,15 @@ import {
   type FaultWorld,
 } from "../testing/faultHarness";
 import { subscriberGoalPostRegistryKey } from "../data/subscriberGoalPostRegistry";
-import { communityGoalMutationLockKey } from "./communityGoalMutation";
+import {
+  CommunityGoalMutationInProgressError,
+  communityGoalMutationLockKey,
+} from "./communityGoalMutation";
+import { ensureExistingSubscriberGoalHighlighted } from "./highlightReconciliation";
+import { getCanonicalGoalPointer } from "../data/highlightManagement";
+import { jobRunnerBudgetMs } from "../jobs/runner";
+import { blacklistLastKnownKey } from "../utils/subredditBlacklist";
+import { onboardingSubscriberGoalStateKey } from "./onboardingState";
 import { retireSubscriberGoalPost } from "./postRetirement";
 import { postKindSuffix } from "../data/subGoalData";
 import {
@@ -1052,3 +1060,426 @@ it.each([
     expect(remove).toHaveBeenCalledOnce();
   },
 );
+
+it("recovers with one fresh submission after a rejected submitCustomPost and 6 clean not-found scans (#590 R1)", async () => {
+  const { source, remove } = await seed();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const submitSpy = vi.spyOn(world.reddit, "submitCustomPost");
+  submitSpy.mockRejectedValueOnce(new Error("429 Too Many Requests"));
+
+  await expect(tick()).rejects.toThrow("may already be live");
+  expect(remove).toHaveBeenCalledOnce();
+  expect(submitSpy).toHaveBeenCalledTimes(1);
+
+  // Advance strictly by persisted `next` across all 6 clean reconciliation scans.
+  for (let scan = 1; scan <= 6; scan++) {
+    const nextAt = Number(await redis.hGet(goalRefreshKey, "next"));
+    expect(nextAt).toBeGreaterThan(Date.now());
+    vi.setSystemTime(nextAt + 1);
+    await expect(tick()).rejects.toThrow("may already be live");
+  }
+
+  // After scan 6 confirms nothing was created, Refresh resets for 1 fresh submission.
+  expect(await redis.hGet(goalRefreshKey, "exhausted")).toBeUndefined();
+  expect(await redis.hGet(goalRefreshKey, "submissionRetries")).toBe("1");
+  expect(await redis.hGet(goalRefreshKey, "marker")).toBeUndefined();
+  expect(
+    warn.mock.calls.some(([line]) =>
+      String(line).includes("goal_refresh_submission_retry_reset"),
+    ),
+  ).toBe(true);
+
+  const retryAt = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.setSystemTime(retryAt + 1);
+  const outcome = await tick();
+  expect(outcome.status).toBe("acted");
+  expect(submitSpy).toHaveBeenCalledTimes(2);
+  expect(remove).toHaveBeenCalledOnce();
+  const livePosts = [...world.redditImpl.posts.values()].filter(
+    (post) => post.removedByCategory !== "deleted",
+  );
+  expect(livePosts).toHaveLength(1);
+  expect(livePosts[0]!.id).not.toBe(source.id);
+  expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+});
+
+it("does not resubmit when scan 6 is incomplete and exhausts safely (#590 R1)", async () => {
+  await seed();
+  const submitSpy = vi.spyOn(world.reddit, "submitCustomPost");
+  submitSpy.mockRejectedValueOnce(new Error("503 Service Unavailable"));
+  await expect(tick()).rejects.toThrow("may already be live");
+
+  for (let scan = 1; scan <= 5; scan++) {
+    const nextAt = Number(await redis.hGet(goalRefreshKey, "next"));
+    vi.setSystemTime(nextAt + 1);
+    await expect(tick()).rejects.toThrow("may already be live");
+  }
+
+  // Make scan 6 fail to read the listing so not-found is NOT confirmed.
+  vi.spyOn(world.reddit, "getNewPosts").mockImplementationOnce(() => {
+    throw new Error("network error on final scan");
+  });
+  const scan6At = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.setSystemTime(scan6At + 1);
+  await expect(tick()).rejects.toThrow("may already be live");
+
+  expect(await redis.hGet(goalRefreshKey, "exhausted")).toBe("yes");
+  expect(await redis.hGet(goalRefreshKey, "submissionRetries")).toBeUndefined();
+  expect(submitSpy).toHaveBeenCalledTimes(1);
+});
+
+it("defers competing highlight repair while Refresh recovery is active, then replaces the deleted goal (#590 F1/R2)", async () => {
+  // Older live goal registered alongside the newer canonical goal.
+  const older = world.redditImpl.addPost({
+    title: "Older goal",
+    createdAt: new Date(now - week * 3),
+    postData: { postKind: subscriberGoalPostKind },
+  });
+  Object.assign(older, {
+    locked: false,
+    authorId: "t2_app",
+    removed: false,
+    spam: false,
+  });
+  await registerNewSubGoalPost(
+    world.reddit as never,
+    redis,
+    getAppSettings(),
+    older as never,
+    1500,
+    false,
+    "Test Team",
+    undefined,
+    true,
+    "en",
+  );
+
+  const { source, remove } = await seed();
+  // Let delete + confirmation succeed, then fail replace() once.
+  const origGetCurrentSubreddit = world.redditImpl.getCurrentSubreddit.bind(
+    world.redditImpl,
+  );
+  let failedOnce = false;
+  vi.spyOn(world.reddit, "getCurrentSubreddit").mockImplementation(async () => {
+    if (remove.mock.calls.length > 0 && !failedOnce) {
+      failedOnce = true;
+      throw new Error("transient subreddit outage");
+    }
+    return origGetCurrentSubreddit();
+  });
+
+  await expect(tick()).rejects.toThrow("transient subreddit outage");
+  expect(remove).toHaveBeenCalledOnce();
+  expect(await redis.hGet(goalRefreshKey, "phase")).toBe("confirmed");
+
+  // Competing app repair must defer rather than pinning `older` and moving the pointer.
+  await expect(
+    ensureExistingSubscriberGoalHighlighted({
+      reddit: world.reddit as unknown as RedditClient,
+      redis,
+      reconciliationContext: "repair",
+    }),
+  ).rejects.toBeInstanceOf(CommunityGoalMutationInProgressError);
+  expect((await getCanonicalGoalPointer(redis))?.canonicalPostId).toBe(
+    source.id,
+  );
+
+  // Next retry recovers and creates exactly one replacement.
+  const nextAt = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.setSystemTime(nextAt + 1);
+  const outcome = await tick();
+  expect(outcome.status).toBe("acted");
+  const replacements = [...world.redditImpl.posts.values()].filter(
+    (post) => post.id !== older.id && post.id !== source.id,
+  );
+  expect(replacements).toHaveLength(1);
+});
+
+it("refuses to submit a replacement if a moderator moved the canonical pointer to a new goal (#590 F5)", async () => {
+  const { remove } = await seed();
+  const origGetCurrentSubreddit = world.redditImpl.getCurrentSubreddit.bind(
+    world.redditImpl,
+  );
+  let failedOnce = false;
+  vi.spyOn(world.reddit, "getCurrentSubreddit").mockImplementation(async () => {
+    if (remove.mock.calls.length > 0 && !failedOnce) {
+      failedOnce = true;
+      throw new Error("transient outage");
+    }
+    return origGetCurrentSubreddit();
+  });
+  await expect(tick()).rejects.toThrow("transient outage");
+  expect(remove).toHaveBeenCalledOnce();
+
+  // Moderator creates a new goal during recovery and updates the canonical pointer.
+  await saveCanonicalGoalPointer(redis, {
+    canonicalPostId: "t3_modgoal",
+    reconciledAt: Date.now(),
+  });
+  const submitSpy = vi.spyOn(world.reddit, "submitCustomPost");
+  const nextAt = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.setSystemTime(nextAt + 1);
+  await expect(tick()).rejects.toThrow("A different goal became active");
+  expect(submitSpy).not.toHaveBeenCalled();
+});
+
+it("keeps the source live when the 20-second budget has already spent 5.9s before delete (#590 F2/R3)", async () => {
+  const { source, remove } = await seed();
+  const outcome = await runGoalRefresh({
+    redis,
+    reddit: world.reddit as unknown as RedditClient,
+    enabled: async () => true,
+    deadlineMs: Date.now() + jobRunnerBudgetMs - 5900,
+  });
+  expect(outcome).toEqual({ status: "skipped", reason: "budget" });
+  expect(remove).not.toHaveBeenCalled();
+  expect(source.removedByCategory).toBeUndefined();
+});
+
+it("logs counted budget deferral warnings without spending attempts across short ticks and finishes on a full tick (#590 F2/R4)", async () => {
+  const { source, remove } = await seed();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const origGetCurrentSubreddit = world.redditImpl.getCurrentSubreddit.bind(
+    world.redditImpl,
+  );
+  let failedOnce = false;
+  vi.spyOn(world.reddit, "getCurrentSubreddit").mockImplementation(async () => {
+    if (remove.mock.calls.length > 0 && !failedOnce) {
+      failedOnce = true;
+      throw new Error("transient failure after delete");
+    }
+    return origGetCurrentSubreddit();
+  });
+  await expect(tick()).rejects.toThrow("transient failure after delete");
+  expect(remove).toHaveBeenCalledOnce();
+  expect(await redis.hGet(goalRefreshKey, "attempts")).toBe("1");
+
+  const retryAt = Number(await redis.hGet(goalRefreshKey, "next"));
+  vi.setSystemTime(retryAt + 1);
+
+  // Tick 1: 7s remaining (< 12s creation reserve)
+  const short1 = await runGoalRefresh({
+    redis,
+    reddit: world.reddit as unknown as RedditClient,
+    enabled: async () => true,
+    deadlineMs: Date.now() + 7000,
+  });
+  expect(short1).toEqual({ status: "skipped", reason: "budget" });
+
+  // Tick 2: 2s remaining (< 4s early check)
+  vi.advanceTimersByTime(60000);
+  const short2 = await runGoalRefresh({
+    redis,
+    reddit: world.reddit as unknown as RedditClient,
+    enabled: async () => true,
+    deadlineMs: Date.now() + 2000,
+  });
+  expect(short2).toEqual({ status: "skipped", reason: "budget" });
+
+  // Tick 3: starts with 12.5s left, but pre-submit checks burn 1s so creation defers on budget
+  vi.advanceTimersByTime(60000);
+  const deadline3 = Date.now() + 12500;
+  vi.spyOn(world.reddit, "getCurrentSubreddit").mockImplementationOnce(
+    async () => {
+      vi.advanceTimersByTime(1000);
+      return origGetCurrentSubreddit();
+    },
+  );
+  const short3 = await runGoalRefresh({
+    redis,
+    reddit: world.reddit as unknown as RedditClient,
+    enabled: async () => true,
+    deadlineMs: deadline3,
+  });
+  expect(short3).toEqual({ status: "skipped", reason: "budget" });
+
+  // Attempts stayed at 1 across all three budget deferrals; deferrals counted to 3 with warnings.
+  expect(await redis.hGet(goalRefreshKey, "attempts")).toBe("1");
+  expect(await redis.hGet(goalRefreshKey, "budgetDeferrals")).toBe("3");
+  const deferralLogs = warn.mock.calls
+    .map(([line]) => String(line))
+    .filter((line) => line.includes("goal_refresh_budget_deferred"))
+    .map((line) => JSON.parse(line.replace(/^\[diagnostic\]\s*/, "")));
+  expect(deferralLogs).toHaveLength(3);
+  expect(deferralLogs.map((entry) => entry.deferrals)).toEqual([1, 2, 3]);
+  expect(deferralLogs[0].firstSeenAt).toBe(deferralLogs[2].firstSeenAt);
+
+  // Full tick finishes replacement cleanly.
+  vi.advanceTimersByTime(60000);
+  const finalOutcome = await tick();
+  expect(finalOutcome.status).toBe("acted");
+  expect(await redis.hGet(goalRefreshKey, "source")).toBeUndefined();
+  expect(world.redditImpl.posts.size).toBe(2);
+  expect(source.removedByCategory).toBe("deleted");
+});
+
+it("marks a malformed source ID exhausted so it does not silently fence AutoGoal and Onboarding (#590 F3)", async () => {
+  await seed();
+  await redis.hSet(goalRefreshKey, {
+    source: "garbage",
+    phase: "attempted",
+  });
+  const errorSpy = vi
+    .spyOn(console, "error")
+    .mockImplementation(() => undefined);
+
+  await expect(tick()).rejects.toThrow("Invalid Refresh source");
+  expect(await redis.hGet(goalRefreshKey, "exhausted")).toBe("yes");
+  expect(await redis.hGet(goalRefreshKey, "source")).toBe("garbage");
+  expect(
+    errorSpy.mock.calls.some(
+      ([line]) =>
+        String(line).includes("goal_refresh_invalid_state") &&
+        String(line).includes("invalid_source"),
+    ),
+  ).toBe(true);
+
+  expect(await tick()).toEqual({
+    status: "skipped",
+    reason: "repair_required",
+  });
+
+  // Once marked exhausted, automatic_successor and onboarding are no longer fenced.
+  const created = await createSubscriberGoal({
+    reddit: world.reddit as never,
+    redis,
+    appSettings: getAppSettings(),
+    options: {
+      title: "Unfenced AutoGoal",
+      goal: 3000,
+      subredditDisplayName: "TestSub",
+      crosspost: false,
+      colorTheme: "red",
+      postHeight: "regular",
+      language: "en",
+      autoCreateNextGoal: true,
+      reconciliationContext: "automatic_successor",
+    },
+  });
+  expect(created.outcome).toBe("created");
+});
+
+it("carries over non-default colorTheme, flair, headerText, and afterSubscribeAction on replacement (#590 F5/R6)", async () => {
+  const source = world.redditImpl.addPost({
+    title: "Styled goal",
+    createdAt: new Date(now - (week + 1)),
+    postData: { postKind: subscriberGoalPostKind },
+  });
+  const remove = vi.fn(async () => {
+    source.removedByCategory = "deleted";
+    await source.unhighlight();
+  });
+  Object.assign(source, {
+    locked: false,
+    authorId: "t2_app",
+    delete: remove,
+    removed: false,
+    spam: false,
+    flair: { templateId: "flair-abc-123", text: "Goal" },
+  });
+  await source.highlight();
+  const customAction = {
+    type: "link" as const,
+    buttonText: "Check our wiki",
+    url: "https://www.reddit.com/r/testsub/wiki/index",
+    colorTheme: "green" as const,
+  };
+  await registerNewSubGoalPost(
+    world.reddit as never,
+    redis,
+    getAppSettings(),
+    source as never,
+    2000,
+    false,
+    "Styled Team",
+    "blue",
+    false,
+    "en",
+    "Custom Header",
+    "short",
+    customAction,
+    "wiki",
+  );
+  await redis.hSet(subscriberGoalsKey, {
+    [source.id + postAutoCreateNextGoalSuffix]: "false",
+  });
+  await saveCanonicalGoalPointer(redis, {
+    canonicalPostId: source.id,
+    reconciledAt: now,
+  });
+
+  const submitSpy = vi.spyOn(world.reddit, "submitCustomPost");
+  const outcome = await tick();
+  expect(outcome.status).toBe("acted");
+  const clone = [...world.redditImpl.posts.values()].find(
+    (post) => post.id !== source.id,
+  )!;
+  const cloneData = await getSubGoalData(redis, clone.id);
+  expect(cloneData.colorTheme).toBe("blue");
+  expect(cloneData.postHeight).toBe("short");
+  expect(cloneData.headerText).toBe("Custom Header");
+  expect(
+    await redis.hGet(
+      subscriberGoalsKey,
+      clone.id + postAutoCreateNextGoalSuffix,
+    ),
+  ).toBe("false");
+  expect(cloneData.afterSubscribeAction).toMatchObject(customAction);
+  expect(cloneData.afterSubscribePreset).toBe("wiki");
+  expect(submitSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ flairId: "flair-abc-123" }),
+  );
+});
+
+it("protects the source when an existing successor, active onboarding, blacklist, or lost lease applies (#590 R6)", async () => {
+  // 1. Existing successor mapping
+  const s1 = await seed();
+  await redis.hSet(autoCreateNextGoalSuccessorsKey, {
+    [s1.source.id]: "t3_next",
+  });
+  expect(await tick()).toEqual({
+    status: "skipped",
+    reason: "protected_or_unverified",
+  });
+  expect(s1.remove).not.toHaveBeenCalled();
+  await redis.hDel(autoCreateNextGoalSuccessorsKey, [s1.source.id]);
+
+  // 2. Active onboarding state
+  await redis.hSet(onboardingSubscriberGoalStateKey, {
+    status: "pending",
+    source: "install",
+    attempts: "0",
+    nextRunAt: String(now + 60_000),
+    createdAt: String(now),
+    updatedAt: String(now),
+  });
+  expect(await tick()).toEqual({
+    status: "skipped",
+    reason: "protected_or_unverified",
+  });
+  expect(s1.remove).not.toHaveBeenCalled();
+  await redis.del(onboardingSubscriberGoalStateKey);
+
+  // 3. Blacklisted subreddit
+  await redis.set(blacklistLastKnownKey, JSON.stringify(["testsub"]));
+  expect(await tick()).toEqual({
+    status: "skipped",
+    reason: "protected_or_unverified",
+  });
+  expect(s1.remove).not.toHaveBeenCalled();
+  await redis.del(blacklistLastKnownKey);
+
+  // 4. Lost community mutation lease right before deletion
+  const origIsHighlighted = s1.source.isHighlighted.bind(s1.source);
+  let highlightCalls = 0;
+  vi.spyOn(s1.source, "isHighlighted").mockImplementation(async () => {
+    highlightCalls += 1;
+    // On the final stillCurrent check right before deletion, another worker takes the lease.
+    if (highlightCalls >= 2) {
+      await redis.set(communityGoalMutationLockKey, "other-worker-token");
+    }
+    return origIsHighlighted();
+  });
+  expect(await tick()).toEqual({ status: "skipped", reason: "lost_lease" });
+  expect(s1.remove).not.toHaveBeenCalled();
+});
